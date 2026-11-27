@@ -5,6 +5,8 @@ use super::*;
 /// 上一次成功的整窗（≥ `INCREMENTAL_SYNC_DAYS`）同步是什么时候。
 const LAST_FULL_WINDOW_SYNC_AT_KEY: &str = "last_full_window_sync_at";
 const HEADLESS_OFFICIAL_SYNC_KEY: &str = "headless_official_sync";
+/// 上一轮同步因为时间用完而没轮到的流，逗号分隔；下一轮先做它们。
+const DEFERRED_SYNC_STREAMS_KEY: &str = "sync_deferred_streams";
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -128,6 +130,26 @@ impl Database {
     /// 一次覆盖了整窗、且没有任何流失败的同步刚结束。
     pub(crate) fn record_full_window_refresh(&self, at: DateTime<Utc>) -> Result<()> {
         self.set_app_meta(LAST_FULL_WINDOW_SYNC_AT_KEY, &at.to_rfc3339())
+    }
+
+    /// 上一轮没轮到的流（见 [`DEFERRED_SYNC_STREAMS_KEY`]）。
+    pub(crate) fn deferred_sync_streams(&self) -> Result<Vec<String>> {
+        Ok(self
+            .get_app_meta(DEFERRED_SYNC_STREAMS_KEY)?
+            .map(|value| {
+                value
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    /// 这一轮结束时记下没轮到的流；全部轮到了就清空。
+    pub(crate) fn set_deferred_sync_streams(&self, streams: &[&str]) -> Result<()> {
+        self.set_app_meta(DEFERRED_SYNC_STREAMS_KEY, &streams.join(","))
     }
 
     pub fn user_prefs(&self) -> Result<UserPrefs> {

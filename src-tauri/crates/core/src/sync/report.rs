@@ -52,7 +52,7 @@ impl SyncManager {
                     completed: true,
                     stream: stream.into(),
                     current,
-                    total: 8,
+                    total: SYNC_STREAMS.len() as u32,
                     message: String::new(),
                     code: "stream_completed".into(),
                     detail: None,
@@ -68,7 +68,7 @@ impl SyncManager {
                     completed: true,
                     stream: stream.into(),
                     current,
-                    total: 8,
+                    total: SYNC_STREAMS.len() as u32,
                     message: String::new(),
                     code: "stream_chunk_committed".into(),
                     detail: None,
@@ -81,178 +81,161 @@ impl SyncManager {
         // ConfigError，整轮报告被 `?` 丢掉，界面红字「配置需要先修复」。
         let past_deadline = || Instant::now() > deadline;
 
-        emit("heart_rate", 1, 8, "正在同步心率");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("heart_rate").await?);
-        } else {
-            match self
-                .sync_chunked_stream(
-                    "heart_rate",
-                    window,
-                    7,
-                    OnChunkError::StopUnlessUnavailable,
-                    |chunk| self.fetcher.fetch_heart_rate_records(chunk),
-                    || chunk_committed("heart_rate", 1),
-                )
-                .await
-            {
-                Ok(report) => streams.push(report),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) => streams.push(self.heart_rate_fetch_error(&error).await?),
+        // 上一轮因为时间用完而没轮到的流，这一轮排在最前面。以前顺序是死的：网络慢的
+        // 时候心率、每日概览、睡眠每轮都把预算用光，运动永远排不到，而有流失败又让
+        // 下一轮继续拉整窗——同步一遍遍跑，运动一直停在几天前。
+        let deferred = self.db.lock().await.deferred_sync_streams()?;
+        let order = stream_order(&deferred);
+        let total = order.len() as u32;
+        let mut timed_out: Vec<&'static str> = Vec::new();
+
+        for (index, stream) in order.into_iter().enumerate() {
+            let step = index as u32 + 1;
+            emit(stream, step, total, stream_progress_message(stream));
+            self.abort_if_cancelled()?;
+            if past_deadline() {
+                timed_out.push(stream);
+                streams.push(self.timed_out_report(stream).await?);
+                completed(stream, step);
+                continue;
             }
-        }
-        completed("heart_rate", 1);
-        emit("daily_summary", 2, 8, "正在同步每日概览");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("daily_summary").await?);
-        } else {
-            match self
-                .sync_chunked_stream(
-                    "daily_summary",
-                    window,
-                    30,
-                    OnChunkError::Continue,
-                    |chunk| self.fetcher.fetch_daily_statistics_records(chunk),
-                    || chunk_committed("daily_summary", 2),
-                )
-                .await
-            {
-                Ok(report) => streams.push(report),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) => streams.push(self.failure_report("daily_summary", &error).await?),
-            }
-        }
-        completed("daily_summary", 2);
-        // Optional streams are retained and reported, never promoted to a
-        // verified empty success.
-        emit("sleep", 3, 8, "正在同步睡眠");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("sleep").await?);
-        } else {
-            match self
-                .sync_chunked_stream(
-                    "sleep",
-                    window,
-                    7,
-                    OnChunkError::Continue,
-                    |chunk| self.fetcher.fetch_sleep_records(chunk),
-                    || chunk_committed("sleep", 3),
-                )
-                .await
-            {
-                Ok(report) => streams.push(report),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) if error.is_unavailable() => {
-                    streams.push(self.unavailable_report("sleep", &error).await?)
+            let report = match stream {
+                "heart_rate" => match self
+                    .sync_chunked_stream(
+                        "heart_rate",
+                        window,
+                        7,
+                        OnChunkError::StopUnlessUnavailable,
+                        |chunk| self.fetcher.fetch_heart_rate_records(chunk),
+                        || chunk_committed("heart_rate", step),
+                    )
+                    .await
+                {
+                    Ok(report) => report,
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) => self.heart_rate_fetch_error(&error).await?,
+                },
+                "daily_summary" => match self
+                    .sync_chunked_stream(
+                        "daily_summary",
+                        window,
+                        30,
+                        OnChunkError::Continue,
+                        |chunk| self.fetcher.fetch_daily_statistics_records(chunk),
+                        || chunk_committed("daily_summary", step),
+                    )
+                    .await
+                {
+                    Ok(report) => report,
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) => self.failure_report("daily_summary", &error).await?,
+                },
+                // Optional streams are retained and reported, never promoted to a
+                // verified empty success.
+                "sleep" => match self
+                    .sync_chunked_stream(
+                        "sleep",
+                        window,
+                        7,
+                        OnChunkError::Continue,
+                        |chunk| self.fetcher.fetch_sleep_records(chunk),
+                        || chunk_committed("sleep", step),
+                    )
+                    .await
+                {
+                    Ok(report) => report,
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) if error.is_unavailable() => {
+                        self.unavailable_report("sleep", &error).await?
+                    }
+                    Err(error) => self.failure_report("sleep", &error).await?,
+                },
+                "workouts" => match self.fetcher.fetch_workout_records(window).await {
+                    Ok(records) => self.persist_records("workouts", records).await?,
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) if error.is_unavailable() => {
+                        self.unavailable_report("workouts", &error).await?
+                    }
+                    Err(error) => self.failure_report("workouts", &error).await?,
+                },
+                "workout_detail" => match self.sync_pending_running_details(deadline).await {
+                    Ok(reports) if reports.is_empty() => {
+                        self.persist_empty_pending_details().await?
+                    }
+                    Ok(reports) => {
+                        let db = self.write_db().await?;
+                        Self::finish_stream(&db, "workout_detail", &reports, None)?
+                    }
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) if error.is_unavailable() => {
+                        self.unavailable_report("workout_detail", &error).await?
+                    }
+                    Err(error) => self.failure_report("workout_detail", &error).await?,
+                },
+                "hrv" => match self.fetcher.fetch_hrv_records(window).await {
+                    Ok(records) => self.persist_records("hrv", records).await?,
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) if error.is_unavailable() => {
+                        self.unavailable_report("hrv", &error).await?
+                    }
+                    Err(error) => self.failure_report("hrv", &error).await?,
+                },
+                "wellness" => {
+                    // The dateString surface needs an IANA zone name, and the devices
+                    // already told us theirs.
+                    let wellness_time_zone = {
+                        let database = self.db.lock().await;
+                        database.device_time_zone().unwrap_or(None)
+                    }
+                    .unwrap_or_else(crate::official::fetch::system_time_zone);
+                    match self
+                        .fetcher
+                        .fetch_wellness_records(window, &wellness_time_zone)
+                        .await
+                    {
+                        Ok(records) => self.persist_records("wellness", records).await?,
+                        Err(error) if error.is_cancelled() => return Err(error),
+                        Err(error) if error.is_unavailable() => {
+                            self.unavailable_report("wellness", &error).await?
+                        }
+                        Err(error) => self.failure_report("wellness", &error).await?,
+                    }
                 }
-                Err(error) => streams.push(self.failure_report("sleep", &error).await?),
-            }
-        }
-        completed("sleep", 3);
-        emit("workouts", 4, 8, "正在同步运动");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("workouts").await?);
-        } else {
-            match self.fetcher.fetch_workout_records(window).await {
-                Ok(records) => streams.push(self.persist_records("workouts", records).await?),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) if error.is_unavailable() => {
-                    streams.push(self.unavailable_report("workouts", &error).await?)
-                }
-                Err(error) => streams.push(self.failure_report("workouts", &error).await?),
-            }
-        }
-        completed("workouts", 4);
-        emit("workout_detail", 5, 8, "正在同步跑步明细");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("workout_detail").await?);
-        } else {
-            match self.sync_pending_running_details(deadline).await {
-                Ok(reports) if reports.is_empty() => {
-                    streams.push(self.persist_empty_pending_details().await?);
-                }
-                Ok(reports) => {
-                    let db = self.write_db().await?;
-                    streams.push(Self::finish_stream(&db, "workout_detail", &reports, None)?);
-                }
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) if error.is_unavailable() => {
-                    streams.push(self.unavailable_report("workout_detail", &error).await?)
-                }
-                Err(error) => streams.push(self.failure_report("workout_detail", &error).await?),
-            }
+                // 体重 / 体成分。四个人问过它，而以前它一条都没取过：能力探针打的是
+                // `/v2/users/me/events?eventType=weight`，那一页对任何账号都是空的。
+                // 真正的数据在 `/users/{id}/members/-1/weightRecords`。
+                //
+                // 没有秤的账号在这里同样会有记录（Zepp App 里手填的体重也走这条），
+                // 所以它不是「有秤才有用」的一条流。
+                _ => match self.fetcher.fetch_weight_records(window).await {
+                    Ok(records) => self.persist_records("weight", records).await?,
+                    Err(error) if error.is_cancelled() => return Err(error),
+                    Err(error) if error.is_unavailable() => {
+                        self.unavailable_report("weight", &error).await?
+                    }
+                    Err(error) => self.failure_report("weight", &error).await?,
+                },
+            };
+            streams.push(report);
+            completed(stream, step);
         }
 
-        completed("workout_detail", 5);
-        emit("hrv", 6, 8, "正在同步心率变异性");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("hrv").await?);
-        } else {
-            match self.fetcher.fetch_hrv_records(window).await {
-                Ok(records) => streams.push(self.persist_records("hrv", records).await?),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) if error.is_unavailable() => {
-                    streams.push(self.unavailable_report("hrv", &error).await?)
+        // 报告里的流仍按固定顺序交回去，调用方和界面不必关心这一轮先做了哪条。
+        streams.sort_by_key(|report| {
+            SYNC_STREAMS
+                .iter()
+                .position(|name| *name == report.stream)
+                .unwrap_or(usize::MAX)
+        });
+        // 记不下来只是下一轮还按默认顺序，不影响这一轮的结果。
+        match self.write_db().await {
+            Ok(db) => {
+                if let Err(error) = db.set_deferred_sync_streams(&timed_out) {
+                    tracing::warn!("记录没轮到的数据流失败: {error}");
                 }
-                Err(error) => streams.push(self.failure_report("hrv", &error).await?),
             }
+            Err(error) => tracing::warn!("记录没轮到的数据流失败: {error}"),
         }
-        completed("hrv", 6);
-        emit("wellness", 7, 8, "正在同步压力、血氧等可选指标");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("wellness").await?);
-        } else {
-            // The dateString surface needs an IANA zone name, and the devices
-            // already told us theirs.
-            let wellness_time_zone = {
-                let database = self.db.lock().await;
-                database.device_time_zone().unwrap_or(None)
-            }
-            .unwrap_or_else(crate::official::fetch::system_time_zone);
-            match self
-                .fetcher
-                .fetch_wellness_records(window, &wellness_time_zone)
-                .await
-            {
-                Ok(records) => streams.push(self.persist_records("wellness", records).await?),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) if error.is_unavailable() => {
-                    streams.push(self.unavailable_report("wellness", &error).await?)
-                }
-                Err(error) => streams.push(self.failure_report("wellness", &error).await?),
-            }
-        }
-
-        // 体重 / 体成分。四个人问过它，而以前它一条都没取过：能力探针打的是
-        // `/v2/users/me/events?eventType=weight`，那一页对任何账号都是空的。
-        // 真正的数据在 `/users/{id}/members/-1/weightRecords`。
-        //
-        // 没有秤的账号在这里同样会有记录（Zepp App 里手填的体重也走这条），
-        // 所以它不是「有秤才有用」的一条流。
-        completed("wellness", 7);
-        emit("weight", 8, 8, "正在同步体重与体成分");
-        self.abort_if_cancelled()?;
-        if past_deadline() {
-            streams.push(self.timed_out_report("weight").await?);
-        } else {
-            match self.fetcher.fetch_weight_records(window).await {
-                Ok(records) => streams.push(self.persist_records("weight", records).await?),
-                Err(error) if error.is_cancelled() => return Err(error),
-                Err(error) if error.is_unavailable() => {
-                    streams.push(self.unavailable_report("weight", &error).await?)
-                }
-                Err(error) => streams.push(self.failure_report("weight", &error).await?),
-            }
-        }
-
-        completed("weight", 8);
 
         // Learned quietly, alongside everything else the sync brings back. A
         // failure here must not colour the sync outcome: it is a convenience,
@@ -347,6 +330,48 @@ pub(super) fn status_name(status: &StreamStatus) -> &'static str {
         StreamStatus::Failed => "failed",
         StreamStatus::Unavailable => "unavailable",
         StreamStatus::Unverified => "unverified",
+    }
+}
+
+/// 一轮同步要跑的流，按默认先后排。报告也按这个顺序交回去。
+pub(super) const SYNC_STREAMS: [&str; 8] = [
+    "heart_rate",
+    "daily_summary",
+    "sleep",
+    "workouts",
+    "workout_detail",
+    "hrv",
+    "wellness",
+    "weight",
+];
+
+/// 这一轮的先后：上一轮没轮到的流（`deferred`）先做，其余保持默认顺序。
+/// 不认识的名字（旧版本写下的、或被改过的）直接忽略。
+pub(super) fn stream_order(deferred: &[String]) -> Vec<&'static str> {
+    let is_deferred = |name: &str| deferred.iter().any(|item| item == name);
+    SYNC_STREAMS
+        .iter()
+        .copied()
+        .filter(|name| is_deferred(name))
+        .chain(
+            SYNC_STREAMS
+                .iter()
+                .copied()
+                .filter(|name| !is_deferred(name)),
+        )
+        .collect()
+}
+
+fn stream_progress_message(stream: &str) -> &'static str {
+    match stream {
+        "heart_rate" => "正在同步心率",
+        "daily_summary" => "正在同步每日概览",
+        "sleep" => "正在同步睡眠",
+        "workouts" => "正在同步运动",
+        "workout_detail" => "正在同步跑步明细",
+        "hrv" => "正在同步心率变异性",
+        "wellness" => "正在同步压力、血氧等可选指标",
+        _ => "正在同步体重与体成分",
     }
 }
 

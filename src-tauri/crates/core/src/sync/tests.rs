@@ -721,3 +721,37 @@ async fn an_unreadable_charge_day_is_not_empty_from_cloud() {
     let (status, _, _) = classify_backfill_report(&report, false);
     assert_eq!(status, ChunkStatus::Failed);
 }
+
+#[test]
+fn streams_left_out_last_round_go_first_and_the_rest_keep_their_order() {
+    assert_eq!(stream_order(&[]), SYNC_STREAMS.to_vec());
+    let deferred = vec![
+        "weight".to_string(),
+        "workouts".to_string(),
+        "workout_detail".to_string(),
+        "no_such_stream".to_string(),
+    ];
+    assert_eq!(
+        stream_order(&deferred),
+        vec![
+            "workouts",
+            "workout_detail",
+            "weight",
+            "heart_rate",
+            "daily_summary",
+            "sleep",
+            "hrv",
+            "wellness",
+        ]
+    );
+}
+
+#[test]
+fn deferred_streams_round_trip_and_clear() {
+    let db = Database::in_memory().unwrap();
+    assert!(db.deferred_sync_streams().unwrap().is_empty());
+    db.set_deferred_sync_streams(&["workouts", "hrv"]).unwrap();
+    assert_eq!(db.deferred_sync_streams().unwrap(), vec!["workouts", "hrv"]);
+    db.set_deferred_sync_streams(&[]).unwrap();
+    assert!(db.deferred_sync_streams().unwrap().is_empty());
+}
