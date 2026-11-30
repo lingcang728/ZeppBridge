@@ -14,6 +14,7 @@ import type { DesignIconName } from '../DesignIcon.vue';
 import GlyphTile from '../GlyphTile.vue';
 import Sparkline from '../Sparkline.vue';
 import UsualRange from '../ask/UsualRange.vue';
+import Icon from '../Icon.vue';
 
 defineOptions({ name: 'OverviewStatusEntryCard' });
 
@@ -33,6 +34,8 @@ export type EntryFact = {
   tag?: string | null;
   /** 给常态范围排数字用（和 text 同一种格式）；没有就不画常态那一行。 */
   format?: (value: number) => string;
+  /** 只连官方授权时官方给不了的那一项：灰着列出来，没有数。 */
+  locked?: boolean;
 };
 
 withDefaults(defineProps<{
@@ -63,9 +66,10 @@ withDefaults(defineProps<{
       <em v-if="facts[0].span" class="fact-span solo-span">{{ facts[0].span }}</em>
     </div>
     <ul v-else-if="facts.length" class="entry-facts">
-      <li v-for="fact in facts" :key="fact.key" class="entry-fact">
+      <li v-for="fact in facts" :key="fact.key" :class="['entry-fact', { 'is-locked': fact.locked }]">
         <span class="fact-label"><i :style="{ background: fact.color }" aria-hidden="true"></i>{{ fact.label }}</span>
-        <span class="fact-main">
+        <span v-if="fact.locked" class="fact-lock" aria-hidden="true"><Icon name="key" :size="15" /></span>
+        <span v-else class="fact-main">
           <span class="fact-value"><strong>{{ fact.text }}</strong><small v-if="fact.unit">{{ fact.unit }}</small><em v-if="fact.tag">{{ fact.tag }}</em></span>
           <UsualRange v-if="fact.format" class="fact-usual" :metric="fact.key" :format="fact.format" />
         </span>
@@ -104,6 +108,9 @@ withDefaults(defineProps<{
 .entry-fact + .entry-fact { border-top: 1px solid var(--mat-line); }
 .fact-label { display: flex; align-items: center; gap: 7px; overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .fact-label i { width: 7px; height: 7px; flex: none; border-radius: 50%; }
+.entry-fact.is-locked .fact-label { color: var(--subtle); }
+.entry-fact.is-locked .fact-label i { background: var(--subtle); opacity: .55; }
+.fact-lock { display: inline-flex; color: var(--subtle); }
 .fact-main { display: grid; gap: 1px; min-width: 0; }
 .fact-usual { justify-content: flex-start; }
 .fact-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; min-width: 0; }

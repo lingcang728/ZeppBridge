@@ -14,7 +14,7 @@ const messages = defineMessages(
       intro: {
         s1: '深色、浅色，或者跟着系统。点一下试试。',
         s2: '随时换语言，拨一下试试。',
-        s3: '用 Zepp 账号连两条：官方授权为主，高级数据补上 HRV、血氧、压力这些官方没有的。',
+        s3: '用 Zepp 账号连两条：官方授权为主，高级数据补上 HRV、血氧、压力这些官方没有的。高级数据要用 Zepp 邮箱 / 手机号 + 密码登录，用微信、小米等注册的先绑定邮箱。',
         s4: '常看的几项放在这里；每张下面那行是你自己的常态范围，不和别人比。',
         s5: '顶上三个入口；睡眠、运动从概览的卡片点进去，履历在运动的「年」档。',
         s6: '这里看同步到哪了，点一下就同步；左上角图标亮起绿圈就是有更新。',
@@ -94,7 +94,7 @@ const messages = defineMessages(
       intro: {
         s1: 'Dark, light, or follow the system. Try it.',
         s2: 'Switch language any time; give the wheel a spin.',
-        s3: 'Connect your Zepp account two ways: official authorization first, advanced data for what it lacks, like HRV, SpO₂ and stress.',
+        s3: 'Connect your Zepp account two ways: official authorization first, advanced data for what it lacks, like HRV, SpO₂ and stress. Advanced data needs a Zepp email or phone number and password; if you signed up with Google, Apple or Xiaomi, link an email first.',
         s4: 'Your go-to metrics are pinned here; the line under each is your own usual range, not anyone else’s.',
         s5: 'Three tabs up top; sleep and workouts open from the cards on Overview, your journal from the Year view in Workouts.',
         s6: 'Sync status lives here; click to sync. A green ring on the top-left icon means an update is ready.',

@@ -35,6 +35,8 @@ import { createLoadSeq } from '../lib/loadSeq';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { indexSeries, latestValue } from '../lib/metricSeries';
 import { metricColor } from '../lib/metricTone';
+import { CONNECT_ROUTE, needsAdvanced } from '../lib/advancedOnly';
+import { advancedLockMessages } from '../components/overview/advancedLock.i18n';
 import { vTilt } from '../lib/tilt';
 import { formatMetric, isFiniteNumber } from '../lib/format';
 import { displayDateTimeFormatter } from '../lib/dateTime';
@@ -143,8 +145,9 @@ const messages = defineMessages(
   'views/Overview',
 );
 const t = useMessages(messages);
+const lock = useMessages(advancedLockMessages);
 
-const { streamUpdate } = useSyncController();
+const { streamUpdate, appStatus } = useSyncController();
 /** 页头标题下面一行今天的日期（按界面语言），标题不再孤零零地占一整行。 */
 const todayLabel = computed(() => displayDateTimeFormatter({ month: 'long', day: 'numeric', weekday: 'long' }).format(currentToday()));
 const { models: deviceModels, error: deviceError, load: loadDevices, reloadAfterDataChange } = useDevices();
@@ -226,30 +229,41 @@ const seriesOf = (metric: string) => (widened(metric) ? sparseSeries.value[metri
 const seriesValues = (metric: string): number[] =>
   (seriesOf(metric)?.points ?? []).map((point) => point.value);
 
+/* 只连官方授权时，官方给不了的项不消失：灰着列出来，卡片底下写「连上高级数据后显示」。 */
+const lockedFact = (metric: string, label: string): EntryFact | null =>
+  (statusSeries.value[metric] && needsAdvanced(metric, appStatus.value?.data_source, pointsOf(metric).length > 0)
+    ? { key: metric, label, text: '', color: metricColor(metric), locked: true } : null);
+const allLocked = (facts: EntryFact[]) => facts.length > 0 && facts.every((fact) => fact.locked);
 /* 拿不到值就返回 null，让这一项整个消失。
    一排「血氧 —」「VO₂max —」既没告诉用户任何事，又把有数的那几项挤窄了。
    每一项带上自己近 7 天的形状：卡片下半截不再空着，线和数字也一一对得上。 */
 const entryFact = (metric: string, label: string, unit = '', digits = 0): EntryFact | null => {
   const value = latestValue(seriesOf(metric));
   return value === null
-    ? null
+    ? lockedFact(metric, label)
     : { key: metric, label, text: formatMetric(value, digits), unit, spark: seriesValues(metric), span: widened(metric) ? t.value.entrySparse : null, color: metricColor(metric), format: (v: number) => formatMetric(v, digits) };
 };
 const present = (facts: (EntryFact | null)[]): EntryFact[] => facts.filter((fact): fact is EntryFact => fact !== null);
 const hasDays = (...metrics: string[]) => metrics.some((metric) => statusSeries.value[metric]?.days_with_data);
 
-const bodyEntry = computed(() => ({
-  facts: present([
+const bodyEntry = computed(() => {
+  const facts = present([
     entryFact('readiness', t.value.factReadiness),
     entryFact('stress', t.value.factStress),
     entryFact('spo2', t.value.factSpo2, '%'),
-  ]),
-  caption: hasDays('readiness', 'stress', 'spo2') ? t.value.entryWeek : t.value.bodyEmpty,
-}));
+  ]);
+  const locked = allLocked(facts);
+  return {
+    facts,
+    to: locked ? CONNECT_ROUTE : '/body',
+    aria: locked ? lock.value.aria(t.value.bodyTitle) : t.value.bodyPanelAria,
+    caption: locked ? lock.value.lock : hasDays('readiness', 'stress', 'spo2') ? t.value.entryWeek : t.value.bodyEmpty,
+  };
+});
 
 const trainingEntry = computed(() => {
   const vo2 = entryFact('vo2max', 'VO₂max', '', 1);
-  const load: EntryFact | null = trainingLoad.value === null ? null : {
+  const load: EntryFact | null = trainingLoad.value === null ? lockedFact('training_load', t.value.factLoad) : {
     key: 'training_load',
     label: t.value.factLoad,
     text: formatMetric(trainingLoad.value),
@@ -259,10 +273,13 @@ const trainingEntry = computed(() => {
     format: (v: number) => formatMetric(v),
   };
   const facts = present([vo2, load]);
+  const locked = allLocked(facts);
   const thin = facts.every((fact) => (fact.spark?.length ?? 0) < 2);
   return {
     facts,
-    caption: !hasDays('training_load', 'vo2max') ? t.value.trainingEmpty : thin ? t.value.trainingThin : t.value.entryWeek,
+    to: locked ? CONNECT_ROUTE : '/training',
+    aria: locked ? lock.value.aria(t.value.trainingTitle) : t.value.trainingPanelAria,
+    caption: locked ? lock.value.lock : !hasDays('training_load', 'vo2max') ? t.value.trainingEmpty : thin ? t.value.trainingThin : t.value.entryWeek,
   };
 });
 const stepsWeek = computed(() => statusSeries.value.steps?.points ?? []);
@@ -296,12 +313,12 @@ const focusCells = computed(() => {
       case 'sleep': return { id, component: SleepCard, props: { sleep: lastSleep.value } };
       case 'body': return {
         id, component: StatusEntryCard,
-        props: { to: '/body', tone: 'body', icon: 'recovery', title: t.value.bodyTitle, 'aria-label': t.value.bodyPanelAria, facts: bodyEntry.value.facts, caption: bodyEntry.value.caption },
+        props: { to: bodyEntry.value.to, tone: 'body', icon: 'recovery', title: t.value.bodyTitle, 'aria-label': bodyEntry.value.aria, facts: bodyEntry.value.facts, caption: bodyEntry.value.caption },
       };
       default: return {
         id: 'training', component: StatusEntryCard,
         props: {
-          to: '/training', tone: 'training', icon: 'training-load', title: t.value.trainingTitle, 'aria-label': t.value.trainingPanelAria,
+          to: trainingEntry.value.to, tone: 'training', icon: 'training-load', title: t.value.trainingTitle, 'aria-label': trainingEntry.value.aria,
           facts: trainingEntry.value.facts, caption: trainingEntry.value.caption,
         },
       };
@@ -439,7 +456,7 @@ useSectionTour('home');
     <CoverageNotice />
     <!-- 补拉入口（3.0.4）：本机不满一年时就地问一句，不只藏在设置页深处。说过「先不用」就不再出现。 -->
     <BackfillOffer place="overview" :start="addDays(dayKey(), -364)" class="overview-backfill" />
-    <OfficialOnlyNote />
+    <OfficialOnlyNote topic="overview" />
 
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
@@ -500,7 +517,6 @@ useSectionTour('home');
       :body="bodyEntry"
       :training="trainingEntry"
       :body-title="t.bodyTitle" :training-title="t.trainingTitle"
-      :body-aria="t.bodyPanelAria" :training-aria="t.trainingPanelAria"
       :show-entries="!focusMode"
     />
   </section>

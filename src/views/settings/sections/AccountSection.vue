@@ -7,6 +7,7 @@ import CredentialRecovery from '../../../components/CredentialRecovery.vue';
 import Icon from '../../../components/Icon.vue';
 import FoldTransition from '../../../components/FoldTransition.vue';
 import ModalDialog from '../../../components/ModalDialog.vue';
+import WhyHalfColumns from '../../../components/WhyHalfColumns.vue';
 import WhyHalfData from '../../../components/WhyHalfData.vue';
 import { whyHalfDataMessages } from '../../../components/WhyHalfData.i18n';
 import { useSettingsContext } from '../../../composables/settings/context';
@@ -24,7 +25,8 @@ const a = useMessages(accountCardMessages);
 const w = useMessages(whyHalfDataMessages);
 const t = useMessages(settingsMessages);
 const tools = useMessages(workoutToolsMessages);
-/* 「为什么有些数据没有？」常驻在这张卡上：只连官方授权的人看到一半数据时，第一个来找的就是这里。 */
+/* 「为什么有些数据没有？」常驻在这张卡上：只连官方授权的人看到一半数据时，第一个来找的就是这里。
+   一条都没连过时，两条连接的对照直接摊在连接按钮上面，先看清再连；连上任意一条就收回这个入口。 */
 const whyOpen = ref(false);
 const { appStatus, isSyncing, syncProgress, dataReady, pickUpReady } = useSyncController();
 const router = useRouter();
@@ -68,6 +70,7 @@ const advancedState = computed(() => {
 });
 const statusLine = computed(() => [a.value.official(officialState.value), a.value.advanced(advancedState.value)].join(' · '));
 const anyConnected = computed(() => official.connected.value || accountRecognized.value);
+const compareOpen = computed(() => !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
 
 /** 只放一个按钮：官方没连先连官方；官方好了，再看高级数据要不要验证或登录。 */
 type Action = { label: string; primary: boolean; disabled: boolean; run: () => unknown };
@@ -94,6 +97,7 @@ const action = computed<Action | null>(() => {
           <button :class="['button', firstReady ? 'primary' : 'secondary']" type="button" @click="goOverview">{{ d.goOverview }}</button>
         </div>
       </div>
+      <FoldTransition><div v-if="compareOpen" class="s-row is-block compare"><WhyHalfColumns /></div></FoldTransition>
       <div class="s-row">
         <span class="account-avatar" :class="{ muted: !anyConnected }" aria-hidden="true">{{ initial }}</span>
         <div class="s-row-main">
@@ -117,7 +121,7 @@ const action = computed<Action | null>(() => {
           <button class="button secondary" type="button" :disabled="official.checking.value" @click="official.checkNow">{{ a.checkNow }}</button>
         </div>
       </div>
-      <div class="s-row">
+      <div v-if="!compareOpen" class="s-row">
         <div class="s-row-main">
           <span class="s-row-title">{{ w.title }}</span>
           <span class="s-row-sub">{{ a.whySub }}</span>
