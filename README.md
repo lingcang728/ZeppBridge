@@ -83,6 +83,8 @@ V3 redesigns the whole interface: glass navigation, day cards that flip, plans y
 
 **Connect your own tools.** MCP lets compatible AI clients query your local records, with health data read-only; training plans can be drafted, and publishing them directly needs a separate permission. There is also a CLI and a local read-only REST API (off by default) for scripts and automation. See [CLI and MCP](docs/reference/cli-and-mcp.md).
 
+**See your watch records in SparkyFitness.** If you use SparkyFitness to log your meals, you can also see your Amazfit sleep, workouts and steps there. SparkyFitness reads records from the ZeppBridge server you run, and you connect your Zepp account in ZeppBridge. The two projects worked together on the integration, which is available as an experimental feature in SparkyFitness v1.13.0 and later. [Connect SparkyFitness](docs/guides/sparkyfitness.md) · [Release notes](https://github.com/CodeWithCJ/SparkyFitness/releases/tag/v1.13.0)
+
 ## Get started
 
 ### Download and install

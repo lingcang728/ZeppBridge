@@ -83,6 +83,8 @@ V3 重新设计了整套界面：玻璃导航、可翻转的日卡、可拖动�
 
 **接入自己的工具。** MCP 可让兼容 AI 客户端查询本机记录，健康数据只读；训练计划支持起草，直接发布需单独开启授权。另有 CLI 和默认关闭的本机只读 REST API，方便脚本与自动化使用。详见[命令行与 MCP](docs/reference/cli-and-mcp.zh-CN.md)。
 
+**在 SparkyFitness 里查看手表记录。** 如果你用 SparkyFitness 记饮食，也可以在里面看 Amazfit 手表记录的睡眠、运动和步数。SparkyFitness 从你自己运行的 ZeppBridge 读取记录，你只需在 ZeppBridge 连接 Zepp 账号。这项集成由两个项目合作完成，从 SparkyFitness v1.13.0 起以实验性功能提供。[连接 SparkyFitness](docs/guides/sparkyfitness.zh-CN.md) · [查看发布说明](https://github.com/CodeWithCJ/SparkyFitness/releases/tag/v1.13.0)
+
 ## 开始使用
 
 ### 下载安装
