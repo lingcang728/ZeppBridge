@@ -111,7 +111,7 @@ const showExport = async () => {
       <button class="button secondary" type="button" data-setting="labs-unstrap-import" :disabled="busy" @click="importBackup">{{ t.unstrapImportButton }}</button>
     </div>
   </div>
-  <div class="s-row">
+  <div class="s-row unstrap-row">
     <div class="s-row-main">
       <span class="s-row-title">{{ t.unstrapFolderTitle }} <span class="lab-badge">{{ t.badge }}</span></span>
       <span class="s-row-sub">{{ t.unstrapFolderSub }}</span>
@@ -128,7 +128,7 @@ const showExport = async () => {
       <button v-else class="button secondary" type="button" data-setting="labs-unstrap-folder" :disabled="folderBusy" @click="pickFolder">{{ t.unstrapFolderButton }}</button>
     </div>
   </div>
-  <div class="s-row">
+  <div class="s-row unstrap-row">
     <div class="s-row-main">
       <span class="s-row-title">{{ t.unstrapExportTitle }} <span class="lab-badge">{{ t.badge }}</span></span>
       <span class="s-row-sub">{{ t.unstrapExportSub }}</span>
@@ -149,6 +149,10 @@ const showExport = async () => {
 <style scoped src="../settings-local.css"></style>
 <style scoped src="./labs.css"></style>
 <style scoped>
+/* 按钮一多就换到下一行，不把说明挤成窄窄一条。 */
+.unstrap-row { flex-wrap: wrap; }
+.unstrap-row > .s-row-main { flex: 1 1 18em; min-width: 0; }
+.unstrap-row > .s-row-control { margin-inline-start: auto; }
 .unstrap-note { color: var(--accent); }
 .unstrap-path { overflow-wrap: anywhere; }
 .unstrap-note .why-link { margin-inline-start: 6px; font-size: inherit; }
