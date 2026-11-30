@@ -34,6 +34,12 @@ pub const QUICK_SYNC_DAYS: i64 = 3;
 /// 距上一次**成功的**整窗同步超过这么多小时，定时同步就照旧整窗拉一次。
 pub const FULL_WINDOW_REFRESH_HOURS: i64 = 24;
 
+/// 已有明细的运动，开始时间在最近这么多天内、云端列表显示改过的，同步时重拉那一场明细。
+pub const DETAIL_REFRESH_DAYS: i64 = 30;
+
+/// 一轮同步最多重拉几场改过的明细，剩下的留给后面几轮。
+pub const DETAIL_REFRESH_PER_SYNC: usize = 5;
+
 /// 时间的表达方式。
 pub const TIME_CONVENTION: &str = "所有时间戳都是 RFC 3339，带时区偏移。云端拉取时间（synced_at / fetched_at）与健康样本发生时间（start_time / timestamp）是两件事，任何情况下都不会互相替代。";
 

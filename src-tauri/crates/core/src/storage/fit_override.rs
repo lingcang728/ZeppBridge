@@ -340,7 +340,7 @@ impl Database {
 
     /// 本机的云端明细，按入库时的同一套参数解码。两条通道都有时取高级通道那份（字段更全，
     /// 和入库时的优先级一致，见 `has_legacy_workout_detail`），同一通道里取最新的。
-    fn decode_cloud_detail(&self, workout_id: &str) -> Result<Option<DecodedWorkout>> {
+    pub(super) fn decode_cloud_detail(&self, workout_id: &str) -> Result<Option<DecodedWorkout>> {
         let legacy_prefix = format!("workout_detail:{workout_id}:");
         let official_key = format!(
             "{}sport_detail:{workout_id}",

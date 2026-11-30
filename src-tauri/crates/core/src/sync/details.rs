@@ -72,6 +72,9 @@ impl SyncManager {
                     if !item.supplement {
                         db.record_detail_request(&item.workout_id, status, None)?;
                     }
+                    if status == "persisted" {
+                        db.settle_workout_detail_mark(&item.workout_id)?;
+                    }
                     db.record_workout_detail_fetch_result(
                         &item.workout_id,
                         &item.source,
