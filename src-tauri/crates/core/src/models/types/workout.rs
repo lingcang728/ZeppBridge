@@ -271,6 +271,9 @@ pub struct WorkoutLapRow {
     /// 同 [`WorkoutSplitRow::avg_cadence_spm`]。间歇课每一段的步频靠它。
     #[serde(default)]
     pub avg_cadence_spm: Option<f64>,
+    /// 泳池里的一趟才有：泳姿、划水次数、SWOLF、每划距离、这一趟之后的池边休息。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool: Option<crate::decoder::PoolLength>,
 }
 
 /// 力量训练的一组明细（来自云端 detail `lap` 62 列）。

@@ -223,11 +223,8 @@ impl Database {
                 .rows
                 .get(table)
                 .ok_or(ZeppBridgeError::WorkoutFitOriginalMissing)?;
-            let values = columns
-                .split(',')
-                .map(|_| "?")
-                .collect::<Vec<_>>()
-                .join(", ");
+            let width = columns.split(',').count();
+            let values = vec!["?"; width].join(", ");
             self.conn.execute(
                 &format!("DELETE FROM {table} WHERE workout_id = ?1"),
                 [workout_id],
@@ -238,7 +235,12 @@ impl Database {
             for row in rows {
                 insert.execute(params_from_iter(
                     std::iter::once(SqlValue::Text(workout_id.to_owned()))
-                        .chain(row.iter().cloned().map(SqlValue::from)),
+                        .chain(row.iter().cloned().map(SqlValue::from))
+                        // 旧版本留的快照没有后来加的列（新列一律加在最后），按空补。
+                        .chain(std::iter::repeat_n(
+                            SqlValue::Null,
+                            width.saturating_sub(row.len()),
+                        )),
                 ))?;
             }
         }
@@ -442,7 +444,7 @@ const SERIES_COLUMNS: [(&str, &str); 6] = [
     ("route_points", "timestamp, latitude, longitude, altitude, segment_start"),
     ("workout_pauses", "start_time, end_time, kind"),
     ("workout_splits", "split_index, start_time, end_time, distance_m, duration_seconds, pace_min_per_km, avg_hr, max_hr, elevation_gain_m, elevation_loss_m, partial"),
-    ("workout_laps", "lap_index, start_time, end_time, distance_m, duration_seconds, avg_hr, max_hr"),
+    ("workout_laps", "lap_index, start_time, end_time, distance_m, duration_seconds, avg_hr, max_hr, pool_json"),
     ("workout_strength_sets", "set_index, action_code, exercise_key, muscle_group, reps, weight_value, weight_unit, weight_kg, duration_ms, avg_hr, calories_kcal"),
 ];
 

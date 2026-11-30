@@ -813,3 +813,115 @@ fn kilo_pace_one_second_slower_per_kilometre_still_splits() {
         .take(4)
         .all(|split| split.duration_seconds == 300));
 }
+
+/// 泳池场次的一行 `lap`：只填测试关心的列，其余补 0。
+fn pool_row(index: usize, kind: &str, swim_ms: i64, stroke: &str) -> String {
+    let mut columns = vec!["0".to_owned(); 70];
+    columns[0] = index.to_string();
+    columns[1] = "999".into();
+    columns[2] = if kind == "7" { "25" } else { "50" }.into();
+    columns[4] = "130".into();
+    columns[9] = "1.6".into();
+    columns[12] = "0.5".into();
+    columns[13] = "14".into();
+    columns[14] = "54".into();
+    columns[18] = kind.into();
+    columns[26] = stroke.into();
+    columns[43] = swim_ms.to_string();
+    columns[53] = "1.8".into();
+    columns[67] = "150".into();
+    columns.join(",")
+}
+
+/// 按距离自动计圈的行夹在逐趟的行中间，编号各排各的。
+fn pool_detail() -> Value {
+    let rows = [
+        pool_row(0, "7", 40_200, "1"),
+        pool_row(1, "7", 41_400, "1"),
+        pool_row(0, "5", 81_600, "0"),
+        pool_row(2, "7", 45_100, "2"),
+        pool_row(3, "7", 43_700, "9"),
+        pool_row(1, "5", 88_800, "0"),
+    ];
+    json!({
+        "trackid": 1_700_000_000i64,
+        "time": "0;400;",
+        "heart_rate": "0,120;400,2;",
+        "pool_swim_pace": "40,1.6;41,1.64;60,0;45,1.8;44,1.76;20,0;",
+        "lap": rows.join(";"),
+    })
+}
+
+#[test]
+fn pool_lengths_come_from_the_length_rows_and_the_swim_timeline() {
+    let decoded = decode_workout_detail(&pool_detail(), None, Some(100.0)).unwrap();
+    assert_eq!(decoded.laps.len(), 4);
+    let at = |seconds: i64| Utc.timestamp_opt(1_700_000_000 + seconds, 0).unwrap();
+    let times: Vec<_> = decoded
+        .laps
+        .iter()
+        .map(|lap| (lap.start_time, lap.end_time))
+        .collect();
+    assert_eq!(
+        times,
+        [
+            (at(0), at(40)),
+            (at(40), at(81)),
+            (at(141), at(186)),
+            (at(186), at(230)),
+        ]
+    );
+    let pool: Vec<_> = decoded
+        .laps
+        .iter()
+        .map(|lap| lap.pool.clone().unwrap())
+        .collect();
+    let strokes: Vec<_> = pool.iter().map(|row| row.stroke.as_deref()).collect();
+    // 没核对过的编号不猜名字，原码留着。
+    assert_eq!(
+        strokes,
+        [
+            Some("breaststroke"),
+            Some("breaststroke"),
+            Some("freestyle"),
+            None
+        ]
+    );
+    assert_eq!(pool[3].stroke_code, Some(9));
+    // 没歇是 0；最后一趟后面那截不算组间歇。
+    let rests: Vec<_> = pool.iter().map(|row| row.rest_after_seconds).collect();
+    assert_eq!(rests, [Some(0), Some(60), Some(0), None]);
+    assert_eq!(pool[0].stroke_rate_spm, Some(30.0));
+    assert_eq!(pool[0].stroke_count, Some(14));
+    assert_eq!(pool[0].swolf, Some(54));
+    assert_eq!(pool[0].pace_s_per_100m, Some(160.0));
+    assert_eq!(pool[0].distance_per_stroke_m, Some(1.8));
+    assert_eq!(pool[0].swim_ms, Some(40_200));
+    assert_eq!(decoded.laps[0].avg_hr, Some(130));
+    // 第 67 列没核对过，不当最大心率用；池边休息也不变成暂停。
+    assert_eq!(decoded.laps[0].max_hr, None);
+    assert!(decoded.pauses.is_empty());
+    assert!(decoded.strength_sets.is_empty());
+}
+
+/// 两边对不上就整场不按趟读：宁可没有，不给错的。
+#[test]
+fn pool_lengths_that_disagree_with_the_timeline_are_refused() {
+    let without_pool = |raw: Value, distance: f64| {
+        decode_workout_detail(&raw, None, Some(distance))
+            .unwrap()
+            .laps
+            .iter()
+            .all(|lap| lap.pool.is_none())
+    };
+    let mut fewer = pool_detail();
+    fewer["pool_swim_pace"] = json!("40,1.6;41,1.64;60,0;45,1.8;");
+    assert!(without_pool(fewer, 100.0));
+    let mut slower = pool_detail();
+    slower["pool_swim_pace"] = json!("40,1.6;41,1.64;60,0;45,1.8;60,1.76;");
+    assert!(without_pool(slower, 100.0));
+    let mut broken = pool_detail();
+    broken["pool_swim_pace"] = json!("40,1.6;nope;");
+    assert!(without_pool(broken, 100.0));
+    assert!(without_pool(pool_detail(), 1000.0));
+}

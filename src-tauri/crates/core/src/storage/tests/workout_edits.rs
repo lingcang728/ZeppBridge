@@ -216,3 +216,41 @@ fn cloud_replay_preserves_hidden_state_and_the_local_override() {
     db.undo_workout_edit(&edit.id).unwrap();
     assert_eq!(db.count_workouts().unwrap(), 1);
 }
+
+/// 泳池一趟的读数跟着圈存取；普通的圈没有这一项。
+#[test]
+fn pool_lengths_round_trip_through_the_library() {
+    let db = Database::in_memory().unwrap();
+    seed(&db, "a");
+    let lap = |index: i32, pool: Option<crate::decoder::PoolLength>| crate::decoder::WorkoutLap {
+        index,
+        start_time: ts(),
+        end_time: ts() + chrono::Duration::seconds(40),
+        distance_m: 25.0,
+        duration_seconds: 40,
+        avg_hr: None,
+        max_hr: None,
+        pool,
+    };
+    let pool = crate::decoder::PoolLength {
+        stroke: Some("freestyle".into()),
+        stroke_code: Some(2),
+        stroke_count: Some(14),
+        rest_after_seconds: Some(0),
+        ..Default::default()
+    };
+    db.replace_workout_series(
+        "a",
+        &crate::decoder::DecodedWorkout {
+            laps: vec![lap(1, Some(pool.clone())), lap(2, None)],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let laps = db.get_workout_series("a").unwrap().laps;
+    assert_eq!(laps[0].pool, Some(pool));
+    assert_eq!(laps[1].pool, None);
+    // 没有的读数不写成 null，给 AI 的导出里也就不占位置。
+    let json = serde_json::to_value(&laps[1]).unwrap();
+    assert!(json.get("pool").is_none());
+}

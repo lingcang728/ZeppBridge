@@ -231,6 +231,22 @@ export interface WorkoutLapRow {
   max_hr: number | null;
   /** Mean of per-point cadence inside the lap (steps/min); null without samples. */
   avg_cadence_spm?: number | null;
+  /** Pool swimming only: stroke, stroke count, SWOLF and the rest at the wall after this length. */
+  pool?: WorkoutPoolLength | null;
+}
+
+/** One pool length; a field is absent when the watch did not record it. */
+export interface WorkoutPoolLength {
+  stroke?: 'breaststroke' | 'freestyle';
+  /** Zepp's raw stroke code; codes not yet matched to a stroke have no `stroke`. */
+  stroke_code?: number;
+  stroke_count?: number;
+  stroke_rate_spm?: number;
+  distance_per_stroke_m?: number;
+  swolf?: number;
+  pace_s_per_100m?: number;
+  swim_ms?: number;
+  rest_after_seconds?: number;
 }
 
 /** One kilometre of a workout, cut from the server's cumulative distance. */

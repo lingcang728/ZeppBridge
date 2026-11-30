@@ -8,9 +8,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 mod parse;
+mod pool;
 mod splits;
 
+pub use pool::PoolLength;
+
 use parse::*;
+use pool::parse_pool_lengths;
 use splits::*;
 
 const COORD_FACTOR: f64 = 100_000_000.0;
@@ -150,6 +154,9 @@ pub struct WorkoutLap {
     pub duration_seconds: i64,
     pub avg_hr: Option<i32>,
     pub max_hr: Option<i32>,
+    /// 泳池里的一趟才有：泳姿、划水、池边休息。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool: Option<PoolLength>,
 }
 
 /// Altitude has to move by at least this much before it counts as climbing.
@@ -489,12 +496,25 @@ pub fn decode_workout_detail(
         }
     }
 
-    let strength_sets = crate::decoder::strength::parse_strength_sets(data);
+    // 泳池场次的 `lap` 列和力量训练同宽，先认泳池（条件最严），认出来就不再当组读。
+    let pool_lengths = parse_pool_lengths(data, start_time, duration_secs);
+    let pool_lengths = if laps_distance_agrees(&pool_lengths, summary_distance_m) {
+        pool_lengths
+    } else {
+        Vec::new()
+    };
+    let strength_sets = if pool_lengths.is_empty() {
+        crate::decoder::strength::parse_strength_sets(data)
+    } else {
+        Vec::new()
+    };
 
     // 手表自己记的圈。解出来之后还要和汇总对一遍账：距离加起来对不上、
     // 或者最后一圈不在运动结束的时刻，就说明列读错了，整份丢掉。
     // 力量训练的 62 列 lap 存的是逐组动作（距离与累计秒恒为 0），不进分圈分支。
-    let laps = if !strength_sets.is_empty() {
+    let laps = if !pool_lengths.is_empty() {
+        pool_lengths
+    } else if !strength_sets.is_empty() {
         Vec::new()
     } else {
         let candidate = parse_laps(data.get("lap"), start_time);

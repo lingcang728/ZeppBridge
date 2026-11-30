@@ -358,7 +358,8 @@ impl Sanitizer {
         }
     }
 
-    /// 逐趟 / 分圈：`序号,累计秒,距离,…,心率,…;` 一行一趟。各列原样，第 5 列（平均心率）换成 0。
+    /// 逐趟 / 分圈：`序号,累计秒,距离,…,心率,…;` 一行一趟。各列原样，心率列换成 0：
+    /// 第 4 列是平均心率；第 67 列没有核实，但数值和心率一致，一并遮掉。
     fn lap_value(&mut self, value: &Value, path: &str, depth: usize) -> Value {
         let Value::String(text) = value else {
             return self.keep_value(value, path, depth);
@@ -372,7 +373,7 @@ impl Sanitizer {
                 row.split(',')
                     .enumerate()
                     .map(|(column, cell)| {
-                        if column == 4 && cell.trim().parse::<f64>().is_ok() {
+                        if matches!(column, 4 | 67) && cell.trim().parse::<f64>().is_ok() {
                             self.masked += 1;
                             "0".to_string()
                         } else {
@@ -686,6 +687,26 @@ mod tests {
     }
 
     #[test]
+    fn both_heart_rate_columns_of_a_wide_lap_row_are_masked() {
+        let mut columns = vec!["1"; 70];
+        columns[4] = "141";
+        columns[67] = "152";
+        let mut detail = fake_swim_detail();
+        detail["data"]["lap"] = json!(columns.join(","));
+        let (_, value) = sample(vec![SamplePart {
+            part: "detail",
+            channel: "legacy",
+            payload: detail,
+        }]);
+        let lap = value["parts"][0]["payload"]["data"]["lap"]
+            .as_str()
+            .unwrap();
+        let cells: Vec<&str> = lap.split(',').collect();
+        assert_eq!((cells[4], cells[67]), ("0", "0"));
+        assert_eq!(cells[13], "1");
+    }
+
+    #[test]
     fn keeps_decoding_fields_and_removes_personal_ones() {
         let (sample, value) = sample(vec![
             SamplePart {
@@ -741,7 +762,7 @@ mod tests {
         assert_eq!(detail["heart_rate"], "0,0;1,0;1,-0");
         // 泳池配速是白名单，原样。
         assert_eq!(detail["pool_swim_pace"], "0,120;60,118");
-        // 逐趟：各列原样，第 5 列心率换成 0。
+        // 逐趟：各列原样，心率列换成 0。
         assert_eq!(
             detail["lap"],
             "0,62,25,s00000000000,0,62,-20000,1;1,124,25,s00000000000,0,124,-20000,2"
