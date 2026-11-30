@@ -71,6 +71,7 @@ mod devices;
 mod event_windows;
 mod export;
 mod fit_override;
+mod food;
 mod imports;
 mod logbook;
 mod mcp_writes;

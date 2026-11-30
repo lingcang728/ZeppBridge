@@ -24,6 +24,7 @@ use band_items::*;
 use blood_pressure::*;
 use device::*;
 use food::*;
+pub use food::{FoodBucket, FoodRecord, FOOD_INTAKE_METRICS};
 use metrics::*;
 pub use official::{official_stage_anchor, official_workout_type, OfficialSleep};
 pub use parse::payload_is_explicitly_empty;

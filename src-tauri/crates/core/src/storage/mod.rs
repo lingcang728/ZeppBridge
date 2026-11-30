@@ -154,6 +154,7 @@ mod estimate;
 mod event_windows;
 pub mod feedback_toast;
 pub mod fit_override;
+mod food;
 mod freshness;
 mod guards;
 mod hourly_steps;

@@ -337,6 +337,30 @@ impl Database {
                 std::thread::sleep(std::time::Duration::from_millis(150));
             }
         }
+        // 饮食的日合计由全部留存报文凑成，逐条重放时不动，走完一遍再统一重算。
+        // 拿不到写锁的收法和上面每一批一样：修订号不推进，下次启动继续。
+        if plan.iter().any(|(_, _, key)| food::is_food_key(key)) {
+            if background_write_abort_requested() {
+                return Ok(counts);
+            }
+            let _food_guard = match options.batch_lock {
+                Some(dir) => match write_lock::acquire_with_timeout(
+                    dir,
+                    write_lock::WritePurpose::Reprocess,
+                    std::time::Duration::from_secs(30),
+                ) {
+                    Ok(guard) => Some(guard),
+                    Err(error) => {
+                        tracing::warn!("重放让出写锁后没能再拿回来，下次启动继续: {error}");
+                        return Ok(counts);
+                    }
+                },
+                None => None,
+            };
+            let transaction = ReplayBatch::begin(&self.conn)?;
+            self.refresh_food_days(None, None)?;
+            transaction.commit()?;
+        }
         if band_heart_rate > 0 {
             counts.insert("heart_rate".to_string(), band_heart_rate);
         }
