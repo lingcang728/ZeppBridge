@@ -1139,3 +1139,13 @@ fn replaying_strength_workout_extracts_sets_volume_and_rest_without_polluting_la
     assert_eq!(strength.sets[1].exercise_key, None);
     assert_eq!(strength.sets[1].weight_unit, "lb");
 }
+
+/// 引导看到第几版只进不退：旧版应用写进来的小版本号不会让新版再讲一遍。
+#[test]
+fn the_tour_version_survives_in_the_library_and_never_goes_back() {
+    let db = Database::in_memory().unwrap();
+    assert_eq!(db.tour_version().unwrap(), 0);
+    assert_eq!(db.record_tour_version(2).unwrap(), 2);
+    assert_eq!(db.record_tour_version(1).unwrap(), 2);
+    assert_eq!(db.tour_version().unwrap(), 2);
+}

@@ -66,13 +66,14 @@ use commands::{
     set_workout_code_label, set_workout_type_override, shoe_delete, shoe_save, shoes_overview,
     stage_restore, start_fresh_library, start_history_backfill, start_history_sync,
     start_incremental_sync, start_official_login, start_web_login, start_workout_detail_backfill,
-    submit_diagnostic_report, system_region_locale, training_plan_adherence, training_plan_discard,
-    training_plan_history, training_plan_preview, training_plan_publish, training_plan_save_draft,
-    training_plan_set_ai_publish, training_plan_state, training_plan_update_draft,
-    undo_import_batch, undo_workout_edit, verify_auth, verify_backup, workout_feedback_adjusted,
-    workout_feedback_dismiss, workout_feedback_get, workout_feedback_prompt, workout_feedback_save,
-    workout_feedback_snooze, workout_feedback_toast_due, workout_feedback_toast_show,
-    workout_feel_get, workout_feel_save, workout_import_sources, workout_structure_sample,
+    submit_diagnostic_report, system_region_locale, tour_progress, training_plan_adherence,
+    training_plan_discard, training_plan_history, training_plan_preview, training_plan_publish,
+    training_plan_save_draft, training_plan_set_ai_publish, training_plan_state,
+    training_plan_update_draft, undo_import_batch, undo_workout_edit, verify_auth, verify_backup,
+    workout_feedback_adjusted, workout_feedback_dismiss, workout_feedback_get,
+    workout_feedback_prompt, workout_feedback_save, workout_feedback_snooze,
+    workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
+    workout_import_sources, workout_structure_sample,
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
@@ -306,6 +307,21 @@ fn set_tray_locale(app: AppHandle, locale: String) -> std::result::Result<(), ip
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// 整库重放和压缩是一次性的后台活：把这条线程的优先级调低一档，界面和前台程序先用 CPU。
+/// 只影响调度的先后，不影响结果。
+fn lower_thread_priority() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        };
+        // SAFETY: 伪句柄只指当前线程，不用关；失败就维持原来的优先级。
+        unsafe {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        }
+    }
+}
+
 pub fn run() {
     // 便携版刚换完 exe、由旧进程拉起来的这一次：先等旧进程退干净，再初始化单实例——
     // 不然单实例会把这次启动并进还没退出的旧进程，新版本一闪就没了。平常启动只顺手
@@ -563,10 +579,22 @@ pub fn run() {
                         let compaction_handle = app_handle.clone();
                         let compaction_data_dir = init_data_dir.clone();
                         std::thread::spawn(move || {
+                        if replay_flag.is_some() {
+                            // 重放在 core 里跑，不认识 Tauri：另起一个轻线程隔一会儿报一次进度。
+                            let progress_handle = app_handle.clone();
+                            std::thread::spawn(move || {
+                                while storage::replay_in_progress() && !EXIT_GATE.is_exiting() {
+                                    let _ = progress_handle
+                                        .emit("replay://progress", storage::replay_percent());
+                                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                                }
+                            });
+                        }
                             if EXIT_GATE.is_exiting() {
                                 return;
                             }
                             let Some(db) = replay_db else {
+                            lower_thread_priority();
                                 return;
                             };
                             // 写锁按批拿、批间放开（reprocess_raw_records_if_needed_batched）：
@@ -896,6 +924,7 @@ pub fn run() {
             set_user_prefs,
             get_user_prefs,
             get_storage_estimate,
+            tour_progress,
             cleanup_old_data,
             compact_raw_payloads,
             open_data_folder,

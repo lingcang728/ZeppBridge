@@ -237,7 +237,7 @@ pub(crate) use data::{
     remove_workout_fit, reprocess_local_data, run_database_integrity_check, save_fit_export,
     set_device_hidden, set_device_model_override, set_heart_rate_zone_preference,
     set_metric_excluded, set_user_prefs, set_workout_code_label, set_workout_type_override,
-    submit_diagnostic_report,
+    submit_diagnostic_report, tour_progress,
 };
 pub(crate) use data_letters::{
     data_letters_mail_status, data_letters_open_capsule, data_letters_seal_capsule,

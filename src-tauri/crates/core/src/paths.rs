@@ -85,6 +85,16 @@ pub fn resolve_data_dir() -> io::Result<PathBuf> {
     } else {
         exe_dir.join("data")
     };
+    // 在压缩包里直接双击，程序其实跑在系统临时目录里：数据放它旁边，下次解压到另一个
+    // 临时文件夹（或者临时目录被清理），登录和历史就一起不见了。那里已经有库的话照旧
+    // 用它，不自作主张换目录。
+    #[cfg(windows)]
+    if is_transient_dir(exe_dir, &std::env::temp_dir()) && !data_dir.join(SQLITE_GROUP[0]).exists()
+    {
+        let base = user_data_dir()?;
+        ensure_writable_dir(&base)?;
+        return Ok(base);
+    }
     match ensure_writable_dir(&data_dir) {
         Ok(()) => Ok(data_dir),
         Err(error) => fall_back_to_user_data_dir(&data_dir, error),
@@ -475,6 +485,15 @@ fn live_user_data_dir() -> Option<PathBuf> {
         None
     } else {
         user_data_dir().ok()
+    }
+}
+
+/// `dir` 是不是在系统临时目录底下。两边都先解析成真实路径：`%TEMP%` 常是 8.3 短名。
+#[cfg(any(windows, test))]
+fn is_transient_dir(dir: &Path, temp: &Path) -> bool {
+    match (dir.canonicalize(), temp.canonicalize()) {
+        (Ok(dir), Ok(temp)) => dir.starts_with(temp),
+        _ => false,
     }
 }
 

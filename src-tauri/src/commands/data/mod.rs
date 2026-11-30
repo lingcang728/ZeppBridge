@@ -414,6 +414,26 @@ pub async fn get_user_prefs(
     spawn_independent_read(state.data_dir.clone(), |db| db.user_prefs()).await
 }
 
+/// 新手引导看到第几版。给了 `seen` 就记下（只进不退），不给只读。
+#[tauri::command]
+pub async fn tour_progress(
+    state: tauri::State<'_, AppState>,
+    seen: Option<i64>,
+) -> std::result::Result<i64, AppError> {
+    match seen {
+        None => spawn_independent_read(state.data_dir.clone(), |db| db.tour_version()).await,
+        Some(version) => {
+            with_write(
+                &state.data_dir,
+                &state.db,
+                WritePurpose::Metadata,
+                move |db| db.record_tour_version(version),
+            )
+            .await
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn set_user_prefs(
     state: tauri::State<'_, AppState>,

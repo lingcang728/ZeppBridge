@@ -13,7 +13,7 @@ import {
 } from './sync/run';
 import {
   appStatus, applyLoginStatus, autoSyncEnabled, cloudStaleTip, autoSyncInterval, compacting, compactingEvent, compactionPending,
-  compactionSaved, copy, dataReady, dataRevision, loginStatus, notice, refreshStatus, streamRevisions, streamUpdate,
+  compactionSaved, copy, dataReady, dataRevision, loginStatus, notice, refreshStatus, replayEvent, replaying, replayPercent, streamRevisions, streamUpdate,
   syncProgress, syncReport, syncState,
 } from './sync/state';
 
@@ -166,7 +166,13 @@ const initialize = async () => {
       }),
       safeListen<LoginStatus>('login://status', applyLoginStatus),
       // 启动时的重放做完了：让路的同步马上跑（compaction://finished 那边也一样）。
+      safeListen<number | null>('replay://progress', (percent) => {
+        // 报进度的线程和重放各跑各的：收尾之后晚到的一条不能把提示又点亮。
+        if (replayEvent.value?.running === false) return;
+        replayEvent.value = { running: true, percent: typeof percent === 'number' ? percent : null };
+      }),
       safeListen('replay://finished', () => {
+        replayEvent.value = { running: false, percent: null };
         void refreshStatus({ preserveError: true });
         retryDeferredNow();
       }),
@@ -273,6 +279,8 @@ export const useSyncController = () => ({
   compactionSaved: readonly(compactionSaved),
   autoSyncEnabled: readonly(autoSyncEnabled),
   autoSyncInterval: readonly(autoSyncInterval),
+  replaying,
+  replayPercent,
   isSyncing: computed(() => syncState.value === 'syncing'),
   /** 这一轮同步让路了（重放 / 压缩 / 写锁忙），等它们做完会自己重跑。界面要说出来，不然像「点了没反应」。 */
   syncDeferred: computed(() => syncState.value === 'deferred'),

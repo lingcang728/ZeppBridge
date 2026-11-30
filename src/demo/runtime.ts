@@ -132,6 +132,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     get_login_status: () => ({ state: 'connected', message: '', page_url: '' }),
     get_official_status: () => ({ state: 'connected', message_code: null, message: null, user_id_masked: '****0000', nickname: demoText().nickname, connected_at: Math.floor(data.now.getTime() / 1000) - 86_400 * 40, authorize_url: null }),
     get_user_prefs: () => demoPrefs(),
+    tour_progress: () => 0,
     get_local_api_status: () => demoLocalApi(),
     get_device_profiles: () => demoDevices(data),
     get_capability_overview: () => demoCapabilities(data),

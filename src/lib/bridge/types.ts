@@ -456,6 +456,8 @@ export interface BridgeBackend {
   getStorageEstimate(days: number): Promise<StorageEstimate>;
   setUserPrefs(retentionDays: number, historySyncDays: number, archiveEnabled?: boolean): Promise<UserPrefs>;
   getUserPrefs(): Promise<UserPrefs>;
+  /** 新手引导看到第几版（0 = 没看过）；给了 `seen` 就先记下，只进不退。 */
+  tourProgress(seen?: number): Promise<number>;
 
   getDailyHeartRateExtremes(days: number): Promise<DailyHeartRateExtreme[]>;
   getRecentSleep(limit?: number): Promise<SleepSession[]>;

@@ -363,6 +363,10 @@ export const tauriBackend: BridgeBackend = {
     return call<UserPrefs>('set_user_prefs', { retentionDays, historySyncDays, archiveEnabled });
   },
 
+  tourProgress(seen?: number) {
+    return call<number>('tour_progress', { seen: seen ?? null });
+  },
+
   getUserPrefs() {
     return call<UserPrefs>('get_user_prefs');
   },

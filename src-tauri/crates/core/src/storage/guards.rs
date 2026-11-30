@@ -63,6 +63,26 @@ pub(crate) fn note_content_change() {
 pub(super) static REPLAY_IN_PROGRESS: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);
 
+/// 这一轮重放过了几条、一共几条。总数为 0 = 还没数出来，界面就不写百分比。
+static REPLAY_DONE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static REPLAY_TOTAL: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+pub(super) fn set_replay_progress(done: usize, total: usize) {
+    REPLAY_DONE.store(done, std::sync::atomic::Ordering::SeqCst);
+    REPLAY_TOTAL.store(total, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// 重放进度的百分比；没在重放、或者总数还没数出来就是 `None`。
+/// 做完之前最多到 99：最后一步还要收尾，提前写 100 会让人以为卡住了。
+pub fn replay_percent() -> Option<u8> {
+    let total = REPLAY_TOTAL.load(std::sync::atomic::Ordering::SeqCst);
+    if total == 0 || !replay_in_progress() {
+        return None;
+    }
+    let done = REPLAY_DONE.load(std::sync::atomic::Ordering::SeqCst);
+    Some((done.saturating_mul(100) / total).min(99) as u8)
+}
+
 /// Whether a raw-payload replay is running right now.
 pub fn replay_in_progress() -> bool {
     REPLAY_IN_PROGRESS.load(std::sync::atomic::Ordering::SeqCst) > 0
@@ -102,7 +122,9 @@ impl ReplayGuard {
 
 impl Drop for ReplayGuard {
     fn drop(&mut self) {
-        REPLAY_IN_PROGRESS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+        if REPLAY_IN_PROGRESS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst) == 1 {
+            set_replay_progress(0, 0);
+        }
     }
 }
 
