@@ -183,7 +183,7 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
             <tr>
               <th scope="col">{{ t.colExercise }}</th>
               <th scope="col" class="num">{{ t.colSets }}</th>
-              <th scope="col" class="num">{{ t.colTotalReps }}</th>
+              <th scope="col" class="num col-reps">{{ t.colTotalReps }}</th>
               <th scope="col" class="num">{{ t.colWeight }}</th>
               <th class="col-chev"></th>
             </tr>
@@ -198,7 +198,7 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
                 </button>
               </td>
               <td class="num mono">{{ ex.sets }}</td>
-              <td class="num mono">{{ ex.totalReps }}</td>
+              <td class="num mono col-reps">{{ ex.totalReps }}</td>
               <td class="col-weight mono" :class="{ muted: ex.unweighted }"><span v-for="text in ex.weights" :key="text">{{ text }}</span></td>
               <td class="col-chev"><Icon name="chevron-down" :size="14" class="chev" :class="{ open: open.has(ex.key) }" /></td>
             </tr>
@@ -296,20 +296,22 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .ex-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .set-table .col-weight { text-align: right; }
 .col-weight > span { display: block; }
+.col-weight:not(.muted) > span { white-space: nowrap; }
 .col-chev { width: 22px; padding-left: 0 !important; padding-right: 2px !important; color: var(--subtle); text-align: right; line-height: 0; }
 .chev { transition: transform 500ms cubic-bezier(.4, .6, .2, 1); }
 .chev.open { transform: rotate(180deg); }
-.ex-sets > td { position: relative; padding: 0 !important; }
+/* max-width: 0 = 展开的面板不参与外层表的列宽计算，展开收起时各列不横跳。 */
+.ex-sets > td { position: relative; max-width: 0; padding: 0 !important; }
 .ex-panel { overflow: clip; }
 .ex-panel.leaving { position: absolute; top: 0; left: 0; right: 0; border-bottom: 0; pointer-events: none; }
 .ex-sets:has(> td > .ex-panel.leaving) > td { border-bottom: 0; }
 .ex-panel-in { padding: 0 0 8px 14px; }
 /* 固定列宽：几个动作同时点开，逐组的列上下对齐。 */
 .set-table.sub { table-layout: fixed; }
-.set-table.sub .col-idx { width: 13%; }
-.set-table.sub .col-load { width: 25%; }
-.set-table.sub th { padding: 6px; border-bottom: none; }
-.set-table.sub td { padding: 7px 6px; border-bottom: none; }
+.set-table.sub .col-idx { width: 72px; }
+.set-table.sub .col-load { width: 28%; }
+.set-table.sub th { padding: 6px; border-bottom: none; white-space: normal; overflow-wrap: anywhere; vertical-align: bottom; }
+.set-table.sub td { padding: 7px 6px; border-bottom: none; white-space: normal; overflow-wrap: anywhere; }
 .set-table.sub td:first-child, .set-table.sub th:first-child { border-radius: 6px 0 0 6px; }
 .strength-card.folding { overflow: visible; }
 .set-table tbody tr.lit td { background: color-mix(in srgb, var(--training) 10%, transparent); }
@@ -330,11 +332,24 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 @container (max-width: 520px) {
   .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@container (max-width: 640px) {
+/* 列按宽度收：逐组先收累计用时和消耗，再收心率，最后只剩组序和负荷；这时总次数也收起，每组的次数在展开里。 */
+@container (max-width: 720px) {
   .col-elapsed, .col-kcal { display: none; }
+  .set-table.sub .col-load { width: 36%; }
+}
+@container (max-width: 560px) {
+  .col-hr { display: none; }
+  .set-table.sub .col-load { width: 48%; }
+  .set-table th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
+  .ex-muscle { white-space: normal; }
 }
 @container (max-width: 440px) {
-  .col-dur, .col-hr { display: none; }
+  .col-dur, .col-reps { display: none; }
+  .set-table.sub .col-load { width: auto; }
+  .set-table th, .set-table td { padding-left: 3px; padding-right: 3px; }
+}
+@container (max-width: 300px) {
+  .ex-name { overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) { .set-table tbody tr, .chev { transition: none; } }
 </style>
