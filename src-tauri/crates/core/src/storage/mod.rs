@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 /// 当前 SQLite schema 版本（`PRAGMA user_version`）。加新版本只能追加迁移
 /// 步骤，不要改已有 DDL。
-pub const CURRENT_SCHEMA_VERSION: i64 = 55;
+pub const CURRENT_SCHEMA_VERSION: i64 = 56;
 
 /// 写进备份 manifest 的应用版本。Core 是独立 crate，用它自己的包版本。
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -88,6 +88,9 @@ pub struct StoredMetricRecord {
 const PREVIOUS_RELEASE_NORMALIZER_REVISION: &str = "zepp-normalizer-2026-09-v21-elliptical";
 
 const LAST_CLOUD_SYNC_AT_KEY: &str = "last_cloud_sync_at";
+/// 第一封来信的标记：值为 `skipped` 就永远不寄（升级上来的老库，迁移 v56 写入）。
+pub(crate) const FIRST_LETTER_META_KEY: &str = "first_letter";
+pub(crate) const FIRST_LETTER_SKIPPED: &str = "skipped";
 
 const LAST_CLOUD_SYNC_OUTCOME_KEY: &str = "last_cloud_sync_outcome";
 

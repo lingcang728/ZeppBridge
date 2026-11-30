@@ -7,6 +7,7 @@ use chrono::{Local, NaiveDate, Utc};
 use serde::Serialize;
 use zeppbridge_core::insight::letters::{DataLetter, MailStatus, OnThisDayYear};
 use zeppbridge_core::storage::write_lock::WritePurpose;
+use zeppbridge_core::storage::Database;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DataLettersView {
@@ -14,7 +15,19 @@ pub struct DataLettersView {
     pub on_this_day: Vec<OnThisDayYear>,
 }
 
-/// 打开信匣：上一周的来信还没寄就先寄（短写入；写锁被同步占着时这次就不寄，下次再说），
+/// 该寄的都寄出：第一封来信（第一次同步完成之后，一库一封）和上一周的来信。
+fn deliver_due_letters(
+    db: &Database,
+    today: NaiveDate,
+) -> zeppbridge_core::models::error::Result<()> {
+    let now = Utc::now();
+    // 两封各寄各的：一封没寄成不耽误另一封。
+    let first = db.ensure_first_letter(today, now);
+    db.ensure_weekly_letter(today, now)?;
+    first.map(|_| ())
+}
+
+/// 打开信匣：第一封来信、上一周的来信还没寄就先寄（短写入；写锁被同步占着时这次就不寄，下次再说），
 /// 再读出全部来信和那年今天。
 #[tauri::command]
 pub async fn data_letters_state(
@@ -25,7 +38,7 @@ pub async fn data_letters_state(
         &state.data_dir,
         &state.db,
         WritePurpose::Metadata,
-        move |db| db.ensure_weekly_letter(today, Utc::now()),
+        move |db| deliver_due_letters(db, today),
     )
     .await;
     spawn_independent_read(state.data_dir.clone(), move |db| {
@@ -37,8 +50,8 @@ pub async fn data_letters_state(
     .await
 }
 
-/// 来信提醒（左上角标志变成信封）要看的状态。和打开信匣一样先把上一周的来信寄出
-/// （写锁被占着这次就不寄），再读最新一封每周来信的 id 和到了日子还封着的胶囊。
+/// 来信提醒（左上角标志变成信封）要看的状态。和打开信匣一样先把该寄的来信寄出
+/// （写锁被占着这次就不寄），再读第一封、最新一封每周来信的 id 和到了日子还封着的胶囊。
 #[tauri::command]
 pub async fn data_letters_mail_status(
     state: tauri::State<'_, AppState>,
@@ -48,7 +61,7 @@ pub async fn data_letters_mail_status(
         &state.data_dir,
         &state.db,
         WritePurpose::Metadata,
-        move |db| db.ensure_weekly_letter(today, Utc::now()),
+        move |db| deliver_due_letters(db, today),
     )
     .await;
     spawn_independent_read(state.data_dir.clone(), move |db| {

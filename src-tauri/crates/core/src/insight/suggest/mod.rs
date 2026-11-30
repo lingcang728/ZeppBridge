@@ -72,9 +72,9 @@ pub enum Suggestion {
 }
 
 /// 有效类型：用户改过就用改过的。
-const EFFECTIVE_TYPE: &str = "COALESCE(workout_type_override, workout_type)";
+pub(super) const EFFECTIVE_TYPE: &str = "COALESCE(workout_type_override, workout_type)";
 /// 运动时长（秒）：云端给的运动时长优先，没有就用起止时间差。
-const DURATION_S: &str = "COALESCE(moving_seconds, CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER))";
+pub(super) const DURATION_S: &str = "COALESCE(moving_seconds, CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER))";
 
 impl Database {
     /// 今天该不该出建议卡、出哪几张（按优先级：刚运动完 → 昨晚睡得差 → 很久没动）。
@@ -154,7 +154,7 @@ impl Database {
     }
 
     /// 每晚取一段主睡眠（醒来那天时长最长的一段）：(醒来日, 时长, 深睡)。
-    fn main_nights(
+    pub(super) fn main_nights(
         &self,
         start: NaiveDate,
         end: NaiveDate,

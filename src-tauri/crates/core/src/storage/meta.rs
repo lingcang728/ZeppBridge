@@ -17,6 +17,23 @@ pub struct OfficialSyncAttempt {
 }
 
 impl Database {
+    /// 这个库在此之前用过没有：同步成功过、存着云端报文，或信匣里已经有信。
+    /// 报文表读坏了也算用过（有内容才会坏），不让它拦住迁移。
+    pub(super) fn library_was_in_use(&self) -> Result<bool> {
+        if self.get_app_meta(LAST_CLOUD_SYNC_AT_KEY)?.is_some() {
+            return Ok(true);
+        }
+        match self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM data_letters) OR EXISTS(SELECT 1 FROM raw_records)",
+            [],
+            |row| row.get(0),
+        ) {
+            Ok(used) => Ok(used),
+            Err(error) if is_corrupt_sqlite(&error) => Ok(true),
+            Err(error) => Err(error.into()),
+        }
+    }
+
     pub(super) fn ensure_cloud_sync_metadata(&self) -> Result<()> {
         if self.get_app_meta(LAST_CLOUD_SYNC_AT_KEY)?.is_some()
             || self.get_app_meta(LAST_CLOUD_SYNC_OUTCOME_KEY)?.is_some()

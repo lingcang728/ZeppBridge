@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /* 账号：一行连接状态（官方授权 · 高级数据，两条各报各的，互不冒充）+ 一个主按钮，
    按钮永远是此刻最该做的那一步。网页登录、手动填写、复制授权链接都在高级卡的「登录方式」。 */
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import CredentialRecovery from '../../../components/CredentialRecovery.vue';
 import Icon from '../../../components/Icon.vue';
 import FoldTransition from '../../../components/FoldTransition.vue';
@@ -12,8 +12,12 @@ import WhyHalfData from '../../../components/WhyHalfData.vue';
 import { whyHalfDataMessages } from '../../../components/WhyHalfData.i18n';
 import { useSettingsContext } from '../../../composables/settings/context';
 import { useSyncController } from '../../../composables/useSyncController';
+import { openLetterBoxSheet } from '../../../composables/useLetterBoxSheet';
+import { useFirstLetterText } from '../../../components/letters/firstLetter.i18n';
+import { mailState } from '../../../services/mailState';
 import { revealWeeklyReport } from '../../../lib/revealWeeklyReport';
 import { locale, useMessages } from '../../../i18n';
+import { CONNECT_ROUTE } from '../../../lib/advancedOnly';
 import { openFaq } from '../../../lib/faqLink';
 import { settingsMessages } from '../../Settings.i18n';
 import { deckMessages } from '../deck.i18n';
@@ -30,11 +34,18 @@ const tools = useMessages(workoutToolsMessages);
 const whyOpen = ref(false);
 const { appStatus, isSyncing, syncProgress, dataReady, pickUpReady } = useSyncController();
 const router = useRouter();
+const route = useRoute();
+/* 第一封来信里的「两条连接各能拿到什么」带着 ?why=1 过来：直接把那张对照摊开。 */
+watch(() => route.query.why, (value) => { if (value === '1' && route.path === CONNECT_ROUTE) whyOpen.value = true; }, { immediate: true });
 
 /* 第一次使用（体验评估 #1）：刚连上账号的人停在这张卡里，要看得到第一次同步走到哪了、下一步去哪。
-   同步中：连上了、正在取第几项；取到数据以后：去概览看「这一周」。以后的同步不再出这一行。 */
+   同步中：连上了、正在取第几项；取到数据以后：第一封来信寄到了就去读它（从这颗按钮长出信匣），没有就去概览看「这一周」。
+   以后的同步不再出这一行。 */
+const letter = useFirstLetterText();
+const firstButton = ref<HTMLElement | null>(null);
 const firstSyncing = computed(() => isSyncing.value && !appStatus.value?.last_cloud_sync_at);
 const firstReady = computed(() => dataReady.value.phase === 'ready' && dataReady.value.firstRun && !isSyncing.value);
+const hasFirstLetter = computed(() => firstReady.value && mailState.first);
 const firstLine = computed(() => {
   if (firstReady.value) return d.value.firstReady;
   const progress = syncProgress.value;
@@ -94,7 +105,8 @@ const action = computed<Action | null>(() => {
         <span :class="['first-dot', { done: firstReady }]" aria-hidden="true"></span>
         <div class="s-row-main"><span class="s-row-title">{{ firstLine }}</span></div>
         <div class="s-row-control">
-          <button :class="['button', firstReady ? 'primary' : 'secondary']" type="button" @click="goOverview">{{ d.goOverview }}</button>
+          <button ref="firstButton" :class="['button', firstReady ? 'primary' : 'secondary']" type="button"
+            @click="hasFirstLetter ? openLetterBoxSheet(firstButton, 'letters') : goOverview()">{{ hasFirstLetter ? letter.read : d.goOverview }}</button>
         </div>
       </div>
       <FoldTransition><div v-if="compareOpen" class="s-row is-block compare"><WhyHalfColumns /></div></FoldTransition>

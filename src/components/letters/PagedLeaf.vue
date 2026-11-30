@@ -30,16 +30,20 @@ const measure = async () => {
   emit('pages', Math.max(1, Math.round((inner.scrollWidth + box.value.gap) / step)));
 };
 let observer: ResizeObserver | null = null;
-/* 窗口一变、字体后到（会重排）都重量重报；字体只听事件，不读 document.fonts.ready。 */
+let content: MutationObserver | null = null;
+/* 窗口一变、内容后到（信末那几问、补拉那一行）、字体后到（会重排）都重量重报；字体只听事件，不读 document.fonts.ready。 */
 const remeasure = () => { void measure(); };
 onMounted(() => {
   observer = new ResizeObserver(remeasure);
   if (win.value) observer.observe(win.value);
+  content = new MutationObserver(remeasure);
+  if (flow.value) content.observe(flow.value, { childList: true, characterData: true, subtree: true });
   document.fonts?.addEventListener('loadingdone', remeasure);
   void measure();
 });
 onBeforeUnmount(() => {
   observer?.disconnect();
+  content?.disconnect();
   document.fonts?.removeEventListener('loadingdone', remeasure);
 });
 

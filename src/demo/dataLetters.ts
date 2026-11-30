@@ -1,10 +1,12 @@
 /**
- * 演示里的信匣数据来信：三封每周来信、一个封着的胶囊、一个已经开封的胶囊、那年今天。
+ * 演示里的信匣数据来信：第一封来信、三封每周来信、一个封着的胶囊、一个已经开封的胶囊、那年今天。
  * 数据全是合成的，沿用 dataset 的指标；没有一年前数据的项就不给，和真实现一样不编 0。
  */
-import type { DemoData } from './dataset';
+import { DAYS, type DemoData } from './dataset';
 import { demoWeeklyReport } from './facts';
 import { demoText } from './texts';
+import { sportOf } from '../lib/cards/hands';
+import { demoConnect } from './connect';
 import { at, dayKey, iso, round } from './rng';
 import type { DataLetter, LetterSnapshot, OnThisDayYear } from '../types/letters';
 
@@ -30,14 +32,44 @@ export const createDemoDataLetters = (data: DemoData): Record<string, DemoHandle
     const report = demoWeeklyReport(data);
     const shift = (text: string) => dayKey(at(new Date(`${text}T12:00:00`), -7 * weeksBack));
     return { id, kind: 'weekly', written_at: iso(at(data.now, -7 * weeksBack, 8)), open_on: null, opened_at: null, sealed: false, note: null,
-      weekly: { ...report, recent_start: shift(report.recent_start), recent_end: shift(report.recent_end), baseline_start: shift(report.baseline_start), baseline_end: shift(report.baseline_end) } as DataLetter['weekly'],
+      weekly: { ...report, recent_start: shift(report.recent_start), recent_end: shift(report.recent_end), baseline_start: shift(report.baseline_start), baseline_end: shift(report.baseline_end) } as DataLetter['weekly'], first: null,
       written_snapshot: null, opened_snapshot: null };
   };
   let capsules: DataLetter[] = [
-    { id: 10, kind: 'capsule', written_at: iso(at(data.now, -20, 21)), open_on: day(345), opened_at: null, sealed: true, note: null, weekly: null, written_snapshot: null, opened_snapshot: null },
-    { id: 11, kind: 'capsule', written_at: iso(at(data.now, -330, 22)), open_on: day(-1), opened_at: null, sealed: true, note: null, weekly: null, written_snapshot: null, opened_snapshot: null },
+    { id: 10, kind: 'capsule', written_at: iso(at(data.now, -20, 21)), open_on: day(345), opened_at: null, sealed: true, note: null, weekly: null, first: null, written_snapshot: null, opened_snapshot: null },
+    { id: 11, kind: 'capsule', written_at: iso(at(data.now, -330, 22)), open_on: day(-1), opened_at: null, sealed: true, note: null, weekly: null, first: null, written_snapshot: null, opened_snapshot: null },
   ];
-  const letters = () => [...capsules, weekly(0, 1), weekly(1, 2), weekly(2, 3)]
+  /* 第一封来信：写在数据到齐那天，只有合成数据里真有的项；只连官方时没有 HRV、静息心率那一组对照。 */
+  const first = (): DataLetter => {
+    const from = day(-27), today = day(0);
+    const advanced = demoConnect() !== 'official';
+    const workouts = data.workouts.filter(w => advanced || ['run', 'hike'].includes(sportOf(w.effective_type)));
+    const types = [...new Set(workouts.map(w => w.effective_type))];
+    const nights = data.sleeps.filter(s => dayKey(new Date(s.end_time)) >= from).map(s => s.duration_minutes);
+    const last = [...workouts].sort((a, b) => b.start_time.localeCompare(a.start_time))[0];
+    const compared = [['resting_hr', 'bpm'], ['hrv', 'ms']] as const;
+    const changes = (advanced ? compared : []).flatMap(([metric, unit]) => {
+      const points = data.metrics[metric] ?? [];
+      const recent = points.filter(p => p.date >= from && p.date <= today).map(p => p.value);
+      const earlier = points.filter(p => p.date < from).map(p => p.value);
+      return recent.length < 7 || earlier.length < 7 ? []
+        : [{ metric, unit, recent: mean(recent)!, recent_days: recent.length, earlier: mean(earlier)!, earlier_days: earlier.length }];
+    });
+    const rowOf = (type: string) => {
+      const rows = workouts.filter(w => w.effective_type === type);
+      const meters = rows.reduce((sum, w) => sum + (w.distance_meters ?? 0), 0);
+      return { workout_type: type, count: rows.length, distance_m: meters > 0 ? meters : null,
+        duration_s: rows.reduce((sum, w) => sum + (w.moving_seconds ?? 0), 0), last_start: rows.map(w => w.start_time).sort().pop() ?? '' };
+    };
+    return { id: 20, kind: 'first', written_at: iso(at(data.now, 0, 8)), open_on: null, opened_at: null, sealed: false, note: null, weekly: null,
+      first: { today, earliest_day: day(1 - DAYS), covered_days: DAYS, official_only: !advanced,
+        sports: types.map(rowOf).sort((a, b) => b.count - a.count),
+        sleep: nights.length ? { average_min: mean(nights)!, nights: nights.length } : null,
+        changes,
+        last_workout: last ? { workout_id: last.workout_id, workout_type: last.effective_type, date: dayKey(new Date(last.start_time)), distance_m: last.distance_meters ?? null, duration_s: last.moving_seconds ?? 0 } : null },
+      written_snapshot: null, opened_snapshot: null };
+  };
+  const letters = () => [first(), ...capsules, weekly(0, 1), weekly(1, 2), weekly(2, 3)]
     .sort((a, b) => b.written_at.localeCompare(a.written_at));
   const yearAgo = (): OnThisDayYear[] => {
     const date = new Date(data.now); date.setFullYear(date.getFullYear() - 1);
@@ -56,12 +88,13 @@ export const createDemoDataLetters = (data: DemoData): Record<string, DemoHandle
   return {
     data_letters_state: () => ({ letters: letters(), on_this_day: yearAgo() }),
     data_letters_mail_status: () => ({
+      first_letter_id: 20,
       latest_weekly_id: 1,
       due_capsule_ids: capsules.filter(c => c.sealed && (c.open_on ?? '9999') <= day(0)).map(c => c.id),
     }),
     data_letters_seal_capsule: a => {
       const id = 100 + capsules.length;
-      capsules = [{ id, kind: 'capsule', written_at: iso(new Date()), open_on: String(a.openOn), opened_at: null, sealed: true, note: null, weekly: null, written_snapshot: null, opened_snapshot: null }, ...capsules];
+      capsules = [{ id, kind: 'capsule', written_at: iso(new Date()), open_on: String(a.openOn), opened_at: null, sealed: true, note: null, weekly: null, first: null, written_snapshot: null, opened_snapshot: null }, ...capsules];
       return id;
     },
     data_letters_open_capsule: a => {
