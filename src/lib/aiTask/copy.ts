@@ -64,6 +64,9 @@ const messages = defineMessages(
       '最近四周我的恢复是在变好还是变差？请看静息心率、HRV、睡眠和训练负荷各自的走向、相互是否对得上，区分真实趋势和日常波动，数据缺失的日子如实说明。',
     'ui.ai_template.next_week.name': '排下周',
     'ui.ai_template.next_week.prompt': '结合最近的训练、睡眠、恢复与饮食，先讨论下周安排并允许多轮调整；只有我说定稿后，再按文件末尾的格式输出最终计划。',
+    'ui.ai_template.food_recovery.name': '饮食与恢复',
+    'ui.ai_template.food_recovery.prompt':
+      '请看最近 30 天的饮食记录、体重、睡眠、恢复和训练之间有没有关系：吃得多和少的日子，第二天的睡眠、静息心率、HRV 有什么不同；体重往哪走，和摄入、训练量对不对得上；训练量大的日子吃得够不够。饮食靠手动记录，先说清楚记了几天、够不够下结论；没记的日子不当成没吃，没有的数据不猜，不做诊断，也不替我定热量目标。',
     'ui.ai_template.week_review.name': '这一周',
     'ui.ai_template.week_review.prompt':
       '请看看这一周：睡眠、恢复、心率和运动量和平时比有什么变化，哪些值得留意，哪些只是正常波动。只根据数据说话，不做诊断，缺数据的日子如实说明。',
@@ -115,6 +118,9 @@ const messages = defineMessages(
       'Over the last four weeks, is my recovery getting better or worse? Look at resting heart rate, HRV, sleep and training load, whether they agree with each other, and separate real trends from day-to-day noise. Say plainly where data is missing.',
     'ui.ai_template.next_week.name': 'Plan next week',
     'ui.ai_template.next_week.prompt': 'Discuss next week using recent training, sleep, recovery and food. Allow changes across multiple turns; only return the final plan format when I say finalize.',
+    'ui.ai_template.food_recovery.name': 'Food and recovery',
+    'ui.ai_template.food_recovery.prompt':
+      'Over the last 30 days, do my food log, weight, sleep, recovery and training relate to each other? Compare the sleep, resting heart rate and HRV that follow higher- and lower-intake days; say where my weight is heading and whether that fits intake and training; and whether I eat enough on heavy training days. Food is logged by hand, so first say how many days are logged and whether that supports a conclusion. Do not treat unlogged days as not eating, do not guess missing data, no diagnosis, and do not set a calorie target for me.',
     'ui.ai_template.week_review.name': 'This week',
     'ui.ai_template.week_review.prompt':
       'Review this week: how sleep, recovery, heart rate and activity compare with usual, which changes are worth noticing and which are ordinary variation. Stick to the data, no diagnosis, and say plainly where data is missing.',
@@ -165,6 +171,9 @@ const messages = defineMessages(
       'En las últimas cuatro semanas, ¿mi recuperación va a mejor o a peor? Mira la frecuencia cardíaca en reposo, la VFC, el sueño y la carga de entrenamiento, si coinciden entre sí, y separa las tendencias reales de la variación diaria. Indica claramente dónde faltan datos.',
     'ui.ai_template.next_week.name': 'Planificar la próxima semana',
     'ui.ai_template.next_week.prompt': 'Hablemos de la próxima semana usando entrenamiento, sueño, recuperación y alimentación. Podemos ajustar varias veces; da el formato final solo cuando diga versión final.',
+    'ui.ai_template.food_recovery.name': 'Alimentación y recuperación',
+    'ui.ai_template.food_recovery.prompt':
+      'En los últimos 30 días, ¿hay relación entre mi registro de comidas, el peso, el sueño, la recuperación y el entrenamiento? Compara el sueño, la frecuencia cardíaca en reposo y la VFC tras los días de más y de menos ingesta; di hacia dónde va mi peso y si encaja con la ingesta y el entrenamiento; y si como lo suficiente los días de mucha carga. La comida se anota a mano: di primero cuántos días hay anotados y si bastan para concluir algo. Un día sin anotar no es un día sin comer; no inventes los datos que faltan, sin diagnósticos, y no me fijes un objetivo de calorías.',
     'ui.ai_template.week_review.name': 'Esta semana',
     'ui.ai_template.week_review.prompt':
       'Repasa esta semana: cómo se comparan el sueño, la recuperación, la frecuencia cardíaca y la actividad con lo habitual, qué cambios merecen atención y cuáles son variación normal. Cíñete a los datos, sin diagnósticos, e indica claramente dónde faltan datos.',

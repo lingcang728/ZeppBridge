@@ -521,7 +521,7 @@ fn builtin_payload(
 ///
 /// 用 `LazyLock` 而不是 `const`：payload 由 serde 生成，免去手维护一段
 /// 没人复查的 JSON 字面量。
-pub(crate) static BUILTIN_TEMPLATE_SEEDS: std::sync::LazyLock<[BuiltinTemplateSeed; 7]> =
+pub(crate) static BUILTIN_TEMPLATE_SEEDS: std::sync::LazyLock<[BuiltinTemplateSeed; 8]> =
     std::sync::LazyLock::new(|| {
         [
             BuiltinTemplateSeed {
@@ -669,6 +669,22 @@ pub(crate) static BUILTIN_TEMPLATE_SEEDS: std::sync::LazyLock<[BuiltinTemplateSe
                     ],
                     AiTaskDetailLevel::Standard,
                     "结合最近的训练、睡眠、恢复与饮食，先讨论下周安排并允许多轮调整；只有我说定稿后，再按文件末尾的格式输出最终计划。",
+                    &["sleep_score", "resting_hr", "training_load"], &[],
+                ),
+            },
+            BuiltinTemplateSeed {
+                id: "food_recovery",
+                name: "饮食与恢复",
+                payload: builtin_payload(
+                    "food_recovery", "饮食与恢复",
+                    &[
+                        (AiTaskCategory::Workout, true, 29), (AiTaskCategory::Sleep, true, 29),
+                        (AiTaskCategory::Recovery, true, 29), (AiTaskCategory::HeartRate, true, 29),
+                        (AiTaskCategory::Training, true, 29), (AiTaskCategory::Body, true, 29),
+                        (AiTaskCategory::PersonalNote, true, 0), (AiTaskCategory::Attachment, true, 0),
+                    ],
+                    AiTaskDetailLevel::Standard,
+                    "请看最近 30 天的饮食记录、体重、睡眠、恢复和训练之间有没有关系：吃得多和少的日子，第二天的睡眠、静息心率、HRV 有什么不同；体重往哪走，和摄入、训练量对不对得上；训练量大的日子吃得够不够。饮食靠手动记录，先说清楚记了几天、够不够下结论；没记的日子不当成没吃，没有的数据不猜，不做诊断，也不替我定热量目标。",
                     &["sleep_score", "resting_hr", "training_load"], &[],
                 ),
             },
