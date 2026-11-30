@@ -182,6 +182,8 @@ const initialize = async () => {
         void refreshStatus({ preserveError: true });
         if (report?.content_changed ?? (report?.total_records ?? 0) > 0) dataRevision.value += 1;
       }),
+      // 关联的 unstrap 备份文件夹自动补进来了数据：让各页重查。
+      safeListen('imports://added', () => { dataRevision.value += 1; }),
       safeListen<number>('compaction://started', (pending) => {
         compactionPending.value = typeof pending === 'number' ? pending : 0;
         compactingEvent.value = true;
@@ -277,10 +279,10 @@ export const useSyncController = () => ({
   compacting,
   compactionPending: readonly(compactionPending),
   compactionSaved: readonly(compactionSaved),
-  autoSyncEnabled: readonly(autoSyncEnabled),
-  autoSyncInterval: readonly(autoSyncInterval),
   replaying,
   replayPercent,
+  autoSyncEnabled: readonly(autoSyncEnabled),
+  autoSyncInterval: readonly(autoSyncInterval),
   isSyncing: computed(() => syncState.value === 'syncing'),
   /** 这一轮同步让路了（重放 / 压缩 / 写锁忙），等它们做完会自己重跑。界面要说出来，不然像「点了没反应」。 */
   syncDeferred: computed(() => syncState.value === 'deferred'),

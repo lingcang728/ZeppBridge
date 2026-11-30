@@ -13,6 +13,7 @@ mod local_api;
 mod main_window;
 mod tray_i18n;
 mod uninstall;
+mod unstrap_folder;
 pub use uninstall::{purge_credentials_for_uninstall, PURGE_CREDENTIALS_ARG};
 pub mod feedback_toast;
 #[cfg(feature = "github-updater")]
@@ -306,7 +307,6 @@ fn set_tray_locale(app: AppHandle, locale: String) -> std::result::Result<(), ip
     Ok(())
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// 整库重放和压缩是一次性的后台活：把这条线程的优先级调低一档，界面和前台程序先用 CPU。
 /// 只影响调度的先后，不影响结果。
 fn lower_thread_priority() {
@@ -322,6 +322,7 @@ fn lower_thread_priority() {
     }
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // 便携版刚换完 exe、由旧进程拉起来的这一次：先等旧进程退干净，再初始化单实例——
     // 不然单实例会把这次启动并进还没退出的旧进程，新版本一闪就没了。平常启动只顺手
@@ -578,7 +579,6 @@ pub fn run() {
                         // 同一个线程里，省得互相抢；也都不能挡住窗口创建。
                         let compaction_handle = app_handle.clone();
                         let compaction_data_dir = init_data_dir.clone();
-                        std::thread::spawn(move || {
                         if replay_flag.is_some() {
                             // 重放在 core 里跑，不认识 Tauri：另起一个轻线程隔一会儿报一次进度。
                             let progress_handle = app_handle.clone();
@@ -590,11 +590,12 @@ pub fn run() {
                                 }
                             });
                         }
+                        std::thread::spawn(move || {
                             if EXIT_GATE.is_exiting() {
                                 return;
                             }
-                            let Some(db) = replay_db else {
                             lower_thread_priority();
+                            let Some(db) = replay_db else {
                                 return;
                             };
                             // 写锁按批拿、批间放开（reprocess_raw_records_if_needed_batched）：
@@ -764,6 +765,7 @@ pub fn run() {
             #[cfg(feature = "github-updater")]
             updates::silent::spawn_periodic_recheck(app.handle().clone());
             auto_sync::spawn(app.handle().clone());
+            unstrap_folder::spawn(app.handle().clone());
             diagnostics::log("Startup: application setup complete");
             Ok(())
         });
@@ -838,6 +840,7 @@ pub fn run() {
             undo_import_batch,
             workout_import_sources,
             export_for_unstrap,
+            unstrap_folder::unstrap_folder,
             export_my_records,
             get_workout_fit_override,
             import_workout_fit,
@@ -921,10 +924,10 @@ pub fn run() {
             ai_handoff_copy_file,
             ai_handoff_autopaste,
             ai_handoff_cancel,
+            tour_progress,
             set_user_prefs,
             get_user_prefs,
             get_storage_estimate,
-            tour_progress,
             cleanup_old_data,
             compact_raw_payloads,
             open_data_folder,

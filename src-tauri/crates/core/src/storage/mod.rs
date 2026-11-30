@@ -187,6 +187,7 @@ mod structure_sample;
 pub mod training_context;
 pub(crate) mod training_coverage;
 pub mod training_plan;
+pub mod unstrap_folder;
 mod util;
 pub mod workout_feedback;
 mod workout_row;

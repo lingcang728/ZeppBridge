@@ -202,6 +202,7 @@ impl Database {
                 [batch_id],
             )?;
             self.delete_imported_health(batch_id)?;
+            self.pause_unstrap_folder_for(batch_id)?;
             self.conn.execute(
                 "UPDATE import_batches SET undone_at = ?2 WHERE id = ?1 AND undone_at IS NULL",
                 params![batch_id, now.to_rfc3339()],

@@ -598,6 +598,10 @@ export const tauriBackend: BridgeBackend = {
   getSleepStageStrips(sleepIds: string[]) {
     return call<import('../../types/album').SleepStrip[]>('get_sleep_stage_strips', { sleepIds });
   },
+  unstrapFolder(action: 'state' | 'set' | 'clear' | 'resume' | 'check', path?: string) {
+    return call<import('../../types/imports').UnstrapFolder>('unstrap_folder', { action, path: path ?? null });
+  },
+
   exportForUnstrap(days: number | null) {
     return call<import('../../types/imports').UnstrapExportResult>('export_for_unstrap', { days });
   },
