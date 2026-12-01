@@ -21,7 +21,7 @@
  * 减少动态效果 / 低特效：不放封盖和展开，火漆一点就开，翻页交叉淡入，「知道了」直接收起。重读（opened）时直接是信纸。
  */
 import './paper.css';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import ModalDialog from '../ModalDialog.vue';
 import { settleCssAnimations } from '../../lib/motion/settle';
 import ReleaseNotesList from '../shell/ReleaseNotesList.vue';
@@ -97,6 +97,8 @@ const pages = computed<Page[]>(() => sheets.value.flatMap((sheet, sheetIndex) =>
   const n = sheet.kind === 'reply' || (sheet.kind === 'custom' && sheet.fixed) ? 1 : counts.value[sheetIndex] ?? 1;
   return Array.from({ length: n }, (_, sub) => ({ sheet, sheetIndex, sub }));
 }));
+/* 页数变少（补拉那一行收走了）：停在已经没有的那一页就退回最后一页。 */
+watch(() => pages.value.length, (count) => { if (index.value >= count) index.value = Math.max(0, count - 1); });
 
 const timers: number[] = [];
 const later = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };

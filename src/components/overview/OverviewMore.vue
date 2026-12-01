@@ -15,14 +15,15 @@ type Entry = {
   facts: EntryFact[];
   /** 小线画的是哪段时间，或没有数据时的一句说明。 */
   caption: string | null;
+  /** 点了去哪；整张都是灰态时是去连接。 */
+  to: string;
+  aria: string;
 };
 withDefaults(defineProps<{
   body: Entry;
   training: Entry;
   bodyTitle: string;
   trainingTitle: string;
-  bodyAria: string;
-  trainingAria: string;
   /** 没选「我关注」时入口卡在这里；选了时它们排进主卡格子，这里不再摆。 */
   showEntries?: boolean;
 }>(), { showEntries: true });
@@ -32,9 +33,9 @@ withDefaults(defineProps<{
   <div class="overview-more">
     <WeeklyReportCard />
     <div v-if="showEntries" class="entry-pair">
-      <StatusEntryCard to="/body" tone="body" icon="recovery" :aria-label="bodyAria" :title="bodyTitle"
+      <StatusEntryCard :to="body.to" tone="body" icon="recovery" :aria-label="body.aria" :title="bodyTitle"
         :facts="body.facts" :caption="body.caption" />
-      <StatusEntryCard to="/training" tone="training" icon="training-load" :aria-label="trainingAria" :title="trainingTitle"
+      <StatusEntryCard :to="training.to" tone="training" icon="training-load" :aria-label="training.aria" :title="trainingTitle"
         :facts="training.facts" :caption="training.caption" />
     </div>
     <RingsSeasonCard />

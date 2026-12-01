@@ -17,6 +17,7 @@ import { demoPrepare, demoPreview, demoTaskList, demoTemplates } from './ai';
 import { createDemoPlan } from './plan';
 import { demoDayStrip } from './bridge';
 import { demoCapabilities, demoDevices, demoLedger, demoLocalApi, demoOverview, demoPrefs, demoStatus, demoWeeklyReport } from './facts';
+import { connectData, connectStatus, demoConnect } from './connect';
 import { dayKey } from './rng';
 import { hostPost } from './host';
 import { demoText } from './texts';
@@ -44,6 +45,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => { window.setTimeout
 
 export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   const data = buildDemoData(now);
+  const connect = demoConnect();
+  connectData(data, connect);
   const plan = createDemoPlan(now);
   // A disposable website scene: measured low readiness + intervals scheduled today.
   // Never changes the visitor's library or the normal interactive demo dataset.
@@ -63,7 +66,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<string, number[]>();
   let nextId = 1;
-  let status = demoStatus(data);
+  let status = connectStatus(demoStatus(data), connect);
   let excludedMetrics: string[] = [];
   let demoPicks: unknown[] = [];
   const feedbackDone = new Set<string>();
@@ -129,8 +132,10 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
 
     get_app_status: () => status,
     verify_auth: () => status,
-    get_login_status: () => ({ state: 'connected', message: '', page_url: '' }),
-    get_official_status: () => ({ state: 'connected', message_code: null, message: null, user_id_masked: '****0000', nickname: demoText().nickname, connected_at: Math.floor(data.now.getTime() / 1000) - 86_400 * 40, authorize_url: null }),
+    get_login_status: () => ({ state: connect === 'none' || connect === 'official' ? 'idle' : 'connected', message: '', page_url: '' }),
+    get_official_status: () => connect === 'none' || connect === 'advanced'
+      ? { state: 'idle', message_code: null, message: null, user_id_masked: null, nickname: null, connected_at: null, authorize_url: null }
+      : ({ state: 'connected', message_code: null, message: null, user_id_masked: '****0000', nickname: demoText().nickname, connected_at: Math.floor(data.now.getTime() / 1000) - 86_400 * 40, authorize_url: null }),
     get_user_prefs: () => demoPrefs(),
     get_local_api_status: () => demoLocalApi(),
     get_device_profiles: () => demoDevices(data),

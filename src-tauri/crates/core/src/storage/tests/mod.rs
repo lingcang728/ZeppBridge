@@ -70,6 +70,7 @@ mod coach_notes;
 mod devices;
 mod event_windows;
 mod export;
+mod first_letter;
 mod fit_override;
 mod imports;
 mod logbook;

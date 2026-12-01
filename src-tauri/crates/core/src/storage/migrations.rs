@@ -1667,6 +1667,45 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(55, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v56（第一封来信）。data_letters.kind 的 CHECK 加上 'first'：SQLite 改不了 CHECK，照原样重建再搬数据，
+        // id 和自增序号都不变。按表的定义判断要不要重建（不按版本号），降版本重跑也不会重复。
+        let letters_sql: String = self.conn.query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'data_letters'",
+            [],
+            |row| row.get(0),
+        )?;
+        if !letters_sql.contains("'first'") {
+            self.conn.execute_batch(
+                "CREATE TABLE data_letters_v56 (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kind TEXT NOT NULL CHECK(kind IN ('weekly', 'capsule', 'first')),
+                    period_key TEXT UNIQUE,
+                    written_at TEXT NOT NULL,
+                    open_on TEXT,
+                    opened_at TEXT,
+                    note TEXT NOT NULL DEFAULT '',
+                    body TEXT NOT NULL
+                 );
+                 INSERT INTO data_letters_v56(id, kind, period_key, written_at, open_on, opened_at, note, body)
+                    SELECT id, kind, period_key, written_at, open_on, opened_at, note, body FROM data_letters;
+                 DELETE FROM sqlite_sequence WHERE name = 'data_letters_v56';
+                 INSERT INTO sqlite_sequence(name, seq)
+                    SELECT 'data_letters_v56', seq FROM sqlite_sequence WHERE name = 'data_letters';
+                 DROP TABLE data_letters;
+                 ALTER TABLE data_letters_v56 RENAME TO data_letters;
+                 CREATE INDEX IF NOT EXISTS idx_data_letters_kind ON data_letters(kind, id);",
+            )?;
+        }
+        // 第一封来信只寄给新库。升级上来的库只要同步过（有过成功同步的时间、或存着云端报文）、
+        // 或者信匣里已经有信，就记一笔「跳过」；从没同步过的旧库不算，之后第一次同步照样收到。
+        if (1..56).contains(&version) && self.library_was_in_use()? {
+            self.set_app_meta(FIRST_LETTER_META_KEY, FIRST_LETTER_SKIPPED)?;
+        }
+        self.conn.execute_batch("PRAGMA user_version = 56;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(56, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

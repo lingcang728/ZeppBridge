@@ -9,6 +9,7 @@
  * 贴回的那一版的邮票，盖寄出那天的邮戳；作者处理过的，处理结果像一枚红章盖在信封右下。点开和来信同一套：
  * 翻面、拆火漆、抽出自己写的那封。还没寄出去的（离线待寄）没有邮戳。
  * 作者一对一回复过的（3.1.1）：信封左下多一枚「作者回信」章，拆开先是自己写的那页，再是作者那页（黑墨水）。
+ * 第一封来信（第一次同步完成后寄的那一封）排在「来信」最前面，带圆邮戳（FirstLetterTile.vue）。
  * 批次 7 的每周数据来信、时间胶囊、那年今天收在「你的信」（DataLetters.vue）。
  */
 import './paper.css';
@@ -21,6 +22,8 @@ import PostageStamp from './PostageStamp.vue';
 import EnvelopeTile from './EnvelopeTile.vue';
 import LetterEnvelope from './LetterEnvelope.vue';
 import DataLetters from './DataLetters.vue';
+import FirstLetterTile from './FirstLetterTile.vue';
+import { useFirstLetter } from './useFirstLetter';
 import { openAuthorCompose, prefetchAuthorCompose, useAuthorCompose, type AuthorComposePreset } from '../../composables/useAuthorCompose';
 import { useDataLetterText } from './dataLetters.i18n';
 import { useLetterText } from './letters.i18n';
@@ -52,7 +55,7 @@ const dataText = useDataLetterText();
 const wantedTab = () => (TABS.includes(props.tab as Tab) ? (props.tab as Tab) : null);
 const tab = ref<Tab>(wantedTab() ?? 'letters');
 watch(() => props.tab, () => { const next = wantedTab(); if (next) tab.value = next; });
-/* 有新信的分栏在名字后面点一个小圆点（作者回信 → 我的回信；每周来信 / 到期胶囊 → 你的信）。 */
+/* 有新信的分栏在名字后面点一个小圆点（作者回信 → 我的回信；第一封来信 → 来信；每周来信 / 到期胶囊 → 你的信）。 */
 const freshTab = (value: Tab) => mailState.tab === value;
 const tabs = computed(() => [
   { value: 'letters' as const, label: t.value.tabLetters },
@@ -62,6 +65,10 @@ const tabs = computed(() => [
 ]);
 
 const versions = computed(() => letterVersions());
+const { first: firstLetter, ready: firstReady } = useFirstLetter();
+/* 信匣开着时它才寄到：插在最前面会被滚动吸附留在左边看不见的地方，回到排头。 */
+const lettersRail = ref<HTMLElement | null>(null);
+watch(firstLetter, () => { if (lettersRail.value) lettersRail.value.scrollLeft = 0; }, { flush: 'post' });
 const titles = ref(new Map<string, string>());
 watch(locale, async (language) => { titles.value = await echoTitles(language); }, { immediate: true });
 
@@ -234,8 +241,9 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
     <!-- 换分栏：旧的淡出、淡完新的淡入，不位移（2026-10-29 用户：以前是硬切）。 -->
     <Transition name="box-swap" mode="out-in" @before-leave="holdPanel" @enter="growPanel">
     <section v-if="tab === 'letters'" key="letters" class="box-section">
-      <p v-if="!versions.length" class="box-empty">{{ t.emptyLetters }}</p>
-      <ul v-else v-wheel-pan class="letter-rail">
+      <p v-if="firstReady && !versions.length && !firstLetter" class="box-empty">{{ t.emptyLetters }}</p>
+      <ul v-else-if="firstReady" ref="lettersRail" v-wheel-pan class="letter-rail">
+        <FirstLetterTile v-if="firstLetter" :id="firstLetter.id" :letter="firstLetter.letter" />
         <li v-for="(v, i) in versions" :key="v" class="letter-rail-item">
           <EnvelopeTile :label="t.rereadAria(v)" :version="v" :to="t.to" :tilt="(i % 3 - 1) * 0.8" @open="reread(v, $event)">
             <span v-if="repliedTo(v)" class="replied">{{ t.replied }}</span>

@@ -1,18 +1,23 @@
 <script setup lang="ts">
 /* 账号：一行连接状态（官方授权 · 高级数据，两条各报各的，互不冒充）+ 一个主按钮，
    按钮永远是此刻最该做的那一步。网页登录、手动填写、复制授权链接都在高级卡的「登录方式」。 */
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import CredentialRecovery from '../../../components/CredentialRecovery.vue';
 import Icon from '../../../components/Icon.vue';
 import FoldTransition from '../../../components/FoldTransition.vue';
 import ModalDialog from '../../../components/ModalDialog.vue';
+import WhyHalfColumns from '../../../components/WhyHalfColumns.vue';
 import WhyHalfData from '../../../components/WhyHalfData.vue';
 import { whyHalfDataMessages } from '../../../components/WhyHalfData.i18n';
 import { useSettingsContext } from '../../../composables/settings/context';
 import { useSyncController } from '../../../composables/useSyncController';
+import { openLetterBoxSheet } from '../../../composables/useLetterBoxSheet';
+import { useFirstLetterText } from '../../../components/letters/firstLetter.i18n';
+import { mailState } from '../../../services/mailState';
 import { revealWeeklyReport } from '../../../lib/revealWeeklyReport';
 import { locale, useMessages } from '../../../i18n';
+import { CONNECT_ROUTE } from '../../../lib/advancedOnly';
 import { openFaq } from '../../../lib/faqLink';
 import { settingsMessages } from '../../Settings.i18n';
 import { deckMessages } from '../deck.i18n';
@@ -24,15 +29,23 @@ const a = useMessages(accountCardMessages);
 const w = useMessages(whyHalfDataMessages);
 const t = useMessages(settingsMessages);
 const tools = useMessages(workoutToolsMessages);
-/* 「为什么有些数据没有？」常驻在这张卡上：只连官方授权的人看到一半数据时，第一个来找的就是这里。 */
+/* 「为什么有些数据没有？」常驻在这张卡上：只连官方授权的人看到一半数据时，第一个来找的就是这里。
+   一条都没连过时，两条连接的对照直接摊在连接按钮上面，先看清再连；连上任意一条就收回这个入口。 */
 const whyOpen = ref(false);
 const { appStatus, isSyncing, syncProgress, dataReady, pickUpReady } = useSyncController();
 const router = useRouter();
+const route = useRoute();
+/* 第一封来信里的「两条连接各能拿到什么」带着 ?why=1 过来：直接把那张对照摊开。 */
+watch(() => route.query.why, (value) => { if (value === '1' && route.path === CONNECT_ROUTE) whyOpen.value = true; }, { immediate: true });
 
 /* 第一次使用（体验评估 #1）：刚连上账号的人停在这张卡里，要看得到第一次同步走到哪了、下一步去哪。
-   同步中：连上了、正在取第几项；取到数据以后：去概览看「这一周」。以后的同步不再出这一行。 */
+   同步中：连上了、正在取第几项；取到数据以后：第一封来信寄到了就去读它（从这颗按钮长出信匣），没有就去概览看「这一周」。
+   以后的同步不再出这一行。 */
+const letter = useFirstLetterText();
+const firstButton = ref<HTMLElement | null>(null);
 const firstSyncing = computed(() => isSyncing.value && !appStatus.value?.last_cloud_sync_at);
 const firstReady = computed(() => dataReady.value.phase === 'ready' && dataReady.value.firstRun && !isSyncing.value);
+const hasFirstLetter = computed(() => firstReady.value && mailState.first);
 const firstLine = computed(() => {
   if (firstReady.value) return d.value.firstReady;
   const progress = syncProgress.value;
@@ -68,6 +81,7 @@ const advancedState = computed(() => {
 });
 const statusLine = computed(() => [a.value.official(officialState.value), a.value.advanced(advancedState.value)].join(' · '));
 const anyConnected = computed(() => official.connected.value || accountRecognized.value);
+const compareOpen = computed(() => !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
 
 /** 只放一个按钮：官方没连先连官方；官方好了，再看高级数据要不要验证或登录。 */
 type Action = { label: string; primary: boolean; disabled: boolean; run: () => unknown };
@@ -91,9 +105,11 @@ const action = computed<Action | null>(() => {
         <span :class="['first-dot', { done: firstReady }]" aria-hidden="true"></span>
         <div class="s-row-main"><span class="s-row-title">{{ firstLine }}</span></div>
         <div class="s-row-control">
-          <button :class="['button', firstReady ? 'primary' : 'secondary']" type="button" @click="goOverview">{{ d.goOverview }}</button>
+          <button ref="firstButton" :class="['button', firstReady ? 'primary' : 'secondary']" type="button"
+            @click="hasFirstLetter ? openLetterBoxSheet(firstButton, 'letters') : goOverview()">{{ hasFirstLetter ? letter.read : d.goOverview }}</button>
         </div>
       </div>
+      <FoldTransition><div v-if="compareOpen" class="s-row is-block compare"><WhyHalfColumns /></div></FoldTransition>
       <div class="s-row">
         <span class="account-avatar" :class="{ muted: !anyConnected }" aria-hidden="true">{{ initial }}</span>
         <div class="s-row-main">
@@ -117,7 +133,7 @@ const action = computed<Action | null>(() => {
           <button class="button secondary" type="button" :disabled="official.checking.value" @click="official.checkNow">{{ a.checkNow }}</button>
         </div>
       </div>
-      <div class="s-row">
+      <div v-if="!compareOpen" class="s-row">
         <div class="s-row-main">
           <span class="s-row-title">{{ w.title }}</span>
           <span class="s-row-sub">{{ a.whySub }}</span>

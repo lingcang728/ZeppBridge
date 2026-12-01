@@ -1,6 +1,8 @@
 //! 信匣里的数据来信（批次 7）：每周数据来信、时间胶囊、那年今天。
 //!
-//! 三种都只陈述事实，不生成自然语言，也不和任何人群比较——和本地周报同一条规矩。
+//! 第一封来信（`first.rs`）也在这里：第一次同步完成后寄，一库一封。
+//!
+//! 几种都只陈述事实，不生成自然语言，也不和任何人群比较——和本地周报同一条规矩。
 //! 每周来信和胶囊是写下那一刻的快照，存进 `data_letters`（v44）：以后补拉、重解析
 //! 改了派生数据，旧信也不变。那年今天是现算的，本来就全在本机。
 //!
@@ -11,6 +13,9 @@ use super::*;
 use crate::models::error::ZeppBridgeError;
 use chrono::Datelike;
 use rusqlite::{params, OptionalExtension};
+
+mod first;
+pub use first::{FirstLetter, FIRST_LETTER_PERIOD_KEY};
 
 /// 胶囊里写给将来的话，上限和回信一样。
 pub const CAPSULE_NOTE_MAX_CHARS: usize = 1000;
@@ -72,6 +77,7 @@ pub struct DataLetter {
     pub sealed: bool,
     pub note: Option<String>,
     pub weekly: Option<WeeklyReport>,
+    pub first: Option<FirstLetter>,
     pub written_snapshot: Option<LetterSnapshot>,
     pub opened_snapshot: Option<LetterSnapshot>,
 }
@@ -93,10 +99,11 @@ pub struct OnThisDayYear {
     pub workouts: Vec<OnThisDayWorkout>,
 }
 
-/// 来信提醒要看的两样：最新一封每周来信、到了日子还没拆的胶囊。
+/// 来信提醒要看的三样：第一封来信、最新一封每周来信、到了日子还没拆的胶囊。
 /// 「看没看过」不在这里判断——每周来信的已读记在界面那一侧，这里只报事实。
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MailStatus {
+    pub first_letter_id: Option<i64>,
     pub latest_weekly_id: Option<i64>,
     pub due_capsule_ids: Vec<i64>,
 }
@@ -220,9 +227,17 @@ impl Database {
             .ok_or_else(|| invalid("没有这个胶囊"))
     }
 
-    /// 来信提醒用的状态：最新一封每周来信的 id，和开封日已到、还封着的胶囊（按开封日从早到晚）。
+    /// 来信提醒用的状态：第一封来信和最新一封每周来信的 id，和开封日已到、还封着的胶囊（按开封日从早到晚）。
     /// 不读正文，封着的胶囊照样一个字都不给。
     pub fn data_letter_mail_status(&self, today: NaiveDate) -> Result<MailStatus> {
+        let first_letter_id = self
+            .conn
+            .query_row(
+                "SELECT id FROM data_letters WHERE kind = 'first' LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
         let latest_weekly_id = self
             .conn
             .query_row(
@@ -242,6 +257,7 @@ impl Database {
             .query_map([today.to_string()], |row| row.get(0))?
             .collect::<std::result::Result<_, _>>()?;
         Ok(MailStatus {
+            first_letter_id,
             latest_weekly_id,
             due_capsule_ids,
         })
@@ -278,6 +294,7 @@ impl Database {
                 sealed: false,
                 note: None,
                 weekly: None,
+                first: None,
                 written_snapshot: None,
                 opened_snapshot: None,
             };
@@ -287,6 +304,12 @@ impl Database {
                 };
                 report.facts.retain(|fact| keep(&fact.metric));
                 letter.weekly = Some(report);
+            } else if kind == "first" {
+                let Ok(mut first) = serde_json::from_str::<FirstLetter>(&body) else {
+                    continue;
+                };
+                first.strip(keep);
+                letter.first = Some(first);
             } else {
                 let body: CapsuleBody = serde_json::from_str(&body).unwrap_or_default();
                 let strip = |snapshot: Option<LetterSnapshot>| {
@@ -387,5 +410,7 @@ impl Database {
     }
 }
 
+#[cfg(test)]
+mod first_tests;
 #[cfg(test)]
 mod tests;

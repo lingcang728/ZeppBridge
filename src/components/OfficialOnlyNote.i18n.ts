@@ -4,11 +4,13 @@ import { defineMessages } from '../i18n';
 export const officialOnlyNoteMessages = defineMessages(
   {
     text: '只连了 Zepp 官方授权：心率、睡眠、步数、跑步和步行、PAI、体重会同步。HRV、血氧、压力、准备度、训练负荷、骑行等其余运动和设备识别，官方没有开放，需再连「高级数据」。',
+    short: '只连了官方授权：骑行等其余运动和设备识别，也要连「高级数据」。',
     workouts: '只连了官方授权：官方接口只给跑步、步行等部分运动，骑行、力量训练、球类等要再连「高级数据」才有。',
     action: '去连接',
   },
   {
     text: 'Only official Zepp authorization is connected: heart rate, sleep, steps, runs and walks, PAI and weight sync. The official API does not offer HRV, blood oxygen, stress, readiness, training load, cycling and other workouts, or device identification — connect Advanced data for those.',
+    short: 'Only official authorization is connected. Cycling and other workouts, and device identification, need Advanced data too.',
     workouts: 'Only official authorization is connected. The official API returns runs, walks and a few other workouts; cycling, strength training, racket sports and the rest need Advanced data.',
     action: 'Connect',
   },

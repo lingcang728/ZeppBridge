@@ -18,6 +18,8 @@ import { useTrendRange } from '../../composables/useTrendRange';
 import { distanceUnit } from '../../lib/units';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { metricColor } from '../../lib/metricTone';
+import { needsAdvanced } from '../../lib/advancedOnly';
+import { useSyncController } from '../../composables/useSyncController';
 import { coverageLabel, indexSeries, SERIES_FETCH_DAYS, sliceIndexed } from '../../lib/metricSeries';
 import { today as currentToday } from '../../lib/currentDay';
 import {
@@ -33,6 +35,7 @@ const t = useMessages(pinnedMetricsMessages);
 /* 挑选面板只在点「调整」时才用：不放进概览首屏那一块（首屏 CSS 预算）。本机读 chunk 是同一帧的事。 */
 const PinPicker = defineAsyncComponent(() => import('./PinPicker.vue'));
 const range = useTrendRange();
+const { appStatus } = useSyncController();
 
 const pins = ref<string[]>(readPins());
 /** 一次取最长那档（和详情页一样），按页面范围在本地切：切范围不查库，切法也和详情页同一个。 */
@@ -79,6 +82,7 @@ const tiles = computed<PinTileData[]>(() => pins.value.flatMap((id) => {
     // 读失败和「真的没有记录」是两回事：前者不能写成「近 30 天无记录」。
     coverage: !data && loadFailed.value ? t.value.loadFailed : coverageLabel(data),
     tone: metricColor(id),
+    locked: Boolean(fullSeries.value[id]) && needsAdvanced(id, appStatus.value?.data_source, fullSeries.value[id].points.length > 0),
   }];
 }));
 /* 磁贴的内容交给 PinTile 自己渲染，这里的 TransitionGroup 只认「有哪几块、什么顺序」（性能审计 11）。

@@ -182,6 +182,48 @@ describe('advanced data authentication is independent of official authorization'
   });
 });
 
+describe('the two connections are compared before anything is connected', () => {
+  const COMPARE = 'why-columns';
+  const setup = (officialOn: boolean, advancedOn: boolean) => {
+    official.connected.value = officialOn;
+    appStatus.value = status(advancedOn
+      ? { configured: true, auth_state: 'verified', data_source: officialOn ? 'both' : 'legacy' }
+      : { connection_state: officialOn ? 'connected' : 'unconfigured', data_source: officialOn ? 'official' : 'none' });
+  };
+
+  it('nothing connected: both columns sit above the connect button, with the bind-email and credential lines', async () => {
+    setup(false, false);
+    const html = await render(AccountSection);
+    expect(html).toContain(COMPARE);
+    expect(html).toContain('Link an email to that account in the Zepp app first');
+    expect(html).toContain('never pass through ZeppBridge');
+    expect(html.indexOf(COMPARE)).toBeLessThan(html.indexOf('>Connect<'));
+    expect(html).not.toContain('Learn more');
+  });
+
+  it.each([['official only', true, false], ['advanced only', false, true], ['both', true, true]] as const)(
+    '%s: folds back into the dialog entry', async (_name, officialOn, advancedOn) => {
+      setup(officialOn, advancedOn);
+      const html = await render(AccountSection);
+      expect(html).not.toContain(COMPARE);
+      expect(html).toContain('Learn more');
+    });
+
+  it('an expired official authorization is not a first connection', async () => {
+    setup(false, false);
+    official.needsReauth.value = true;
+    expect(await render(AccountSection)).not.toContain(COMPARE);
+  });
+
+  it('only the Simplified Chinese copy names Zepp menu items', async () => {
+    setup(false, false);
+    setLocale('zh');
+    expect(await render(AccountSection)).toContain('「账号与安全」→「更换邮箱」');
+    setLocale('en');
+    expect(await render(AccountSection)).not.toMatch(/Account (and|&amp;) security|Profile|Settings ›/i);
+  });
+});
+
 describe('device list evidence', () => {
   it('official-only without workout evidence: allows refresh without claiming auth failed or a device exists', async () => {
     deviceError.value = 'Zepp authentication is not configured';
