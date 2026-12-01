@@ -13,16 +13,24 @@ pub(super) struct ExportOptions {
 pub(super) fn parse_export_args(args: &[String]) -> Result<ExportOptions, String> {
     let flags = Flags::parse(args)?;
     flags.reject_unknown(&[
-        "json", "format", "from", "to", "workout", "types", "detail", "out",
+        "json",
+        "format",
+        "from",
+        "to",
+        "workout",
+        "types",
+        "detail",
+        "out",
+        "include-hidden",
     ])?;
     let mut seen = BTreeSet::new();
     for (name, value) in &flags.values {
         if !seen.insert(name.as_str()) {
             return Err(format!("--{name} must not be repeated"));
         }
-        if name == "json" {
+        if name == "json" || name == "include-hidden" {
             if value.is_some() {
-                return Err("--json does not take a value".into());
+                return Err(format!("--{name} does not take a value"));
             }
         } else if value.as_deref().is_none_or(|value| value.trim().is_empty()) {
             return Err(format!("--{name} needs a non-empty value"));
@@ -105,6 +113,7 @@ pub(super) fn parse_export_args(args: &[String]) -> Result<ExportOptions, String
             end_date: None,
             data_types: types,
             detail,
+            include_hidden: flags.has("include-hidden"),
         },
     })
 }

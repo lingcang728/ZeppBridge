@@ -20,6 +20,7 @@ pub async fn copy_workout_gpx(
             end_date: None,
             data_types: vec!["workouts".to_owned()],
             detail: ExportDetail::Full,
+            include_hidden: false,
         })
     })
     .await?;

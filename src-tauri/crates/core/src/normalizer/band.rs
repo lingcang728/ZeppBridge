@@ -393,6 +393,7 @@ impl Normalizer {
                 sample_count: workout_sample_count(object),
                 zepp_source: first_string(object, &["source"]),
                 zepp_type,
+                local_trim: None,
             });
         }
         Ok(NormalizedBatch {

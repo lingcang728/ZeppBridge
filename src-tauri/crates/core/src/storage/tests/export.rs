@@ -76,6 +76,7 @@ fn mock_blood_pressure_reaches_storage_series_export_and_capabilities() {
             end_date: None,
             data_types: vec!["blood_pressure".into()],
             detail: ExportDetail::Full,
+            include_hidden: false,
         })
         .unwrap();
     let export: serde_json::Value = serde_json::from_str(&export.0).unwrap();
@@ -717,6 +718,7 @@ fn a_single_workout_export_carries_only_that_workout() {
             .map(|value| value.to_string())
             .collect(),
         detail: ExportDetail::Summary,
+        include_hidden: false,
     };
     let (encoded, _) = db.build_ai_export(&selection).unwrap();
     let export: serde_json::Value = serde_json::from_str(&encoded).unwrap();

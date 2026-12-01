@@ -80,6 +80,10 @@ use commands::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,
 };
 use commands::{
+    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
+    set_workout_fit_sets, trim_workout,
+};
+use commands::{
     sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
     sleep_journal_save, sleep_journal_snooze,
 };
@@ -842,6 +846,12 @@ pub fn run() {
             get_workout_fit_override,
             import_workout_fit,
             remove_workout_fit,
+            get_workout_fit_sets,
+            set_workout_fit_sets,
+            trim_workout,
+            remove_workout_trim,
+            set_sleep_hidden,
+            list_hidden_sleep,
             set_workout_type_override,
             edit_workouts,
             undo_workout_edit,

@@ -5,7 +5,9 @@ use super::{spawn_independent_read, with_write};
 use crate::app_state::AppState;
 use crate::export_fit::{decode_fit_file, FitImportError, MAX_FIT_IMPORT_BYTES};
 use crate::ipc_error::AppError;
-use crate::storage::{FitOverrideOutcome, WorkoutFitOverride, FIT_START_TOLERANCE_SECONDS};
+use crate::storage::{
+    FitOverrideOutcome, WorkoutFitOverride, WorkoutFitSets, FIT_START_TOLERANCE_SECONDS,
+};
 use std::path::Path;
 use zeppbridge_core::storage::write_lock::WritePurpose;
 
@@ -89,6 +91,31 @@ pub async fn remove_workout_fit(
 ) -> std::result::Result<bool, AppError> {
     with_write(&state.data_dir, &state.db, WritePurpose::Metadata, |db| {
         db.remove_workout_fit(&workout_id)
+    })
+    .await
+}
+
+/// 文件和云端各有几组、现在用的是哪一份。没有修正时返回 `None`。
+#[tauri::command]
+pub async fn get_workout_fit_sets(
+    state: tauri::State<'_, AppState>,
+    workout_id: String,
+) -> std::result::Result<Option<WorkoutFitSets>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.workout_fit_sets(&workout_id)
+    })
+    .await
+}
+
+/// 逐组明细改用文件里的，或改回云端的。
+#[tauri::command]
+pub async fn set_workout_fit_sets(
+    state: tauri::State<'_, AppState>,
+    workout_id: String,
+    from_file: bool,
+) -> std::result::Result<Option<WorkoutFitSets>, AppError> {
+    with_write(&state.data_dir, &state.db, WritePurpose::Metadata, |db| {
+        db.set_workout_fit_sets(&workout_id, from_file)
     })
     .await
 }

@@ -16,6 +16,7 @@ fn export_selection(types: &[&str], detail: ExportDetail) -> ExportSelection {
         end_date: None,
         data_types: types.iter().map(|value| value.to_string()).collect(),
         detail,
+        include_hidden: false,
     }
 }
 
@@ -91,4 +92,5 @@ mod workout_edits;
 mod workout_feedback;
 
 mod open;
+mod overlays;
 mod owner;

@@ -137,6 +137,7 @@ fn workout(id: &str, days_ago: i64) -> Workout {
         sample_count: 0,
         zepp_source: None,
         zepp_type: Some(1),
+        local_trim: None,
     }
 }
 

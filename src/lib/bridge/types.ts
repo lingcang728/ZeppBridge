@@ -43,6 +43,9 @@ import type {
   UserPrefs,
   Workout,
   WorkoutFitOverride,
+  WorkoutFitSets,
+  WorkoutTrim,
+  HiddenSleep,
   WorkoutSeries,
   StrengthCatalogResult,
 } from '../../types';
@@ -482,6 +485,15 @@ export interface BridgeBackend {
   importWorkoutFit(workoutId: string, path: string): Promise<WorkoutFitOverride>;
   /** 返回 false 表示本来就没有修正。 */
   removeWorkoutFit(workoutId: string): Promise<boolean>;
+  /** 文件和云端各有几组、现在用哪一份；没有修正时是 null。 */
+  getWorkoutFitSets(workoutId: string): Promise<WorkoutFitSets | null>;
+  setWorkoutFitSets(workoutId: string, fromFile: boolean): Promise<WorkoutFitSets | null>;
+  /** 裁掉头尾：只在本机，原始记录不动。 */
+  trimWorkout(workoutId: string, start: string, end: string): Promise<WorkoutTrim>;
+  removeWorkoutTrim(workoutId: string): Promise<boolean>;
+  /** 隐藏误判的小睡。`napStart` 给了只管当晚名下那一段，null 是整条记录。 */
+  setSleepHidden(sleepId: string, napStart: string | null, hidden: boolean): Promise<void>;
+  listHiddenSleep(): Promise<HiddenSleep[]>;
   getWorkoutTypeOptions(): Promise<SportOption[]>;
   getUnknownWorkoutCodes(): Promise<WorkoutCodeLabel[]>;
   setWorkoutCodeLabel(zeppType: number, label: string | null): Promise<WorkoutCodeLabel[]>;

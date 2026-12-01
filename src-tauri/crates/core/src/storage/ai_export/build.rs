@@ -391,15 +391,23 @@ impl Database {
 
         let mut sleep_sessions = Vec::new();
         if selected.contains("sleep") && !single_workout {
-            let mut stmt = self.conn.prepare(
+            // 用户隐藏的小睡默认不在视图里；要求带上时另取，逐条标明。
+            let source = if selection.include_hidden {
+                "(SELECT s.* FROM sleep_sessions s
+                   WHERE s.sleep_id IN (SELECT sleep_id FROM sleep_sessions_shown)
+                      OR s.sleep_id IN (SELECT sleep_id FROM sleep_hidden WHERE nap_start = ''))"
+            } else {
+                "sleep_sessions_shown"
+            };
+            let mut stmt = self.conn.prepare(&format!(
                 "SELECT sleep_id, start_time, end_time, score, duration_minutes,
                         deep_minutes, deep_available, light_minutes, light_available,
                         rem_minutes, rem_available, awake_minutes, awake_available,
                         source_scope, device_id, wake_count
-                 FROM sleep_sessions_shown
+                 FROM {source}
                  WHERE date(start_time, 'localtime') BETWEEN ?1 AND ?2
-                 ORDER BY start_time",
-            )?;
+                 ORDER BY start_time"
+            ))?;
             let rows = stmt.query_map(params![start_text, end_text], |row| {
                 Ok((
                     row.get::<_, String>(0)?,
@@ -454,7 +462,8 @@ impl Database {
                         })
                     })
                     .collect::<Vec<_>>();
-                sleep_sessions.push(serde_json::json!({
+                let hidden = selection.include_hidden && self.sleep_is_hidden(&sleep_id)?;
+                let mut session = serde_json::json!({
                     "sleep_id": sleep_id,
                     "start_time": start_time,
                     "end_time": end_time,
@@ -468,7 +477,11 @@ impl Database {
                     "source_scope": source_scope,
                     "device_label": devices.label(device_id.as_deref()),
                     "stages": stages,
-                }));
+                });
+                if hidden {
+                    session["hidden_by_user"] = serde_json::json!(true);
+                }
+                sleep_sessions.push(session);
             }
             produced.insert("sleep".to_string(), sleep_sessions.len());
             emitted.insert("sleep".to_string(), sleep_sessions.len());
@@ -611,6 +624,8 @@ impl Database {
                     "vo2max": vo2max,
                     "source_scope": source_scope,
                     "device_label": devices.label(device_id.as_deref()),
+                    // 用户裁掉了头尾：起止、距离、配速、心率都是裁剪后的；列出沿用整场的字段。
+                    "local_trim": self.workout_trim(&workout_id)?.map(|trim| trim.export_json()),
                     // 用户的 .fit 修正（#140）：有它时距离和序列都是修正版。
                     "local_fit_correction": self.workout_fit_override(&workout_id)?.map(|info| {
                         serde_json::json!({
@@ -789,6 +804,21 @@ impl Database {
                 "end": end_text,
             }),
         };
+        // 用户隐藏 / 裁剪过的：读的人要知道这里少了什么、哪些不是整场记录。
+        let hidden_sleep = self
+            .hidden_sleep()?
+            .iter()
+            .filter(|item| {
+                parse_datetime(&item.start_time, "sleep_hidden.start").is_ok_and(|at| {
+                    let day = at.with_timezone(&Local).date_naive();
+                    (start..=end).contains(&day)
+                })
+            })
+            .count();
+        let trimmed_workouts = workouts
+            .iter()
+            .filter(|workout| workout["local_trim"].is_object())
+            .count();
         let export = serde_json::json!({
             "schema_version": "zeppbridge.ai.v2",
             "generated_at": Utc::now().to_rfc3339(),
@@ -804,6 +834,11 @@ impl Database {
                 "source": "ZeppBridge local SQLite",
                 "normalized": true,
                 "raw_payloads_included": false,
+                "local_edits": {
+                    "hidden_sleep_in_range": hidden_sleep,
+                    "hidden_sleep_included": selection.include_hidden,
+                    "trimmed_workouts": trimmed_workouts,
+                },
                 "note": "Missing fields are omitted or null; values are never fabricated. source_scope preserves user_fused, device, or unknown provenance. device_label is a per-export alias and is not a device identifier.",
                 "detail_note": detail_note,
             },

@@ -21,6 +21,7 @@ use super::Database;
 use crate::decoder::{decode_workout_detail, DecodedWorkout};
 use crate::export_fit::{decode_fit_file, ImportedFit};
 use crate::models::error::{Result, ZeppBridgeError};
+use crate::models::StrengthSetRow;
 use crate::normalizer::Normalizer;
 
 /// 修正文件和原记录的起点最多能差多少秒。用户说修正时保留原来的起点；
@@ -41,6 +42,17 @@ pub struct WorkoutFitOverride {
     /// 云端给的距离，撤销后回到这个值。
     pub original_distance_m: Option<f64>,
     pub original_moving_seconds: Option<i64>,
+    /// 逐组明细用文件里的（默认用云端的）。
+    pub sets_from_file: bool,
+}
+
+/// 修正文件和云端各有几组，现在用哪一份。两边都有组时界面才给选。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkoutFitSets {
+    pub file_sets: usize,
+    pub cloud_sets: usize,
+    pub from_file: bool,
 }
 
 /// 导入的结果。拒绝的情况由调用方翻成 `err.workout_fit.*` 码。
@@ -114,7 +126,8 @@ impl Database {
                 fit_distance_m = excluded.fit_distance_m,
                 fit_moving_seconds = excluded.fit_moving_seconds,
                 fit_avg_hr = excluded.fit_avg_hr,
-                fit_max_hr = excluded.fit_max_hr",
+                fit_max_hr = excluded.fit_max_hr,
+                sets_from_file = 0",
             params![
                 workout_id,
                 file_name.map(|name| name.chars().take(200).collect::<String>()),
@@ -133,7 +146,7 @@ impl Database {
         )?;
         self.overlay_fit_summary(workout_id)?;
         let cloud = self.decode_cloud_detail(workout_id)?;
-        let series = with_cloud_strength_sets(imported.decoded.clone(), cloud.as_ref());
+        let series = with_cloud_strength_sets(imported.decoded.clone(), cloud.as_ref(), false);
         self.replace_workout_series(workout_id, &series)?;
         let outcome = match self.workout_fit_override(workout_id)? {
             Some(info) => FitOverrideOutcome::Applied(info),
@@ -187,6 +200,53 @@ impl Database {
         )?;
         tx.commit()?;
         Ok(true)
+    }
+
+    /// 修正文件和云端各有几组；没有修正时 `None`。
+    pub fn workout_fit_sets(&self, workout_id: &str) -> Result<Option<WorkoutFitSets>> {
+        let Some(file) = self.fit_override_series(workout_id)? else {
+            return Ok(None);
+        };
+        let cloud = self.decode_cloud_detail(workout_id)?;
+        Ok(Some(WorkoutFitSets {
+            file_sets: file.strength_sets.len(),
+            cloud_sets: cloud.map_or(0, |cloud| cloud.strength_sets.len()),
+            from_file: self.fit_sets_from_file(workout_id)?,
+        }))
+    }
+
+    /// 逐组明细改用文件里的（或改回云端的）。轨迹和汇总不动。没有修正时返回 `None`。
+    pub fn set_workout_fit_sets(
+        &self,
+        workout_id: &str,
+        from_file: bool,
+    ) -> Result<Option<WorkoutFitSets>> {
+        let Some(file) = self.fit_override_series(workout_id)? else {
+            return Ok(None);
+        };
+        let tx = self.conn.unchecked_transaction()?;
+        self.conn.execute(
+            "UPDATE workout_fit_overrides SET sets_from_file = ?2 WHERE workout_id = ?1",
+            params![workout_id, from_file],
+        )?;
+        let cloud = self.decode_cloud_detail(workout_id)?;
+        let series = with_cloud_strength_sets(file, cloud.as_ref(), from_file);
+        self.replace_workout_series(workout_id, &series)?;
+        tx.commit()?;
+        super::note_content_change();
+        self.workout_fit_sets(workout_id)
+    }
+
+    pub(super) fn fit_sets_from_file(&self, workout_id: &str) -> Result<bool> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT sets_from_file FROM workout_fit_overrides WHERE workout_id = ?1",
+                [workout_id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or(false))
     }
 
     fn snapshot_fit_original(&self, workout_id: &str) -> Result<FitOriginal> {
@@ -248,6 +308,7 @@ impl Database {
             "UPDATE workouts SET gps_available = ?2, sample_count = ?3 WHERE workout_id = ?1",
             params![workout_id, original.gps_available, original.sample_count],
         )?;
+        self.refresh_workout_trim(workout_id)?;
         Ok(())
     }
 
@@ -281,7 +342,11 @@ impl Database {
         match self.fit_override_series(workout_id)? {
             Some(corrected) => self.replace_workout_series(
                 workout_id,
-                &with_cloud_strength_sets(corrected, Some(cloud)),
+                &with_cloud_strength_sets(
+                    corrected,
+                    Some(cloud),
+                    self.fit_sets_from_file(workout_id)?,
+                ),
             ),
             None => self.replace_workout_series(workout_id, cloud),
         }
@@ -387,14 +452,51 @@ impl Database {
 /// 修正文件管轨迹、距离和曲线；逐组明细以云端为准。云端的组带动作编号、名称、心率和热量，
 /// FIT 的 set 消息没有动作信息，Zepp 导出的 FIT 常常干脆不带 set——以前导入一份就把
 /// 整场的组清成空。云端没有逐组明细时才用 FIT 里的。
+///
+/// 用户选了「用文件里的」时反过来：次数、重量、时长取文件，动作从云端按组序认领。
 fn with_cloud_strength_sets(
     mut corrected: DecodedWorkout,
     cloud: Option<&DecodedWorkout>,
+    from_file: bool,
 ) -> DecodedWorkout {
-    if let Some(cloud) = cloud.filter(|cloud| !cloud.strength_sets.is_empty()) {
+    let Some(cloud) = cloud.filter(|cloud| !cloud.strength_sets.is_empty()) else {
+        return corrected;
+    };
+    if from_file && !corrected.strength_sets.is_empty() {
+        claim_cloud_actions(&mut corrected.strength_sets, &cloud.strength_sets);
+    } else {
         corrected.strength_sets = cloud.strength_sets.clone();
     }
     corrected
+}
+
+/// 文件里的组没有动作。组数一样就逐组对上；不一样时只认从头、从尾数次数都相同的那几组，
+/// 中间对不上的留作未知动作：多一组少一组会让后面的名字整个错位。
+fn claim_cloud_actions(file: &mut [StrengthSetRow], cloud: &[StrengthSetRow]) {
+    let pairs: Vec<(usize, usize)> = if file.len() == cloud.len() {
+        (0..file.len()).map(|index| (index, index)).collect()
+    } else {
+        let shorter = file.len().min(cloud.len());
+        let head = (0..shorter)
+            .take_while(|&i| file[i].reps == cloud[i].reps)
+            .count();
+        let tail = (1..=shorter - head)
+            .take_while(|&i| file[file.len() - i].reps == cloud[cloud.len() - i].reps)
+            .count();
+        (0..head)
+            .map(|index| (index, index))
+            .chain((1..=tail).map(|back| (file.len() - back, cloud.len() - back)))
+            .collect()
+    };
+    for (mine, theirs) in pairs {
+        let (set, source) = (&mut file[mine], &cloud[theirs]);
+        set.action_code = source.action_code;
+        set.exercise_key = source.exercise_key.clone();
+        set.muscle_group = source.muscle_group.clone();
+        set.avg_hr = source.avg_hr;
+        set.calories_kcal = source.calories_kcal;
+        set.duration_ms = set.duration_ms.or(source.duration_ms);
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -450,7 +552,7 @@ const SERIES_COLUMNS: [(&str, &str); 6] = [
 
 const OVERRIDE_SELECT: &str = "SELECT workout_id, file_name, sha256, byte_len, imported_at,
         fit_distance_m, fit_moving_seconds,
-        original_distance_m, original_moving_seconds
+        original_distance_m, original_moving_seconds, sets_from_file
  FROM workout_fit_overrides";
 
 fn override_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<WorkoutFitOverride> {
@@ -464,5 +566,6 @@ fn override_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<WorkoutFitOver
         moving_seconds: row.get(6)?,
         original_distance_m: row.get(7)?,
         original_moving_seconds: row.get(8)?,
+        sets_from_file: row.get(9)?,
     })
 }

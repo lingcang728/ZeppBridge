@@ -147,6 +147,7 @@ fn hidden_workouts_block_public_series_and_exports_but_keep_internal_detail_writ
         end_date: None,
         data_types: vec!["workouts".into()],
         detail: ExportDetail::Full,
+        include_hidden: false,
     };
     assert!(db.build_ai_export(&selection).is_err());
     assert!(db.workout_exists("a").unwrap());

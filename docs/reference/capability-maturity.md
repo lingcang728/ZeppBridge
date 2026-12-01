@@ -16,7 +16,8 @@
 | Imports (GPX with track segments, FIT with individual sessions and strength sets, Strava bundle, Apple Health; unstrap backup in the Beta lab, by hand or from a linked folder) | ✓ | ✓ | ✗ | — | — | n/a |
 | Local reprocessing | ✓ | ✓ automatic at startup by revision, manual in Settings | ✓ `reprocess` | — | — | n/a |
 | Data export (JSON / CSV / segmented GPX / FIT with strength sets; "take everything with you"; unstrap zip in the Beta lab) | ✓ | ✓ | ✓ `export` (JSON / CSV / GPX / FIT) | ✓ `export_data` (JSON, at most 366 days) | — | refused |
-| Send to AI (single `.md` task bundle) | ✓ | ✓ | ✗ | shares the task definition for task scope | — | it is the source |
+| Local corrections: replace a workout with a corrected FIT (sets from the file or the cloud), trim a workout's start and end, hide a misdetected nap; every one can be undone, stored records stay untouched | ✓ | ✓ | ✓ `fit-override` (the whole file); `export --include-hidden` | read through the same corrections | read through the same corrections | n/a |
+| Send to AI (single `.md` task bundle; a range over 120 days is summarised by week, over 730 days by month, the last 14 days stay day by day) | ✓ | ✓ | ✗ | shares the task definition for task scope | — | it is the source |
 | Read-only queries: workouts / metrics / sleep / food / life events / data health / baselines | ✓ | ✓ per page | `status` gives an overview only | ✓ 16 tools | partial: `/health`, `/workouts/{id}/series` | MCP only |
 | Journal writes: injuries, life events, races, shoes, workout feelings, workout type | ✓ | ✓ read/write | ✓ `shoes`, `races`, `set-type`, `hide`, `restore` | ✓ six write tools, each recorded under Recent AI changes and undoable | — | refused |
 | Backup, verify, queued restore | ✓ | ✓ | ✗ | — | — | n/a |

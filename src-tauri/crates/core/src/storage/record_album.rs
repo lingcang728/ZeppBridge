@@ -68,7 +68,7 @@ impl Database {
         for chunk in workout_ids.chunks(CHUNK) {
             let placeholders = vec!["?"; chunk.len()].join(",");
             let mut stmt = self.conn.prepare(&format!(
-                "SELECT workout_id, latitude, longitude FROM route_points
+                "SELECT workout_id, latitude, longitude FROM route_points_shown
                  WHERE workout_id IN ({placeholders})
                  ORDER BY workout_id, timestamp, id"
             ))?;
@@ -130,7 +130,7 @@ impl Database {
                 "SELECT strftime('%Y-%m', start_time, 'localtime') AS month, workout_id, distance_meters
                  FROM workouts_visible
                  WHERE {DISPLAYABLE} AND distance_meters > 0
-                   AND EXISTS (SELECT 1 FROM route_points r WHERE r.workout_id = workouts_visible.workout_id)
+                   AND EXISTS (SELECT 1 FROM route_points_shown r WHERE r.workout_id = workouts_visible.workout_id)
                  ORDER BY distance_meters DESC"
             ))?;
             let rows = stmt.query_map([], |row| {

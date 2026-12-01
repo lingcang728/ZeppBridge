@@ -68,6 +68,8 @@ pub(crate) struct WorkoutDetailExtras {
     pub(crate) stored_samples: i64,
     /// 用户给这个 Zepp 编号起的名字。
     pub(crate) custom_label: Option<String>,
+    /// 用户裁剪过才有。
+    pub(crate) local_trim: Option<super::WorkoutTrim>,
 }
 
 impl WorkoutDetailRow {
@@ -161,6 +163,7 @@ impl WorkoutDetailRow {
             sample_count: self.sample_count.max(extras.stored_samples),
             zepp_source: None,
             zepp_type: self.zepp_type,
+            local_trim: extras.local_trim,
         })
     }
 }

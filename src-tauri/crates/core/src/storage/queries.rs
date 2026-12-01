@@ -111,7 +111,7 @@ impl Database {
     /// 这一晚所属那天的小睡阶段片（只有官方通道给）。没有就是空列表。
     pub fn get_sleep_nap_stages(&self, sleep_id: &str) -> Result<Vec<SleepStageSlice>> {
         let mut stmt = self.conn.prepare(
-            "SELECT stage, start_time, end_time, raw_mode FROM sleep_nap_stages
+            "SELECT stage, start_time, end_time, raw_mode FROM sleep_nap_stages_shown
              WHERE sleep_id = ?1 ORDER BY start_time, id",
         )?;
         let rows = stmt.query_map([sleep_id], |row| {
@@ -355,6 +355,7 @@ impl Database {
                 sample_count,
                 zepp_source: None,
                 zepp_type,
+                local_trim: None,
             });
         }
         // 列表每行尾那条区间细条：一页一次批量读回，不逐条查。
@@ -382,12 +383,12 @@ impl Database {
         };
         let hr_zones = self.workout_hr_zones(&row.workout_id)?;
         let route_points: i64 = self.conn.query_row(
-            "SELECT COUNT(*) FROM route_points WHERE workout_id = ?1",
+            "SELECT COUNT(*) FROM route_points_shown WHERE workout_id = ?1",
             [&row.workout_id],
             |row| row.get(0),
         )?;
         let stored_samples: i64 = self.conn.query_row(
-            "SELECT COUNT(*) FROM workout_samples WHERE workout_id = ?1",
+            "SELECT COUNT(*) FROM workout_samples_shown WHERE workout_id = ?1",
             [&row.workout_id],
             |row| row.get(0),
         )?;
@@ -395,7 +396,9 @@ impl Database {
             Some(code) => self.workout_code_label_map()?.get(&code).cloned(),
             None => None,
         };
+        let local_trim = self.workout_trim(&row.workout_id)?;
         row.into_workout(WorkoutDetailExtras {
+            local_trim,
             hr_zones,
             route_points,
             stored_samples,

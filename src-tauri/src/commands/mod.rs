@@ -239,6 +239,10 @@ pub(crate) use data::{
     set_metric_excluded, set_user_prefs, set_workout_code_label, set_workout_type_override,
     submit_diagnostic_report, tour_progress,
 };
+pub(crate) use data::{
+    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
+    set_workout_fit_sets, trim_workout,
+};
 pub(crate) use data_letters::{data_letters_mail_status, data_letters_state};
 pub(crate) use imports::{
     export_for_unstrap, import_batches, import_workouts, undo_import_batch, workout_import_sources,

@@ -530,8 +530,9 @@ impl Database {
         let (utc_lower, utc_upper) = utc_bounds_or_unbounded(start, end);
         let mut stmt = self.conn.prepare(
             "SELECT workout_samples.heart_rate, COUNT(*)
-             FROM workout_samples
-             JOIN workouts_visible AS workouts ON workouts.workout_id = workout_samples.workout_id
+             FROM workouts_visible AS workouts
+             CROSS JOIN workout_samples_shown AS workout_samples
+                ON workouts.workout_id = workout_samples.workout_id
              WHERE workout_samples.heart_rate IS NOT NULL
                AND workout_samples.heart_rate > 0
                AND workouts.start_time >= ?4 AND workouts.start_time < ?5
@@ -561,8 +562,9 @@ impl Database {
         let (utc_lower, utc_upper) = utc_bounds_or_unbounded(start, end);
         let mut stmt = self.conn.prepare(
             "SELECT date(workouts.start_time, 'localtime') AS day, workout_samples.heart_rate, COUNT(*)
-             FROM workout_samples
-             JOIN workouts_visible AS workouts ON workouts.workout_id = workout_samples.workout_id
+             FROM workouts_visible AS workouts
+             CROSS JOIN workout_samples_shown AS workout_samples
+                ON workouts.workout_id = workout_samples.workout_id
              WHERE workout_samples.heart_rate IS NOT NULL
                AND workout_samples.heart_rate > 0
                AND workouts.start_time >= ?3 AND workouts.start_time < ?4

@@ -53,6 +53,8 @@ export const workoutDetailMessages = defineMessages(
     chartAltitude: '海拔',
     chartCadence: '步频',
     chartAria: (title: string) => `${title}曲线`,
+    axisFixed: '固定纵轴',
+    axisFit: '纵轴贴合数据，点一下固定',
 
     decodedRoutePoints: 'GPS 轨迹点',
     decodedSamples: '时序样本',
@@ -207,6 +209,8 @@ export const workoutDetailMessages = defineMessages(
     chartAltitude: 'Altitude',
     chartCadence: 'Cadence',
     chartAria: (title: string) => `${title} over the session`,
+    axisFixed: 'Fixed axis',
+    axisFit: 'Axis fits the data; click to fix it',
 
     decodedRoutePoints: 'GPS track points',
     decodedSamples: 'Time series samples',
@@ -361,6 +365,8 @@ export const workoutDetailMessages = defineMessages(
     chartAltitude: 'Altitud',
     chartCadence: 'Cadencia',
     chartAria: (title: string) => `${title} durante la sesión`,
+    axisFixed: 'Eje fijo',
+    axisFit: 'El eje se ajusta a los datos; pulsa para fijarlo',
 
     decodedRoutePoints: 'Puntos del recorrido GPS',
     decodedSamples: 'Muestras de la serie de tiempo',

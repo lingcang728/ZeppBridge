@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { DesignIconName } from '../DesignIcon.vue';
 import GlyphTile from '../GlyphTile.vue';
+import Icon from '../Icon.vue';
 import ElevationFacts from './ElevationFacts.vue';
 import ShareBar, { type ShareSegment } from './ShareBar.vue';
 import type { SlopeShare } from '../../lib/elevationProfile';
@@ -19,6 +20,7 @@ import type { ChartStat } from '../../composables/useWorkoutPresentation';
 import type { GlyphTone } from '../../lib/glyphs';
 import { CHART_THEME, VChart } from '../../lib/echartsSetup';
 import { CHART_TYPE, chartTier, fitTicks, withDetail, withFontSize, type ChartDetail, type ChartTier, type lineOption } from '../../lib/workoutCharts';
+import { axisFixed, fixedAxis, isFixedAxisKey, toggleAxisFixed } from '../../lib/chartAxisMode';
 import { useMessages } from '../../i18n';
 import { axisPointerTime, setRouteCursor } from '../../composables/useRouteCursor';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
@@ -38,8 +40,17 @@ const root = ref<HTMLElement | null>(null);
 const tier = ref<ChartTier>('sm');
 /** 图本身的高（刻度疏密跟着它走，lib/workoutCharts.fitTicks）。 */
 const plotH = ref(0);
+/** 能固定纵轴的图（心率、步频）：固定时几次运动的图能直接比高低。 */
+const axisKey = computed(() => (isFixedAxisKey(props.card.key) ? props.card.key : null));
+const axisPinned = computed(() => axisKey.value !== null && axisFixed(axisKey.value));
+const toggleAxis = () => { if (axisKey.value) toggleAxisFixed(axisKey.value); };
+const based = computed(() => {
+  const { option: base } = props.card;
+  if (!axisKey.value || !axisPinned.value) return base;
+  return { ...base, yAxis: { ...base.yAxis, ...fixedAxis(axisKey.value, base.series[0].data.map((point) => point[1])) } };
+});
 const option = computed(() => {
-  const detailed = props.card.detail ? withDetail(props.card.option, tier.value, props.card.detail) : props.card.option;
+  const detailed = props.card.detail ? withDetail(based.value, tier.value, props.card.detail) : based.value;
   const sized = withFontSize(detailed, tier.value);
   return plotH.value ? fitTicks(sized, plotH.value - 40) : sized;
 });
@@ -84,6 +95,7 @@ const clearCursor = () => setRouteCursor(null);
     <div class="chart-head">
       <GlyphTile :name="card.icon" :tone="card.tone" :size="36" />
       <p class="card-title">{{ card.title }} <em>{{ card.unit }}</em></p>
+      <button v-if="axisKey" type="button" class="axis-switch" :aria-pressed="axisPinned" :title="axisPinned ? t.axisFixed : t.axisFit" :aria-label="t.axisFixed" @pointerdown.stop @click="toggleAxis"><Icon name="lock" :size="14" /></button>
     </div>
     <dl v-if="card.stats" :class="['chart-stats', { long: longStats }]" :style="{ '--stat-count': card.stats.length }">
       <div v-for="stat in card.stats" :key="stat.label"><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div>
@@ -113,6 +125,10 @@ const clearCursor = () => setRouteCursor(null);
 .chart-card.tone-activity { --chart-tone: var(--activity); }
 .chart-head { display: flex; flex: none; align-items: center; gap: 10px; min-width: 0; }
 .card-title { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
+.axis-switch { display: grid; flex: none; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
+.axis-switch:hover { background: var(--glass-press); color: var(--ink); }
+.axis-switch[aria-pressed='true'] { background: color-mix(in srgb, var(--chart-tone) 16%, transparent); color: var(--chart-tone); }
+.axis-switch:focus-visible { outline: 2px solid var(--focus); }
 .card-title em { color: var(--subtle); font-size: var(--fs-sm); font-style: normal; font-weight: 400; }
 /* 头部统计：一排最多五格、等宽、竖线隔开；大数字在上，小标签在下（dt 在前是为了 dl 语义，视觉上用 column-reverse 翻过来）。 */
 .chart-stats {

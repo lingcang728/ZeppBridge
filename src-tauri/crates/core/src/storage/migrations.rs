@@ -1714,6 +1714,14 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(57, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v59：数据清洗（隐藏小睡、裁剪运动）的覆盖表与视图，修正 .fit 的逐组选哪一份。
+        // 原有的行不动；视图在 `ensure_overlay_schema` 里按内容比对，变了才重建。
+        self.ensure_overlay_schema()?;
+        self.conn.execute_batch("PRAGMA user_version = 59;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(59, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

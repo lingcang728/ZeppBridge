@@ -159,6 +159,8 @@ to this machine's library only.
 - `--types` (default `workouts,daily_activity,sleep`); `zeppbridge-cli help`
   lists all eighteen.
 - `--detail summary|full` (default `summary`).
+- `--include-hidden` also exports naps hidden as misdetected, each marked
+  `"hidden_by_user": true` in JSON. Without it they are left out.
 - `--out <path>`; without it the export goes to stdout.
 
 One export covers at most 366 days.

@@ -136,7 +136,8 @@ impl Database {
                 seconds: row.get(2)?,
             })
         })?;
-        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        let zones = rows.collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(self.trimmed_hr_zones(workout_id, &zones)?.unwrap_or(zones))
     }
 
     /// 一批运动的心率区间，按 workout_id 分桶、保持区间顺序。列表一页最多几百条：
@@ -168,6 +169,7 @@ impl Database {
                 zones.entry(workout_id).or_default().push(bucket);
             }
         }
+        self.apply_trimmed_hr_zones(&mut zones)?;
         Ok(zones)
     }
 
@@ -488,6 +490,7 @@ impl Database {
                 decoded.samples.len() as i64,
             ],
         )?;
+        self.refresh_workout_trim(workout_id)?;
         Ok(())
     }
 
@@ -507,7 +510,7 @@ impl Database {
                 "SELECT timestamp, heart_rate, pace, speed, cadence, altitude, stride,
                         power_watts, ground_contact_ms, vertical_oscillation_mm,
                         vertical_ratio_pct, equivalent_pace_s, distance_m
-                 FROM workout_samples WHERE workout_id = ?1 ORDER BY timestamp",
+                 FROM workout_samples_shown WHERE workout_id = ?1 ORDER BY timestamp",
             )?;
             let rows = stmt.query_map([workout_id], |row| {
                 Ok(WorkoutSeriesSample {
@@ -537,7 +540,7 @@ impl Database {
         let route = {
             let mut stmt = self.conn.prepare(
                 "SELECT timestamp, latitude, longitude, altitude, segment_start
-                 FROM route_points WHERE workout_id = ?1 ORDER BY timestamp",
+                 FROM route_points_shown WHERE workout_id = ?1 ORDER BY timestamp",
             )?;
             let rows = stmt.query_map([workout_id], |row| {
                 Ok(WorkoutRoutePoint {
@@ -554,7 +557,7 @@ impl Database {
         let pauses = {
             let mut stmt = self.conn.prepare(
                 "SELECT start_time, end_time, kind
-                 FROM workout_pauses WHERE workout_id = ?1 ORDER BY start_time",
+                 FROM workout_pauses_shown WHERE workout_id = ?1 ORDER BY start_time",
             )?;
             let rows = stmt.query_map([workout_id], |row| {
                 Ok(WorkoutPause {
@@ -677,13 +680,15 @@ impl Database {
             None => (false, None, None, None, None),
         };
 
+        // 用户选了「逐组用文件里的」：不再按云端的逐组列表对齐，否则改过的次数又被换回去。
+        let from_file = self.fit_sets_from_file(workout_id)?;
         let mut detail = crate::decoder::strength::build_strength_workout_detail(
             sets,
             is_strength_workout,
-            total_sets,
-            total_reps,
+            total_sets.filter(|_| !from_file),
+            total_reps.filter(|_| !from_file),
             rest_seconds,
-            groups_json.as_deref(),
+            groups_json.as_deref().filter(|_| !from_file),
         );
         // 动作目录缓存在就补上 Zepp 的动作名与主 / 辅肌群（读时补、不落库：
         // 目录晚到或更新后，老运动不用重放就能看到）。
@@ -763,7 +768,7 @@ impl Database {
         let mut stmt = self.conn.prepare(
             "SELECT lap_index, start_time, end_time, distance_m, duration_seconds,
                     avg_hr, max_hr, pool_json
-             FROM workout_laps WHERE workout_id = ?1 ORDER BY lap_index",
+             FROM workout_laps_shown WHERE workout_id = ?1 ORDER BY lap_index",
         )?;
         let rows = stmt.query_map([workout_id], |row| {
             Ok(WorkoutLapRow {
@@ -787,7 +792,7 @@ impl Database {
         let mut stmt = self.conn.prepare(
             "SELECT split_index, start_time, end_time, distance_m, duration_seconds,
                     pace_min_per_km, avg_hr, max_hr, elevation_gain_m, elevation_loss_m, partial
-             FROM workout_splits WHERE workout_id = ?1 ORDER BY split_index",
+             FROM workout_splits_shown WHERE workout_id = ?1 ORDER BY split_index",
         )?;
         let rows = stmt.query_map([workout_id], |row| {
             Ok(WorkoutSplitRow {

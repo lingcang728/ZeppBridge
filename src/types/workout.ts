@@ -66,6 +66,8 @@ export interface Workout {
   synced_at?: string | null;
   /** 手表自己设定的心率区间分布。空数组表示这次没有心率数据。 */
   hr_zones?: HeartRateZoneBucket[];
+  /** 用户裁掉了头尾：上面的起止、距离、心率等已是裁剪后的值。 */
+  local_trim?: WorkoutTrim;
 }
 
 /** 随包运动目录里的一个可选项，纠正下拉框用它渲染。 */
@@ -379,4 +381,34 @@ export interface WorkoutFitOverride {
   /** 云端给的距离，撤销后回到这个值。 */
   originalDistanceM: number | null;
   originalMovingSeconds: number | null;
+}
+
+/** 修正文件和云端各有几组力量训练，现在显示的是哪一份。 */
+export interface WorkoutFitSets {
+  fileSets: number;
+  cloudSets: number;
+  fromFile: boolean;
+}
+
+/** 用户裁掉了头尾：读到的起止、距离、心率等都是裁剪后的值，`keptFields` 沿用整场记录。 */
+export interface WorkoutTrim {
+  workoutId: string;
+  startTime: string;
+  endTime: string;
+  trimmedAt: string;
+  originalStartTime: string;
+  originalEndTime: string;
+  originalDistanceM: number | null;
+  distanceM: number | null;
+  keptFields: string[];
+}
+
+/** 用户隐藏的误判小睡。 */
+export interface HiddenSleep {
+  sleepId: string;
+  /** 当晚名下的某一段小睡；整条记录时是 null。 */
+  napStart: string | null;
+  startTime: string;
+  endTime: string;
+  hiddenAt: string;
 }

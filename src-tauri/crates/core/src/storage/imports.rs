@@ -309,5 +309,6 @@ fn imported_workout(workout_id: &str, activity: &ParsedActivity, now: DateTime<U
         sample_count: samples as i64,
         zepp_source: None,
         zepp_type: None,
+        local_trim: None,
     }
 }

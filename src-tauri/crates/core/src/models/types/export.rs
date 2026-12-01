@@ -102,6 +102,9 @@ pub struct ExportSelection {
     /// Absent means `Summary`; older callers keep working.
     #[serde(default)]
     pub detail: ExportDetail,
+    /// 连用户隐藏的小睡一起导，每条标 `hidden_by_user`。默认不带。
+    #[serde(default)]
+    pub include_hidden: bool,
 }
 
 impl ExportSelection {
@@ -178,6 +181,7 @@ mod export_scope_tests {
             end_date: end.map(str::to_string),
             data_types: vec!["workouts".into()],
             detail: ExportDetail::default(),
+            include_hidden: false,
         }
     }
 

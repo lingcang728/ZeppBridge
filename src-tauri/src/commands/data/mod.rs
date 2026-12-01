@@ -50,6 +50,7 @@ mod device_parse;
 mod device_profiles;
 mod diagnostic_report;
 mod export;
+mod overlays;
 mod redact;
 mod strength_catalog;
 #[cfg(test)]
@@ -60,6 +61,7 @@ pub(crate) use device_parse::*;
 pub(crate) use device_profiles::*;
 pub(crate) use diagnostic_report::*;
 pub(crate) use export::*;
+pub(crate) use overlays::*;
 pub(crate) use redact::*;
 pub(crate) use strength_catalog::*;
 pub(crate) use workout_fit::*;

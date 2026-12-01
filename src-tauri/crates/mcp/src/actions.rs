@@ -164,6 +164,7 @@ pub(super) fn run_export(db: &Database, args: &Value) -> Result<Value, CallFailu
         end_date: None,
         data_types: types.clone(),
         detail: ExportDetail::Summary,
+        include_hidden: false,
     };
     let (text, records) = db
         .build_ai_export(&selection)

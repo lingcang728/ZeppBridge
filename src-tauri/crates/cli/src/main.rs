@@ -181,6 +181,8 @@ export options:
                             recovery, steps, spo2, stress, training_load, vo2max,
                             weight, food, blood_pressure
   --detail <summary|full>   Default: summary
+  --include-hidden          Also export naps hidden as misdetected (JSON marks
+                            each one hidden_by_user)
   --out <path>              Default: write to stdout
 
 fit-override options (exactly one form):

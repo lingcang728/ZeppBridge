@@ -31,11 +31,12 @@ import { createDemoImports } from './imports';
 import { createDemoLogbook } from './logbook';
 import { createDemoDataLetters } from './dataLetters';
 import { createDemoExtras } from './extras';
+import { createDemoOverlays } from './overlays';
 import { createDemoHands } from './hands';
 import { createDemoAlbum } from './album';
 import { createDemoSleepJournal } from './sleepJournal';
 import { demoPlanHistory } from './plan';
-import type { HeartRateZonePreference } from '../types';
+import type { HeartRateZonePreference, SleepStageSlice } from '../types';
 
 type Handler = (args: Record<string, unknown>) => unknown;
 type Callback = (event: { event: string; id: number; payload: unknown }) => void;
@@ -227,7 +228,9 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     training_plan_set_ai_publish: a => plan.setAiPublish(!!a.allowed),
     training_plan_publish: (args) => plan.publish(args.action as PlanPublishAction, Boolean(args.confirmClear)),
   };
-  Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), createDemoExtras(data), createDemoHands(data), createDemoAlbum(data), createDemoSleepJournal(data), {
+  const extras = createDemoExtras(data);
+  Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), extras,
+    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoAlbum(data), createDemoSleepJournal(data), {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,

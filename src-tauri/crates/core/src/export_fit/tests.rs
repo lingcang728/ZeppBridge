@@ -215,6 +215,7 @@ fn raw_power_survives_storage_and_single_workout_fit_export() {
         end_date: None,
         data_types: vec!["workouts".into()],
         detail: ExportDetail::Full,
+        include_hidden: false,
     };
     let (encoded, _) = db.build_ai_export(&selection).unwrap();
     let (files, _) = to_fit(&serde_json::from_str(&encoded).unwrap()).unwrap();

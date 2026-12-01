@@ -83,10 +83,10 @@ impl Database {
             "SELECT w.workout_id, {EFFECTIVE_TYPE}, w.start_time, date(w.start_time, 'localtime'),
                     w.distance_meters, {DURATION_S}, w.avg_hr, w.training_load,
                     EXISTS (SELECT 1 FROM races r WHERE r.workout_id = w.workout_id),
-                    (SELECT latitude FROM route_points p WHERE p.workout_id = w.workout_id ORDER BY timestamp LIMIT 1),
-                    (SELECT longitude FROM route_points p WHERE p.workout_id = w.workout_id ORDER BY timestamp LIMIT 1),
-                    (SELECT latitude FROM route_points p WHERE p.workout_id = w.workout_id ORDER BY timestamp DESC LIMIT 1),
-                    (SELECT longitude FROM route_points p WHERE p.workout_id = w.workout_id ORDER BY timestamp DESC LIMIT 1)
+                    (SELECT latitude FROM route_points_shown p WHERE p.workout_id = w.workout_id ORDER BY timestamp LIMIT 1),
+                    (SELECT longitude FROM route_points_shown p WHERE p.workout_id = w.workout_id ORDER BY timestamp LIMIT 1),
+                    (SELECT latitude FROM route_points_shown p WHERE p.workout_id = w.workout_id ORDER BY timestamp DESC LIMIT 1),
+                    (SELECT longitude FROM route_points_shown p WHERE p.workout_id = w.workout_id ORDER BY timestamp DESC LIMIT 1)
                FROM workouts_visible w
               WHERE date(w.start_time, 'localtime') BETWEEN ?1 AND ?2
               ORDER BY w.start_time"
@@ -172,13 +172,13 @@ impl Database {
             "SELECT latitude, longitude FROM (
                  SELECT latitude, longitude,
                         row_number() OVER (ORDER BY timestamp) AS rn, count(*) OVER () AS n
-                   FROM route_points WHERE workout_id = ?1)
+                   FROM route_points_shown WHERE workout_id = ?1)
               WHERE rn = 1 OR rn = n OR (rn - 1) % MAX(1, n / ?2) = 0",
         )?;
         let mut hr = self.conn.prepare(
             "SELECT AVG(heart_rate) FROM (
                  SELECT heart_rate, ntile(?2) OVER (ORDER BY timestamp) AS bucket
-                   FROM workout_samples WHERE workout_id = ?1 AND heart_rate > 0)
+                   FROM workout_samples_shown WHERE workout_id = ?1 AND heart_rate > 0)
               GROUP BY bucket ORDER BY bucket",
         )?;
         for line in &mut out {

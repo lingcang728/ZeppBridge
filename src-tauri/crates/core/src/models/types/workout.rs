@@ -53,6 +53,7 @@ impl Default for Workout {
             sample_count: 0,
             zepp_source: None,
             zepp_type: None,
+            local_trim: None,
         }
     }
 }
@@ -165,6 +166,9 @@ pub struct Workout {
     /// Zepp history `type` integer. Running is `1`.
     #[serde(default)]
     pub zepp_type: Option<i32>,
+    /// 用户裁掉了头尾：起止、距离、心率等已是裁剪后的值。没裁剪就没有这个字段。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_trim: Option<crate::storage::WorkoutTrim>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

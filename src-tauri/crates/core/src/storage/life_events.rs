@@ -183,6 +183,7 @@ mod tests {
             end_date: None,
             data_types: vec!["life_events".into()],
             detail: ExportDetail::Summary,
+            include_hidden: false,
         };
         let (text, count) = db.build_ai_export(&selection).unwrap();
         let json: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -230,6 +231,7 @@ mod tests {
             end_date: None,
             data_types: vec!["life_events".into()],
             detail: ExportDetail::Summary,
+            include_hidden: false,
         };
         let (text, count) = db.build_ai_export(&selection).unwrap();
         let json: serde_json::Value = serde_json::from_str(&text).unwrap();

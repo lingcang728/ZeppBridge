@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 /// 当前 SQLite schema 版本（`PRAGMA user_version`）。加新版本只能追加迁移
 /// 步骤，不要改已有 DDL。
-pub const CURRENT_SCHEMA_VERSION: i64 = 57;
+pub const CURRENT_SCHEMA_VERSION: i64 = 59;
 
 /// 写进备份 manifest 的应用版本。Core 是独立 crate，用它自己的包版本。
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -175,6 +175,7 @@ mod metrics;
 pub mod my_records;
 mod official;
 mod open;
+mod overlays;
 mod owner;
 pub use owner::configured_accounts;
 pub mod ai_exchanges;
@@ -202,12 +203,15 @@ mod writes;
 pub(crate) use ai_export::*;
 pub use capability::*;
 pub use devices::*;
-pub use fit_override::{FitOverrideOutcome, WorkoutFitOverride, FIT_START_TOLERANCE_SECONDS};
+pub use fit_override::{
+    FitOverrideOutcome, WorkoutFitOverride, WorkoutFitSets, FIT_START_TOLERANCE_SECONDS,
+};
 pub use freshness::*;
 pub use guards::*;
 use ingest::SerializedPayload;
 pub(crate) use metric_spec::*;
 pub use open::*;
+pub use overlays::{HiddenSleep, HideSleepOutcome, TrimOutcome, WorkoutTrim, TRIM_KEPT_FIELDS};
 use payload::*;
 pub(crate) use queries::*;
 pub use replay::*;

@@ -130,6 +130,7 @@ pub fn query_records(db: &Database, query: &RecordQuery) -> Result<RecordSet> {
         end_date: None,
         data_types: query.types.clone(),
         detail: query.detail,
+        include_hidden: false,
     };
     // Export rows and their source metadata must see the same version of the library.
     let snapshot = db

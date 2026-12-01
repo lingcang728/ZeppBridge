@@ -127,6 +127,7 @@ zeppbridge-cli set-type --undo EDIT_ID --json
   一律导完整明细。
 - `--types`（默认 `workouts,daily_activity,sleep`）；`zeppbridge-cli help` 列出全部十八种。
 - `--detail summary|full`（默认 `summary`）。
+- `--include-hidden`：连当成误判隐藏掉的小睡一起导出，JSON 里各带 `"hidden_by_user": true`。不给就不含。
 - `--out <路径>`；不给就写到 stdout。
 
 一次导出最多 366 天。

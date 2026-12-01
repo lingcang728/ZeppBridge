@@ -186,7 +186,11 @@ pub(super) fn run_sleep_detail(
             let detail = db
                 .get_sleep_detail(id)
                 .map_err(|error| CallFailure::plain(error.user_message()))?;
-            match detail {
+            // 用户隐藏的误判小睡不交给 AI，按编号要也一样。
+            let hidden = db
+                .sleep_is_hidden(id)
+                .map_err(|error| CallFailure::plain(error.user_message()))?;
+            match detail.filter(|_| !hidden) {
                 // 睡眠按醒来本地日归属（与 sleep 列表/insight 同口径），
                 // 落在窗外就拒（R2）。
                 Some(session) if scope.is_task_scoped() => {

@@ -67,6 +67,9 @@ import type {
   UserPrefs,
   Workout,
   WorkoutFitOverride,
+  WorkoutFitSets,
+  WorkoutTrim,
+  HiddenSleep,
   WorkoutSeries,
   StrengthCatalogResult,
 } from '../../types';
@@ -433,6 +436,12 @@ export const tauriBackend: BridgeBackend = {
   removeWorkoutFit(workoutId: string) {
     return call<boolean>('remove_workout_fit', { workoutId });
   },
+  getWorkoutFitSets(workoutId: string) { return call<WorkoutFitSets | null>('get_workout_fit_sets', { workoutId }); },
+  setWorkoutFitSets(workoutId: string, fromFile: boolean) { return call<WorkoutFitSets | null>('set_workout_fit_sets', { workoutId, fromFile }); },
+  trimWorkout(workoutId: string, start: string, end: string) { return call<WorkoutTrim>('trim_workout', { workoutId, start, end }); },
+  removeWorkoutTrim(workoutId: string) { return call<boolean>('remove_workout_trim', { workoutId }); },
+  setSleepHidden(sleepId: string, napStart: string | null, hidden: boolean) { return call<void>('set_sleep_hidden', { sleepId, napStart, hidden }); },
+  listHiddenSleep() { return call<HiddenSleep[]>('list_hidden_sleep'); },
 
   getWorkoutTypeOptions() {
     return call<SportOption[]>('get_workout_type_options');
