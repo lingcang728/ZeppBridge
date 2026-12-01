@@ -3,6 +3,49 @@
 use super::*;
 use base64::Engine;
 
+/// 一天里第二次拉：键不变、窗口起点往后挪，起点之前的读数不在新报文里，但不是云端删的。
+#[test]
+fn a_later_window_under_the_same_key_keeps_the_readings_it_no_longer_asks_for() {
+    let at = |hour| Utc.with_ymd_and_hms(2023, 11, 10, hour, 30, 0).unwrap();
+    let reading = |hour: u32, value: i64| {
+        serde_json::json!({
+            "subType": "click",
+            "timestamp": at(hour).timestamp_millis(),
+            "extra": serde_json::json!({"spo2": value, "timestamp": at(hour).timestamp_millis()}).to_string(),
+        })
+    };
+    let page = |start: u32, items: Vec<serde_json::Value>| RawRecord {
+        stream: "wellness".into(),
+        source_key: "wellness:spo2:user_events:2023-11-10:2023-11-13".into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: at(start),
+        end_utc: Some(at(start) + chrono::Duration::days(3)),
+        payload: serde_json::json!({ "items": items }),
+        capability: CapabilityStatus::Unverified,
+    };
+    let db = Database::in_memory().unwrap();
+    let values = || -> Vec<f64> {
+        let mut stmt = db
+            .conn
+            .prepare("SELECT value FROM metric_samples WHERE metric = 'spo2' ORDER BY timestamp")
+            .unwrap();
+        let rows = stmt.query_map([], |row| row.get(0)).unwrap();
+        rows.map(|row| row.unwrap()).collect()
+    };
+    db.persist_fetched_record(&page(
+        1,
+        vec![reading(2, 95), reading(8, 96), reading(9, 97)],
+    ))
+    .unwrap();
+    // 02:30 在新窗口之外，留着；08:30 在窗口里、新报文没有它，是云端删的。
+    db.persist_fetched_record(&page(5, vec![reading(9, 97)]))
+        .unwrap();
+    assert_eq!(values(), [95.0, 97.0]);
+    db.reprocess_raw_records().unwrap();
+    assert_eq!(values(), [95.0, 97.0]);
+}
+
 fn band_record(day: &str) -> RawRecord {
     let encode = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
     let summary = serde_json::json!({

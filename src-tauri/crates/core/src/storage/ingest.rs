@@ -442,6 +442,27 @@ impl Database {
         Ok(())
     }
 
+    /// 同一天里再拉一次，键只带日期、不变，窗口的起点却跟着「现在」往后挪了几小时：
+    /// 起点之前的样本不在新报文里，只是没再问，不是云端删了。归一化之前先让它们和这份
+    /// 报文脱钩，免得被当成旧产出清掉——只拉最近几天的同步不会顺手重拉前一片，清掉就
+    /// 一直缺到下一次整库重放。
+    pub(super) fn keep_samples_outside_window(
+        &self,
+        raw_record_id: i64,
+        record: &RawRecord,
+    ) -> Result<()> {
+        self.conn.execute(
+            "UPDATE metric_samples SET raw_record_id = NULL
+             WHERE raw_record_id = ?1 AND (timestamp < ?2 OR timestamp >= ?3)",
+            params![
+                raw_record_id,
+                record.start_utc.to_rfc3339(),
+                record.end_utc.map_or("9999".into(), |end| end.to_rfc3339()),
+            ],
+        )?;
+        Ok(())
+    }
+
     /// 删掉这条报文以前产出、而这一次归一化不再产出的运动汇总行。
     ///
     /// 为什么不能像别的流那样「先全删再插」：`workout_samples`、`route_points`、

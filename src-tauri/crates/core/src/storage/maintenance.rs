@@ -510,6 +510,9 @@ impl Database {
         let raw_id = self.insert_serialized_raw(record, &serialized, &Utc::now().to_rfc3339())?;
         let normalized = (|| {
             let transaction = ReplayBatch::begin(&self.conn)?;
+            if record.stream == "wellness" {
+                self.keep_samples_outside_window(raw_id, record)?;
+            }
             let counts = self.normalize_and_persist_raw(
                 raw_id,
                 &record.stream,
