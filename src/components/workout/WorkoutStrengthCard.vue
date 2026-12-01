@@ -182,7 +182,7 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
           <thead>
             <tr>
               <th scope="col">{{ t.colExercise }}</th>
-              <th scope="col" class="num">{{ t.colSets }}</th>
+              <th scope="col" class="num col-sets">{{ t.colSets }}</th>
               <th scope="col" class="num col-reps">{{ t.colTotalReps }}</th>
               <th scope="col" class="num">{{ t.colWeight }}</th>
               <th class="col-chev"></th>
@@ -306,10 +306,12 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .ex-panel.leaving { position: absolute; top: 0; left: 0; right: 0; border-bottom: 0; pointer-events: none; }
 .ex-sets:has(> td > .ex-panel.leaving) > td { border-bottom: 0; }
 .ex-panel-in { padding: 0 0 8px 14px; }
-/* 固定列宽：几个动作同时点开，逐组的列上下对齐。 */
+/* 固定列宽：几个动作同时点开，逐组的列上下对齐。两列时间的字最长（「1 Min. 12 Sek.」），单独给够，
+   心率和消耗分剩下的。 */
 .set-table.sub { table-layout: fixed; }
 .set-table.sub .col-idx { width: 72px; }
-.set-table.sub .col-load { width: 28%; }
+.set-table.sub .col-load { width: 26%; }
+.set-table.sub .col-dur, .set-table.sub .col-elapsed { width: 19%; }
 .set-table.sub th { padding: 6px; border-bottom: none; white-space: normal; overflow-wrap: anywhere; vertical-align: bottom; }
 .set-table.sub td { padding: 7px 6px; border-bottom: none; white-space: normal; overflow-wrap: anywhere; }
 .set-table.sub td:first-child, .set-table.sub th:first-child { border-radius: 6px 0 0 6px; }
@@ -336,11 +338,13 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 @container (max-width: 720px) {
   .col-elapsed, .col-kcal { display: none; }
   .set-table.sub .col-load { width: 36%; }
+  .set-table.sub .col-dur { width: auto; }
 }
 @container (max-width: 560px) {
   .col-hr { display: none; }
   .set-table.sub .col-load { width: 48%; }
   .set-table th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
+  .set-table th.col-sets { white-space: nowrap; }
   .ex-muscle { white-space: normal; }
 }
 @container (max-width: 440px) {

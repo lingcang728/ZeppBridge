@@ -5,7 +5,8 @@ import DeviceVisual from '../DeviceVisual.vue';
 import GlyphTile from '../GlyphTile.vue';
 import type { HeroMetric } from '../../composables/useWorkoutPresentation';
 import type { WorkoutMetrics } from '../../composables/useWorkoutDetail';
-import { computed } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { fontsReady } from '../../lib/fontsReady';
 import { dataScopeLabel, workoutLabel } from '../../lib/labels';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
@@ -28,6 +29,24 @@ const missingLine = computed(() => {
   const missing = props.metrics.filter(isMissing).map((metric) => metric.label);
   return missing.length ? t.value.missingMetrics(missing.join(' · ')) : null;
 });
+
+/* 格子至少要放得下名字里最长的那个词（德语「Trainingsbelastung」折不了行）。只量文字、不碰排版；
+   放不下时少排一列，不缩字也不硬断词。 */
+const list = ref<HTMLElement | null>(null);
+const tileMin = ref(0);
+const TILE_PADDING = 32;
+let pen: CanvasRenderingContext2D | null | undefined;
+const measure = () => {
+  const label = list.value?.querySelector('.metric-label');
+  pen ??= label ? document.createElement('canvas').getContext('2d') : undefined;
+  if (!label || !pen) return;
+  const style = getComputedStyle(label);
+  pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const words = shownMetrics.value.flatMap((metric) => metric.label.split(/\s+/));
+  tileMin.value = Math.ceil(Math.max(0, ...words.map((word) => pen!.measureText(word).width))) + TILE_PADDING;
+};
+onMounted(() => { measure(); void fontsReady().then(measure); });
+watch(() => shownMetrics.value.map((metric) => metric.label).join('|'), measure, { flush: 'post' });
 </script>
 
 <template>
@@ -53,7 +72,7 @@ const missingLine = computed(() => {
       </div>
     </div>
 
-    <div class="metric-list" :aria-label="t.metricListAria" :style="{ '--tiles': shownMetrics.length }">
+    <div ref="list" class="metric-list" :aria-label="t.metricListAria" :style="{ '--tiles': shownMetrics.length, '--tile-min': `${Math.max(124, tileMin)}px` }">
       <div v-for="metric in shownMetrics" :key="metric.label" :class="['metric-tile', `tone-${metric.tone}`]" :title="metric.tone === 'altitude' ? altitudeNote : undefined">
         <GlyphTile :name="metric.icon" :tone="metric.tone" :role="metric.role" :size="36" />
         <div><p class="metric-label">{{ metric.label }}</p><p class="metric-value"><strong>{{ metric.value }}</strong><span v-if="metric.unit">{{ metric.unit }}</span></p></div>
@@ -93,7 +112,7 @@ const missingLine = computed(() => {
 .type-details-body { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-top: 6px; }
 .metric-missing { position: relative; z-index: 1; margin: -6px 0 0; color: var(--subtle); font-size: var(--fs-xs); }
 /* 一行能放下就按实际项数均分；放不下再退回自动换行。 */
-.metric-list { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 124px), calc((100% - (var(--tiles, 6) - 1) * 9px) / var(--tiles, 6))), 1fr)); gap: 9px; }
+.metric-list { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, var(--tile-min)), calc((100% - (var(--tiles, 6) - 1) * 9px) / var(--tiles, 6))), 1fr)); gap: 9px; }
 .metric-tile {
   --tile-tone: var(--accent);
   display: flex;
@@ -128,7 +147,7 @@ const missingLine = computed(() => {
   .hero-copy { align-items: flex-start; gap: 12px; }
   .hero-device :deep(.device-visual) { width: 64px; height: 64px; flex-basis: 64px; }
   .source-chip { font-size: var(--fs-2xs); }
-  .metric-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-list { grid-template-columns: repeat(auto-fit, minmax(max(min(100%, var(--tile-min)), calc((100% - 9px) / 2)), 1fr)); }
   .metric-tile { min-height: 70px; }
 }
 </style>
