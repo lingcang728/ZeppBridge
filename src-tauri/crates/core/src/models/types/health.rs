@@ -154,6 +154,15 @@ pub struct StressPoint {
     pub value: f64,
 }
 
+/// 一夜里一条逐点读数（睡眠详情的夜间舞台）。点是 `[毫秒时刻, 值]`，按时间排好：
+/// 一夜三四条线、两千来个点，写成对象要大三倍。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct NightTrack {
+    pub metric: String,
+    pub unit: String,
+    pub points: Vec<(i64, f64)>,
+}
+
 /// 某个本地日里某一小时的步数（Zepp 官方的 `activities?interval=hourly`）。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct HourlySteps {

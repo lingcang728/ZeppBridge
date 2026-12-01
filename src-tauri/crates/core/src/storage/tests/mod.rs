@@ -80,6 +80,7 @@ mod mcp_writes;
 mod metric_prefs;
 mod metrics;
 mod my_records;
+mod night_tracks;
 mod official;
 mod queries;
 mod replay;

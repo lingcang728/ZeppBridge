@@ -2058,7 +2058,7 @@ export default {
     colTotalReps: 'Łącznie powt.',
     colWeight: 'Ciężar',
     bodyweight: 'Z masą ciała',
-    weightMissing: 'Nie zarejestrowano',
+    weightMissing: 'Brak danych',
     bodyweightLoad: (reps: number) => `Masa ciała × ${reps}`,
     weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
     durationSec: (sec: string) => `${sec} s`,

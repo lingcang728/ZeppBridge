@@ -1,11 +1,11 @@
 import { onMotionEscape, onMotionSkip, hurryAnimation } from '../../lib/motion/interrupt';
 import {
-  cardIn, contentMorphOut, PAGE_LAND_AT, contentShrinkOut, fly, hide, PAGE_BACK_EASE, PAGE_BACK_MS, PAGE_WINDOW_MS, pageVeil, plateOut, replicaBack, replicaLateIn, replicaMorphIn, settleTransitions, veilOut, windowOut,
+  cardIn, contentLeave, fillArrive, fly, FOCUS_HANDOVER, hide, MORPH_HANDOVER, PAGE_BACK_EASE, PAGE_BACK_MS, PAGE_LAND_AT, PAGE_WINDOW_MS, pageVeil, plateOut, replicaArrive, replicaBack, settleTransitions, SMALL_HANDOVER, veilOut, windowOut,
 } from '../../lib/motion/pageFlight';
 import { exemptFromSettle } from '../../lib/motion/interrupt';
 import { settleCssAnimations } from '../../lib/motion/settle';
 import { whenFramesSteady } from '../../lib/motion/steady';
-import { bleedRect, cardReplica } from '../../lib/motion/window';
+import { bleedRect, cardReplica, visibleWindow } from '../../lib/motion/window';
 import { whenScrollRestored } from '../../lib/returnScroll';
 import { currentCard, main, noop, rectOf, STAYING, viewportOf, type Trail } from './links';
 import { MIN_TURN_MS } from './ledger';
@@ -24,7 +24,32 @@ const ESC_FINISH_MS = 200;
 /** 找不到卡、没有拷贝可以落地时，页面在终点上淡掉的时长。 */
 const LAND_FADE_MS = 140;
 /** 起飞前最多等来处页画好这么久（见下面 startCollapse 里的说明）。 */
-const PAINT_WAIT_MS = 120;
+const PAINT_WAIT_MS = 64;
+
+/** 连点返回键：第二下落在第一下这么近的地方，不算又点了一次。 */
+const SAME_SPOT_PX = 24;
+
+/**
+ * 收回途中暗层接着指针（不接的话底下的页面会跟着指针换悬停样式，每帧重画），点在它身上的这一下不能丢：
+ * 点在正在缩的窗口里 = 不回去了，从此刻的样子反向展开；点在窗口外面 = 点的是暗层底下那样东西。
+ */
+const passClicks = (ctx: MorphCtx, job: Collapse, veil: HTMLElement, alive: () => boolean) => {
+  veil.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!alive()) return;
+    const { clientX: x, clientY: y } = event;
+    if (job.press && Math.hypot(x - job.press.x, y - job.press.y) < SAME_SPOT_PX) return;
+    const box = visibleWindow(job.el);
+    if (x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height) {
+      ctx.reopen(job.trail, job.path);
+      return;
+    }
+    veil.style.pointerEvents = 'none';
+    const below = document.elementFromPoint(x, y);
+    veil.style.pointerEvents = '';
+    if (below && main()?.contains(below)) ctx.press(below);
+  });
+};
 
 /** 当初那张卡：先等来处页回到场上（没缓存的页要重读库），最多等 CARD_WAIT_MS。 */
 const findCard = (trail: Trail): Promise<HTMLElement | null> =>
@@ -90,6 +115,10 @@ export const startCollapse = (ctx: MorphCtx, job: Collapse) => {
   // 两头画着同一样东西（年轮）：大的一路缩到卡上那个小的上（pageFlight.ts 的 focus）。
   const focusFrom = present ? el.querySelector('[data-morph-focus]') : null;
   const focusTo = focusFrom ? present?.querySelector<HTMLElement>('[data-morph-focus]') : null;
+  const shared = focusFrom && focusTo && !reversing ? { el: focusFrom, to: rectOf(focusTo) } : undefined;
+  const hand = small ? SMALL_HANDOVER : shared ? FOCUS_HANDOVER : MORPH_HANDOVER;
+  // 开到一半就返回、页面内容还没怎么出来：拷贝和垫层直接亮回来，不再等换手。
+  const early = !!reversing && reversing.snap.content < 0.5;
   const full = { rect: bleedRect(viewport, trail.radius), anchor: { x: box.left, y: box.top } };
   const flight = fly({
     page: el,
@@ -102,15 +131,14 @@ export const startCollapse = (ctx: MorphCtx, job: Collapse) => {
     duration,
     easing: PAGE_BACK_EASE,
     replica: present ? cardReplica(present) : null,
-    replicaFade: reversing && reversing.snap.content < 0.5
-      ? replicaBack(reversing.snap.replica)
-      : (small ? replicaLateIn : replicaMorphIn)(reversing ? reversing.snap.replica : 0),
-    head: (small ? contentShrinkOut : contentMorphOut)(reversing ? reversing.snap.content : 1),
-    body: (small ? contentShrinkOut : contentMorphOut)(reversing ? reversing.snap.content : 1),
+    replicaFade: early ? replicaBack(reversing.snap.replica) : replicaArrive(hand, reversing ? reversing.snap.replica : 0),
+    fillFade: early ? replicaBack(reversing.snap.fill) : fillArrive(hand, reversing ? reversing.snap.fill : 0),
+    head: contentLeave(hand, reversing ? reversing.snap.content : 1),
+    body: contentLeave(hand, reversing ? reversing.snap.content : 1),
     // 小来处的拷贝不缩放（trail.small）：按窗口缩放会把一颗小按钮放大成一整屏。
     scaleReplica: !small,
     // 开到一半掉头时不用：年轮那一块此刻正缩着，从原尺寸起步会跳一下。
-    focus: focusFrom && focusTo && !reversing ? { el: focusFrom, to: rectOf(focusTo) } : undefined,
+    focus: shared,
     plate: plateOut(reversing ? reversing.snap.plate : 1),
     // 最后一段整个窗口淡掉，露出底下已经亮好的真卡（找不到卡时不淡：落地后另有一段淡出）。
     fade: present ? windowOut(reversing ? reversing.snap.page : 1) : undefined,
@@ -137,6 +165,7 @@ export const startCollapse = (ctx: MorphCtx, job: Collapse) => {
   };
   ctx.state.live = me;
   ctx.ledger.dropIfDone();
+  if (veil) passClicks(ctx, job, veil, () => !me.landed && ctx.state.live === me);
   if (!present) {
     // 来处页还在重读库：卡出现了就把终点换成它。
     void findCard(trail).then((found) => {

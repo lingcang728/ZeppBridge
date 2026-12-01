@@ -14,7 +14,7 @@
   color: var(--muted);
   font-size: var(--fs-sm);
 }
-.muted-line { color: var(--muted); }
+.detail-loading { display: grid; gap: 16px; }
 /* 时长 | 几点睡几点醒 + 睡前日志 | 评分：中间那块填满，不留一大片空。 */
 .sleep-hero {
   display: grid;

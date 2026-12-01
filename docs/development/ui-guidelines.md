@@ -285,16 +285,19 @@ what it put on stage. The measuring bench and how to read its numbers are in
    `turnedEase(OPEN_EASE)` played backwards, which reads as a decelerating
    landing; switching between open and close mid-way maps time by where the
    window is (`closeTimeFor` / `openTimeFor`). Page → card waits for the
-   staying page to paint steadily first (capped at 120 ms,
+   staying page to paint steadily first (capped at 64 ms,
    `pageMorph/collapse.ts`). Page → card is a **container morph**:
    the content scales with the window width as one full screen,
    pinned to its top-left corner; the card copy takes the smaller of the two
    ratios (`replicaPlacement` in `window.ts`), so a window flatter than the
    card never cuts its lower half. Opening works the same way. The transform
    origin is an inline style, never a keyframe property (that would move the
-   whole animation to the main thread). The copy fades in on top, then the content
-   fades out, so the page gradually becomes the card (`contentMorphOut` /
-   `replicaMorphIn` in `pageFlight.ts`). Closing a settings card scrolled far
+   whole animation to the main thread). The hand-off is sequential, never two
+   translucent layers of text: the content fades while a card-coloured layer
+   covers it, then the copy appears on that layer (`MORPH_HANDOVER` in
+   `pageFlight.ts`). A click during the collapse is never lost: inside the
+   shrinking window it reverses the flight, outside it reaches whatever lies
+   under the dim layer (`passClicks` in `pageMorph/collapse.ts`). Closing a settings card scrolled far
    down no longer rolls back to the top first (that bounced upward): the
    content fades in place, pinned to the window, while the source card lights
    up in the second half (`FAR_*` in `useDeckMorph.ts`).

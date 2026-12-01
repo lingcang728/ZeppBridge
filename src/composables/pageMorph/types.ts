@@ -49,6 +49,8 @@ export type Collapse = {
   path: string;
   /** 离开时详情页滚下去了多少：返回时缩回卡的是此刻看得见的那一段，不是页面顶上。 */
   lift: number;
+  /** 引起这次返回的那一下按在哪：紧接着在原地再按一下（连点返回键）不算「又点开」。键盘、Esc 返回的没有。 */
+  press: { x: number; y: number } | null;
   done: () => void; stayingDone: () => void; frame: number;
 };
 

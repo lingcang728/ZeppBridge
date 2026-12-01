@@ -12,7 +12,7 @@
  * 安全边界：演示里不碰真实文件、不开网站、不写剪贴板；「交给 ChatGPT」只通知外层页面，
  * 由落地页演一遍动画。
  */
-import { buildDemoData, sleepStageSlices, metricSeries, type DemoData } from './dataset';
+import { buildDemoData, nightTracks, sleepStageSlices, metricSeries, type DemoData } from './dataset';
 import { demoPrepare, demoPreview, demoTaskList, demoTemplates } from './ai';
 import { createDemoPlan } from './plan';
 import { demoDayStrip } from './bridge';
@@ -169,6 +169,10 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     get_sleep_detail: (args) => {
       const found = data.sleeps.find((item) => item.sleep_id === args.sleepId);
       return found ? { ...found, stages: sleepStageSlices(found) } : null;
+    },
+    get_night_tracks: (args) => {
+      const found = data.sleeps.find((item) => item.sleep_id === args.sleepId);
+      return found ? nightTracks(found) : [];
     },
     get_recent_workouts: (args) => data.workouts.slice(0, Number(args.limit ?? 20)),
     get_workout_page: (args) => page(data.workouts, args),

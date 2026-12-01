@@ -88,18 +88,21 @@ const keep = (from: number, at: number, to: number, end: number): Keyframe[] => 
 ];
 export const replicaOut = (from = 1): Keyframe[] => keep(from, OPEN_AT, 0, OPEN_AT + OPEN_SPAN * OUT_PART);
 export const contentIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), OPEN_AT + OPEN_SPAN * IN_FROM, 1, OPEN_AT + OPEN_SPAN);
-export const contentOut = (from = 1): Keyframe[] => keep(from, BACK_AT, 0, BACK_AT + BACK_SPAN * OUT_PART);
-export const replicaIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), BACK_AT + BACK_SPAN * IN_FROM, 1, BACK_AT + BACK_SPAN);
-/** 容器形变的换手（线性时间）：拷贝叠在内容上面先变实，内容随后才淡掉——拷贝盖住的那块里一直是实的。 */
-const MORPH_REPLICA = [onShape(0.1), onShape(0.46)] as const;
-const MORPH_CONTENT = [onShape(0.18), onShape(0.56)] as const;
-export const contentMorphOut = (from = 1): Keyframe[] => keep(from, MORPH_CONTENT[0], 0, MORPH_CONTENT[1]);
-export const replicaMorphIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), MORPH_REPLICA[0], 1, MORPH_REPLICA[1]);
-/** 小来处（一枚按钮）：拷贝不缩放，窗口缩到它跟前才换手——内容晚一点淡、拷贝晚一点亮（线性时间）。 */
-const SMALL_CONTENT = [onShape(0.46), onShape(0.74)] as const;
-const SMALL_REPLICA = [onShape(0.6), onShape(0.8)] as const;
-export const contentShrinkOut = (from = 1): Keyframe[] => keep(from, SMALL_CONTENT[0], 0, SMALL_CONTENT[1]);
-export const replicaLateIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), SMALL_REPLICA[0], 1, SMALL_REPLICA[1]);
+/*
+ * 容器形变的换手（线性时间）：页面内容和卡拷贝排版不同，**先后交替、不叠影**。中间由卡色的垫层（fly 里的 fill）接着：
+ * 垫层跟着内容一起先盖上来（内容淡掉的同时窗口里就是卡的实色，不露深色的页面底，没有一亮一暗），盖实了拷贝才在它上面亮起来。
+ * 以前拷贝 0.08–0.37、内容 0.14–0.45 两边同时半透明，缩到一半时两份文字叠成重影。
+ */
+export interface HandOver { content: readonly [number, number]; fill: readonly [number, number]; replica: readonly [number, number] }
+/** 卡片：窗口还大的时候就换好，之后一路都是这张卡在缩。 */
+export const MORPH_HANDOVER: HandOver = { content: [onShape(0.08), onShape(0.26)], fill: [onShape(0.06), onShape(0.24)], replica: [onShape(0.24), onShape(0.5)] };
+/** 两头画着同一样东西（focus）：等大的那个缩到小的身上再换，不在半路上消失、又从另一处冒出来。 */
+export const FOCUS_HANDOVER: HandOver = { content: [onShape(0.34), onShape(0.52)], fill: [onShape(0.32), onShape(0.5)], replica: [onShape(0.5), onShape(0.72)] };
+/** 小来处（一枚按钮）：拷贝不缩放，窗口缩到它跟前才换手。 */
+export const SMALL_HANDOVER: HandOver = { content: [onShape(0.46), onShape(0.64)], fill: [onShape(0.44), onShape(0.62)], replica: [onShape(0.62), onShape(0.8)] };
+export const contentLeave = (hand: HandOver, from = 1): Keyframe[] => keep(from, hand.content[0], 0, hand.content[1]);
+export const fillArrive = (hand: HandOver, from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), hand.fill[0], 1, hand.fill[1]);
+export const replicaArrive = (hand: HandOver, from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), hand.replica[0], 1, hand.replica[1]);
 /** 开到一半就返回、窗口里两样都还淡着：卡拷贝立刻亮回来，窗口里一直是那张卡，不留一段空板。 */
 export const replicaBack = (from = 0): Keyframe[] => [{ opacity: from }, { opacity: 1, offset: 0.25 }, { opacity: 1 }];
 /** 底板上层（页面底色）：开的时候跟着窗口长成整页盖上来，收的时候在换手结束前平滑退成卡色。 */
@@ -193,6 +196,8 @@ export interface FlightSnapshot {
   /** 页面内容（以页头为准）、卡拷贝、底板上层此刻的透明度。 */
   content: number;
   replica: number;
+  /** 拷贝底下那层卡色的垫层。 */
+  fill: number;
   plate: number;
   /** 整个窗口（页面元素自己）此刻的透明度：收回最后一段在淡掉。 */
   page: number;
@@ -271,6 +276,8 @@ export const fly = (o: {
   /** 和页头一起早一点出来 / 晚一点走的那一块（定位的那张卡所在的块；滚下去时看得见的那几块）。 */
   early?: (part: HTMLElement) => boolean;
   replicaFade: Keyframe[];
+  /** 拷贝底下那层卡色的垫层；不给就和拷贝同进同出。 */
+  fillFade?: Keyframe[];
   head: Keyframe[];
   body: Keyframe[];
   /** 底板上层（页面底色）的透明度。 */
@@ -309,21 +316,23 @@ export const fly = (o: {
   const anims: Animation[] = [];
   const track = (animation: Animation) => { anims.push(exemptFromSettle(animation)); return animation; };
   const layers: HTMLElement[] = [];
+  let fillEl: HTMLElement | null = null;
   const main = track(page.animate(frames(), timing));
   if (o.fade) track(page.animate(o.fade, linear));
   if (o.replica) {
     const { el } = o.replica;
     el.dataset.morphLayer = '';
     Object.assign(el.style, { left: '0px', top: '0px', zIndex: '50', transformOrigin: '0 0' });
-    // 窗口和卡比例不同时拷贝旁边空出来的地方：垫一层卡的实色，和拷贝同进同出，不让页面内容从拷贝旁边露出来。
+    // 拷贝底下垫一层卡的实色：窗口和卡比例不同时拷贝旁边空出来的地方不露页面内容；收回时它先盖住内容、拷贝再在它上面亮起来。
     const fill = document.createElement('div');
+    fillEl = fill;
     fill.dataset.morphLayer = '';
     fill.setAttribute('aria-hidden', 'true');
     const { left, top, width, height } = o.backdrop.style;
     Object.assign(fill.style, { position: 'absolute', left, top, width, height, zIndex: '49', pointerEvents: 'none', background: 'var(--mat-card-solid)' });
     page.append(fill, el);
     layers.push(fill, el);
-    track(fill.animate(o.replicaFade, linear));
+    track(fill.animate(o.fillFade ?? o.replicaFade, linear));
     // 拷贝里的 CSS 入场动画（描线、淡入）别从头再放（settle.ts）。
     settleCssAnimations(el);
     track(el.animate(o.replicaFade, linear));
@@ -438,6 +447,7 @@ export const fly = (o: {
       const box = page.getBoundingClientRect();
       const content = opacityOf(head);
       const replica = opacityOf(o.replica?.el);
+      const fill = opacityOf(fillEl);
       const plateNow = opacityOf(plate);
       const pageNow = opacityOf(page);
       return {
@@ -445,6 +455,7 @@ export const fly = (o: {
         anchor: { x: box.left, y: box.top },
         content: Number.isFinite(content) ? content : 1,
         replica: Number.isFinite(replica) ? replica : 0,
+        fill: Number.isFinite(fill) ? fill : 0,
         plate: Number.isFinite(plateNow) ? plateNow : 1,
         page: Number.isFinite(pageNow) ? pageNow : 1,
       };

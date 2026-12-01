@@ -2247,7 +2247,7 @@ export default {
       "caloriesValue": (kcal: string) => `${kcal} kcal`,
       "secondaryMuscles": 'Músculs secundaris',
       "colSets": 'Sèries',
-      "colTotalReps": 'Total de repeticions',
+      "colTotalReps": 'Rep. totals',
       "colWeight": 'Pes',
       "bodyweight": 'Pes corporal',
       "weightMissing": 'No registrat',

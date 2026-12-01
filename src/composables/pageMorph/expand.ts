@@ -59,6 +59,7 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     replica: origin.replica,
     scaleReplica: bigEnough(origin.card),
     replicaFade: replicaOut(reversing ? reversing.snap.replica : 1),
+    fillFade: replicaOut(reversing ? reversing.snap.fill : 1),
     head: contentIn(reversing ? reversing.snap.content : 0),
     body: contentIn(reversing ? reversing.snap.content : 0),
     plate: plateIn(reversing ? reversing.snap.plate : 0),

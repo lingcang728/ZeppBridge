@@ -25,7 +25,7 @@ import { onMotionEscape } from './interrupt';
 import { easeAt, OPEN_EASE as WINDOW_EASE, OPEN_MS, timeAt, turnedEase } from './timing';
 import { lessMotion } from './lessMotion';
 import { settleCssAnimations } from './settle';
-import { belowLine, cardReplica, visibleWindow, windowInset, windowPoses, WINDOW_OFFSETS, type WindowRect } from './window';
+import { belowLine, bleedRect, cardReplica, visibleWindow, windowInset, windowPoses, WINDOW_OFFSETS, type WindowPose, type WindowRect } from './window';
 
 export { visibleWindow };
 
@@ -175,6 +175,14 @@ const tiltOf = (el: HTMLElement | null | undefined): number => {
 /** 来处比面板宽 / 高时，飞行期间面板的底（.dialog-glass、::after）在哪个方向上撑大了（见 build 里的 --flight-w / --flight-h）。 */
 export interface FlightGrow { width: boolean; height: boolean }
 
+const mixPose = (a: WindowPose, b: WindowPose, t: number): WindowPose => {
+  const at = (x: number, y: number) => x + (y - x) * t;
+  return {
+    rect: { left: at(a.rect.left, b.rect.left), top: at(a.rect.top, b.rect.top), width: at(a.rect.width, b.rect.width), height: at(a.rect.height, b.rect.height) },
+    anchor: { x: at(a.anchor.x, b.anchor.x), y: at(a.anchor.y, b.anchor.y) },
+  };
+};
+
 const posesOf = (from: WindowRect, to: WindowRect) =>
   windowPoses({ rect: from, anchor: { x: from.left, y: from.top } }, { rect: to, anchor: { x: to.left, y: to.top } });
 
@@ -198,14 +206,31 @@ export function edgeBleed(c0: number, b0: number, end: number, full: number): nu
   return c0 <= b0 ? Math.min(full, Math.max(0, c0 - end)) : full;
 }
 
+/**
+ * 没有底板的纸（信纸）：裁切的四条边一路贴着窗口，走到这一步才往外放（露出投影）。
+ * 从 0.9 就开始放的话，左、上两边先放到纸外面，右边还没追上纸的右缘——右边那两个角既没有裁切的圆弧、也还没轮到纸自己的圆角，
+ * 快落定时成了两个直角。到这一步窗口和纸的四边已经重合，四个角一起放开，从头到尾都是纸的那个圆角。
+ */
+const PAPER_OPEN_AT = 0.995;
+
 /** Shared by dialogs and the stage-local star card. Content stays at 1:1 throughout. */
-export function dialogWindowFrames(from: WindowRect, to: WindowRect, panel: WindowRect, radius: number, bleedEnd = false, grow?: FlightGrow): Keyframe[] {
+export function dialogWindowFrames(from: WindowRect, to: WindowRect, panel: WindowRect, radius: number, bleedEnd = false, grow?: FlightGrow, paper = false): Keyframe[] {
   const poses = posesOf(from, to);
   const last = poses.length - 1;
+  const offsets: number[] = [...WINDOW_OFFSETS];
+  if (paper) {
+    const part = (PAPER_OPEN_AT - offsets[last - 1]!) / (1 - offsets[last - 1]!);
+    poses.splice(last, 0, mixPose(poses[last - 1]!, poses[last]!, part));
+    offsets.splice(last, 0, PAPER_OPEN_AT);
+  }
   return poses.map((pose, i) => {
     const dx = pose.anchor.x - panel.left, dy = pose.anchor.y - panel.top;
+    if (paper && i === last + 1) {
+      const frame = { left: panel.left + dx, top: panel.top + dy, width: panel.width, height: panel.height };
+      return { offset: 1, transform: `translate(${dx}px, ${dy}px)`, clipPath: windowInset(bleedRect(pose.rect, Math.max(radius, 36)), frame, radius, true) };
+    }
     let clipRect: WindowRect = pose.rect;
-    if (bleedEnd && i === last) {
+    if (bleedEnd && !paper && i === last) {
       // 左 / 上：面板跟着窗口左上角走，画着的东西的左 / 上边就是窗口的左 / 上边，往外放只露出投影，怎么放都不跳。
       // 右 / 下：见 edgeBleed（画着的东西包括撑大了的底，所以来处比面板宽的跑鞋不会在落地前露出那截宽底）。
       const full = Math.max(radius, 36);
@@ -215,7 +240,7 @@ export function dialogWindowFrames(from: WindowRect, to: WindowRect, panel: Wind
       const bottom = edgeBleed(prev.rect.top + prev.rect.height, prev.anchor.y + paint.height, pose.rect.top + pose.rect.height, full);
       clipRect = { left: pose.rect.left - full, top: pose.rect.top - full, width: pose.rect.width + full + right, height: pose.rect.height + full + bottom };
     }
-    return { offset: WINDOW_OFFSETS[i], transform: `translate(${dx}px, ${dy}px)`,
+    return { offset: offsets[i], transform: `translate(${dx}px, ${dy}px)`,
       // DOMRect dimensions are prototype getters, so spreading the object loses them.
       clipPath: windowInset(clipRect, { left: panel.left + dx, top: panel.top + dy, width: panel.width, height: panel.height }, radius, true) };
   });
@@ -263,6 +288,8 @@ interface Live {
   origin: FlightOrigin | null;
   /** 关着（已经从 Vue 那里摘下来、挂回 body 当一段画面）。 */
   closing: boolean;
+  /** 裁切的圆角（一整段飞行里是同一个值）。 */
+  radius?: number;
 }
 
 const lives = new WeakMap<HTMLElement, Live>();
@@ -359,10 +386,20 @@ const radiusFor = (origin: FlightOrigin | null, panel: HTMLElement) => {
 };
 
 /**
+ * 这段飞行的裁切圆角。没有底板的纸打开时用纸自己的圆角：第一帧窗口里只有来处的拷贝（它自己带圆角），纸从露面到落定是同一个角。
+ * 收回时用来处的圆角，落在那颗圆钮上严丝合缝；开到一半掉头接着用这段开的圆角（`corner`），不在半路换一个。
+ */
+const cornerFor = (origin: FlightOrigin | null, windowEl: HTMLElement | null, panel: HTMLElement, closing: boolean, corner?: number) => {
+  if (corner !== undefined) return corner;
+  if (windowEl && !closing) return parseFloat(getComputedStyle(windowEl).borderTopLeftRadius) || 0;
+  return radiusFor(origin, windowEl ?? panel);
+};
+
+/**
  * 建「开」的那一段（往终点放的方向）。`closing` 时建好以后摆到终点、倒着放——关就是开的原路倒回。
  * 返回飞行；落地时：往终点落 = 开好了，往起点落 = 收回去了（撤掉这段画面）。
  */
-function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin | null, closing: boolean, veilFrom = NEARLY_HIDDEN): Live | null {
+function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin | null, closing: boolean, veilFrom = NEARLY_HIDDEN, corner?: number): Live | null {
   const bare = panel.classList.contains('is-bare');
   const windowEl = panel.querySelector<HTMLElement>('[data-dialog-window]');
   const objectMode = bare && !windowEl;
@@ -415,7 +452,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     const grow: FlightGrow | undefined = source && from && (from.width > final.width + 0.5 || from.height > final.height + 0.5)
       ? { width: from.width > final.width + 0.5, height: from.height > final.height + 0.5 } : undefined;
     const shape = { easing: shapeEase, hold: closing ? LAND_HOLD : 0 };
-    flight.add(panel, dialogWindowFrames(start, target, final, radiusFor(origin, windowEl ?? panel), true, grow), shape);
+    live.radius = cornerFor(origin, windowEl, panel, closing, corner);
+    flight.add(panel, dialogWindowFrames(start, target, final, live.radius, true, grow, !!windowEl), shape);
     const content = windowEl
       ? (windowEl.querySelector<HTMLElement>('[data-dialog-content]') ?? windowEl)
       : panel.querySelector<HTMLElement>(':scope > .dialog-scroll');
@@ -572,7 +610,8 @@ const close = (backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
   const current = lives.get(backdrop);
   const interruptedAt = current && current.flight.running() ? current.flight.progress() : null;
   current?.flight.dispose();
-  const live = build(backdrop, panel, origin, true);
+  const corner = interruptedAt !== null && interruptedAt < 1 ? current?.radius : undefined;
+  const live = build(backdrop, panel, origin, true, NEARLY_HIDDEN, corner);
   if (live) {
     if (interruptedAt !== null && interruptedAt < 1) {
       const pos = Math.max(16, onShape(closeTimeFor(interruptedAt)) * live.flight.duration);

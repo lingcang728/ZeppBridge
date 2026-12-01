@@ -130,7 +130,7 @@ const backLabel = computed(() => {
  * 旧页会在淡出的那一瞬跳回它自己的顶部。离场前把它按当时的滚动距离往上垫，
  * 画面就停在用户最后看到的那一帧上。 */
 const motion = ref<PageMotion | 'fade'>('none');
-const pageMorph = usePageMorph({ back: () => router.back() });
+const pageMorph = usePageMorph({ back: () => router.back(), open: (path) => { void router.push(path); } });
 /* 换入口（概览 / 交给 AI / 设置互切，或从二级页直接点顶栏）：旧页淡出、淡完新页淡入，不位移（composables/useTabFade.ts）。
    10-29 先后试过从标签扩散的涟漪和光环水波，用户都否了（乱飞、错位；水波丑）。 */
 const tabFade = useTabFade({ viewport: () => document.getElementById('main-content') });
