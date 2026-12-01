@@ -201,6 +201,18 @@ export default {
         session_review: 'Sessões recentes do mesmo tipo + recuperação',
       },
       swap: 'Trocar algumas cartas',
+      week: {
+        aria: 'Semana passada',
+        restore: 'Abrir a semana passada',
+        minimize: 'Recolher junto de «As minhas métricas»',
+        cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 carta' : `${count} cartas`}`,
+        higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} acima do registado nas quatro semanas anteriores`,
+        lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} abaixo do registado nas quatro semanas anteriores`,
+        more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} a mais do que nas quatro semanas anteriores`,
+        fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} a menos do que nas quatro semanas anteriores`,
+        same: (what: string, value: string) => `${what} ${value}, praticamente igual ao registado nas quatro semanas anteriores`,
+        plain: (what: string, value: string) => `${what} ${value}`,
+      },
       swapDone: 'Concluir trocas',
       refine: 'Ajustar em «Enviar para a IA»',
       holdTo: (name: string) => `Mantém premido para enviar para ${name}`,
@@ -2793,6 +2805,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         recovery_day: 'Planear recuperação',
         comeback: 'Regresso gradual',
         plan_tomorrow: 'Planear amanhã',
+        week_review: 'Semana passada',
       },
       kindSub: {
         distance_best: 'Recordes pessoais anteriores e treinos recentes na mesma categoria de distância',
@@ -2821,6 +2834,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       drawOutAria: (label: string) => `${label}. Toca para passar à reserva`,
       swapInAria: (label: string) => `${label}. Toca para a trocar por uma carta desta mão`,
       question: {
+        week_review: (from: string, to: string) => `Estes são os meus treinos da semana passada (${from} – ${to}), com os dados de sono, recuperação e carga de treino de todos os sete dias. Começa por resumir em duas ou três frases como correu a semana. Depois, aponta uma ou duas coisas que mereçam atenção e indica em que dias se notam. Termina com uma sugestão que possa pôr em prática esta semana. Usa apenas os dados que te dei. Não adivinhes o que falta.`,
         distance_best: (bucket: string) =>
           `Estes são os meus recordes pessoais anteriores e as corridas mais recentes na categoria de distância ${bucket}. Compara a evolução do ritmo, da frequência cardíaca e da carga de treino: de onde veio sobretudo o progresso, o que falta para alcançar o próximo PR e em que devo focar o treino das próximas 4 semanas para esta distância?`,
         same_route: (km: string) =>
@@ -4190,6 +4204,7 @@ Regras:
         letters: {
           s1: 'O ícone de carta no canto superior direito: clica para escrever ao autor (o botão «Caixa de correio» por baixo da carta permite alternar) ou mantém premido para abrir a caixa de correio. Um ponto vermelho assinala novas cartas ou respostas.',
           s2: 'As cartas do autor a cada atualização ficam aqui; abre uma para ler.',
+          s3: '«As minhas respostas» reúne as cartas que enviaste ao autor e as respostas dele. «Selos» guarda um selo de cada versão.',
         },
         metric: {
           s1: 'Escolhe o período uma vez e todas as páginas irão lembrar-se dele.',

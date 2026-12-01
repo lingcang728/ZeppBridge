@@ -111,6 +111,7 @@ export default {
         comeback: 'Voltar com calma',
         plan_tomorrow: 'Planejar amanhã',
         session_review: 'Sessões recentes',
+        week_review: 'Semana passada',
       },
       kindSub: {
         distance_best: 'PRs anteriores e corridas recentes nessa faixa de distância',
@@ -131,6 +132,7 @@ export default {
       drawOutAria: (label: string) => `${label}. Toque para mover para a reserva.`,
       swapInAria: (label: string) => `${label}. Toque para colocar na mão.`,
       question: {
+        week_review: (from: string, to: string) => `Estes são meus treinos da semana passada (${from} – ${to}), com dados de sono, recuperação e carga de treino dos sete dias. Primeiro, conte em duas ou três frases como foi a semana. Depois, destaque uma ou duas coisas que merecem atenção e diga em quais dias elas aparecem. Termine com uma sugestão que eu possa aplicar nesta semana. Use apenas os dados que forneci. Não suponha o que estiver faltando.`,
         distance_best: (bucket: string) => `Aqui estão meus PRs e minhas corridas mais recentes de ${bucket}. Compare o ritmo, a frequência cardíaca e a carga de treino: de onde veio meu progresso, o que falta para o próximo PR e em que devo focar nas próximas 4 semanas para essa distância?`,
         same_route: (km: string) => `Estas são minhas corridas na mesma rota (cerca de ${km}). Compare o ritmo, a frequência cardíaca e a variação da frequência cardíaca na segunda metade: estou ficando mais rápido, correndo com menos esforço ou perdendo desempenho? Explique as causas possíveis.`,
         race_review: (date: string) => `A corrida de ${date} foi uma prova (ou uma tentativa claramente no limite), e anexei as quatro semanas de treino e sono anteriores. Faça uma análise: o ritmo ao longo da prova e a frequência cardíaca foram adequados? O volume de treino e a redução da carga antes da prova foram bem planejados? O sono ou a recuperação me atrapalharam? O que devo ajustar antes da próxima prova?`,
@@ -191,6 +193,18 @@ export default {
         recovery_nights: 'Noites de recuperação fora do normal + treinos do dia anterior',
         comeback: 'Últimos treinos antes da pausa + duas semanas de recuperação',
         session_review: 'Sessões recentes do mesmo tipo + recuperação',
+      },
+      week: {
+        aria: 'Semana passada',
+        restore: 'Abrir a semana passada',
+        minimize: 'Recolher ao lado de Minhas métricas',
+        cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 carta' : `${count} cartas`}`,
+        higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} acima das quatro semanas anteriores`,
+        lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} abaixo das quatro semanas anteriores`,
+        more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} a mais que nas quatro semanas anteriores`,
+        fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} a menos que nas quatro semanas anteriores`,
+        same: (what: string, value: string) => `${what} ${value}, quase igual às quatro semanas anteriores`,
+        plain: (what: string, value: string) => `${what} ${value}`,
       },
       swap: 'Trocar algumas cartas',
       swapDone: 'Pronto',
@@ -3844,6 +3858,7 @@ Regras:
         letters: {
           s1: 'O ícone de carta no canto superior direito: clique para escrever ao autor (o botão “Caixa de cartas” abaixo da carta alterna para lá) ou mantenha pressionado para abrir a caixa de cartas; um ponto vermelho acende quando há novas cartas ou respostas.',
           s2: 'As cartas do autor a cada atualização ficam aqui; abra uma para ler.',
+          s3: '“Minhas respostas” reúne suas cartas ao autor e as respostas dele. “Selos” guarda um selo de cada versão.',
         },
         metric: {
           s1: 'Escolha o período uma vez e todas as páginas se lembrarão.',

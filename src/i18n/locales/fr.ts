@@ -674,6 +674,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
         comeback: 'Reprise en douceur',
         plan_tomorrow: 'Planifier demain',
         session_review: 'Séances récentes',
+        week_review: 'La semaine dernière',
       },
       kindSub: {
         distance_best: 'Anciens records et courses récentes sur une même distance',
@@ -694,6 +695,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       drawOutAria: (label: string) => `${label}. Appuyez pour la placer sur le banc`,
       swapInAria: (label: string) => `${label}. Appuyez pour l’ajouter à cette main`,
       question: {
+        week_review: (from: string, to: string) => `Voici mes séances de la semaine dernière (${from} – ${to}), avec les données de sommeil, de récupération et de charge d’entraînement pour chacun des sept jours. Résume d’abord comment s’est passée la semaine en deux ou trois phrases. Puis indique un ou deux points qui méritent le plus d’attention et précise quels jours les montrent. Termine par une suggestion à appliquer cette semaine. Utilise uniquement les données que je t’ai fournies. Ne devine pas ce qui manque.`,
         distance_best: (bucket: string) => `Voici mes records personnels et mes courses récentes dans la catégorie ${bucket}. Compare l’évolution de mon allure, de ma fréquence cardiaque et de ma charge d’entraînement : d’où vient surtout ma progression, que me manque-t-il pour battre le prochain record, et quels devraient être mes objectifs d’entraînement sur cette distance au cours des quatre prochaines semaines ?`,
         same_route: (km: string) => `Voici plusieurs de mes courses sur le même parcours (environ ${km}). Compare l’allure, la fréquence cardiaque et la dérive cardiaque dans la seconde moitié : sur ce parcours, est-ce que je vais plus vite, avec moins d’effort, ou est-ce que je régresse ? Quelles en sont les causes possibles ?`,
         race_review: (date: string) => `${date} correspond à une course (ou à un effort manifestement maximal). Mes quatre semaines d’entraînement et de sommeil qui l’ont précédée sont jointes. Fais le bilan : ma gestion de l’allure et ma fréquence cardiaque étaient-elles adaptées ? Le volume et l’allègement avant la course étaient-ils appropriés ? Mon sommeil et ma récupération m’ont-ils pénalisé ? Que devrais-je changer avant la prochaine course ?`,
@@ -751,6 +753,18 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
         recovery_nights: 'Nuits atypiques + séances de la veille',
         comeback: 'Dernières séances avant la pause + deux semaines de récupération',
         session_review: 'Dernières séances du même type + récupération récente',
+      },
+      week: {
+        aria: 'La semaine dernière',
+        restore: 'Ouvrir la semaine dernière',
+        minimize: 'Ranger à côté de Mes métriques',
+        cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 carte' : `${count} cartes`}`,
+        higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} au-dessus du niveau des quatre semaines précédentes`,
+        lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} en dessous du niveau des quatre semaines précédentes`,
+        more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} de plus que lors des quatre semaines précédentes`,
+        fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} de moins que lors des quatre semaines précédentes`,
+        same: (what: string, value: string) => `${what} ${value}, à peu près au même niveau que lors des quatre semaines précédentes`,
+        plain: (what: string, value: string) => `${what} ${value}`,
       },
       swap: 'Échanger des cartes',
       swapDone: 'Échange terminé',
@@ -3850,6 +3864,7 @@ Règles :
         letters: {
           s1: 'L’icône lettre en haut à droite : cliquez pour écrire à l’auteur (le bouton « Boîte aux lettres » sous la lettre permet d’y basculer), ou maintenez-la appuyée pour ouvrir la boîte aux lettres ; un point rouge signale un nouveau courrier ou une réponse.',
           s2: 'Les lettres de l’auteur à chaque mise à jour sont ici ; ouvrez-en une pour la lire.',
+          s3: '« Mes réponses » regroupe vos lettres à l’auteur et les réponses reçues. « Timbres » conserve un timbre de chaque version.',
         },
         metric: {
           s1: 'Choisissez une période une seule fois, toutes les pages s’en souviennent.',

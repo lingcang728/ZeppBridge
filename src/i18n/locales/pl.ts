@@ -844,6 +844,18 @@ export default {
       comeback: 'Ostatnie treningi przed przerwą + regeneracja z ostatnich 2 tygodni',
       session_review: 'Ostatnie treningi tego typu + regeneracja',
     },
+    week: {
+      aria: 'Ubiegły tydzień',
+      restore: 'Otwórz ubiegły tydzień',
+      minimize: 'Schowaj obok Moich wskaźników',
+      cardCount: (range: string, count: number) => `${range} · ${plural(count, { one: `${count} karta`, few: `${count} karty`, many: `${count} kart`, other: `${count} karty` })}`,
+      higher: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} wyżej niż w poprzednich 4 tygodniach`,
+      lower: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} niżej niż w poprzednich 4 tygodniach`,
+      more: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} więcej niż w poprzednich 4 tygodniach`,
+      fewer: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} mniej niż w poprzednich 4 tygodniach`,
+      same: (what: string, value: string) => `${what} ${value}, podobnie jak w poprzednich 4 tygodniach`,
+      plain: (what: string, value: string) => `${what} ${value}`,
+    },
     swap: 'Wymień kilka kart',
     swapDone: 'Zakończ wymianę',
     refine: 'Dopracuj w „Wyślij do AI”',
@@ -868,6 +880,7 @@ export default {
       comeback: 'Łagodny powrót',
       plan_tomorrow: 'Zaplanuj jutro',
       session_review: 'Ostatnie treningi tego typu',
+      week_review: 'Ubiegły tydzień',
     },
     kindSub: {
       distance_best: 'Dotychczasowe PR-y i ostatnie biegi na tym samym dystansie',
@@ -888,6 +901,7 @@ export default {
     drawOutAria: (label: string) => `${label}. Naciśnij, aby przenieść tę kartę do rezerwy`,
     swapInAria: (label: string) => `${label}. Naciśnij, aby dodać ją do zestawu`,
     question: {
+      week_review: (from: string, to: string) => `To moje treningi z ubiegłego tygodnia (${from} – ${to}), wraz ze snem, regeneracją i obciążeniem treningowym z tych siedmiu dni. Najpierw opisz w dwóch lub trzech zdaniach, jak minął ten tydzień. Następnie wskaż jedną lub dwie najważniejsze rzeczy i podaj, z których dni pochodzą. Na koniec zaproponuj jedną radę, którą mogę zastosować w tym tygodniu. Korzystaj wyłącznie z przekazanych danych. Nie zgaduj brakujących informacji.`,
       distance_best: (bucket: string) => `To moje dotychczasowe rekordy (PR-y) z kategorii „${bucket}” i ostatnie biegi na tym dystansie. Porównaj tempo, tętno i obciążenie treningowe: co najbardziej przyczyniło się do postępów, czego brakuje do kolejnego PR-u i na czym skupić trening w najbliższych 4 tygodniach na tym dystansie?`,
       same_route: (km: string) => `To moje biegi tą samą trasą (około ${km}). Porównaj tempo, tętno i dryf tętna w drugiej połowie biegu: czy biegnę szybciej, bardziej ekonomicznie, czy moja forma się pogarsza? Podaj prawdopodobne przyczyny.`,
       race_review: (date: string) => `Bieg z dnia ${date} był startem w zawodach (albo wyraźnym wysiłkiem maksymalnym). Dołączono treningi i sen z czterech tygodni przed startem. Oceń rozłożenie tempa i tętno, objętość treningów i zmniejszenie obciążenia przed startem oraz wpływ snu i regeneracji. Co zmienić przed kolejnymi zawodami?`,
@@ -1877,6 +1891,7 @@ export default {
       letters: {
         s1: 'Ikona listu w prawym górnym rogu: kliknij, aby napisać do autora (przycisk „Skrzynka na listy” pod listem przełącza widok), albo przytrzymaj, aby otworzyć skrzynkę na listy. Czerwona kropka oznacza nową wiadomość lub odpowiedź.',
         s2: 'Listy od autora przy każdej aktualizacji są tutaj; otwórz, aby przeczytać.',
+        s3: '„Moje odpowiedzi” zawiera Twoje listy do autora i odpowiedzi autora. „Znaczki” gromadzą po jednym znaczku z każdej wersji.',
       },
       metric: {
         s1: 'Wybierz zakres czasu raz, a każda strona go zapamięta.',

@@ -1239,6 +1239,7 @@ export default {
       comeback: 'Riprendi con calma',
       plan_tomorrow: 'Pianifica domani',
       session_review: 'Sessioni recenti',
+      week_review: 'Settimana scorsa',
     },
     kindSub: {
       distance_best: 'PR precedenti e corse recenti nella stessa fascia di distanza',
@@ -1259,6 +1260,7 @@ export default {
     drawOutAria: (label: string) => `${label}. Premi per spostare in riserva.`,
     swapInAria: (label: string) => `${label}. Premi per aggiungerla a questa mano.`,
     question: {
+      week_review: (from: string, to: string) => `Questi sono i miei allenamenti della settimana scorsa (${from} – ${to}), con sonno, recupero e carico di allenamento per tutti e sette i giorni. Prima dimmi in due o tre frasi come è andata la settimana. Poi indica una o due cose che vale la pena notare e in quali giorni si vedono. Concludi con un consiglio che possa applicare questa settimana. Usa solo i dati che ti ho fornito. Non indovinare ciò che manca.`,
       distance_best: (bucket: string) => `Ecco le mie PR precedenti e le corse più recenti nella fascia di distanza ${bucket}. Confronta le variazioni di passo, frequenza cardiaca e carico di allenamento: da dove viene il miglioramento? Cosa mi manca per il prossimo PR? Indicami anche su cosa concentrarmi nelle prossime 4 settimane per questa distanza.`,
       same_route: (km: string) => `Queste sono alcune mie corse sullo stesso percorso (circa ${km}). Confronta passo, frequenza cardiaca e deriva cardiaca nella seconda metà: sullo stesso percorso sono più veloce, più efficiente o sto peggiorando? Spiega le possibili ragioni.`,
       race_review: (date: string) => `La corsa del ${date} è stata una gara (o uno sforzo chiaramente massimale). Sono allegati gli allenamenti e il sonno delle quattro settimane precedenti. Analizzala: la gestione del passo e la frequenza cardiaca erano adeguate? Il volume e lo scarico pre-gara erano giusti? Sonno o recupero mi hanno penalizzato? Cosa dovrei cambiare prima della prossima gara?`,
@@ -1469,6 +1471,18 @@ export default {
       recovery_nights: 'Notti fuori dalla norma e allenamento del giorno prima',
       comeback: 'Ultimi allenamenti prima della pausa e due settimane di recupero',
       session_review: 'Sessioni recenti dello stesso tipo e recupero',
+    },
+    week: {
+      aria: 'Settimana scorsa',
+      restore: 'Apri la settimana scorsa',
+      minimize: 'Riduci accanto a «Le mie metriche»',
+      cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 carta' : `${count} carte`}`,
+      higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} sopra il livello delle quattro settimane precedenti`,
+      lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} sotto il livello delle quattro settimane precedenti`,
+      more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} in più rispetto alle quattro settimane precedenti`,
+      fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} in meno rispetto alle quattro settimane precedenti`,
+      same: (what: string, value: string) => `${what} ${value}, circa come nelle quattro settimane precedenti`,
+      plain: (what: string, value: string) => `${what} ${value}`,
     },
     swap: 'Scambia alcune carte',
     swapDone: 'Sostituzioni completate',
@@ -1816,6 +1830,7 @@ export default {
       letters: {
         s1: 'Icona della posta in alto a destra: clicca per scrivere all’autore (il pulsante «Cassetta postale» sotto la lettera ti fa passare lì), oppure tieni premuto per aprire la cassetta delle lettere; un punto rosso segnala nuova posta o risposte.',
         s2: 'Le lettere dell’autore ad ogni aggiornamento sono qui; aprine una per leggerla.',
+        s3: 'In «Le mie risposte» trovi le lettere che hai scritto all’autore e le sue risposte. «Francobolli» conserva un francobollo per ogni versione.',
       },
       devices: {
         s1: 'Una riga per dispositivo; aprilo per correggere il modello o nasconderlo. I dati rimangono comunque.',

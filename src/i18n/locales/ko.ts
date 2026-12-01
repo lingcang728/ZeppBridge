@@ -253,6 +253,18 @@ export default {
           sendFailed: '전달하지 못했습니다. ‘AI에 전달’에서 어느 단계가 막혔는지 확인하세요.',
           desktopOnly: 'AI에 바로 전달하려면 데스크톱 앱이 필요합니다.',
           sleepReviewQuestion: '어젯밤과 그 전 며칠 밤의 수면·회복 기록과 최근 며칠간의 운동 기록을 첨부했어요. 어젯밤 제 수면이 앞선 며칠 밤과 어떻게 달랐는지, 어떤 이유가 있었을지, 오늘 훈련을 조정해야 할지 알려 주세요.',
+          week: {
+            aria: '지난주',
+            restore: '지난주 열기',
+            minimize: '내 지표 옆에 접기',
+            cardCount: (range: string, count: number) => range + ' · ' + count + '장',
+            higher: (what: string, value: string, percent: string) => what + ' ' + value + ', 이전 4주보다 ' + percent + ' 높음',
+            lower: (what: string, value: string, percent: string) => what + ' ' + value + ', 이전 4주보다 ' + percent + ' 낮음',
+            more: (what: string, value: string, percent: string) => what + ' ' + value + ', 이전 4주보다 ' + percent + ' 많음',
+            fewer: (what: string, value: string, percent: string) => what + ' ' + value + ', 이전 4주보다 ' + percent + ' 적음',
+            same: (what: string, value: string) => what + ' ' + value + ', 이전 4주와 비슷함',
+            plain: (what: string, value: string) => what + ' ' + value,
+          },
         },
     'composables/useAiTaskPreview': {
           previewFailed: '미리보기를 만들지 못했습니다.',
@@ -2435,6 +2447,7 @@ export default {
             comeback: '가볍게 복귀하기',
             plan_tomorrow: '내일 계획 세우기',
             session_review: '최근 유사 운동',
+            week_review: '지난주',
           },
           kindSub: {
             distance_best: '같은 거리 구간의 과거 PR과 최근 러닝',
@@ -2455,6 +2468,7 @@ export default {
           drawOutAria: (label: string) => label + '. 눌러서 후보로 옮기기',
           swapInAria: (label: string) => label + '. 눌러서 이 패에 넣기',
           question: {
+            week_review: (from: string, to: string) => '지난주(' + from + ' – ' + to + ')의 운동 기록입니다. 7일간의 수면·회복·훈련 부하도 함께 있습니다. 먼저 한 주가 어땠는지 두세 문장으로 말해 주세요. 그런 다음 가장 눈여겨볼 점 한두 가지와 해당 날짜를 짚어 주세요. 마지막으로 이번 주에 바로 실천할 수 있는 제안 하나를 해 주세요. 제가 제공한 데이터만 사용하고, 빠진 내용은 추측하지 마세요.',
             distance_best: (bucket: string) => '다음은 ' + bucket + ' 거리 구간에서 세운 역대 PR과 최근 달리기 기록입니다. 페이스, 심박수, 훈련 부하가 어떻게 달라졌는지 비교해 주세요. 실력이 나아진 주된 이유와 다음 PR까지 보완할 점을 짚고, 앞으로 4주 동안 이 거리에 맞춰 집중할 훈련도 제안해 주세요.',
             same_route: (km: string) => '다음은 같은 코스(약 ' + km + ')에서 달린 기록입니다. 각 기록의 페이스, 심박수, 후반부 심박 드리프트를 비교해 주세요. 같은 코스에서 더 빨라졌는지, 힘을 덜 들이고 달리게 됐는지, 아니면 오히려 퇴보했는지와 그 이유를 알려 주세요.',
             race_review: (date: string) => date + ' 기록은 대회(또는 뚜렷하게 전력을 다한 운동)입니다. 대회 전 4주간의 훈련과 수면·회복 기록도 함께 있습니다. 페이스 배분과 심박수가 적절했는지, 대회 전 훈련량과 감량 조절은 알맞았는지, 수면과 회복이 걸림돌이 되었는지 돌아봐 주세요. 다음 대회를 앞두고 무엇을 조정하면 좋을지도 알려 주세요.',
@@ -3429,6 +3443,7 @@ export default {
             'letters': {
               's1': '오른쪽 위의 봉투를 누르면 작성자에게 메일을 보낼 수 있습니다. 편지 아래의 “받은 편지함”을 누르면 전환되고, 봉투를 길게 누르면 바로 열립니다. 새 편지나 답장이 오면 빨간 점이 표시됩니다.',
               's2': '작성자가 업데이트와 함께 보낸 편지가 여기에 표시됩니다. 눌러서 읽으세요.',
+              's3': '“내 답장”에는 작성자에게 보낸 편지와 작성자의 답장이 모이고, “우표 모음”에는 버전별 우표가 보관됩니다.',
             },
             'metric': {
               's1': '기간을 한 번 선택하면 각 페이지가 선택한 기간을 기억합니다.',

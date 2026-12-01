@@ -599,6 +599,7 @@ export default {
         "comeback": 'Tornar-hi a poc a poc',
         "plan_tomorrow": 'Planificar demà',
         "session_review": 'Entrenaments recents',
+        "week_review": 'La setmana passada',
       },
       "kindSub": {
         "distance_best": 'Rècords personals anteriors i curses recents d’una mateixa distància',
@@ -636,6 +637,7 @@ export default {
       "drawOutAria": (label: string) => `${label}. Prem per moure-la a la reserva`,
       "swapInAria": (label: string) => `${label}. Prem per intercanviar-la amb una de la mà`,
       "question": {
+        "week_review": (from: string, to: string) => `Aquests són els meus entrenaments de la setmana passada (${from} – ${to}), amb les dades de son, recuperació i càrrega d’entrenament dels set dies. Primer, explica en dues o tres frases com ha anat la setmana. Després, assenyala una o dues coses que valgui més la pena tenir en compte i indica quins dies ho mostren. Acaba amb un suggeriment que pugui aplicar aquesta setmana. Fes servir només les dades que t’he donat. No suposis què falta.`,
         "distance_best": (bucket: string) => `Aquests són els meus rècords personals anteriors i les curses més recents de ${bucket}. Compara el ritme, la freqüència cardíaca i la càrrega d’entrenament: d’on ve el progrés, què falta per al proper rècord personal i en què m’hauria de centrar durant les quatre setmanes vinents per a aquesta distància?`,
         "same_route": (km: string) => `Són les meves curses per la mateixa ruta (uns ${km}). Compara el ritme, la freqüència cardíaca i la deriva de la freqüència cardíaca a la segona meitat: a la mateixa ruta, vaig més de pressa, soc més eficient o estic empitjorant? Explica’m els motius més probables.`,
         "race_review": (date: string) => `L’entrenament del ${date} va ser una cursa (o un esforç màxim evident). Hi adjunto les quatre setmanes d’entrenament i son anteriors. Analitza’l: el ritme i la freqüència cardíaca eren raonables? Eren adequats el volum d’entrenament i la reducció abans de la cursa? El son o la recuperació em van limitar? Què hauria de canviar abans de la propera cursa?`,
@@ -1509,6 +1511,18 @@ export default {
         "comeback": 'Últims entrenaments abans de la pausa + dues setmanes de recuperació',
         "session_review": 'Sessions recents del mateix tipus + recuperació',
       },
+      "week": {
+        "aria": 'La setmana passada',
+        "restore": 'Obrir la setmana passada',
+        "minimize": 'Col·locar al costat de Les meves mètriques',
+        "cardCount": (range: string, count: number) => `${range} · ${count === 1 ? '1 targeta' : `${count} targetes`}`,
+        "higher": (what: string, value: string, percent: string) => `${what} ${value}, un ${percent} per sobre de les quatre setmanes anteriors`,
+        "lower": (what: string, value: string, percent: string) => `${what} ${value}, un ${percent} per sota de les quatre setmanes anteriors`,
+        "more": (what: string, value: string, percent: string) => `${what} ${value}, un ${percent} més que durant les quatre setmanes anteriors`,
+        "fewer": (what: string, value: string, percent: string) => `${what} ${value}, un ${percent} menys que durant les quatre setmanes anteriors`,
+        "same": (what: string, value: string) => `${what} ${value}, aproximadament igual que durant les quatre setmanes anteriors`,
+        "plain": (what: string, value: string) => `${what} ${value}`,
+      },
       "swap": 'Canviar algunes targetes',
       "swapDone": 'Acabar de canviar-les',
       "refine": 'Ajustar a Enviar a la IA',
@@ -1958,6 +1972,7 @@ export default {
         "letters": {
           "s1": 'Icona de correu a dalt a la dreta: fes clic per escriure a l’autor (el botó «Bústia» de sota la carta canvia a aquesta opció) o mantén premut per obrir la bústia. Un punt vermell indica correus o respostes nous.',
           "s2": 'Aquí es conserven les cartes de l’autor, una amb cada actualització; obre’n una per llegir-la.',
+          "s3": '«Les meves respostes» recull les cartes que has escrit a l’autor i les respostes que n’has rebut. «Segells» guarda un segell de cada versió.',
         },
         "devices": {
           "s1": 'Una fila per dispositiu; obre’n un per corregir-ne el model o amagar-lo. Les seves dades es conservaran igualment.',

@@ -1761,6 +1761,18 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
         session_review: 'Letzte Einheiten derselben Art + Erholung',
         sleep_review: 'Schlaf und Erholung der letzten Nächte',
       },
+      week: {
+        aria: 'Letzte Woche',
+        cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 Karte' : `${count} Karten`}`,
+        fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} weniger als in den vorherigen vier Wochen`,
+        higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} höher als in den vorherigen vier Wochen`,
+        lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} niedriger als in den vorherigen vier Wochen`,
+        minimize: 'Neben „Meine Metriken“ einklappen',
+        more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} mehr als in den vorherigen vier Wochen`,
+        plain: (what: string, value: string) => `${what} ${value}`,
+        restore: 'Letzte Woche öffnen',
+        same: (what: string, value: string) => `${what} ${value}, etwa auf dem Niveau der vorherigen vier Wochen`,
+      },
       swap: 'Einige Karten tauschen',
       swapDone: 'Tausch abgeschlossen',
       title: {
@@ -4058,6 +4070,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
         comeback: 'Sanft wiedereinsteigen',
         plan_tomorrow: 'Morgen planen',
         session_review: 'Letzte Einheiten gleicher Art',
+        week_review: 'Letzte Woche',
       },
       kindSub: {
         distance_best: 'Frühere Bestzeiten und letzte Läufe in derselben Distanzklasse',
@@ -4078,6 +4091,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       drawOutAria: (label: string) => `${label}. Drücken, um die Karte in die Reserve zu legen`,
       swapInAria: (label: string) => `${label}. Drücken, um die Karte in die Hand zu nehmen`,
       question: {
+        week_review: (from: string, to: string) => `Hier sind meine Trainings aus der letzten Woche (${from} – ${to}), zusammen mit Schlaf, Erholung und Trainingsbelastung für alle sieben Tage. Beschreibe zuerst in zwei oder drei Sätzen, wie die Woche lief. Nenne dann ein oder zwei Dinge, die besonders auffallen, und an welchen Tagen sie zu sehen sind. Schließe mit einem konkreten Tipp, den ich diese Woche umsetzen kann. Nutze nur die bereitgestellten Daten und rate nicht, was fehlt.`,
         distance_best: (bucket: string) => `Das sind meine bisherigen Bestzeiten und letzten Läufe in der Distanzklasse ${bucket}. Vergleiche Tempo, Herzfrequenz und Trainingsbelastung: Woher kommt mein Fortschritt, was fehlt noch bis zur nächsten Bestzeit und worauf sollte ich mich in den nächsten vier Wochen bei dieser Distanz konzentrieren?`,
         same_route: (km: string) => `Das sind meine Läufe auf derselben Strecke (etwa ${km}). Vergleiche Tempo, Herzfrequenz und die Herzfrequenzdrift in der zweiten Hälfte: Bin ich auf derselben Strecke schneller, effizienter oder eher schlechter geworden? Nenne mögliche Gründe.`,
         race_review: (date: string) => `${date} war ein Wettkampf (oder ein klarer Maximalversuch). Das Training und der Schlaf der vier Wochen davor sind angehängt. Werte ihn aus: Waren Tempoeinteilung und Herzfrequenz sinnvoll? Waren Trainingsumfang und Tapering passend? Haben Schlaf oder Erholung gebremst? Was sollte ich vor dem nächsten Wettkampf ändern?`,
@@ -4838,6 +4852,7 @@ Regeln:
         letters: {
           s1: 'Das Briefsymbol oben rechts: Klicke, um dem Autor zu schreiben (über „Briefkasten“ unter dem Brief wechselst du dorthin), oder halte es gedrückt, um den Briefkasten direkt zu öffnen; ein roter Punkt zeigt neue Post oder Antworten an.',
           s2: 'Die Briefe des Autors zu jedem Update liegen hier; öffne einen zum Lesen.',
+          s3: 'In „Meine Antworten“ stehen deine Briefe an den Autor und seine Antworten. „Briefmarken“ bewahrt eine Marke pro Version auf.',
         },
         metric: {
           s1: 'Wähle den Zeitraum einmal aus – alle Seiten merken ihn sich.',

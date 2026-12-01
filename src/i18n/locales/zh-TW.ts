@@ -1224,6 +1224,7 @@ export default {
         review_workout: '回顧這次運動',
         same_route: '同一路線',
         session_review: '近期訓練',
+        week_review: '上一週',
       },
       kindSub: {
         distance_best: '同一距離區間的歷次 PR 與最近幾次跑步',
@@ -1247,6 +1248,7 @@ export default {
         sameRouteRide: (km: string) => `這是我在同一條路線（約 ${km}）上騎乘的幾次紀錄。請比較每次的平均速度、心率和後半段的心率漂移：在同一條路線上，我是騎得更快、更省力，還是表現退步了？請說明可能的原因。`,
         sessionReview: (what: string, count: number) => `這是我最近 ${count} 次${what}的紀錄，並附上這段時間的睡眠與恢復資料。請比較每次的訓練時間、平均心率與訓練負荷：強度是在上升、持平還是下降？恢復跟得上嗎？告訴我接下來兩週該如何調整。`,
         sessionStrength: (what: string, count: number) => `這是我最近 ${count} 次${what}的紀錄，並附上這段時間的睡眠與恢復資料。請比較每次的訓練時間、平均心率與訓練負荷：強度是在上升、持平還是下降？兩次訓練之間恢復得過來嗎？告訴我接下來兩週該如何增加訓練量；如果需要具體重量、組數或次數，請先問我。`,
+        week_review: (from: string, to: string) => `這是我上一週（${from} – ${to}）的運動，並附上這七天的睡眠、恢復和訓練負荷。請先用兩三句說明這一週的狀況，再指出一兩件最值得留意的事，並說明可從哪幾天的資料看出來。最後給我一項這一週就能採用的建議。只根據我提供的資料回答，不要猜測缺少的部分。`,
       },
       role: {
         anchor: '這次',
@@ -1729,6 +1731,18 @@ export default {
       },
       swap: '換幾張牌',
       swapDone: '換好了',
+      week: {
+        aria: '上一週',
+        cardCount: (range: string, count: number) => `${range} · ${count} 張`,
+        fewer: (what: string, value: string, percent: string) => `${what} ${value}，比前四週少 ${percent}`,
+        higher: (what: string, value: string, percent: string) => `${what} ${value}，比前四週高 ${percent}`,
+        lower: (what: string, value: string, percent: string) => `${what} ${value}，比前四週低 ${percent}`,
+        minimize: '收合至「我的指標」旁',
+        more: (what: string, value: string, percent: string) => `${what} ${value}，比前四週多 ${percent}`,
+        plain: (what: string, value: string) => `${what} ${value}`,
+        restore: '展開上一週',
+        same: (what: string, value: string) => `${what} ${value}，與前四週差不多`,
+      },
       title: {
         plan_tomorrow: '幫我安排明天',
         recovery_nights: '最近幾晚恢復不佳的原因是什麼？',
@@ -2241,6 +2255,7 @@ export default {
         letters: {
           s1: '右上角這枚信件圖示：點一下給作者寫信，信紙底下的「信匣」可切過去；長按直接開啟信匣。有新來信或回信會亮起紅點。',
           s2: '作者每次更新隨附的信件皆在此處，點開即可閱讀。',
+          s3: '「我的回信」收藏了你寫給作者的信和作者的回覆。「集郵冊」則收錄每個版本的一枚郵票。',
         },
         metric: {
           s1: '時間範圍選擇一次，各頁面皆會記住。',

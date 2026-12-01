@@ -922,6 +922,24 @@ export default {
         comeback: 'Laatste trainingen vóór de pauze + twee weken herstel',
         session_review: 'Recente sessies van hetzelfde type + herstel',
       },
+      week: {
+        aria: 'Vorige week',
+        cardCount: (range: string, count: number) =>
+          `${range} · ${count === 1 ? '1 kaart' : `${count} kaarten`}`,
+        fewer: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} minder dan in de vier voorgaande weken`,
+        higher: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} hoger dan in de vier voorgaande weken`,
+        lower: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} lager dan in de vier voorgaande weken`,
+        minimize: 'Inklappen naast Mijn metrieken',
+        more: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} meer dan in de vier voorgaande weken`,
+        plain: (what: string, value: string) => `${what} ${value}`,
+        restore: 'Vorige week openen',
+        same: (what: string, value: string) =>
+          `${what} ${value}, ongeveer gelijk aan de vier voorgaande weken`,
+      },
       swap: 'Wissel enkele kaarten',
       swapDone: 'Klaar met wisselen',
       refine: 'Verder verfijnen via ‘Naar AI sturen’',
@@ -3397,6 +3415,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         comeback: 'Rustig herstarten',
         plan_tomorrow: 'Training voor morgen',
         session_review: 'Recente sessies',
+        week_review: 'Vorige week',
       },
       kindSub: {
         distance_best: 'Eerdere PR’s en recente runs in dezelfde afstandsklasse',
@@ -3417,6 +3436,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       drawOutAria: (label: string) => `${label}. Tik om naar de reserve te verplaatsen`,
       swapInAria: (label: string) => `${label}. Tik om die in deze hand te wisselen`,
       question: {
+        week_review: (from: string, to: string) => `Dit zijn mijn trainingen van vorige week (${from} – ${to}), met de slaap, het herstel en de trainingsbelasting van alle zeven dagen. Vertel eerst in twee of drie zinnen hoe de week is verlopen. Wijs daarna op de een of twee opvallendste punten en benoem op welke dagen die in de gegevens te zien zijn. Sluit af met één tip die ik deze week meteen kan toepassen. Gebruik alleen de gegevens die ik heb aangeleverd. Raad ontbrekende gegevens niet.`,
         distance_best: (bucket: string) => `Dit zijn mijn eerdere PR’s en recente runs in de afstandsklasse ${bucket}. Vergelijk de veranderingen in tempo, hartslag en trainingsbelasting: waar komt de vooruitgang vooral vandaan, wat ontbreekt er nog voor een nieuw PR en waarop moet ik me de komende vier weken voor deze afstand richten?`,
         same_route: (km: string) => `Dit zijn enkele runs die ik op dezelfde route (ongeveer ${km}) heb gedaan. Vergelijk tempo, hartslag en hartslagdrift in de tweede helft: ben ik op dezelfde route sneller geworden, kost het me minder moeite of ga ik achteruit? Noem mogelijke oorzaken.`,
         race_review: (date: string) => `De run van ${date} was een wedstrijd (of een duidelijk maximale inspanning). De training en het slaapherstel van de vier weken ervoor zijn toegevoegd. Evalueer de wedstrijd: waren tempoverdeling en hartslag passend, waren trainingsomvang en afbouw vóór de wedstrijd goed, hebben slaap of herstel me afgeremd en wat kan ik voor de volgende wedstrijd aanpassen?`,
@@ -4239,6 +4259,7 @@ Regels:
         letters: {
           s1: 'Het brievenpictogram rechtsboven: tik om naar de auteur te schrijven (met de knop ‘Brievenbus’ onder de brief schakel je over), of houd ingedrukt om de brievenbus te openen; een rode stip meldt nieuwe post of reacties.',
           s2: 'Brieven van de auteur bij elke update liggen hier; open er een om te lezen.',
+          s3: '‘Mijn reacties’ bevat wat je aan de auteur hebt geschreven en de antwoorden. ‘Postzegels’ bevat één postzegel van elke versie.',
         },
         metric: {
           s1: 'Kies het tijdsbereik één keer en elke pagina onthoudt het.',
