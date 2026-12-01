@@ -325,6 +325,8 @@ export default {
       'Diese Datei ist kein Export der gewählten Quelle. Versuche es mit einer anderen Quelle.',
     'err.import.read':
       'Diese Datei konnte nicht gelesen werden. Stelle sicher, dass sie nicht von einem anderen Programm verwendet wird.',
+    'err.import.folder':
+      'Dieser Ordner konnte nicht gelesen werden. Prüfe, ob er noch vorhanden ist.',
     'err.ai_task.bad_prompt_file':
       'Das ist keine verwendbare .zbprompt-Datei (falsches Format, aus einer neueren Version oder ohne Prompt).',
     'err.ai_task.prompt_export':
@@ -526,6 +528,50 @@ export default {
       reportFailedPlain: 'Diagnosebericht konnte nicht gesendet werden und wurde entfernt. Tippe erneut auf „Absenden“, um nur den Brief zu verschicken.',
       close: 'Schließen',
     },
+    'components/letters/firstLetter': {
+      title: 'Dein erster Brief',
+      read: 'Ersten Brief lesen',
+      opening: 'Deine Daten sind angekommen.',
+      span: (days: number, date: string) =>
+        days <= 1
+          ? 'Auf diesem Computer liegen jetzt Daten für einen Tag vor.'
+          : 'Dein Datenverlauf auf diesem Computer reicht jetzt ' + days + ' Tage bis zum ' + date + ' zurück.',
+      sports: (count: number, amount: string) =>
+        plural(count, {
+          one: 'In dieser Zeit wurde 1 Training aufgezeichnet' + (amount ? ', insgesamt ' + amount : '') + '.',
+          other: 'In dieser Zeit wurden ' + count + ' Trainings aufgezeichnet' + (amount ? ', insgesamt ' + amount : '') + '.',
+        }),
+      topSport: (name: string, count: number) => 'Am häufigsten: ' + name + ' (' + count + ').',
+      and: ' und ',
+      gap: ' ',
+      group: {
+        run: 'Laufen',
+        ride: 'Radfahren',
+        swim: 'Schwimmen',
+        hike: 'Wandern und Gehen',
+        strength: 'Krafttraining',
+        mobility: 'Yoga und Dehnen',
+      },
+      sleep: (duration: string, nights: number) =>
+        nights <= 1
+          ? 'Die eine verzeichnete Nacht: ' + duration + ' Schlaf.'
+          : 'In den letzten 28 Tagen hast du durchschnittlich ' + duration + ' pro Nacht geschlafen; es gibt Einträge für ' + nights + ' Nächte.',
+      changesHead: 'Durchschnitt der letzten 28 Tage im Vergleich zum Zeitraum davor',
+      earlier: (value: string) => 'davor: ' + value,
+      last: (date: string, what: string, amount: string) =>
+        'Dein letztes Training: ' + what + ' am ' + date + (amount ? ', ' + amount : '') + '.',
+      officialOnly:
+        'Als dieser Brief geschrieben wurde, war nur die offizielle Autorisierung verbunden. HRV, Blutsauerstoff, ganztägiger Stress, Trainingsbelastung, Radfahren und weitere Trainings sowie ältere Daten sind nur mit „Erweiterte Daten“ verfügbar.',
+      compare: 'Was die beiden Verbindungen liefern',
+      askHead: 'Frag eine KI dazu',
+      askSleep: 'Wie habe ich zuletzt geschlafen?',
+      askWorkout: (what: string) => 'Mein letztes Training auswerten: ' + what,
+      askPlan: 'Plane morgen für mich',
+      askSleepQuestion:
+        'Ich habe meine letzten Nächte (Schlaf- und Erholungswerte) und die Trainings aus diesen Tagen angehängt. Sag mir, wie ich geschlafen habe: Welche Nacht fällt auf, woran könnte das liegen, und sollte sich dadurch heute etwas ändern?',
+      askWorkoutQuestion: (date: string, what: string) =>
+        'Ich habe mein Training vom ' + date + ' (' + what + '), die letzten ähnlichen Trainings sowie Schlaf- und Erholungsdaten aus derselben Woche angehängt. Werte es aus: Wie unterscheidet es sich von den früheren? War die Intensität passend, und wie sollte ich beim nächsten Training vorgehen?',
+    },
     'components/letters/sample': {
       short: 'Strukturprobe',
       attached: '1 Strukturprobe angehängt',
@@ -596,16 +642,23 @@ export default {
       failed: 'Stündliche Schritte gerade nicht lesbar.',
       legend: (peak: string) => `Kräftigeres Grün heißt mehr Schritte; am kräftigsten sind etwa ${peak}`,
     },
+    'components/overview/advancedLock': {
+      lock: 'Wird angezeigt, sobald „Erweiterte Daten“ verbunden sind',
+      aria: (label: string) => label + ': wird angezeigt, sobald „Erweiterte Daten“ verbunden sind. Jetzt verbinden',
+    },
     'components/WhyHalfData': {
       title: 'Warum fehlen manche Daten?',
       lead: 'ZeppBridge hat zwei Verbindungen, und sie liefern nicht dieselben Daten.',
       officialName: 'Offizielle Autorisierung',
       officialHas: 'Herzfrequenz|Schlaf|Schritte|Laufen und Gehen|PAI|Gewicht',
+      officialLogin: 'Im Browser autorisieren; Google, Apple, Xiaomi und andere Anmeldedienste werden unterstützt',
       officialLacks: 'Kann ältere Historie nicht nachladen',
       advancedName: 'Erweiterte Daten',
       advancedHas: 'HRV|Blutsauerstoff|Ganztägiger Stress|Bereitschaft|Charge|Trainingsbelastung|Radfahren und weitere Trainings|Ernährungsprotokolle|Geräteerkennung|Ältere Historie',
       advancedLogin: 'Nur Zepp-E-Mail oder -Telefonnummer + Passwort',
+      advancedBind: 'Mit einer dieser Methoden registriert? Verknüpfe zuerst in der Zepp App eine E-Mail-Adresse mit diesem Konto.',
       advancedNoThirdParty: 'Google, Apple, WeChat, Xiaomi und andere Drittanbieter werden nicht unterstützt',
+      advancedKeep: 'Du gibst dein Passwort auf der Zepp-Anmeldeseite ein. Deine Anmeldedaten bleiben auf diesem Computer und werden nie über den ZeppBridge-Server geleitet.',
       footer: 'Ist nur die offizielle Autorisierung verbunden, kommt nichts aus der Spalte „Erweiterte Daten“ an. Das ist eine Einschränkung der offiziellen Schnittstelle, kein Fehler von ZeppBridge. Wir haben das bei Zepp (Huami) gemeldet, bisher aber keine Antwort erhalten.',
       close: 'Verstanden',
     },
@@ -635,6 +688,7 @@ export default {
     },
     'components/OfficialOnlyNote': {
       text: 'Nur offizielle Zepp-Autorisierung verbunden: Herzfrequenz, Schlaf, Schritte, Laufen und Gehen, PAI und Gewicht werden synchronisiert. HRV, Blutsauerstoff, Stress, Bereitschaft, Trainingsbelastung, Radfahren und weitere Trainings sowie die Geräteerkennung bietet die offizielle Schnittstelle nicht – dafür bitte „Erweiterte Daten“ verbinden.',
+      short: 'Nur die offizielle Autorisierung ist verbunden. Für Radfahren und weitere Trainings sowie die Geräteerkennung brauchst du zusätzlich „Erweiterte Daten“.',
       workouts: 'Nur offizielle Autorisierung verbunden: Die offizielle Schnittstelle liefert nur Laufen, Gehen und einige wenige Trainings; Radfahren, Krafttraining, Ballsportarten und der Rest erfordern „Erweiterte Daten“.',
       action: 'Verbinden',
     },
@@ -1039,6 +1093,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
         `Rohdaten komprimiert – rund ${saved} Plattenplatz frei.`,
       compacting: (pending: number) =>
         `Rohdaten werden komprimiert (${pending} ausstehend) – läuft von selbst, die Synchronisierung wartet kurz.`,
+      replaying: 'Deine Verlaufsdaten werden einmalig aufbereitet. Du kannst die App weiter nutzen.',
       mainNav: 'Hauptnavigation',
       navHandoff: 'An die KI',
       navOverview: 'Übersicht',
@@ -1169,7 +1224,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
         'Noch keine Daten auf diesem Rechner. Einmal synchronisieren, damit Diagramme gezeichnet werden können.',
       emptyAfterSync:
         'Synchronisierung war erfolgreich, lieferte aber keine Einträge. Entweder gibt es bei Zepp keine Daten für diesen Zeitraum, oder die Uhr hat sie noch nicht an die Zepp-App übertragen. Prüfe zuerst die Zepp-App am Smartphone und synchronisiere erneut.',
-      wrongAccount: 'Möglicherweise bist du mit einem anderen Konto angemeldet als dem, das mit deiner Uhr gekoppelt ist. Wenn du dieses Konto mit Google oder Apple erstellt hast, verknüpfe zuerst eine E-Mail-Adresse damit. Öffne in der Zepp App auf der Startseite oben rechts dein Profilbild, gehe unten auf der Seite zu Einstellungen und dann zu Konto und Sicherheit → E-Mail-Adresse ändern. Melde dich anschließend bei ZeppBridge mit dieser E-Mail-Adresse an.',
+      wrongAccount: 'Möglicherweise bist du mit einem anderen Konto angemeldet als dem, das mit deiner Uhr gekoppelt ist. Wenn du dieses Konto mit Google oder Apple erstellt hast, verknüpfe zuerst in der Zepp App eine E-Mail-Adresse mit diesem Konto. Melde dich anschließend bei ZeppBridge mit dieser E-Mail-Adresse an.',
       emptyUnconfirmedRegion:
         'Synchronisierung war erfolgreich, lieferte aber keine Einträge. Deine Zepp-Region konnte bei der Anmeldung nicht bestätigt werden (ZeppBridge nutzt eine Schätzung). Eine falsche Region läuft fehlerfrei durch, bleibt aber leer. Verbinde das Konto erneut.',
       reconnect: 'Konto erneut verbinden',
@@ -1773,7 +1828,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       copyFailed: "Einstiegstext konnte nicht kopiert werden",
       openFailed: 'Die KI-Seite ließ sich nicht öffnen',
       prepareFailed: 'Die Dateien konnten nicht vorbereitet werden',
-      saveFailed: "Die Aufgabe wurde nicht gespeichert: Die Datei wird trotzdem vorbereitet, aber diese Auswahl ist beim nächsten Öffnen nicht mehr da, und die MCP-Freigabe der Aufgabe bleibt auf dem alten Stand.",
+      saveFailed: 'Die Aufgabe wurde nicht gespeichert: Die Datei wird trotzdem vorbereitet, aber diese Auswahl wird beim nächsten Öffnen nicht beibehalten. Auch der Aufgabenstand, den deine KI-Tools auf diesem Computer lesen können, bleibt unverändert.',
       kickoff: "Bitte lies die angehängte Datei und beginne direkt mit der Analyse nach den Anweisungen am Dateianfang.",
     },
     'composables/useDevices': {
@@ -1842,6 +1897,9 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
     'lib/aiTask/copy': {
       'ui.ai_template.next_week.name': 'Nächste Woche planen',
       'ui.ai_template.next_week.prompt': 'Besprich mit mir anhand meines jüngsten Trainings, Schlafs, meiner Erholung und Ernährung zuerst die Planung für nächste Woche. Änderungen über mehrere Gesprächsrunden sind möglich. Gib den endgültigen Plan erst im Format am Ende der Datei aus, wenn ich „Endfassung“ sage.',
+      'ui.ai_template.food_recovery.name': 'Ernährung und Erholung',
+      'ui.ai_template.food_recovery.prompt':
+        'Stehen mein Ernährungsprotokoll, mein Gewicht, mein Schlaf, meine Erholung und mein Training in den letzten 30 Tagen in Zusammenhang? Vergleiche Schlaf, Ruheherzfrequenz und HRV nach Tagen, an denen ich mehr oder weniger gegessen habe. Beschreibe, wie sich mein Gewicht entwickelt und ob das zu meiner Ernährung und meinem Training passt, und ob ich an Tagen mit hartem Training genug esse. Da ich meine Ernährung von Hand protokolliere, nenne zuerst, an wie vielen Tagen Einträge vorliegen und ob die Daten eine Schlussfolgerung zulassen. Werte Tage ohne Eintrag nicht als Tage ohne Essen, rate keine fehlenden Daten, stelle keine Diagnose und lege kein Kalorienziel für mich fest.',
       fallbackIssue: 'Eine Statusnotiz konnte nicht erkannt werden',
       'ui.ai_task.attach.no_redaction':
         'Beim Export werden die Originale in den Übergabeordner auf dem Desktop kopiert – unverändert, nicht anonymisiert. Bestätige, dass du diese Datei selbst an die gewählte KI anhängen willst.',
@@ -3065,6 +3123,9 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       colSet: 'Satz',
       colExercise: 'Übung',
       colLoad: 'Last × Wdh.',
+      colWeight: 'Gewicht',
+      bodyweight: 'Eigengewicht',
+      weightMissing: 'Nicht erfasst',
       colDuration: 'Satzdauer',
       colHr: 'Ø HF',
       colElapsed: 'Gesamt',
@@ -3466,7 +3527,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       detailSummary: 'Zusammenfassung',
       detailHint: 'Mehr Details können die Datei deutlich vergrößern und mehr Token verbrauchen.',
       filterName: 'PDF und Bilder',
-      mcp: 'Lokale MCP-Werkzeuge dürfen diese Aufgabe abfragen',
+      mcp: 'Diese Aufgabe auch für deine KI-Tools auf diesem Computer freigeben',
       missing: 'nicht mehr gefunden',
       pickFailed: 'Anhängen der Dateien fehlgeschlagen',
       pickerTitle: 'Dateien wählen, die mit der Aufgabe übergeben werden',
@@ -3689,7 +3750,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       sumData: (available: number, total: number) =>
         `${available} von ${total} Datenströmen auf diesem Rechner`,
       sumDataLoading: 'Verfügbare Daten werden gelesen…',
-      sumAi: (format: string) => `MCP-Zugriff · Standard-Export ${format}`,
+      sumAi: (format: string) => 'Direkter Zugriff für KI-Tools · Standardexport: ' + format,
       sumDisplay: (language: string, unit: string, scale: number) =>
         `${language} · ${unit} · ${scale} %`,
       sumPrivacy: 'Bleibt standardmäßig auf diesem Rechner',
@@ -3874,7 +3935,8 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       included: 'Wird an die KI übergeben',
       inspect: 'Übernehmen und prüfen',
       lookback: 'Rückblickzeitraum',
-      mcp: 'Ein Plan ist über MCP eingegangen',
+      mcp: 'Ein Plan ist von deinem KI-Tool eingegangen',
+      aiTool: 'Dein KI-Tool',
       mean: 'Durchschnitt der Tage mit Einträgen',
       missed: 'Kein passendes Training',
       missing: 'Keine Daten',
@@ -3908,10 +3970,12 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       undone: 'Rückgängig gemacht',
       unknown: 'Nicht bestätigt',
       weekQuestion: 'War mein Trainingsumfang diese Woche passend? Wird meine Erholung besser oder schlechter?',
+      foodQuestion: 'Wie hängen meine Ernährung, mein Gewicht, mein Schlaf, meine Erholung und mein Training zusammen? Nenne zuerst, für wie viele Tage Einträge vorliegen und ob sie eine Schlussfolgerung zulassen.',
       workoutQuestion: 'Analysiere meine ausgewählten Trainings: Passen Intensität und Erholung zusammen?',
       pickDays: (label: string) => label + ': Tage für die KI auswählen',
       sleepIntentHint: 'Übergibt die Schlafdaten der letzten 14 Tage und fragt, wie du geschlafen hast und was sich verbessern lässt.',
       weekIntentHint: 'Übergibt die letzten 7 Tage und fragt, ob die Belastung passt und wie sich die Erholung entwickelt.',
+      foodIntentHint: 'Übergibt die Ernährungsprotokolle, Gewicht, Schlaf, Erholung und Training der letzten 30 Tage und fragt, wie sich deine Ernährung darauf auswirkt.',
       workoutIntentHint: 'Wähle unter „Deine Vergangenheit“ Trainings aus und frage, ob Intensität und Erholung passend waren.',
       nextIntentHint: 'Übergibt die letzten 30 Tage, um gemeinsam die nächste Woche zu planen. Einen Plan erstellt die KI erst, wenn du „Endfassung“ sagst.',
     },
@@ -3946,6 +4010,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       freeIntent: 'Freie Frage',
       sleepShort: 'Schlaf',
       weekShort: 'Diese Woche',
+      foodShort: 'Ernährung',
       workoutShort: 'Ein Training',
       nextShort: 'Nächste Woche',
       receiptTitle: (provider: string) => `An ${provider} übergeben`,
@@ -3966,7 +4031,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       exchanges: (count: number) => plural(count, { one: '1 Austausch', other: `${count} Austausche` }),
       mcpPill: 'Claude, Codex und mehr verbinden',
       mcpPillHint: 'Lokale Daten per MCP direkt von KI-Tools lesen lassen – ganz ohne Kopieren und Einfügen',
-      mcpStalePill: 'MCP für Vollzugriff neu verbinden',
+      mcpStalePill: 'KI-Tool erneut verbinden',
       mcpStaleHint: (clients: string) =>
         `${clients} nutzt noch eine veraltete oder auf Aufgaben beschränkte MCP-Konfiguration (Werkzeuge sehen womöglich nur eine einzelne Kategorie). Klicke hier, um sie unter „KI-Werkzeuge“ („Lokale KI verbinden“) erneut zu speichern, und starte deinen Client neu.`,
       guidePill: 'So geht’s',
@@ -4168,9 +4233,9 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       remember: 'Merken',
       reject: 'Nein',
       inbox: 'Wartet auf dich',
-      inboxHint: 'Vorschlag einer KI über MCP. Erst wenn du auf Merken tippst, erfährt eine KI davon. Abgelehnte Sätze schlägt sie nicht noch einmal vor.',
+      inboxHint: 'Ein Vorschlag von deinem KI-Tool. Erst wenn du auf „Merken“ tippst, wird er einer KI mitgegeben. Einen abgelehnten Satz kann sie nicht erneut vorschlagen.',
       kept: 'Gemerkt',
-      keptEmpty: 'Noch nichts da. Schreibe unten eine Notiz oder lass eine per MCP angebundene KI einen Vorschlag machen.',
+      keptEmpty: 'Noch nichts da. Schreib unten eine Notiz oder lass dein verbundenes KI-Tool eine vorschlagen.',
       byUser: 'Von dir verfasst',
       byAi: (name: string | null) => (name ? `Vorschlag von ${name}` : 'Vorschlag einer KI'),
       since: (date: string) => `Seit ${date}`,
@@ -4228,7 +4293,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       kindRevoked: 'Offizielle Autorisierung getrennt',
       originUser: 'Von dir verfasst',
       originAi: 'KI-Antwort',
-      originMcp: 'Über MCP',
+      originMcp: 'Von deinem KI-Tool',
       statePending: 'Wird übertragen',
       stateUnknown: 'Zustellung nicht bestätigt',
       stateRejected: 'Nicht zugestellt',
@@ -4744,7 +4809,7 @@ Regeln:
           s2: 'Schreibe deine Frage rechts; sie wird in eine einzige .md-Datei für die KI gepackt.',
           s3: 'Halte das Schloss in der Mitte gedrückt: Die Datei landet in der Zwischenablage, per Strg+V im KI-Chat anhängen.',
           s3Auto: 'Einfügen und Senden auch automatisch erledigen? Aktiviere „Automatisch an KI übergeben“ in den Einstellungen unter KI-Tools.',
-          s4: 'Tools wie Claude Code und Codex können Daten auch direkt über MCP lesen – ganz ohne Kopieren und Einfügen.',
+          s4: 'KI-Tools wie Claude Code und Codex können deine Daten auf diesem Computer ebenfalls direkt lesen – ganz ohne Kopieren und Einfügen.',
         },
         devices: {
           s1: 'Eine Zeile pro Gerät; öffne es zur Modellkorrektur oder blende es aus. Die Daten bleiben in beiden Fällen erhalten.',
@@ -4759,7 +4824,7 @@ Regeln:
         intro: {
           s1: 'Dunkel, hell oder wie das System. Tippe zum Ausprobieren.',
           s2: 'Jederzeit die Sprache wechseln; dreh einfach am Rad.',
-          s3: 'Zwei Wege für dein Zepp-Konto: offizielle Autorisierung zuerst und erweiterte Daten für Fehlendes wie HRV, SpO₂ und Stress.',
+          s3: 'Verbinde dein Zepp-Konto auf zwei Wegen: zuerst die offizielle Autorisierung, dann erweiterte Daten für HRV, SpO₂, Stress und mehr. Für erweiterte Daten brauchst du deine Zepp-E-Mail-Adresse oder Telefonnummer plus Passwort. Wenn du dich mit Google, Apple, Xiaomi oder einem anderen Drittanbieter angemeldet hast, verknüpfe zuerst eine E-Mail-Adresse mit diesem Konto.',
           s4: 'Wichtige Metriken sind hier angepinnt; die Zeile darunter ist dein üblicher Bereich, kein Vergleich mit anderen.',
           s5: 'Drei Reiter oben; Schlaf und Workouts öffnest du über die Karten in der Übersicht, dein Logbuch findest du in der Ansicht „Jahre“ unter „Workouts“.',
           s6: 'Hier siehst du den Synchronisierungsstatus; klicke zum Synchronisieren. Ein grüner Ring am Symbol oben links zeigt ein Update an.',
@@ -4886,7 +4951,7 @@ Regeln:
       excludedChipTitle: 'Von der Analyse ausgeschlossen',
       useInAnalysis: 'In Analyse einbeziehen',
       useInAnalysisHint:
-        'Wenn deaktiviert, wird dieser Wert weiterhin angezeigt und keine Daten werden gelöscht; er wird lediglich von Normalbereich-Vergleichen ausgeschlossen und nicht an KI oder MCP übergeben.',
+        'Wenn deaktiviert, wird dieser Wert weiterhin angezeigt und keine Daten werden gelöscht; er wird lediglich von Vergleichen mit deinem Normalbereich ausgeschlossen und keiner KI übergeben.',
       trustMeasured: 'Direkt vom Sensor der Uhr oder des Geräts erfasster Messwert.',
       trustComputed:
         'Aus Messwerten oder eigenen Protokollen anhand einer öffentlich bekannten, festen Formel berechnet.',
@@ -5149,13 +5214,24 @@ Regeln:
       lead:
         'Alles hier ist experimentell: Es kann sich ändern oder wieder entfernt werden. Wenn etwas hakt, schreibe dem Autor über den Briefkasten.',
       badge: 'Experimentell',
-      unstrapImportTitle: 'Trainings aus unstrap importieren',
+      unstrapImportTitle: 'unstrap-Backup importieren',
       unstrapImportSub:
         'Wähle eine unstrap-Backup-ZIP: Die vom Brustgurt und Telefon aufgezeichneten Trainings (Herzfrequenz, Strecke, Pausen) werden übernommen, eins pro Einheit, zusammen mit allen noch nicht auf diesem Rechner vorhandenen Herzfrequenz-, SpO₂-, HRV-, Schritt-, Ruheherzfrequenz- und Schlafdaten. Von Zepp synchronisierte Daten bleiben unberührt. Von unstrap selbst berechnete Werte werden weggelassen. Importe werden auf der Trainings-Seite aufgeführt und können einzeln rückgängig gemacht werden.',
       unstrapImportButton: 'Backup auswählen',
+      unstrapFolderTitle: 'Backup-Ordner verknüpfen',
+      unstrapFolderSub:
+        'Wähle den Ordner, in den die Backups deines Smartphones synchronisiert werden. Jedes neue unstrap-Backup wird automatisch nach denselben Regeln wie beim manuellen Import einzeln übernommen.',
+      unstrapFolderButton: 'Ordner auswählen',
+      unstrapFolderPick: 'Ordner mit deinen unstrap-Backups auswählen',
+      unstrapFolderCheck: 'Jetzt prüfen',
+      unstrapFolderResume: 'Automatischen Import fortsetzen',
+      unstrapFolderClear: 'Verknüpfung lösen',
+      unstrapFolderWaiting: 'Noch kein Backup gefunden',
+      unstrapFolderPaused: 'Pausiert: Du hast importierte Daten rückgängig gemacht',
+      unstrapFolderFailed: (when: string) => when + ' · Das neueste Backup konnte nicht gelesen werden',
       unstrapExportTitle: 'Für unstrap exportieren',
       unstrapExportSub:
-        'Schreibt die Trainings auf diesem Rechner als ZIP, die unstrap importieren kann (Zusammenfassung und Herzfrequenz jedes Trainings); wähle diese unter „Aus Backup wiederherstellen“ in unstrap aus. Fehlende Werte bleiben leer, nie 0. Trainingsbelastung und VO₂max von Zepp werden weggelassen.',
+        'Exportiert die Trainings sowie Herzfrequenz-, HRV-, Stress-, SpO₂-, Schritt- und Schlafdaten auf diesem Computer als ZIP-Datei, die unstrap importieren kann. Wähle sie in unstrap unter „Aus Backup wiederherstellen“ aus. Fehlende Werte bleiben leer, niemals 0. Trainingsbelastung und VO₂max von Zepp werden ausgelassen.',
       unstrapExportButton: 'Exportieren',
       unstrapRange: 'Zeitraum',
       unstrapRangeDays: (n: number) => `Letzte ${n} Tage`,

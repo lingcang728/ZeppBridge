@@ -43,7 +43,7 @@ const messages = defineMessages(
         s2: '在右边写下想问的，打包成一个 .md 交给 AI。',
         s3: '按住中间的锁交出去：文件自动放进剪贴板，在 AI 对话框里按 Ctrl+V 就附上了。',
         s3Auto: '连粘贴和发送都想省掉？去设置「交给 AI 工具」卡打开「全自动」。',
-        s4: 'Claude Code、Codex 这类工具也能经 MCP 直接读，不用复制粘贴。',
+        s4: 'Claude Code、Codex 这类 AI 工具也能直接读这台电脑上的数据，不用复制粘贴。',
       },
       plan: {
         s1: '把 AI 的最终回复粘贴回来，就成了一周计划。',
@@ -123,7 +123,7 @@ const messages = defineMessages(
         s2: 'Write your question on the right; it is packed into one .md for the AI.',
         s3: 'Hold the lock in the middle to hand it off: the file lands on your clipboard, so pressing Ctrl+V in the AI chat box attaches it.',
         s3Auto: 'Want the pasting and sending done for you too? Turn on “Hand off to AI automatically” in the AI tools card in Settings.',
-        s4: 'Tools like Claude Code and Codex can also read it directly over MCP, no copy and paste.',
+        s4: 'AI tools like Claude Code and Codex can also read your data on this computer directly, no copy and paste.',
       },
       plan: {
         s1: "Paste the AI's final reply back and it becomes a week's plan.",
@@ -174,7 +174,7 @@ const messages = defineMessages(
       intro: {
         s1: 'Oscuro, claro o según el sistema. Pruébalo.',
         s2: 'Cambia de idioma cuando quieras; gira la rueda.',
-        s3: 'Conecta tu cuenta de Zepp por dos vías: la autorización oficial primero y los datos avanzados para lo que le falta, como VFC, SpO₂ y estrés.',
+        s3: 'Conecta tu cuenta de Zepp de dos formas: la autorización oficial y los Datos avanzados para lo que le falta, como la VFC, el oxígeno en sangre y el estrés. Para acceder a los Datos avanzados, inicia sesión con tu correo electrónico o número de teléfono de Zepp y tu contraseña. Si te registraste con Google, Apple, Xiaomi u otro servicio, primero vincula una dirección de correo a esa cuenta desde la app Zepp.',
         s4: 'Tus métricas de siempre quedan fijadas aquí; la línea de debajo es tu propio rango habitual, no el de otros.',
         s5: 'Arriba hay tres pestañas. Abre el sueño y los entrenamientos desde las tarjetas del Resumen. El diario está en la vista por años de Entrenamientos.',
         s6: 'Aquí ves el estado de la sincronización; haz clic para sincronizar. Un anillo verde en el icono de arriba a la izquierda indica que hay una actualización.',
@@ -203,7 +203,7 @@ const messages = defineMessages(
         s2: 'Escribe tu pregunta a la derecha; se empaqueta en un solo .md para la IA.',
         s3: 'Mantén pulsado el candado del centro para entregarlo: el archivo va al portapapeles y con Ctrl+V en el chat de la IA queda adjunto.',
         s3Auto: '¿Quieres que también se pegue y se envíe solo? Activa «Pasar a la IA automáticamente» en la tarjeta de herramientas de IA de Ajustes.',
-        s4: 'Herramientas como Claude Code y Codex también pueden leerlo directamente por MCP, sin copiar y pegar.',
+        s4: 'Herramientas de IA como Claude Code y Codex también pueden leer directamente tus datos de este ordenador, sin copiar y pegar.',
       },
       plan: {
         s1: 'Pega aquí la respuesta final de la IA y se convierte en el plan de la semana.',

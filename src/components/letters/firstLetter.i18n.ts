@@ -53,6 +53,30 @@ const messages = defineMessages({
   askPlan: 'Plan tomorrow for me',
   askSleepQuestion: 'Attached are my last few nights (sleep and recovery readings) and my workouts from these days. Tell me how I have been sleeping: which night stands out, what might explain it, and whether today should change because of it.',
   askWorkoutQuestion: (date: string, what: string) => `Attached are my workout from ${date} (${what}), the most recent similar ones, and that week’s sleep and recovery. Review it: how does it compare with the earlier ones, was the intensity right, and how should I approach the next one?`,
-}, undefined, 'components/letters/firstLetter');
+}, {
+  title: 'Tu primera carta',
+  read: 'Leer tu primera carta',
+  opening: 'Tus datos ya están aquí.',
+  span: (days: number, date: string) => (days <= 1 ? 'Este ordenador ya tiene 1 día de datos.' : `Este ordenador ya tiene ${days} días de datos, desde el ${date}.`),
+  sports: (count: number, amount: string) => `Se ${count === 1 ? 'registró 1 entrenamiento' : `registraron ${count} entrenamientos`}${amount ? `, con un total de ${amount}` : ''}.`,
+  topSport: (name: string, count: number) => `El tipo más frecuente fue ${name} (${count}).`,
+  and: ' y ',
+  gap: ' ',
+  group: {
+    run: 'carrera', ride: 'ciclismo', swim: 'natación', hike: 'senderismo y caminatas', strength: 'entrenamiento de fuerza', mobility: 'yoga y estiramientos',
+  },
+  sleep: (duration: string, nights: number) => (nights <= 1 ? `La noche más reciente registrada: ${duration} de sueño.` : `En los últimos 28 días dormiste una media de ${duration} por noche, según ${nights} noches registradas.`),
+  changesHead: 'Media de los últimos 28 días frente al periodo anterior',
+  earlier: (value: string) => `antes: ${value}`,
+  last: (date: string, what: string, amount: string) => `Tu entrenamiento más reciente fue ${what}, el ${date}${amount ? ` (${amount})` : ''}.`,
+  officialOnly: 'Al escribir esta carta, solo estaba conectada la autorización oficial. Para ver la VFC, el oxígeno en sangre, el estrés durante todo el día, la carga de entrenamiento, el ciclismo y otros entrenamientos, y el historial anterior, necesitas conectar Datos avanzados.',
+  compare: 'Qué ofrece cada conexión',
+  askHead: 'Pregúntale a una IA',
+  askSleep: 'Cómo he dormido últimamente',
+  askWorkout: (what: string) => `Revisa mi último entrenamiento: ${what}`,
+  askPlan: 'Ayúdame a planificar mañana',
+  askSleepQuestion: 'He adjuntado mis últimas noches (sueño y datos de recuperación) y los entrenamientos de estos días. Ayúdame a ver cómo he dormido últimamente: qué noche destaca frente a las demás, a qué podría deberse y si debería ajustar lo que haga hoy.',
+  askWorkoutQuestion: (date: string, what: string) => `He adjuntado mi entrenamiento del ${date} (${what}), los más recientes de tipo similar y el sueño y la recuperación de esa semana. Revísalo: compáralo con los anteriores, dime si la intensidad fue adecuada y cómo podría plantear el próximo.`,
+}, 'components/letters/firstLetter');
 
 export const useFirstLetterText = () => useMessages(messages);

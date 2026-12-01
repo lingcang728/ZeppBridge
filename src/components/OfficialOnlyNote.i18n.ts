@@ -16,6 +16,7 @@ export const officialOnlyNoteMessages = defineMessages(
   },
   {
     text: 'Solo está conectada la autorización oficial de Zepp: se sincronizan frecuencia cardíaca, sueño, pasos, carreras y caminatas, PAI y peso. La API oficial no ofrece VFC, oxígeno en sangre, estrés, recuperación, carga de entrenamiento, ciclismo y otros entrenamientos ni la identificación de dispositivos; conecta «Datos avanzados» para verlos.',
+    short: 'Solo está conectada la autorización oficial. El ciclismo y otros entrenamientos, además de la identificación de dispositivos, también requieren Datos avanzados.',
     workouts: 'Solo está conectada la autorización oficial. La API oficial devuelve carreras, caminatas y pocos entrenamientos más; ciclismo, fuerza, deportes de raqueta y el resto necesitan «Datos avanzados».',
     action: 'Conectar',
   },

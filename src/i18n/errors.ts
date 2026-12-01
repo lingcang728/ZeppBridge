@@ -764,6 +764,7 @@ const messages = defineMessages(
     'err.import.too_large': 'El archivo es demasiado grande (más de 64 MB). Para Strava y Apple Salud, elige el archivo de exportación completo.',
     'err.import.not_recognized': 'Ese archivo no es una exportación del origen elegido. Prueba con otro origen.',
     'err.import.read': 'No se pudo leer el archivo. Comprueba que ningún otro programa lo tenga abierto.',
+    'err.import.folder': 'No se pudo leer esa carpeta. Comprueba que siga existiendo.',
     'err.ai_task.bad_prompt_file': 'No es un archivo .zbprompt válido (formato incorrecto, de una versión más nueva o sin pregunta).',
     'err.ai_task.prompt_export': 'No se pudo exportar el .zbprompt. Comprueba que se puede escribir en el escritorio.',
     'err.ai_task.prompt_import': 'No se pudo leer ese archivo (demasiado grande o no se puede abrir).',

@@ -50,6 +50,7 @@ export const messages = defineMessages(
     compacting: (pending: number) =>
       `Compactando registros históricos (${pending} pendientes); el aviso desaparece al terminar y la sincronización espera.`,
     compacted: (saved: string) => `Registros compactados: se liberaron unos ${saved} de disco.`,
+    replaying: 'Se está reorganizando el historial de datos; solo hace falta una vez y puedes seguir usando la aplicación.',
     trayHint: 'Al cerrar la ventana, ZeppBridge permanece en la bandeja y sigue sincronizando.',
     browserPreview: 'Usa la app de escritorio: la vista previa web no lee datos de la cuenta.',
     routeNotFound: 'Página no encontrada; volviste a Resumen.',
