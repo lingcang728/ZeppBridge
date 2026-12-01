@@ -16,6 +16,7 @@ const messages = defineMessages(
       comeback: '排个轻松的回归',
       plan_tomorrow: '帮我排明天',
       session_review: '最近几次同类训练',
+      strength_exercise: '力量同动作',
       week_review: '上一周',
     },
     kindSub: {
@@ -53,6 +54,7 @@ const messages = defineMessages(
       sameRouteHike: (km: string) => `这是我在同一条路线（约 ${km}）上走的几次。请对比每次的总用时、心率和后半程的心率漂移：同样的路线我是更快了、更省力了，还是退步了？说说可能的原因。`,
       raceReviewAny: (date: string, what: string) => `${date} 这次${what}是比赛（或明显全力的一次），附上了赛前四周的训练和睡眠恢复。请复盘：节奏分配和心率是否合理、赛前的训练量和减量是否合适、睡眠恢复有没有拖后腿，下次比赛前该怎么调整。`,
       sessionReview: (what: string, count: number) => `这是我最近 ${count} 次${what}，附上了这段时间的睡眠恢复。请对比每次的时长、平均心率和训练负荷：强度是在往上走、原地踏步还是在往下掉？恢复跟得上吗？告诉我接下来两周怎么调整。`,
+      strength_exercise: (what: string, count: number) => `这是我最近 ${count} 场练「${what}」的力量训练，逐组的重量、次数、用时都在里面，也附上了这段时间的睡眠恢复。请只比这个动作：最高重量、同重量能做的次数、单次总容量各自是在往上走、持平还是在往下掉，哪一场是转折点；再说说和其他动作的顺序、组间休息、恢复有没有关系；最后给我接下来四周这个动作的加重办法（重量 × 组 × 次）。没有逐组记录的场次不要猜。`,
       sessionStrength: (what: string, count: number) => `这是我最近 ${count} 次${what}，附上了这段时间的睡眠恢复。请对比每次的时长、平均心率和训练负荷：强度是在往上走、原地踏步还是在往下掉？两次之间恢复得过来吗？告诉我接下来两周怎么加量；需要具体的重量、组数、次数的话，先问我。`,
     },
   },
@@ -67,6 +69,7 @@ const messages = defineMessages(
       comeback: 'Ease back in',
       plan_tomorrow: 'Plan tomorrow',
       session_review: 'Recent sessions',
+      strength_exercise: 'Same exercise',
       week_review: 'Last week',
     },
     kindSub: {
@@ -104,6 +107,7 @@ const messages = defineMessages(
       sameRouteHike: (km: string) => `These are my hikes on the same route (about ${km}). Compare total time, heart rate and second-half heart-rate drift: on the same route, am I faster, more efficient, or slipping? Tell me the likely reasons.`,
       raceReviewAny: (date: string, what: string) => `My ${what} on ${date} was a race (or a clear all-out effort). Four weeks of training and sleep before it are attached. Review it: were pacing and heart rate sensible, was the training volume and taper right, did sleep or recovery hold me back, and what should I change before the next race?`,
       sessionReview: (what: string, count: number) => `These are my last ${count} ${what} sessions, with sleep and recovery over the same days. Compare duration, average heart rate and training load across them: is the intensity going up, flat or down, and is recovery keeping up? Tell me how to adjust the next two weeks.`,
+      strength_exercise: (what: string, count: number) => `These are my last ${count} strength sessions with ${what}; every set’s weight, reps and time is included, along with sleep and recovery over the same days. Look at this exercise only: are top weight, reps at the same weight and session volume each going up, flat or down, and which session is the turning point? Then say whether exercise order, rest between sets or recovery plays a part. Finish with a four-week progression for this exercise (weight × sets × reps). Do not guess for sessions without set details.`,
       sessionStrength: (what: string, count: number) => `These are my last ${count} ${what} sessions, with sleep and recovery over the same days. Compare duration, average heart rate and training load across them: is the intensity going up, flat or down, and am I recovering between sessions? Tell me how to progress over the next two weeks; if you need my weights, sets or reps, ask me first.`,
     },
   },

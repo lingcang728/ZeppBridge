@@ -95,6 +95,13 @@ export const SESSION_DAYS = 56;
 export const SESSION_MIN = 3;
 export const SESSION_KEEP = 6;
 
+/* —— 力量同动作 —— */
+/** 在最近多少天里找、一个动作至少练过几场才发牌、主牌放最近几场、再加几张纪录。 */
+export const LIFT_DAYS = 84;
+export const LIFT_MIN = 3;
+export const LIFT_RECENT = 5;
+export const LIFT_PR_KEEP = 3;
+
 /* —— 首页「今日一问」的推荐顺序（rank.ts） —— */
 /** 这么多天内（含今天）比过赛：推荐复盘比赛。 */
 export const RACE_RECENT_DAYS = 3;

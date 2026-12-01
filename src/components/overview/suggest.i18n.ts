@@ -25,6 +25,7 @@ const messages = defineMessages(
     // 和运动项目有关的几问按用户常练的大类说（lib/cards/hands/sport.ts）：骑行、徒步各有一句，其余是跑步那句；不按距离比的问「同类训练」。
     sameRouteRide: '同一条路线我骑得怎么样',
     sameRouteHike: '同一条路线我走得怎么样',
+    liftTitle: (what: string) => `我的「${what}」进步了吗`,
     sessionTitle: (what: string) => `最近的${what}，我练得怎么样`,
     sportSub: {
       bestRide: '历次同距离骑行 + PR 链',
@@ -42,6 +43,7 @@ const messages = defineMessages(
       recovery_nights: '偏离常态的几晚 + 前一天的运动',
       comeback: '空档前最后几次 + 最近两周恢复',
       session_review: '最近几次同类训练 + 这段时间的恢复',
+      strength_exercise: '练这个动作的最近几场 + 纪录',
     },
     week: {
       aria: '上一周',
@@ -88,6 +90,7 @@ const messages = defineMessages(
     comebackTitle: (days: number) => `${days} days off. How do I ease back in?`,
     sameRouteRide: 'How am I riding on my usual route?',
     sameRouteHike: 'How am I doing on my usual hike?',
+    liftTitle: (what: string) => `Is my ${what} getting stronger?`,
     sessionTitle: (what: string) => `How are my recent ${what} sessions going?`,
     sportSub: {
       bestRide: 'Every ride at this distance + the PR chain',
@@ -105,6 +108,7 @@ const messages = defineMessages(
       recovery_nights: 'Off nights + the workouts the day before',
       comeback: 'Last workouts before the break + two weeks of recovery',
       session_review: 'Recent sessions of the same kind + recovery',
+      strength_exercise: 'Recent sessions with this exercise + records',
     },
     week: {
       aria: 'Last week',

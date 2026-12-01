@@ -8,6 +8,7 @@
 import type { DemoData } from './dataset';
 import type { DemoHandler } from './operations';
 import { at, dayKey, round } from './rng';
+import { demoLifts } from './strengthProgress';
 import type { HandFacts, HandLines, HandNight, HandWorkout, Suggestion } from '../types/hands';
 
 /** 虚构的环线起点（不是任何人的真实位置）。 */
@@ -65,6 +66,7 @@ const demoWeek = (data: DemoData): Suggestion | null => {
 };
 
 export const createDemoHands = (data: DemoData): Record<string, DemoHandler> => {
+  const lifts = demoLifts(data);
   const workouts = (): HandWorkout[] => [...data.workouts]
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
     .map((w) => {
@@ -77,6 +79,7 @@ export const createDemoHands = (data: DemoData): Record<string, DemoHandler> => 
         distance_m: w.distance_meters ?? null, duration_s: durationOf(w.start_time, w.end_time, w.moving_seconds), avg_hr: w.avg_hr ?? null,
         training_load: w.training_load ?? null, race: false,
         start: routed ? loopPoint(0, km, wobble) : null, end: routed ? loopPoint(0.995, km, wobble) : null,
+        lifts: lifts.get(w.workout_id) ?? [],
       };
     });
   const nights = (): HandNight[] => {

@@ -11,6 +11,7 @@ import { computed, nextTick, shallowRef, type Ref } from 'vue';
 import { groupShapeKeys, muscleLoad, type MuscleRowInput } from '../lib/anatomy/zeppMuscles';
 import type { StrengthExerciseGroup, StrengthSetRow, StrengthWorkoutDetail } from '../types';
 import { lessMotion } from '../lib/motion/lessMotion';
+import { muscleColor } from '../lib/metricTone';
 import { useMessages } from '../i18n';
 import { resolveStrengthExerciseLabel, resolveStrengthMuscleLabel, strengthCatalogMessages } from '../lib/strengthCatalog.i18n';
 import { workoutStrengthMessages } from '../components/workout/WorkoutStrengthCard.i18n';
@@ -22,17 +23,6 @@ export type StrengthRowLike = Pick<StrengthSetRow, RowKeys> | Pick<StrengthExerc
 export type FocusKind = 'row' | 'shape' | 'group';
 type Focus = { kind: FocusKind; key: string };
 
-const MUSCLE_COLORS: Record<string, string> = {
-  chest: 'var(--heart)',
-  back: 'var(--accent)',
-  shoulders: 'var(--training)',
-  biceps: 'var(--pace)',
-  triceps: 'var(--activity)',
-  forearms: 'var(--altitude)',
-  core: 'var(--calories)',
-  glutes: 'var(--sleep)',
-  legs: 'color-mix(in srgb, var(--training) 65%, var(--accent))',
-};
 const NONE: ReadonlySet<string> = new Set();
 /** 标准动作里的自重动作（Zepp 目录的 selfWeightType = 1）。目录没拉到时用；拉到了以目录为准。 */
 const SELF_WEIGHT_CODES: ReadonlySet<number> = new Set([1, 2, 7, 8, 11, 15, 62, 64, 69, 71, 75, 79, 83, 97, 108]);
@@ -196,7 +186,7 @@ export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
   };
 
   const chipOf = (key: string, sets: number): MuscleChip => ({
-    key, sets, label: resolveStrengthMuscleLabel(key, catalog.value) ?? key, color: MUSCLE_COLORS[key] ?? 'var(--accent)',
+    key, sets, label: resolveStrengthMuscleLabel(key, catalog.value) ?? key, color: muscleColor(key),
   });
   const tally = (pick: (row: StrengthRowLike) => string[]) => {
     const counts = new Map<string, number>();

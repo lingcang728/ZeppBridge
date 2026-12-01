@@ -5,7 +5,9 @@
 //! 这些只在本机界面里用，不进导出、不写日志。
 
 use super::*;
+use crate::strength_progress::{RecordKind, StrengthProgress, Window};
 use rusqlite::params;
+use std::collections::HashMap;
 
 /// 发牌最多往回看多少天。
 pub const MAX_FACT_DAYS: i64 = 3650;
@@ -31,6 +33,49 @@ pub struct HandWorkout {
     /// 轨迹起点、终点 `[纬度, 经度]`，没有轨迹就是 `None`。
     pub start: Option<[f64; 2]>,
     pub end: Option<[f64; 2]>,
+    /// 力量训练里练了哪些动作；不是力量、或没有逐组记录就是空的。
+    pub lifts: Vec<HandLift>,
+}
+
+/// 一次力量训练里的一个动作（口径见 [`crate::strength_progress`]）。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct HandLift {
+    pub action_code: i32,
+    pub exercise_key: Option<String>,
+    pub exercise_name: Option<String>,
+    /// 用户起的本地名。
+    pub alias: Option<String>,
+    pub top_weight_kg: Option<f64>,
+    pub top_weight_reps: Option<i32>,
+    pub max_reps: i32,
+    /// 这个动作最近一次录重量用的单位。
+    pub weight_unit: Option<String>,
+    /// 这一场刷新了最高重量、单组容量、单场容量、估算 1RM 或最多次数（只多做几下旧重量的不算）。
+    pub record: bool,
+}
+
+/// 每场练了哪些动作。
+fn lifts_by_workout(progress: StrengthProgress) -> HashMap<String, Vec<HandLift>> {
+    let mut out: HashMap<String, Vec<HandLift>> = HashMap::new();
+    for exercise in progress.exercises {
+        for session in exercise.sessions {
+            out.entry(session.workout_id).or_default().push(HandLift {
+                action_code: exercise.action_code,
+                exercise_key: exercise.exercise_key.clone(),
+                exercise_name: exercise.exercise_name.clone(),
+                alias: exercise.alias.clone(),
+                top_weight_kg: session.top_weight_kg,
+                top_weight_reps: session.top_weight_reps,
+                max_reps: session.max_reps,
+                weight_unit: exercise.weight_unit.clone(),
+                record: session
+                    .new_records
+                    .iter()
+                    .any(|kind| *kind != RecordKind::RepsAtWeight),
+            });
+        }
+    }
+    out
 }
 
 /// 一晚（按醒来那天）：睡眠取主睡眠那一段；HRV、静息心率取那天的日度值。哪一项没有就是 `None`。
@@ -79,6 +124,9 @@ impl Database {
         let days = days.clamp(1, MAX_FACT_DAYS);
         let start = saturating_days_before(today, days - 1).to_string();
         let end = today.to_string();
+        let mut lifts = lifts_by_workout(
+            self.strength_progress_in(Window::last(Some(u32::try_from(days).unwrap_or(1)), today))?,
+        );
         let mut statement = self.conn.prepare(&format!(
             "SELECT w.workout_id, {EFFECTIVE_TYPE}, w.start_time, date(w.start_time, 'localtime'),
                     w.distance_meters, {DURATION_S}, w.avg_hr, w.training_load,
@@ -91,7 +139,7 @@ impl Database {
               WHERE date(w.start_time, 'localtime') BETWEEN ?1 AND ?2
               ORDER BY w.start_time"
         ))?;
-        let workouts = statement
+        let mut workouts = statement
             .query_map(params![start, end], |row| {
                 Ok(HandWorkout {
                     workout_id: row.get(0)?,
@@ -105,9 +153,13 @@ impl Database {
                     race: row.get(8)?,
                     start: point(row.get(9)?, row.get(10)?),
                     end: point(row.get(11)?, row.get(12)?),
+                    lifts: Vec::new(),
                 })
             })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
+        for workout in &mut workouts {
+            workout.lifts = lifts.remove(&workout.workout_id).unwrap_or_default();
+        }
 
         let mut nights: std::collections::BTreeMap<String, HandNight> = Default::default();
         let blank = |date: &str| HandNight {

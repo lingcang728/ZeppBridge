@@ -15,7 +15,7 @@ use super::Database;
 use crate::models::error::Result;
 
 /// 导出哪些表。只放用户自己产生的东西；同步来的健康数据、报文和内部账本不在这里。
-pub const MY_RECORD_TABLES: [&str; 23] = [
+pub const MY_RECORD_TABLES: [&str; 24] = [
     "workout_feedback",
     "sleep_journal",
     "workout_annotations",
@@ -23,6 +23,7 @@ pub const MY_RECORD_TABLES: [&str; 23] = [
     "workout_code_labels",
     "device_model_overrides",
     "device_local_state",
+    "strength_action_local",
     "shoes",
     "races",
     "injuries",

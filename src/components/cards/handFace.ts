@@ -4,10 +4,12 @@
  */
 import type { IconName } from '../Icon.vue';
 import { AI_TASK_CATEGORY_META } from '../../lib/aiTask/categories';
-import { formatDistance, formatDuration } from '../../lib/format';
+import { formatDistance, formatDuration, formatNumber } from '../../lib/format';
+import { metricColor } from '../../lib/metricTone';
+import { kgIn } from '../../lib/strengthFormat';
 import { formatPaceSeconds } from '../../lib/metricSeries';
 import { paceUnitLabel } from '../../lib/units';
-import { familyOf, paceOf, sportOf, type HandCard, type Sport } from '../../lib/cards/hands';
+import { familyOf, paceOf, sportOf, type HandCard, type HandLift, type Sport } from '../../lib/cards/hands';
 import { routeSketch, sparkPath } from '../../lib/cards/faceValue';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import type { HandLines } from '../../types/hands';
@@ -32,6 +34,19 @@ const md = (date: string) => displayDateTimeFormatter({ month: 'numeric', day: '
 /** 牌面图标按运动大类（lib/cards/hands/sport.ts）。 */
 const ICON: Partial<Record<Sport, IconName>> = { run: 'run', ride: 'bike', swim: 'swim', hike: 'mountain', strength: 'training-load' };
 
+/** 「力量同动作」的牌面：这场这个动作的最高重量 × 次数；没录重量的写单组最多次数。 */
+const liftFace = (lift: HandLift, top: string, title: string, seconds: number): HandFace => {
+  const unit = lift.weight_unit ?? 'kg';
+  const weight = lift.top_weight_kg === null ? null : `${formatNumber(kgIn(lift.top_weight_kg, unit), { maximumFractionDigits: 1 })} ${unit}`;
+  const reps = `× ${lift.top_weight_reps ?? lift.max_reps}`;
+  const value = weight ?? reps;
+  const aside = weight ? reps : formatDuration(seconds / 60);
+  return {
+    top, title, value, aside, sketch: null, icon: ICON.strength!, tint: metricColor('strength_top_weight'),
+    label: [top, title, value, aside].join(', '),
+  };
+};
+
 export const handFace = (card: HandCard, t: HandsText, lines?: HandLines | null): HandFace => {
   const top = t.role[card.role];
   const title = md(card.date);
@@ -42,6 +57,7 @@ export const handFace = (card: HandCard, t: HandsText, lines?: HandLines | null)
     return { top, title, value, aside: note, sketch: null, icon: 'moon', tint: AI_TASK_CATEGORY_META.sleep.tint, label: [title, value, note].filter(Boolean).join(', ') };
   }
   const w = card.workout;
+  if (card.lift) return liftFace(card.lift, top, title, w.duration_s);
   const family = familyOf(w.workout_type);
   const hasDistance = (w.distance_m ?? 0) > 0;
   const value = hasDistance ? formatDistance(w.distance_m ?? undefined) : formatDuration(w.duration_s / 60);

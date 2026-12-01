@@ -6,7 +6,7 @@ import { useTrendRange } from '../composables/useTrendRange';
 import { deviceImageFor } from './deviceImages';
 import { METRICS as BODY_METRICS } from '../views/body/bodyCards';
 import type {
-  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, Page, SleepSession, StressPoint, TrainingBalancePoint, Workout,
+  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, Page, SleepSession, StrengthOverview, StressPoint, TrainingBalancePoint, Workout,
   WorkoutSeries,
 } from '../types';
 
@@ -58,6 +58,12 @@ export const pageQuery = {
   trainingBalance: (days: number): Query<TrainingBalancePoint[]> => ({
     key: `training_balance:${days}`,
     fetch: () => backend.getTrainingBalance(days),
+  }),
+  /* 力量进步：`days` 为 0 = 全部历史。改了动作名 / 归并后用 forgetReads 作废。 */
+  strengthOverview: (days: number): Query<StrengthOverview> => ({
+    key: `strength_overview:${days}`,
+    fetch: () => backend.strengthOverview(days || null),
+    deps: WORKOUT_STREAMS,
   }),
   sleepDetail: (sleepId: string): Query<SleepSession | null> => ({
     key: `sleep_detail:${sleepId}`,

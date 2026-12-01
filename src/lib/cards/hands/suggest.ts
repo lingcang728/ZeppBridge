@@ -2,9 +2,9 @@
  * 首页建议卡点进来的几手牌：复盘这次、排个恢复日、排个轻松的回归、帮我排明天、最近几次同类训练、上一周。
  * 和「按问题发牌」同一套牌的形状，交给 AI 的时候也走同一条路（toTask.ts）。
  */
-import { COMEBACK_LAST, COMEBACK_SPAN_DAYS, RECENT_DAYS, SESSION_DAYS, SESSION_KEEP, SESSION_MIN } from './constants';
+import { COMEBACK_LAST, COMEBACK_SPAN_DAYS, LIFT_DAYS, LIFT_MIN, LIFT_PR_KEEP, LIFT_RECENT, RECENT_DAYS, SESSION_DAYS, SESSION_KEEP, SESSION_MIN } from './constants';
 import { DISTANCE_SPORTS, sportOf, sportProfile, type Sport } from './sport';
-import type { HandCard, HandFacts, HandNight, HandResult, HandWorkout } from './types';
+import type { HandCard, HandFacts, HandLift, HandNight, HandResult, HandWorkout } from './types';
 import { addDays, familyOf, finishHand, nightCard, substantial, workoutCard } from './util';
 
 const RECOVERY_CATEGORIES = ['sleep', 'recovery', 'resting_hr'] as const;
@@ -112,6 +112,48 @@ export const sessionReview = (facts: HandFacts): HandResult => {
       { kind: 'session_review', span: { from: first, to: facts.today, categories: [...RECOVERY_CATEGORIES] }, params: { type: picked[0]!.workout_type, count: picked.length } },
       kept.map((w, i) => workoutCard(w, i === 0 ? 'anchor' : 'recent')),
       newest.slice(SESSION_KEEP).map((w) => workoutCard(w, 'same')),
+    ),
+  };
+};
+
+/**
+ * 「力量同动作」：最近 `LIFT_DAYS` 天里练得最多的那个动作（同样多取最近练的），至少 `LIFT_MIN` 场，同动作比重量和次数。
+ * 没有逐组记录的场次、没认出来的动作（编号 0）不算。常练的得有力量（和「最近几次同类训练」同一个道理）。
+ */
+export const strengthExercise = (facts: HandFacts): HandResult => {
+  const profile = sportProfile(facts.workouts, facts.today);
+  const allowed = profile.includes('strength') || !profile.some((one) => (DISTANCE_SPORTS as readonly Sport[]).includes(one));
+  const from = addDays(facts.today, -(LIFT_DAYS - 1));
+  const byAction = new Map<number, Array<{ workout: HandWorkout; lift: HandLift }>>();
+  for (const workout of allowed ? facts.workouts : []) {
+    if (workout.date < from || !substantial(workout)) continue;
+    for (const lift of workout.lifts ?? []) byAction.set(lift.action_code, [...(byAction.get(lift.action_code) ?? []), { workout, lift }]);
+  }
+  const newestOf = (list: Array<{ workout: HandWorkout }>) => list[list.length - 1]!.workout.start_time;
+  const picked = [...byAction.values()]
+    .filter((list) => list.length >= LIFT_MIN)
+    .sort((a, b) => b.length - a.length || newestOf(b).localeCompare(newestOf(a)))[0];
+  if (!picked) return { ok: false, kind: 'strength_exercise', reason: 'no_data' };
+  const card = ({ workout, lift }: (typeof picked)[number], role: 'anchor' | 'pr' | 'same' | 'recent'): HandCard =>
+    ({ kind: 'workout', id: `w:${workout.workout_id}`, date: workout.date, role, workout, note: null, lift });
+  const newest = [...picked].reverse();
+  const recent = newest.slice(0, LIFT_RECENT);
+  const records = newest.slice(LIFT_RECENT).filter((one) => one.lift.record).slice(0, LIFT_PR_KEEP);
+  const cards = [
+    ...recent.map((one, i) => card(one, i === 0 ? 'anchor' : one.lift.record ? 'pr' : 'recent')),
+    ...records.map((one) => card(one, 'pr')),
+  ];
+  const { lift } = newest[0]!;
+  return {
+    ok: true,
+    hand: finishHand(
+      {
+        kind: 'strength_exercise',
+        span: { from: cards.reduce((first, one) => (one.date < first ? one.date : first), facts.today), to: facts.today, categories: [...RECOVERY_CATEGORIES] },
+        params: { action: lift.action_code, key: lift.exercise_key ?? '', name: lift.exercise_name ?? '', alias: lift.alias ?? '', count: cards.length },
+      },
+      cards,
+      newest.slice(LIFT_RECENT).filter((one) => !records.includes(one)).map((one) => card(one, 'same')),
     ),
   };
 };

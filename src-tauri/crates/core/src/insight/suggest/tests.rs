@@ -248,6 +248,36 @@ fn hand_facts_carry_route_ends_races_and_nightly_recovery() {
     assert!(lines[1].route.is_empty() && lines[1].hr.is_empty());
 }
 
+/// 力量训练的牌带上每个动作的最高重量；没有逐组记录的那次是空的，不编一个。
+#[test]
+fn hand_facts_carry_the_lifts_of_a_strength_session() {
+    let db = Database::in_memory().unwrap();
+    for (id, days_ago, kg) in [("first", 9, 50.0), ("second", 2, 55.0)] {
+        workout(&db, id, "strength", days_ago, 40);
+        db.conn
+            .execute(
+                "INSERT INTO workout_strength_sets(workout_id, set_index, action_code, reps,
+                    weight_value, weight_unit, weight_kg)
+                 VALUES(?1, 1, 2999, 8, ?2, 'kg', ?2)",
+                params![id, kg],
+            )
+            .unwrap();
+    }
+    workout(&db, "blank", "strength", 1, 40);
+    let facts = db.hand_facts(today(), 30).unwrap();
+    let lifts = |id: &str| {
+        let found = facts.workouts.iter().find(|w| w.workout_id == id).unwrap();
+        found.lifts.clone()
+    };
+    assert!(!lifts("first")[0].record, "第一场没有可比的");
+    let second = &lifts("second")[0];
+    assert_eq!(
+        (second.action_code, second.top_weight_kg, second.record),
+        (2999, Some(55.0), true)
+    );
+    assert!(lifts("blank").is_empty());
+}
+
 fn metric(db: &Database, date: &str, metric: &str, value: f64) {
     db.insert_daily_metric(&crate::models::DailyMetric {
         date: date.into(),

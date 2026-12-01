@@ -148,6 +148,7 @@ const LOOK: Record<SuggestTemplate, { icons: Array<IconName | 'sport'>; tone: st
   recovery_nights: { icons: ['hrv', 'moon', 'warning'], tone: metricColor('hrv') },
   comeback: { icons: ['timeline-flag', 'sport'], tone: metricColor('steps') },
   session_review: { icons: ['sport', 'heart', 'clock'], tone: metricColor('training_load') },
+  strength_exercise: { icons: ['sport', 'star'], tone: metricColor('strength_top_weight') },
 };
 const SPORT_ICON: Record<Sport, IconName> = {
   run: 'run', ride: 'bike', swim: 'swim', hike: 'mountain', strength: 'training-load', mobility: 'activity', other: 'activity',
@@ -183,6 +184,7 @@ const titleOf = (s: RankedSuggestion): string => {
       return sport === 'ride' ? tt.sameRouteRide : sport === 'hike' ? tt.sameRouteHike : tt.title.same_route;
     }
     case 'session_review': return tt.sessionTitle(workoutLabel(String(s.hand.params.type)));
+    case 'strength_exercise': return tt.liftTitle(handSubtitle(s.hand, ht.value) ?? '');
     case 'comeback': return tt.comebackTitle(s.suggestion?.code === 'long_idle' ? s.suggestion.days : 0);
     default: return tt.title[s.template];
   }
