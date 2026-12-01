@@ -77,6 +77,7 @@ describe('browser-language detection', () => {
     [['zh-Hant-MO'], 'zh-TW'],
     [['ko-KR'], 'ko'],
     [['ko'], 'ko'],
+    [['ca-ES'], 'ca'],
     [['zh-SG'], 'zh'],
     [['zh-Hans-CN'], 'zh'],
     [['es-MX'], 'es'],

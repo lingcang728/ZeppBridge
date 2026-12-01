@@ -9,7 +9,7 @@
 
 需要先起不带夹具的开发服务器（.claude/launch.json 的 landing-dev，端口 5190）：
     python scripts/verify/text_overlap.py [--url http://127.0.0.1:5190] [--locales fr,de] [--width 1440] [--theme light]
-退出码 0 = 全部通过。全量十四种语言 × 十一页约八分钟，单线程、不会满载。
+退出码 0 = 全部通过。全量十五种语言 × 十一页约八分钟，单线程、不会满载。
 """
 import argparse
 import asyncio
@@ -18,8 +18,8 @@ from datetime import date, timedelta
 
 from playwright.async_api import async_playwright
 
-# 全部十四种界面语言。
-LOCALES = ['zh', 'zh-TW', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko']
+# 全部十五种界面语言。
+LOCALES = ['zh', 'zh-TW', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca']
 # 计划模块（2026-10-12 第 3 批）：周视图和明天的单天页（演示库的计划从今天排起）。
 PATHS = ['/', '/body', '/training', '/heart', '/activity', '/ai', '/ai/exchanges', '/ai/check', '/ai/plan',
          f'/ai/plan/{(date.today() + timedelta(days=1)).isoformat()}', '/settings',

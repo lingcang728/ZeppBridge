@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   defineMessages,
+  LOCALES,
   ensureLocalePack,
   localePackLoaded,
   messagesOf,
@@ -80,8 +81,9 @@ describe('pickLocale：navigator.languages 逐条匹配', () => {
     expect(pickLocale(['cs-CZ', 'zh-TW', 'en-US'])).toBe('en');
     expect(pickLocale(['sv-SE', 'zh-CN', 'de-DE'])).toBe('de');
     expect(pickLocale(['zh-CN', 'en-US'])).toBe('zh');
-    // 还在翻译的语言不自动选中：加泰语系统先落到它列表里的下一种。
-    expect(pickLocale(['ca-ES', 'es-ES'])).toBe('es');
+    expect(pickLocale(['ca-ES', 'es-ES'])).toBe('ca');
+    expect(pickLocale(['ca-AD'])).toBe('ca');
+    expect(pickLocale(['es-ES', 'ca-ES'])).toBe('es');
     expect(pickLocale([])).toBe('en');
     expect(pickLocale([''])).toBe('en');
   });
@@ -186,18 +188,17 @@ describe('语言包合并：pack → en → zh', () => {
     expect(messagesOf(bundle).hello).toBe('Bonjour');
   });
 
-  it('lets the website demo use its draft language without saving it for the desktop app', () => {
+  it('offers Catalan in the menu and remembers the choice', () => {
     const setItem = vi.fn();
     vi.stubGlobal('window', { localStorage: { setItem } });
     try {
       registerLocalePack('ca', { modules: { 'test/pack-merge': { hello: 'Hola' } } });
       setLocale('en');
       setItem.mockClear();
+      expect(LOCALES).toContain('ca');
       setLocale('ca');
-      expect(messagesOf(bundle).hello).toBe('Hello');
-      setLocale('ca', { allowDraft: true });
       expect(messagesOf(bundle).hello).toBe('Hola');
-      expect(setItem).not.toHaveBeenCalled();
+      expect(setItem).toHaveBeenCalledWith('zeppbridge-locale', 'ca');
     } finally {
       vi.unstubAllGlobals();
     }

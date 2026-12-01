@@ -29,8 +29,9 @@ test('an echo is optional, but once written every language carries the same #ids
   assert.match(problems, /缺上期回音 .*echo\/pl\.md/);
 });
 
-test('from 3.3.0 every release ships 14 languages, Traditional Chinese and Korean included', () => {
-  assert.equal(NOTE_LOCALES.length, 14);
+test('from 3.4.0 every release ships 15 languages, Traditional Chinese, Korean and Catalan included', () => {
+  assert.equal(NOTE_LOCALES.length, 15);
   assert.ok(NOTE_LOCALES.includes('zh-TW'));
   assert.ok(NOTE_LOCALES.includes('ko'));
+  assert.ok(NOTE_LOCALES.includes('ca'));
 });

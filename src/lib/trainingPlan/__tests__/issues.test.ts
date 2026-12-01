@@ -11,7 +11,7 @@ describe('planIssueText', () => {
   it('formats Catalan dates and activity names through the loaded language pack', async () => {
     const original = locale.value;
     try {
-      setLocale('ca', { allowDraft: true });
+      setLocale('ca');
       await ensureLocalePack('ca');
       const date = planIssueText(issue('ui.training_plan.issue.too_far', { date: '2026-12-31', days: 28 }));
       expect(date).toContain('31/12');

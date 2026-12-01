@@ -65,7 +65,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: 'Privadesa i seguretat', text: 'El sistema protegeix les credencials. Els tokens no s’escriuen mai als registres.', icon: 'browser-login' },
       { id: 'filename', title: 'Noms dels fitxers', text: 'Tu decideixes com s’anomenen els fitxers preparats per a la IA.', icon: 'document' },
       { id: 'folder', title: 'Emporta-te’l', text: 'Les dades són en una carpeta d’aquest ordinador, i pots exportar en un sol JSON les puntuacions, els plans i les tasques d’IA que hi has escrit.', icon: 'database' },
-      { id: 'language', title: 'Catorze idiomes', text: 'Xinès simplificat i tradicional, anglès, espanyol i més. Canvia d’idioma quan vulguis.', icon: 'profile' },
+      { id: 'language', title: 'Quinze idiomes', text: 'Xinès simplificat i tradicional, anglès, espanyol i més. Canvia d’idioma quan vulguis.', icon: 'profile' },
     ],
   },
   nav: [
