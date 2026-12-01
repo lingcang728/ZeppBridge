@@ -7,13 +7,14 @@
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import BackfillOffer from '../BackfillOffer.vue';
-import { useDataLetterFormat } from './useDataLetterFormat';
+import { useWeeklyFactText } from '../weeklyFactText';
 import { useFirstLetterText } from './firstLetter.i18n';
 import { useHandsText } from '../cards/hands.i18n';
 import { handQuestion, useHandDeal } from '../../composables/useHandDeal';
 import { addDays } from '../../lib/aiTask/bridgeScale';
 import { CONNECT_ROUTE } from '../../lib/advancedOnly';
 import { formatDistance, formatDuration } from '../../lib/format';
+import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { workoutLabel } from '../../lib/labels';
 import { firstLetterAsks, shortOfAYear, sportTotals, type FirstAsk } from '../../lib/letters/firstLetter';
 import { metricColor } from '../../lib/metricTone';
@@ -23,7 +24,8 @@ import type { FirstLetter } from '../../types/letters';
 const props = defineProps<{ letter: FirstLetter; close: () => Promise<void> }>();
 const t = useFirstLetterText();
 const ht = useHandsText();
-const f = useDataLetterFormat();
+const facts = useWeeklyFactText();
+const longDate = (value: string) => displayDateTimeFormatter({ year: 'numeric', month: 'short', day: 'numeric' }).format(parseDisplayDate(value.slice(0, 10)));
 const router = useRouter();
 const deal = useHandDeal();
 onMounted(() => { void deal.loadFacts(); });
@@ -45,17 +47,17 @@ const sportLines = computed(() => {
   const total = tidy(t.value.sports(all.count, amountOf(all.distanceM, all.durationS)));
   return all.count === 1 ? total : `${total}${t.value.gap}${t.value.topSport(topName.value, all.top.count)}`;
 });
-const number = (metric: string, unit: string, value: number) => f.facts.formatNumber({ metric, unit } as InsightFact, value);
+const number = (metric: string, unit: string, value: number) => facts.formatNumber({ metric, unit } as InsightFact, value);
 const changes = computed(() => props.letter.changes.map((row) => ({
   metric: row.metric,
-  label: f.facts.metricLabel(`weekly.${row.metric}`, row.metric),
+  label: facts.metricLabel(`weekly.${row.metric}`, row.metric),
   recent: number(row.metric, row.unit, row.recent),
   earlier: t.value.earlier(number(row.metric, row.unit, row.earlier)),
   color: metricColor(row.metric),
 })));
 const last = computed(() => {
   const w = props.letter.last_workout;
-  return w ? tidy(t.value.last(f.longDate(w.date), workoutLabel(w.workout_type), amountOf(w.distance_m, w.duration_s))) : '';
+  return w ? tidy(t.value.last(longDate(w.date), workoutLabel(w.workout_type), amountOf(w.distance_m, w.duration_s))) : '';
 });
 
 /* 信末能接着问的几问：发不出牌的不出。点了先把信收好，再带着这一手牌去交给 AI 页。 */
@@ -63,7 +65,7 @@ const asks = computed(() => (deal.facts.value ? firstLetterAsks(deal.facts.value
 const askLabel = (ask: FirstAsk) => (ask.kind === 'sleep' ? t.value.askSleep
   : ask.kind === 'plan' ? t.value.askPlan : t.value.askWorkout(workoutLabel(ask.workout!.workout_type)));
 const askQuestion = (ask: FirstAsk) => (ask.kind === 'sleep' ? t.value.askSleepQuestion
-  : ask.kind === 'workout' ? t.value.askWorkoutQuestion(f.longDate(ask.workout!.date), workoutLabel(ask.workout!.workout_type))
+  : ask.kind === 'workout' ? t.value.askWorkoutQuestion(longDate(ask.workout!.date), workoutLabel(ask.workout!.workout_type))
     : handQuestion(ask.hand, ht.value));
 let leaving = false;
 const leaveFor = async (to: string) => {
@@ -84,13 +86,13 @@ const offerLink = (event: MouseEvent) => {
   event.stopPropagation();
   void leaveFor(href);
 };
-const span = computed(() => tidy(t.value.span(props.letter.covered_days, f.longDate(props.letter.earliest_day))));
+const span = computed(() => tidy(t.value.span(props.letter.covered_days, longDate(props.letter.earliest_day))));
 const yearAgo = computed(() => addDays(props.letter.today, -364));
 </script>
 
 <template>
   <div class="first-sheet">
-    <p class="sheet-head no-indent">{{ f.longDate(letter.today) }}</p>
+    <p class="sheet-head no-indent">{{ longDate(letter.today) }}</p>
     <p>{{ t.opening }}{{ t.gap }}{{ span }}</p>
     <p v-if="sportLines">{{ sportLines }}</p>
     <p v-if="letter.sleep">{{ tidy(t.sleep(formatDuration(letter.sleep.average_min), letter.sleep.nights)) }}</p>
@@ -131,7 +133,7 @@ const yearAgo = computed(() => addDays(props.letter.today, -364));
 .change-label i { width: 8px; height: 8px; border-radius: 50%; }
 .change strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 .change em { margin-left: auto; color: var(--paper-muted); font: 400 var(--fs-xs) / var(--paper-line) var(--font-sans); font-style: normal; font-variant-numeric: tabular-nums; }
-/* 写在纸上的链接：蓝墨水（和回信、胶囊同一支笔），一行一条。 */
+/* 写在纸上的链接：蓝墨水（和回信同一支笔），一行一条。 */
 .ink-link { min-height: 0; padding: 0; border: 0; background: none; color: #24467e; font: inherit; text-align: start; cursor: pointer; text-decoration: underline; text-decoration-color: rgb(36 70 126 / .35); text-underline-offset: 5px; }
 .ink-link:hover { text-decoration-color: currentColor; }
 .ink-link:focus-visible { outline: 2px solid #24467e; outline-offset: 2px; border-radius: 2px; }

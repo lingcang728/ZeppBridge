@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Diario', text: 'Record personali, conto alla rovescia per le gare e una bacheca di medaglie. Le scarpe ti ricordano quando hanno raggiunto la loro distanza.', scene: 'journal' },
       { id: 'feel', title: 'Dopo l’allenamento', text: 'Valuta la sessione, indica dove hai dolore e annota quali scarpe hai indossato.', scene: 'feel' },
       { id: 'import', title: 'Importa e organizza', text: 'Importa file GPX, FIT ed esportazioni Strava. Selezionane diversi per cambiarne il tipo o nasconderli contemporaneamente.', scene: 'import' },
-      { id: 'letters', title: 'Cassetta delle lettere', text: 'Una lettera dall’autore a ogni versione. Rispondi e l’autore la leggerà e ti risponderà. Inoltre una lettera sui tuoi dati ogni settimana.', scene: 'letters' },
+      { id: 'letters', title: 'Cassetta delle lettere', text: 'Una lettera dall’autore a ogni versione. Rispondi e l’autore la leggerà e ti risponderà.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Invia all’IA', title: 'Usa l’abbonamento che hai già.', lead: 'Scegli i giorni e i tuoi dati diventano un unico file. Consegnalo all’IA che usi già, continua la conversazione e importa la bozza.', points: [
       { id: 'providers', title: 'Otto tra cui scegliere', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok e Qwen. Con il tuo account e la tua quota consueti.', scene: 'ai' },

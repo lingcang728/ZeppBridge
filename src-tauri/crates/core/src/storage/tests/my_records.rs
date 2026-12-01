@@ -1,24 +1,17 @@
 use super::*;
 use crate::storage::my_records::{MY_RECORDS_FORMAT, MY_RECORD_TABLES};
-use chrono::NaiveDate;
 
 #[test]
-fn takes_every_user_table_and_keeps_unopened_capsules_sealed() {
+fn takes_every_user_table_and_unopened_capsules_with_their_words() {
     let db = Database::in_memory().unwrap();
-    let today = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
-    let sealed = db
-        .seal_capsule(
-            "still secret",
-            today + chrono::Duration::days(200),
-            today,
-            ts(),
+    db.conn
+        .execute(
+            "INSERT INTO data_letters(kind, note, body, written_at, open_on)
+             VALUES('capsule', 'words for later', '{}', '2026-01-01T00:00:00Z', '2036-01-01')",
+            [],
         )
         .unwrap();
-    let opened = db
-        .seal_capsule("open me", today + chrono::Duration::days(1), today, ts())
-        .unwrap();
-    db.open_capsule(opened, today + chrono::Duration::days(2), ts())
-        .unwrap();
+    let unopened = db.conn.last_insert_rowid();
 
     let export = db.export_my_records(ts()).unwrap();
     assert_eq!(export["format"], MY_RECORDS_FORMAT);
@@ -26,10 +19,11 @@ fn takes_every_user_table_and_keeps_unopened_capsules_sealed() {
     for table in MY_RECORD_TABLES {
         assert!(export["tables"][table].is_array(), "{table}");
     }
+    // 没到开封日的胶囊也要带着原文：应用里已经没有别的地方能打开它。
     let letters = export["tables"]["data_letters"].as_array().unwrap();
-    let find = |id: i64| letters.iter().find(|l| l["id"] == id).unwrap();
-    assert_eq!(find(sealed)["note"], serde_json::Value::Null);
-    assert_eq!(find(sealed)["sealed"], true);
-    assert_eq!(find(opened)["note"], "open me");
-    assert!(!export.to_string().contains("still secret"));
+    let row = letters.iter().find(|l| l["id"] == unopened).unwrap();
+    assert_eq!(row["note"], "words for later");
+    assert_eq!(row["open_on"], "2036-01-01");
+    assert_eq!(row["opened_at"], serde_json::Value::Null);
+    assert!(row.get("sealed").is_none());
 }

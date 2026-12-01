@@ -557,12 +557,6 @@ export const tauriBackend: BridgeBackend = {
   dataLettersMailStatus() {
     return call<import('../../types/letters').DataLetterMailStatus>('data_letters_mail_status');
   },
-  dataLettersSealCapsule(note: string, openOn: string) {
-    return call<number>('data_letters_seal_capsule', { note, openOn });
-  },
-  dataLettersOpenCapsule(id: number) {
-    return call<import('../../types/letters').DataLetter>('data_letters_open_capsule', { id });
-  },
   exportMyRecords(path: string) {
     return call<number>('export_my_records', { path });
   },

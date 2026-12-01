@@ -25,7 +25,7 @@ const pack: P4Copy = {
       { id: 'journal', title: '기록장', text: '개인 최고 기록, 대회 카운트다운, 메달 벽. 신발은 정해 둔 거리를 채우면 알려 줍니다.', scene: 'journal' },
       { id: 'feel', title: '운동 후', text: '이번 세션을 평가하고, 아픈 곳을 표시하고, 어떤 신발을 신었는지 적어 두세요.', scene: 'feel' },
       { id: 'import', title: '가져오기와 정리', text: 'GPX, FIT, Strava 내보내기를 가져올 수 있습니다. 여러 개를 골라 종류를 한꺼번에 바꾸거나 숨기세요.', scene: 'import' },
-      { id: 'letters', title: '편지함', text: '버전이 나올 때마다 작성자의 편지가 도착합니다. 답장을 쓰면 작성자가 읽고 답합니다. 매주 내 데이터에 대한 편지도 옵니다.', scene: 'letters' },
+      { id: 'letters', title: '편지함', text: '버전이 나올 때마다 작성자의 편지가 도착합니다. 답장을 쓰면 작성자가 읽고 답합니다.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'AI로 보내기', title: '이미 쓰고 있는 구독을 그대로 활용하세요.', lead: '날짜를 고르면 기록이 하나의 파일이 됩니다. 늘 쓰는 AI에 건네고 대화를 이어 간 뒤, 초안을 다시 가져오세요.', points: [
       { id: 'providers', title: '여덟 가지 모델', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok, Qwen. 이미 쓰는 계정과 한도를 그대로 씁니다.', scene: 'ai' },

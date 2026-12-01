@@ -61,7 +61,7 @@ const messages = defineMessages(
       letters: {
         s1: '右上角这枚信件图标：点一下给作者写信，信纸底下的「信匣」能切过去；长按直接打开信匣。有新来信或回信会亮起红点。',
         s2: '作者每次更新寄来的信都在这里，点开就拆。',
-        s3: '「你的信」是每周的数据来信和写给未来自己的信；回信和集邮册在后两格。',
+        s3: '「我的回信」是你写给作者的信和作者的回复；「集邮册」收着每一版的邮票。',
       },
       devices: {
         s1: '每台设备一行；认错了点进去改型号，不想看见可以隐藏，数据都还在。',
@@ -141,7 +141,7 @@ const messages = defineMessages(
       letters: {
         s1: 'Top-right mail icon: click to write to the author (the “Letter box” button under the letter switches over), or press and hold to open the letter box. A red dot marks new mail or replies.',
         s2: 'The author’s letters, one with each update, are kept here; open one to read it.',
-        s3: '“Your letters” holds the weekly data letters and the ones you write to your future self; replies and stamps are in the last two.',
+        s3: '“My replies” holds what you wrote to the author and the answers; “Stamps” keeps one from every version.',
       },
       devices: {
         s1: 'One row per device; open one to correct its model, or hide it. Its data stays either way.',
@@ -221,7 +221,7 @@ const messages = defineMessages(
       letters: {
         s1: 'Icono de correo arriba a la derecha: haz clic para escribir al autor (el botón «Buzón» bajo la carta te lleva allí) o mantén pulsado para abrir el buzón. Un punto rojo avisa de cartas o respuestas nuevas.',
         s2: 'Aquí se guardan las cartas del autor, una con cada actualización; abre una para leerla.',
-        s3: 'En «Tus cartas» están las cartas semanales de datos y las que escribes a tu yo futuro; las respuestas y los sellos, en las dos últimas.',
+        s3: 'En «Mis respuestas» están tus cartas al autor y sus contestaciones; «Sellos» guarda uno de cada versión.',
       },
       devices: {
         s1: 'Una fila por dispositivo; ábrelo para corregir el modelo u ocúltalo. Sus datos se quedan igual.',

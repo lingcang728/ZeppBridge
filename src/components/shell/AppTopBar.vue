@@ -577,7 +577,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
 
     <div class="topbar-actions">
       <span v-if="statusError" class="sr-only" role="status">{{ statusError }}</span>
-      <!-- 信件总入口：短按圆图标直接丝滑展开成写信信纸；长按展开信匣；有新回信 / 每周来信 / 到期胶囊时亮红点。 -->
+      <!-- 信件总入口：短按圆图标直接丝滑展开成写信信纸；长按展开信匣；有新回信 / 第一封来信时亮红点。 -->
       <button
         ref="mailBtn"
         type="button"

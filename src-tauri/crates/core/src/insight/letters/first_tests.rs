@@ -103,10 +103,7 @@ fn nothing_is_sent_before_the_first_sync_finishes() {
         .unwrap();
     assert!(!db.ensure_first_letter(today(), Utc::now()).unwrap());
     assert!(db.data_letters().unwrap().is_empty());
-    assert_eq!(
-        db.data_letter_mail_status(today()).unwrap().first_letter_id,
-        None
-    );
+    assert_eq!(db.data_letter_mail_status().unwrap().first_letter_id, None);
 
     synced(&db);
     assert!(db.ensure_first_letter(today(), Utc::now()).unwrap());
@@ -123,9 +120,8 @@ fn it_is_sent_only_once_and_stays_as_written() {
     let letters = db.data_letters().unwrap();
     assert_eq!(letters.len(), 1);
     assert_eq!(letters[0].kind, "first");
-    assert!(!letters[0].sealed && letters[0].weekly.is_none());
     assert_eq!(
-        db.data_letter_mail_status(today()).unwrap().first_letter_id,
+        db.data_letter_mail_status().unwrap().first_letter_id,
         Some(letters[0].id)
     );
     // 快照：后来补进来的运动不改这封信。
@@ -235,4 +231,24 @@ fn recent_and_earlier_averages_need_enough_days_and_follow_excluded_metrics() {
     assert!(letter(&db).changes.is_empty());
     db.set_metric_excluded("resting_hr", false).unwrap();
     assert_eq!(letter(&db).changes.len(), 1);
+}
+
+#[test]
+fn old_weekly_letters_and_capsules_stay_in_the_table_but_are_no_longer_shown() {
+    let db = db();
+    db.conn
+        .execute_batch(
+            "INSERT INTO data_letters(kind, period_key, written_at, note, body)
+             VALUES('weekly', 'weekly:2026-10-25', '2026-10-26T08:00:00Z', '', '{}');
+             INSERT INTO data_letters(kind, written_at, open_on, note, body)
+             VALUES('capsule', '2026-10-27T08:00:00Z', '2027-10-27', 'sealed words', '{}');",
+        )
+        .unwrap();
+    assert!(db.data_letters().unwrap().is_empty());
+    assert_eq!(db.data_letter_mail_status().unwrap().first_letter_id, None);
+    let rows: i64 = db
+        .conn
+        .query_row("SELECT COUNT(*) FROM data_letters", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(rows, 2);
 }

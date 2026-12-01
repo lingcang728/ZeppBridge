@@ -49,7 +49,7 @@ const pack: P4Copy = {
         { id: 'journal', title: '履歷', text: '個人最佳紀錄、賽事倒數、獎牌牆；跑鞋達到里程，提醒你更換。', scene: 'journal' },
         { id: 'feel', title: '練完記錄感受', text: '給這次打個分數，標註哪裡痠痛，記下穿哪雙鞋。', scene: 'feel' },
         { id: 'import', title: '匯入與整理', text: 'GPX、FIT 與 Strava 匯出皆能匯入；多選後批次更改類型或隱藏。', scene: 'import' },
-        { id: 'letters', title: '信匣', text: '作者每版寄來一封信，你回信，作者會讀也會回。每週還有一封你的數據來信。', scene: 'letters' },
+        { id: 'letters', title: '信匣', text: '作者每版寄來一封信，你回信，作者會讀也會回。', scene: 'letters' },
       ],
     },
     {

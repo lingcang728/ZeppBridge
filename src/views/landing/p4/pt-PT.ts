@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Diário', text: 'Recordes pessoais, contagem decrescente para provas e um mural de medalhas. As sapatilhas avisam quando atingem a distância máxima.', scene: 'journal' },
       { id: 'feel', title: 'Após o treino', text: 'Classifica o treino, indica onde tens dores e regista que sapatilhas usaste.', scene: 'feel' },
       { id: 'import', title: 'Importar e organizar', text: 'Importa ficheiros GPX, FIT e do Strava. Seleciona vários para alterar o tipo ou ocultá-los em lote.', scene: 'import' },
-      { id: 'letters', title: 'Caixa de correio', text: 'Uma carta do autor a cada versão. Responde e o autor lê e responde também. Mais uma carta semanal sobre os teus dados.', scene: 'letters' },
+      { id: 'letters', title: 'Caixa de correio', text: 'Uma carta do autor a cada versão. Responde e o autor lê e responde também.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Enviar à IA', title: 'Aproveita as tuas subscrições atuais. Sem custos adicionais.', lead: 'Seleciona os dias: os teus registos transformam-se num único ficheiro. Partilha-o com a tua IA habitual, continua a conversa e traz o primeiro rascunho de volta.', points: [
       { id: 'providers', title: 'Oito serviços à escolha', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok e Qwen. Utiliza as tuas contas e limites habituais.', scene: 'ai' },

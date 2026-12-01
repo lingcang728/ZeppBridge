@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Logboek', text: 'Persoonlijke records, aftellen naar wedstrijden en een medaillemuur. Hardloopschoenen herinneren je eraan wanneer ze hun afstand hebben bereikt.', scene: 'journal' },
       { id: 'feel', title: 'Na de workout', text: 'Beoordeel de sessie, geef aan waar het pijn doet en noteer welke schoenen je droeg.', scene: 'feel' },
       { id: 'import', title: 'Importeren en opruimen', text: 'Importeer GPX-, FIT- en Strava-bestanden. Selecteer er meerdere om het type te wijzigen of ze tegelijk te verbergen.', scene: 'import' },
-      { id: 'letters', title: 'Brievenbus', text: 'Een brief van de maker bij elke release. Antwoord en de maker leest en schrijft terug. Plus elke week een brief over je gegevens.', scene: 'letters' },
+      { id: 'letters', title: 'Brievenbus', text: 'Een brief van de maker bij elke release. Antwoord en de maker leest en schrijft terug.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Naar AI', title: 'Gebruik je vertrouwde abonnementen. Zonder meerkosten.', lead: 'Kies de gewenste dagen: je gegevens worden één bestand. Geef het aan je favoriete AI, praat verder en haal het trainingsplan terug.', points: [
       { id: 'providers', title: 'Acht aanbieders', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok en Qwen. Gebruik je bestaande accounts en bundels.', scene: 'ai' },
