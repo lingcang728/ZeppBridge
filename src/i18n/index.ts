@@ -354,19 +354,22 @@ const syncBackendLocale = (value: Locale) => {
     .catch(() => {});
 };
 
-export const setLocale = (value: Locale) => {
-  if (!isLocale(value) || value === current.value) return;
+export const setLocale = (value: Locale, { allowDraft = false } = {}) => {
+  const published = isLocale(value);
+  if ((!published && !(allowDraft && DRAFT_LOCALES.includes(value))) || value === current.value) return;
   current.value = value;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    // 存不下就只在本次会话里生效，比整个切换动作失败要好。
+  if (published) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, value);
+    } catch {
+      // 存不下就只在本次会话里生效，比整个切换动作失败要好。
+    }
   }
   applyDocumentLanguage(value);
   // 用户主动切过来：之前失败过的包再试一次。
   packFailed.delete(value);
   void ensureLocalePack(value);
-  syncBackendLocale(value);
+  if (published) syncBackendLocale(value);
 };
 
 /**

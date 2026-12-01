@@ -15,9 +15,10 @@ const leafPaths = (value: unknown, prefix = ''): string[] =>
     : [prefix];
 
 describe('Korean website integration', () => {
-  it('sits in the language menu where the app puts it, under its own name', () => {
-    expect(LANDING_LOCALES.slice(-3)).toEqual(['pl', 'ko', 'zh-TW']);
+  it('keeps Korean and Catalan in the website menu under their own names', () => {
+    expect(LANDING_LOCALES.slice(-4)).toEqual(['pl', 'ko', 'ca', 'zh-TW']);
     expect(LOCALE_LABELS.ko).toBe('한국어');
+    expect(LOCALE_LABELS.ca).toBe('Català');
   });
 
   it('provides the complete landing, chapter, journey and player shapes', () => {

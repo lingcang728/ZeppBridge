@@ -9,12 +9,12 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** 和 scripts/release/release-core.mjs 的 NOTE_LOCALES 一致；第二列是 <html lang>，第三列是语言自称。 */
+/** 官网可展示的语言；第二列是 <html lang>，第三列是语言自称。 */
 export const LETTER_LANGUAGES = [
   ['en', 'en', 'English'], ['zh', 'zh-CN', '简'], ['es', 'es', 'Español'], ['nl', 'nl', 'Nederlands'],
   ['pt-BR', 'pt-BR', 'Português (Brasil)'], ['pt-PT', 'pt-PT', 'Português (Portugal)'], ['de', 'de', 'Deutsch'],
   ['ru', 'ru', 'Русский'], ['hi-IN', 'hi-IN', 'हिन्दी'], ['fr', 'fr', 'Français'], ['it', 'it', 'Italiano'], ['pl', 'pl', 'Polski'],
-  ['ko', 'ko', '한국어'], ['zh-TW', 'zh-Hant', '繁'],
+  ['ko', 'ko', '한국어'], ['ca', 'ca', 'Català'], ['zh-TW', 'zh-Hant', '繁'],
 ];
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -94,8 +94,8 @@ export function renderLetterArchive(letters) {
         .map(([c, l, name]) => `<a href="${href(c)}" hreflang="${l}"${c === code ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('');
       files.set(code === 'en' ? `letters/${v}/index.html` : `letters/${v}/${code}.html`, page({
         lang,
-        title: `ZeppBridge ${v} · Letter`,
-        body: `<nav><a href="/">ZeppBridge</a> · <a href="/letters/">Letters</a></nav><article class="sheet">`
+        title: `ZeppBridge ${v} · ${code === 'ca' ? 'Carta' : 'Letter'}`,
+        body: `<nav><a href="/">ZeppBridge</a> · <a href="/letters/">${code === 'ca' ? 'Cartes' : 'Letters'}</a></nav><article class="sheet">`
           + `<h1>ZEPPBRIDGE ${v}</h1>${paragraphs.map((p) => `<p>${strong(p)}</p>`).join('')}`
           + (signature ? `<p class="signature">— ${strong(signature)}</p>` : '')
           + `</article><div class="langs">${langs}</div>`,

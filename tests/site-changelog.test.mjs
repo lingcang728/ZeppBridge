@@ -9,7 +9,7 @@ test('only tagged versions reach the changelog, newest first', () => {
     ['3.1.1', { en: '- Added: unreleased' }],
   ]);
   const files = renderChangelog(notes, new Map([['3.0.9', '2026-10-20'], ['3.1.0', '2026-10-29']]));
-  assert.equal(files.size, 14);
+  assert.equal(files.size, 15);
   const en = files.get('changelog/index.html');
   assert.ok(!en.includes('unreleased'));
   assert.ok(en.indexOf('id="v3.1.0"') < en.indexOf('id="v3.0.9"'));

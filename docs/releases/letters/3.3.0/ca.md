@@ -1,0 +1,19 @@
+Per a tu, que fas servir ZeppBridge:
+
+Hola, soc en Lingcang.
+
+M’han dit que avui és el Dia d’Acció de Gràcies. Bona festa a tothom qui el celebra! Tant si celebres Acció de Gràcies com si no, vull aprofitar l’ocasió per donar-te les gràcies per formar part de la comunitat ZeppBridge. El teu suport, els teus comentaris i els teus ànims signifiquen molt per a mi. Gràcies per acompanyar-me en aquest camí!
+
+Des de l’última versió, he fet força millores i hem fet un gran salt fins a la 3.3.0. Inspirat per la manera com els agents personals contacten amb tu de manera proactiva, he afegit la Pregunta del dia a la pàgina d’inici per fer una mica més fàcil Enviar a la IA: segons com et vagi el dia, ZeppBridge tria la pregunta que més val la pena fer a la IA i te la deixa enviar directament perquè l’analitzi. També pots fer que ZeppBridge s’iniciï quan arrenqui l’ordinador. Cada vegada que l’engeguis, sincronitzarà automàticament les dades noves de l’app Zepp, si n’hi ha, perquè cada matí puguis veure com has dormit la nit passada tan bon punt et llevis.
+
+També he incorporat els teus suggeriments sobre les llistes de son i entrenaments: abans eren tan llargues que costava trobar-hi un dia concret. Ara pots canviar entre les vistes anual, mensual i diària, com quan pessigues amb dos dits una col·lecció de fotos al mòbil. A l’ordinador, fes servir Ctrl + la roda del ratolí (Command + la roda de desplaçament al Mac) o pessiga al trackpad. A més, ara pots seleccionar diversos entrenaments de la llista i exportar-los tots alhora com a fitxers FIT, i el panell d’importació s’ha renovat.
+
+La vista del son també ha millorat molt. Moltes gràcies un cop més a Felipe Dias per l’ajuda: ara pots triar a ZeppBridge l’estat d’ànim en despertar i el diari d’abans d’anar a dormir de la nit passada i afegir-los com a context a la instrucció que dones a la IA perquè analitzi el teu son amb més precisió. La llista del son també ha millorat força: ara és més clara i fàcil de llegir, conté molta més informació i tota la pantalla resulta més àgil. Espero que t’agradin les noves pantalles del son.
+
+També he fet més fluides les animacions per desplegar i plegar algunes targetes de la pàgina de resum. Ara hi ha menys fotogrames perduts i menys entrebancs que abans, encara que no han desaparegut del tot; continuaré treballant-hi. I una bona notícia: ara pots adjuntar un informe de diagnòstic i una Mostra d’estructura directament des de la pàgina de cartes. Toca Mostra d’estructura i em podràs enviar directament un entrenament perquè em sigui molt més fàcil investigar els problemes. En general, si vols que millori alguna cosa, només has de tocar Escriure a l’autor, a la cantonada superior dreta de la pàgina d’inici, i escriure’m. Continua fent-me arribar suggeriments i explica’m quina funció t’agradaria que hi afegís; si hi ha un error que et dificulta l’ús diari, encara és més important que me n’informis. Els teus comentaris són el que em motiva a continuar actualitzant ZeppBridge. Moltes gràcies!
+
+Una cosa més: ZeppBridge col·labora amb SparkyFitness. A la seva pròxima versió, probablement inclouran ZeppBridge com una de les plataformes compatibles, al costat de Garmin Connect i Apple Health. L’autor de SparkyFitness és extraordinari. He après molt treballant amb ell i li vull donar les gràcies especialment. És un projecte excel·lent de GitHub amb 6,9 mil estrelles: es pot allotjar al teu propi servidor i, sincerament, fins i tot té aplicacions natives per a iOS i Android, cosa increïble. Si ja coneixes SparkyFitness, aquesta col·laboració pot ajudar-te a completar el teu conjunt de dades. Si després de l’actualització alguna cosa no acaba d’encaixar, digues-m’ho i parlaré amb l’autor de SparkyFitness sobre com millorar-ho.
+
+Et desitjo un hivern ben agradable!
+
+— Lingcang

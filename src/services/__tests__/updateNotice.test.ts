@@ -3,7 +3,7 @@ import {
   BUNDLED_VERSION, acknowledgeUpdate, bundledNoteLocales, emphasis, groupRows, leadsWithWhyHalfData, loadBundledNotes, notesForLocale,
   prepareUpdateNotice, releaseRows, rememberUpdate, restoreUpdateNotice, settleUpdate, updateNotice,
 } from '../updateNotice';
-import { LOCALES } from '../../i18n';
+import { DRAFT_LOCALES, LOCALES } from '../../i18n';
 import { FALLBACK_APP_VERSION } from '../../lib/appVersion';
 
 /**
@@ -146,8 +146,10 @@ describe('bundled release notes for the current version', () => {
   });
   it('has one file per interface language, each with categorized lines', async () => {
     // 繁体从 3.1.1 起才有自己那份；之前的版本回落简体（下面逐语言读得到就行）。
-    expect(bundledNoteLocales().filter((l) => l !== 'zh-TW')).toEqual([...LOCALES].filter((l) => l !== 'zh-TW').sort());
-    for (const language of LOCALES) {
+    const bundled = bundledNoteLocales();
+    const published = bundled.filter((l) => l !== 'zh-TW' && !DRAFT_LOCALES.some((draft) => l === draft));
+    expect(published).toEqual(LOCALES.filter((l) => l !== 'zh-TW').sort());
+    for (const language of new Set([...LOCALES, ...bundled])) {
       const notes = await loadBundledNotes(BUNDLED_VERSION, language);
       expect(notes, language).toBeTruthy();
       const rows = releaseRows(notes!);

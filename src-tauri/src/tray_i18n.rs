@@ -34,6 +34,12 @@ const EN: TrayLabels = TrayLabels {
     quit: "Quit",
 };
 
+const CA: TrayLabels = TrayLabels {
+    show: "Obrir ZeppBridge",
+    sync: "Sincronitzar ara",
+    quit: "Sortir",
+};
+
 const ES: TrayLabels = TrayLabels {
     show: "Abrir ZeppBridge",
     sync: "Sincronizar ahora",
@@ -110,6 +116,7 @@ pub fn tray_labels(locale: &str) -> TrayLabels {
             "zh" => return ZH,
             "zh-tw" | "zh-hk" | "zh-mo" | "zh-hant" => return ZH_TW,
             "en" => return EN,
+            "ca" => return CA,
             "es" => return ES,
             "nl" => return NL,
             "pt-br" => return PT_BR,

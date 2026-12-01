@@ -20,6 +20,7 @@ const LABELS = {
   en: EN,
   zh: { title: '更新日志', added: '新增', improved: '改进', fixed: '修复', note: '更新' },
   es: { title: 'Registro de cambios', added: 'Nuevo', improved: 'Mejorado', fixed: 'Corregido', note: 'Novedad' },
+  ca: { title: 'Registre de canvis', added: 'Novetats', improved: 'Millores', fixed: 'Correccions', note: 'Actualització' },
   de: { ...EN, title: 'Changelog', added: 'Neu', improved: 'Verbessert', fixed: 'Behoben' },
   fr: { ...EN, title: 'Historique des versions', added: 'Nouveau', improved: 'Amélioré', fixed: 'Corrigé' },
   'hi-IN': { ...EN, title: 'बदलावों का विवरण', added: 'नया', improved: 'बेहतर', fixed: 'ठीक किया' },

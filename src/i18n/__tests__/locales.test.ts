@@ -186,6 +186,23 @@ describe('语言包合并：pack → en → zh', () => {
     expect(messagesOf(bundle).hello).toBe('Bonjour');
   });
 
+  it('lets the website demo use its draft language without saving it for the desktop app', () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('window', { localStorage: { setItem } });
+    try {
+      registerLocalePack('ca', { modules: { 'test/pack-merge': { hello: 'Hola' } } });
+      setLocale('en');
+      setItem.mockClear();
+      setLocale('ca');
+      expect(messagesOf(bundle).hello).toBe('Hello');
+      setLocale('ca', { allowDraft: true });
+      expect(messagesOf(bundle).hello).toBe('Hola');
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('errors: 节覆盖 err.* 码，缺的码回落 en', () => {
     const enNetwork = (setLocale('en'), errorTextFor('err.core.network'));
     registerLocalePack('nl', { errors: { 'err.core.network': 'Netwerk niet bereikbaar' } });

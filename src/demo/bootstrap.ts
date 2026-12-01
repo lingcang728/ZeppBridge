@@ -5,19 +5,20 @@
 import type { Router } from 'vue-router';
 import { createApp } from 'vue';
 import { setTheme } from '../composables/useTheme';
-import { LOCALES, setLocale, type Locale } from '../i18n';
+import { DRAFT_LOCALES, LOCALES, setLocale, type Locale } from '../i18n';
 import { hostPost, listenToSite } from './host';
 import { installPresentation } from './presentation';
 
+const SITE_DEMO_LOCALES: readonly string[] = [...LOCALES, ...DRAFT_LOCALES];
 const asLocale = (value: string | null | undefined): Locale | null =>
-  value && (LOCALES as readonly string[]).includes(value) ? (value as Locale) : null;
+  value && SITE_DEMO_LOCALES.includes(value) ? (value as Locale) : null;
 
 /** 首次渲染前：外层给了主题 / 语言就用它（落地页是深色，演示窗口也该是深色，反之亦然）。 */
 export const prepareDemoAppearance = (): void => {
   const flags = window.__ZB_DEMO__;
   if (flags?.theme === 'light' || flags?.theme === 'dark') setTheme(flags.theme);
   const locale = asLocale(flags?.lang);
-  if (locale) setLocale(locale);
+  if (locale) setLocale(locale, { allowDraft: true });
 };
 
 /** 把应用的滚动区（`.main-content`）滚到某个元素；没给选择器就回到顶。平滑滚，到不了就算了。 */
@@ -40,7 +41,7 @@ export const startDemoHost = (router: Router): void => {
     } else if (message.type === 'theme' && (message.value === 'light' || message.value === 'dark')) {
       setTheme(message.value);
     } else if (message.type === 'locale' && asLocale(message.value)) {
-      setLocale(asLocale(message.value) as Locale);
+      setLocale(asLocale(message.value) as Locale, { allowDraft: true });
     } else if (message.type === 'visibility') {
       document.documentElement.classList.toggle('is-backgrounded', message.value === 'hidden');
     }

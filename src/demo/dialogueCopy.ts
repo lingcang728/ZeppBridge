@@ -1,6 +1,7 @@
 import type { LandingLocale } from '../composables/useLandingLocale';
 // The conversation is a scripted local example. These strings never come from an AI service.
 const labels: Partial<Record<LandingLocale, string[]>> = {
+  ca: ['Enviar', 'Llegint els registres', 'El teu pla està a punt', 'Copiar el pla', 'Recuperant el pla', 'Tornar', 'Mostra d’estructura', 'Conserva els dies de descans i prepara-ho com a Plan que pugui recuperar.', 'El Plan inclou les dates, les activitats i els passos. Els dies de descans es mantenen lliures i no s’inventen dades per completar les mesures que falten.\n\nQuan tornis a ZeppBridge, podràs revisar l’escalfament, l’entrenament i la tornada a la calma de cada dia. Arrossega una targeta per intercanviar dates i, després, decideix si vols enviar el pla al rellotge.'],
   pl: ['Wyślij', 'Analiza zapisów', 'Twój plan jest gotowy', 'Kopiuj plan', 'Przenoszenie planu', 'Wstecz', 'Przykładowa rozmowa', 'Zachowaj dni odpoczynku i przygotuj to jako Plan, który mogę przenieść z powrotem.', 'Plan zawiera daty, aktywności i etapy. Dni odpoczynku pozostają wolne, a brakujące pomiary nie zostały uzupełnione zmyślonymi danymi.\n\nPo powrocie do ZeppBridge sprawdź rozgrzewkę, trening właściwy i schłodzenie dla każdego dnia. Przeciągnij kartę, aby zamienić daty, a następnie zdecyduj, czy wysłać plan na zegarek.'],
 
   'zh-TW': ['傳送', '正在整理紀錄', '計畫已整理好', '複製計畫', '正在接回計畫', '返回', '範例對話', '保留休息日，整理成可以接回的 Plan。', '已將訓練日期、項目與步驟整理成 Plan。休息日保留為空白，不會用虛構紀錄補齊缺失的資料。\n\n接回 ZeppBridge 後，你可以逐日查看暖身、訓練與放鬆步驟，也可以拖曳卡片交換日期。確認以後再決定是否傳送至手錶。'],
