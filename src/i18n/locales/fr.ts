@@ -3995,7 +3995,7 @@ Règles :
       span: (days: number, date: string) =>
         days <= 1
           ? 'Cet ordinateur contient maintenant 1 jour de vos données.'
-          : `Cet ordinateur contient maintenant ${days} jours de vos données, jusqu’au ${date}.`,
+          : `Cet ordinateur contient maintenant ${days} jours de vos données, depuis le ${date}.`,
       sports: (count: number, amount: string) =>
         `${count === 1 ? '1 séance est enregistrée' : `${count} séances sont enregistrées`}${amount ? ` · ${amount} au total` : ''}.`,
       topSport: (name: string, count: number) => `Activité la plus fréquente : ${name} (${count}).`,

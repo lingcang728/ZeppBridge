@@ -173,7 +173,7 @@ const action = computed<Action | null>(() => {
       <p v-if="loginInProgress && loginMessage" class="hint-line"><Icon name="info" :size="13" />{{ loginMessage }}</p>
       <p v-else-if="loginStatus.state === 'failed' && loginMessage" class="api-error" role="alert"><Icon name="info" :size="13" />{{ loginMessage }}</p>
     </FoldTransition>
-    <ModalDialog v-if="whyOpen" labelledby="why-half-title" @close="whyOpen = false">
+    <ModalDialog v-if="whyOpen" labelledby="why-half-title" :max-width="760" @close="whyOpen = false">
       <div class="why-dialog">
         <WhyHalfData title-id="why-half-title" />
         <footer><button class="button primary" type="button" @click="whyOpen = false">{{ w.close }}</button></footer>
