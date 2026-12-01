@@ -17,7 +17,8 @@ import TourOverlay from './TourOverlay.vue';
 import TourWelcome from './TourWelcome.vue';
 import { launchSandbox, offerLetterPillTip, startTour, useTour } from '../../composables/useTour';
 import { useSyncController } from '../../composables/useSyncController';
-import { INTRO } from '../../lib/tour/chapters';
+import { ALL_CHAPTERS, INTRO } from '../../lib/tour/chapters';
+import { TOUR_VERSION, storageWasLost } from '../../lib/tour/progress';
 import {
   firstLaunchHandled, leaveSandbox, letterPillSeen, markFirstLaunchHandled, markSeen, markToolsReminder, markTourVersion, retourDue, sandboxFlags, takeToolsReminder,
 } from '../../lib/tour/sandbox';
@@ -89,17 +90,38 @@ const decideRetour = async () => {
   await letterPutAway();
   if (!retourDue()) return;
   markTourVersion(true);
+  recordTour();
   launchSandbox([INTRO], { ret: router.currentRoute.value.fullPath });
 };
 
+/* 看过引导这件事在库里也记一份：WebView 的存储丢了也认得出来，不会每次开机都从选语言重走。
+   记不下不碍事，localStorage 那份照旧。 */
+const recordTour = () => { void backend.tourProgress(TOUR_VERSION).catch(() => undefined); };
+
 const decideFirstLaunch = async () => {
   if (!isDesktop() || window.__ZB_DEMO__?.demo) return;
-  if (firstLaunchHandled()) { await decideRetour(); return; }
+  if (firstLaunchHandled()) {
+    if (!retourDue()) recordTour();
+    await decideRetour();
+    return;
+  }
+  const stored = await backend.tourProgress().catch(() => 0);
+  if (storageWasLost(false, stored)) {
+    markFirstLaunchHandled();
+    // 各板块也当看过：存储丢了不等于人忘了。想再看，设置里有「全部重新提示」。
+    if (stored >= TOUR_VERSION) {
+      markTourVersion();
+      markSeen(ALL_CHAPTERS);
+    }
+    await decideRetour();
+    return;
+  }
   if (!appStatus.value) await refreshStatus().catch(() => undefined);
   const status = appStatus.value;
   if (!status) return;
   markFirstLaunchHandled();
   markTourVersion(true);
+  recordTour();
   const fresh = !status.configured && !status.last_sync && !status.streams.some((stream) => (stream.records ?? 0) > 0);
   if (!fresh) {
     // 引导是整页载入进沙盒，回来时这里已经不再走首次启动：旧版 MCP 的提醒先记在真实 localStorage 里。

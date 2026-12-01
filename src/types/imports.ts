@@ -9,6 +9,20 @@ export interface UnstrapExportResult {
   heart_rate_points: number;
 }
 
+/** 关联的 unstrap 备份文件夹（后端 core::storage::unstrap_folder）。 */
+export interface UnstrapFolder {
+  path: string | null;
+  /** 撤销过它导入的某一批之后停下，等用户点「继续」。 */
+  paused: boolean;
+  last: {
+    stamp: { file: string; size: number; modified: number };
+    at: string;
+    added: number;
+    health_added: number;
+    failed: boolean;
+  } | null;
+}
+
 export interface ImportReport {
   /** 一条都没加进来时没有批次。 */
   batch_id: number | null;

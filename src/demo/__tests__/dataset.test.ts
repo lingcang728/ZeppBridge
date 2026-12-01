@@ -169,7 +169,7 @@ describe('演示的 AI 预览', () => {
 
   it('内置方向齐全，ID 与界面分组一致', () => {
     expect(demoTemplates().map((t) => t.id)).toEqual(
-      expect.arrayContaining(['sleep_review', 'recovery_trend', 'week_review', 'recovery_run', 'long_run_compare', 'hr_drift']),
+      expect.arrayContaining(['sleep_review', 'recovery_trend', 'week_review', 'food_recovery', 'recovery_run', 'long_run_compare', 'hr_drift']),
     );
   });
 });

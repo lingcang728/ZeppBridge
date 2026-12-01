@@ -16,6 +16,9 @@ pub struct OfficialSyncAttempt {
     pub error_code: Option<String>,
 }
 
+/// 新手引导看到第几版，见 [`Database::tour_version`]。
+const TOUR_VERSION_KEY: &str = "tour_version";
+
 impl Database {
     /// 这个库在此之前用过没有：同步成功过、存着云端报文，或信匣里已经有信。
     /// 报文表读坏了也算用过（有内容才会坏），不让它拦住迁移。
@@ -58,6 +61,23 @@ impl Database {
             Err(error) => return Err(error.into()),
         }
         Ok(())
+    }
+
+    /// 新手引导看到第几版（0 = 没看过）。界面那份记在 WebView 的 localStorage 里，
+    /// WebView 数据被清掉、换了目录时会丢；库还在，就不该把引导再走一遍。
+    pub fn tour_version(&self) -> Result<i64> {
+        Ok(self
+            .get_app_meta(TOUR_VERSION_KEY)?
+            .and_then(|value| value.parse::<i64>().ok())
+            .unwrap_or(0)
+            .max(0))
+    }
+
+    /// 只进不退：旧版应用写进来的小版本号不会把新的盖掉。
+    pub fn record_tour_version(&self, version: i64) -> Result<i64> {
+        let latest = self.tour_version()?.max(version);
+        self.set_app_meta(TOUR_VERSION_KEY, &latest.to_string())?;
+        Ok(latest)
     }
 
     pub(crate) fn set_app_meta(&self, key: &str, value: &str) -> Result<()> {

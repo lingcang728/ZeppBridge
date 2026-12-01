@@ -250,7 +250,9 @@ impl Database {
         // 再照新规则插一遍」始终在同一个事务里——中途失败不会留下一条被清空
         // 却没被重建的记录。单条 decode / 解析 / 归一化失败写入隔离表后继续，
         // 不能用 `?` 把整轮打掉；隔离 INSERT 跟这批派生行一起提交。
-        for batch in plan.chunks(REPLAY_BATCH_RECORDS) {
+        let total = plan.len();
+        for (index, batch) in plan.chunks(REPLAY_BATCH_RECORDS).enumerate() {
+            super::guards::set_replay_progress(index * REPLAY_BATCH_RECORDS, total);
             // 退出请求举着旗就收手：这一批之前的事务都已提交，修订号不
             // 推进，下一轮启动从断点继续。直接返回 Ok 而不是 Err——这不是
             // 失败，不该被当成「重放失败」记一笔。

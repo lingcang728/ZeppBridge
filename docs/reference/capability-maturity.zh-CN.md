@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|
 | 高级数据同步 / 历史补拉 | ✓ | ✓ 手动、自动、首连后补 180 天 | ✓ `sync` | ✓ `sync_now`（调用 CLI 同步） | — | 拒绝 |
 | 官方开放平台授权与拉取 | ✓ | ✓ 授权经 Cloudflare 中转 | ✓ 使用桌面授权同步和续期：`sync`、`sleep-history`、`workout-details` | `sync_now` 走 CLI | — | 不适用 |
-| 导入（保留轨迹分段的 GPX、包含多场运动或力量组的 FIT、Strava 导出包、Apple 健康；Beta 实验室里的 unstrap 备份） | ✓ | ✓ | ✗ | — | — | 不适用 |
+| 导入（保留轨迹分段的 GPX、包含多场运动或力量组的 FIT、Strava 导出包、Apple 健康；Beta 实验室里的 unstrap 备份，手动或从关联的文件夹自动导入） | ✓ | ✓ | ✗ | — | — | 不适用 |
 | 本地重解析 | ✓ | ✓ 启动时按修订号自动、设置里手动 | ✓ `reprocess` | — | — | 不适用 |
 | 数据导出（JSON / CSV / 带分段的 GPX / 含力量组的 FIT；「带走我的一切」；Beta 实验室里的 unstrap zip） | ✓ | ✓ | ✓ `export`（JSON / CSV / GPX / FIT） | ✓ `export_data`（JSON，最多 366 天） | — | 拒绝 |
 | 交给 AI（单个 `.md` 任务包） | ✓ | ✓ | ✗ | 和任务范围共享任务定义 | — | 是它的来源 |

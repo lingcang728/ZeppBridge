@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|
 | Advanced data sync / history backfill | ✓ | ✓ manual, automatic, 180 days after first connect | ✓ `sync` | ✓ `sync_now` (runs the CLI sync) | — | refused |
 | Official open-platform authorization and pulls | ✓ | ✓ authorization relayed through Cloudflare | ✓ pulls and refresh with desktop-issued credentials: `sync`, `sleep-history`, `workout-details` | `sync_now` via CLI | — | n/a |
-| Imports (GPX with track segments, FIT with individual sessions and strength sets, Strava bundle, Apple Health; unstrap backup in the Beta lab) | ✓ | ✓ | ✗ | — | — | n/a |
+| Imports (GPX with track segments, FIT with individual sessions and strength sets, Strava bundle, Apple Health; unstrap backup in the Beta lab, by hand or from a linked folder) | ✓ | ✓ | ✗ | — | — | n/a |
 | Local reprocessing | ✓ | ✓ automatic at startup by revision, manual in Settings | ✓ `reprocess` | — | — | n/a |
 | Data export (JSON / CSV / segmented GPX / FIT with strength sets; "take everything with you"; unstrap zip in the Beta lab) | ✓ | ✓ | ✓ `export` (JSON / CSV / GPX / FIT) | ✓ `export_data` (JSON, at most 366 days) | — | refused |
 | Send to AI (single `.md` task bundle) | ✓ | ✓ | ✗ | shares the task definition for task scope | — | it is the source |

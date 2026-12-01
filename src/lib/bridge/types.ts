@@ -456,6 +456,8 @@ export interface BridgeBackend {
   getStorageEstimate(days: number): Promise<StorageEstimate>;
   setUserPrefs(retentionDays: number, historySyncDays: number, archiveEnabled?: boolean): Promise<UserPrefs>;
   getUserPrefs(): Promise<UserPrefs>;
+  /** 新手引导看到第几版（0 = 没看过）；给了 `seen` 就先记下，只进不退。 */
+  tourProgress(seen?: number): Promise<number>;
 
   getDailyHeartRateExtremes(days: number): Promise<DailyHeartRateExtreme[]>;
   getRecentSleep(limit?: number): Promise<SleepSession[]>;
@@ -555,6 +557,7 @@ export interface BridgeBackend {
   getWorkoutRouteShapes(workoutIds: string[]): Promise<import('../../types/album').RouteShape[]>;
   getSleepStageStrips(sleepIds: string[]): Promise<import('../../types/album').SleepStrip[]>;
   /** Beta 实验室：最近 days 天（null = 全部）的运动写成 unstrap 能导入的 zip，存到 exports\。 */
+  unstrapFolder(action: 'state' | 'set' | 'clear' | 'resume' | 'check', path?: string): Promise<import('../../types/imports').UnstrapFolder>;
   exportForUnstrap(days: number | null): Promise<import('../../types/imports').UnstrapExportResult>;
   copyWorkoutGpx(workoutId: string): Promise<void>;
   /** FIT 一次运动一个文件，所以收的是目录而不是文件路径。 */

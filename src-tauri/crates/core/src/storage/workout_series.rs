@@ -435,8 +435,8 @@ impl Database {
             let mut insert = self.conn.prepare(
                 "INSERT INTO workout_laps
                     (workout_id, lap_index, start_time, end_time, distance_m,
-                     duration_seconds, avg_hr, max_hr)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                     duration_seconds, avg_hr, max_hr, pool_json)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             )?;
             for lap in &decoded.laps {
                 insert.execute(params![
@@ -448,6 +448,7 @@ impl Database {
                     lap.duration_seconds,
                     lap.avg_hr,
                     lap.max_hr,
+                    lap.pool.as_ref().map(serde_json::to_string).transpose()?,
                 ])?;
             }
         }
@@ -761,7 +762,7 @@ impl Database {
     pub(super) fn load_workout_laps(&self, workout_id: &str) -> Result<Vec<WorkoutLapRow>> {
         let mut stmt = self.conn.prepare(
             "SELECT lap_index, start_time, end_time, distance_m, duration_seconds,
-                    avg_hr, max_hr
+                    avg_hr, max_hr, pool_json
              FROM workout_laps WHERE workout_id = ?1 ORDER BY lap_index",
         )?;
         let rows = stmt.query_map([workout_id], |row| {
@@ -774,6 +775,9 @@ impl Database {
                 avg_hr: row.get(5)?,
                 max_hr: row.get(6)?,
                 avg_cadence_spm: None,
+                pool: row
+                    .get::<_, Option<String>>(7)?
+                    .and_then(|text| serde_json::from_str(&text).ok()),
             })
         })?;
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)

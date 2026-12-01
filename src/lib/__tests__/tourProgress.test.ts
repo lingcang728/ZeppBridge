@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_CHAPTERS, SECTIONS, TOUR_STEPS, type TourStep } from '../tour/chapters';
 import { tourMessages } from '../../components/tour/tour.i18n';
-import { TOUR_VERSION, chaptersToMark, needsRetour, presentSteps, storedTourVersion } from '../tour/progress';
+import { TOUR_VERSION, chaptersToMark, needsRetour, presentSteps, storageWasLost, storedTourVersion } from '../tour/progress';
 import { forgetLetterPillSeen, forgetSeen, letterPillSeen, markLetterPillSeen, markSeen } from '../tour/sandbox';
 
 describe('新手引导：什么时候算看过', () => {
@@ -22,6 +22,15 @@ describe('新手引导：什么时候算看过', () => {
     expect(needsRetour(true, String(TOUR_VERSION))).toBe(false);
     // 首次启动还没处理过的是新装：走欢迎页 + 总览那条路，不归重看管。
     expect(needsRetour(false, null)).toBe(false);
+  });
+});
+
+describe('新手引导：WebView 的存储丢了', () => {
+  it('库里记着看过、本地却没有，算存储丢了；新装和正常的老安装都不算', () => {
+    expect(storageWasLost(false, TOUR_VERSION)).toBe(true);
+    expect(storageWasLost(false, 1)).toBe(true);
+    expect(storageWasLost(false, 0)).toBe(false);
+    expect(storageWasLost(true, TOUR_VERSION)).toBe(false);
   });
 });
 

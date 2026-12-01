@@ -28,12 +28,18 @@ import { computed, ref, type ComputedRef } from 'vue';
  */
 export type Locale =
   | 'zh' | 'en' | 'es'
-  | 'nl' | 'pt-BR' | 'pt-PT' | 'de' | 'ru' | 'hi-IN' | 'fr' | 'it' | 'pl' | 'ko' | 'zh-TW';
+  | 'nl' | 'pt-BR' | 'pt-PT' | 'de' | 'ru' | 'hi-IN' | 'fr' | 'it' | 'pl' | 'ko' | 'zh-TW' | 'ca';
 
 /** 语言选择器按这个顺序排：先内联三语，再语言包语言。 */
 export const LOCALES: readonly Locale[] = [
   'zh', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'zh-TW',
 ];
+
+/**
+ * 还在翻译的语言：语言包和各张表都备好了，但不进语言菜单、也不按系统语言自动选中——
+ * 没翻完就露出来是半屏英文。pending 清零后挪进 `LOCALES` 和 `PACK_LOCALES` 即启用。
+ */
+export const DRAFT_LOCALES: readonly Locale[] = ['ca'];
 
 /**
  * 每种语言在界面上的自称——不翻译，「English」在中文界面里也写 English。
@@ -53,6 +59,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   it: 'Italiano',
   pl: 'Polski',
   ko: '한국어',
+  ca: 'Català',
   'zh-TW': '繁',
 };
 
@@ -62,7 +69,7 @@ export const PACK_LOCALES: readonly Locale[] = [
 ];
 
 const isPackLocale = (value: Locale): boolean =>
-  (PACK_LOCALES as readonly string[]).includes(value);
+  (PACK_LOCALES as readonly string[]).includes(value) || (DRAFT_LOCALES as readonly string[]).includes(value);
 
 const STORAGE_KEY = 'zeppbridge-locale';
 
@@ -87,6 +94,7 @@ export const HTML_LANG: Record<Locale, string> = {
   it: 'it',
   pl: 'pl',
   ko: 'ko',
+  ca: 'ca',
   'zh-TW': 'zh-Hant',
 };
 
@@ -109,6 +117,7 @@ export const INTL_LOCALE: Record<Locale, string> = {
   it: 'it-IT',
   pl: 'pl-PL',
   ko: 'ko-KR',
+  ca: 'ca-ES',
   'zh-TW': 'zh-TW',
 };
 
@@ -163,11 +172,15 @@ const matchLanguageTag = (raw: string | undefined): Locale | null => {
 /**
  * 按一组偏好语言标记挑界面语言：`navigator.languages` 依序喂进来，
  * 第一条能匹配的算数；一条都配不上就英文。抽成纯函数是为了测试。
+ *
+ * **中文只认排在第一位的**（系统界面语言）。系统语言我们没有译文、而列表后面挂着一条
+ * 中文输入法带来的 `zh-CN` 时，读者多半不看中文，给英文。
  */
 export const pickLocale = (tags: readonly string[]): Locale => {
-  for (const tag of tags) {
+  const listed = tags.filter((tag) => tag.trim());
+  for (const [index, tag] of listed.entries()) {
     const hit = matchLanguageTag(tag);
-    if (hit) return hit;
+    if (hit && (index === 0 || !isChineseLocale(hit))) return hit;
   }
   return 'en';
 };

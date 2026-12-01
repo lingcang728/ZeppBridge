@@ -13,7 +13,7 @@ import {
 } from './sync/run';
 import {
   appStatus, applyLoginStatus, autoSyncEnabled, cloudStaleTip, autoSyncInterval, compacting, compactingEvent, compactionPending,
-  compactionSaved, copy, dataReady, dataRevision, loginStatus, notice, refreshStatus, streamRevisions, streamUpdate,
+  compactionSaved, copy, dataReady, dataRevision, loginStatus, notice, refreshStatus, replayEvent, replaying, replayPercent, streamRevisions, streamUpdate,
   syncProgress, syncReport, syncState,
 } from './sync/state';
 
@@ -166,7 +166,13 @@ const initialize = async () => {
       }),
       safeListen<LoginStatus>('login://status', applyLoginStatus),
       // 启动时的重放做完了：让路的同步马上跑（compaction://finished 那边也一样）。
+      safeListen<number | null>('replay://progress', (percent) => {
+        // 报进度的线程和重放各跑各的：收尾之后晚到的一条不能把提示又点亮。
+        if (replayEvent.value?.running === false) return;
+        replayEvent.value = { running: true, percent: typeof percent === 'number' ? percent : null };
+      }),
       safeListen('replay://finished', () => {
+        replayEvent.value = { running: false, percent: null };
         void refreshStatus({ preserveError: true });
         retryDeferredNow();
       }),
@@ -176,6 +182,8 @@ const initialize = async () => {
         void refreshStatus({ preserveError: true });
         if (report?.content_changed ?? (report?.total_records ?? 0) > 0) dataRevision.value += 1;
       }),
+      // 关联的 unstrap 备份文件夹自动补进来了数据：让各页重查。
+      safeListen('imports://added', () => { dataRevision.value += 1; }),
       safeListen<number>('compaction://started', (pending) => {
         compactionPending.value = typeof pending === 'number' ? pending : 0;
         compactingEvent.value = true;
@@ -271,6 +279,8 @@ export const useSyncController = () => ({
   compacting,
   compactionPending: readonly(compactionPending),
   compactionSaved: readonly(compactionSaved),
+  replaying,
+  replayPercent,
   autoSyncEnabled: readonly(autoSyncEnabled),
   autoSyncInterval: readonly(autoSyncInterval),
   isSyncing: computed(() => syncState.value === 'syncing'),

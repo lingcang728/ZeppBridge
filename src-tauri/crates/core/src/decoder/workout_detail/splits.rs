@@ -158,6 +158,7 @@ pub(super) fn parse_laps(value: Option<&Value>, start: DateTime<Utc>) -> Vec<Wor
             // 0 从手表来的时候是「这一圈没测到心率」，不是「心率为 0」。
             avg_hr: (heart_rate > 0).then_some(heart_rate as i32),
             max_hr: None,
+            pool: None,
         });
         previous_elapsed = elapsed;
     }
@@ -176,14 +177,8 @@ pub(super) fn laps_agree_with_summary(
     summary_distance_m: Option<f64>,
     duration_seconds: i64,
 ) -> bool {
-    if laps.is_empty() {
+    if !laps_distance_agrees(laps, summary_distance_m) {
         return false;
-    }
-    if let Some(distance) = summary_distance_m.filter(|value| value.is_finite() && *value > 0.0) {
-        let total: f64 = laps.iter().map(|lap| lap.distance_m).sum();
-        if (total - distance).abs() / distance > LAP_SUMMARY_TOLERANCE {
-            return false;
-        }
     }
     if duration_seconds > 0 {
         let last = laps
@@ -196,6 +191,19 @@ pub(super) fn laps_agree_with_summary(
         }
     }
     true
+}
+
+/// 圈的距离加起来和汇总的总距离对不对得上；没有圈算对不上，汇总没有距离就不比。
+pub(super) fn laps_distance_agrees(laps: &[WorkoutLap], summary_distance_m: Option<f64>) -> bool {
+    if laps.is_empty() {
+        return false;
+    }
+    let Some(distance) = summary_distance_m.filter(|value| value.is_finite() && *value > 0.0)
+    else {
+        return true;
+    };
+    let total: f64 = laps.iter().map(|lap| lap.distance_m).sum();
+    (total - distance).abs() / distance <= LAP_SUMMARY_TOLERANCE
 }
 
 /// 圈的总距离 / 总时长和汇总之间允许差多少。

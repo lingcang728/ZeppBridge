@@ -28,7 +28,7 @@ const history = useExchanges();
 const t = useBridgeText();
 const h = useHubText();
 const item = computed(() => history.exchanges.value.find((e) => e.id === String(route.params.id ?? '')) ?? null);
-const provider = computed(() => (item.value?.provider === 'mcp' ? 'MCP' : AI_PROVIDERS.find((p) => p.id === item.value?.provider)?.label ?? item.value?.provider ?? ''));
+const provider = computed(() => (item.value?.provider === 'mcp' ? t.value.aiTool : AI_PROVIDERS.find((p) => p.id === item.value?.provider)?.label ?? item.value?.provider ?? ''));
 const when = computed(() => (item.value
   ? displayDateTimeFormatter({ month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(item.value.sent_at))
   : ''));

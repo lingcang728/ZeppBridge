@@ -137,6 +137,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       ? { state: 'idle', message_code: null, message: null, user_id_masked: null, nickname: null, connected_at: null, authorize_url: null }
       : ({ state: 'connected', message_code: null, message: null, user_id_masked: '****0000', nickname: demoText().nickname, connected_at: Math.floor(data.now.getTime() / 1000) - 86_400 * 40, authorize_url: null }),
     get_user_prefs: () => demoPrefs(),
+    tour_progress: () => 0,
     get_local_api_status: () => demoLocalApi(),
     get_device_profiles: () => demoDevices(data),
     get_capability_overview: () => demoCapabilities(data),
@@ -230,6 +231,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,
+    unstrap_folder: () => ({ path: null, paused: false, last: null }),
     export_for_unstrap: () => ({ path: 'exports/zeppbridge-for-unstrap-demo.zip', workouts: 12, heart_rate_points: 8400 }),
     clear_auth: () => { status = { ...status, configured: false, connection_state: 'not_configured' }; return status; },
     manual_auth: () => { status = demoStatus(data); return status; },

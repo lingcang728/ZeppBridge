@@ -24,6 +24,7 @@
 .sync-feedback { display: flex; width: fit-content; max-width: calc(100% - 32px); min-height: 32px; min-width: 0; align-items: center; gap: 7px; margin: 2px auto 6px; padding: 6px 16px; border-radius: 999px;
   background: linear-gradient(180deg, var(--glass-sheen), transparent 60%), var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-rim), var(--glass-shadow); color: var(--muted); font-size: var(--fs-sm); }
+.sync-feedback .replay-percent { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); }
 .sync-feedback.tone-updated { color: var(--accent); }
 .sync-feedback.tone-partial { color: var(--warning); }
 .sync-feedback.tone-no_new_data { color: var(--muted); }

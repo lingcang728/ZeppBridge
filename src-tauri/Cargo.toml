@@ -115,4 +115,6 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_WindowsAndMessaging",
     # 跑后打分通知：登记通知名字图标和 zeppbridge: 链接（src/feedback_toast.rs）。
     "Win32_System_Registry",
+    # 后台重放 / 压缩那条线程降一档优先级（src/lib.rs）。
+    "Win32_System_Threading",
 ] }

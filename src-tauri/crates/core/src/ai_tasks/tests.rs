@@ -162,7 +162,7 @@ fn v32_migration_creates_tables_and_seeds_three_builtins() {
         .unwrap();
 
     let templates = db.list_ai_task_templates().unwrap();
-    assert_eq!(templates.len(), 7);
+    assert_eq!(templates.len(), 8);
     let ids: Vec<&str> = templates.iter().map(|t| t.id.as_str()).collect();
     for id in [
         "recovery_run",
@@ -172,6 +172,7 @@ fn v32_migration_creates_tables_and_seeds_three_builtins() {
         "recovery_trend",
         "week_review",
         "next_week",
+        "food_recovery",
     ] {
         assert!(ids.contains(&id), "缺内置模板 {id}");
     }
@@ -228,12 +229,12 @@ fn v32_upgrade_from_v31_seeds_builtins_and_stays_idempotent() {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
     assert_eq!(version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(db.list_ai_task_templates().unwrap().len(), 7);
+    assert_eq!(db.list_ai_task_templates().unwrap().len(), 8);
     drop(db);
 
     // 只读连接接受当前 schema 版本。
     let ro = Database::open_read_only(path.clone()).unwrap();
-    assert_eq!(ro.list_ai_task_templates().unwrap().len(), 7);
+    assert_eq!(ro.list_ai_task_templates().unwrap().len(), 8);
     drop(ro);
 
     // 删掉一条内置行再迁移一次——INSERT OR IGNORE 自愈回来。
@@ -246,7 +247,7 @@ fn v32_upgrade_from_v31_seeds_builtins_and_stays_idempotent() {
         .unwrap();
     }
     let db = Database::open_migrated(&path).unwrap();
-    assert_eq!(db.list_ai_task_templates().unwrap().len(), 7);
+    assert_eq!(db.list_ai_task_templates().unwrap().len(), 8);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

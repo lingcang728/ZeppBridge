@@ -13,6 +13,7 @@ mod local_api;
 mod main_window;
 mod tray_i18n;
 mod uninstall;
+mod unstrap_folder;
 pub use uninstall::{purge_credentials_for_uninstall, PURGE_CREDENTIALS_ARG};
 pub mod feedback_toast;
 #[cfg(feature = "github-updater")]
@@ -66,13 +67,14 @@ use commands::{
     set_workout_code_label, set_workout_type_override, shoe_delete, shoe_save, shoes_overview,
     stage_restore, start_fresh_library, start_history_backfill, start_history_sync,
     start_incremental_sync, start_official_login, start_web_login, start_workout_detail_backfill,
-    submit_diagnostic_report, system_region_locale, training_plan_adherence, training_plan_discard,
-    training_plan_history, training_plan_preview, training_plan_publish, training_plan_save_draft,
-    training_plan_set_ai_publish, training_plan_state, training_plan_update_draft,
-    undo_import_batch, undo_workout_edit, verify_auth, verify_backup, workout_feedback_adjusted,
-    workout_feedback_dismiss, workout_feedback_get, workout_feedback_prompt, workout_feedback_save,
-    workout_feedback_snooze, workout_feedback_toast_due, workout_feedback_toast_show,
-    workout_feel_get, workout_feel_save, workout_import_sources, workout_structure_sample,
+    submit_diagnostic_report, system_region_locale, tour_progress, training_plan_adherence,
+    training_plan_discard, training_plan_history, training_plan_preview, training_plan_publish,
+    training_plan_save_draft, training_plan_set_ai_publish, training_plan_state,
+    training_plan_update_draft, undo_import_batch, undo_workout_edit, verify_auth, verify_backup,
+    workout_feedback_adjusted, workout_feedback_dismiss, workout_feedback_get,
+    workout_feedback_prompt, workout_feedback_save, workout_feedback_snooze,
+    workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
+    workout_import_sources, workout_structure_sample,
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
@@ -303,6 +305,21 @@ fn set_tray_locale(app: AppHandle, locale: String) -> std::result::Result<(), ip
     let _ = items.sync.set_text(labels.sync);
     let _ = items.quit.set_text(labels.quit);
     Ok(())
+}
+
+/// 整库重放和压缩是一次性的后台活：把这条线程的优先级调低一档，界面和前台程序先用 CPU。
+/// 只影响调度的先后，不影响结果。
+fn lower_thread_priority() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        };
+        // SAFETY: 伪句柄只指当前线程，不用关；失败就维持原来的优先级。
+        unsafe {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        }
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -562,10 +579,22 @@ pub fn run() {
                         // 同一个线程里，省得互相抢；也都不能挡住窗口创建。
                         let compaction_handle = app_handle.clone();
                         let compaction_data_dir = init_data_dir.clone();
+                        if replay_flag.is_some() {
+                            // 重放在 core 里跑，不认识 Tauri：另起一个轻线程隔一会儿报一次进度。
+                            let progress_handle = app_handle.clone();
+                            std::thread::spawn(move || {
+                                while storage::replay_in_progress() && !EXIT_GATE.is_exiting() {
+                                    let _ = progress_handle
+                                        .emit("replay://progress", storage::replay_percent());
+                                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                                }
+                            });
+                        }
                         std::thread::spawn(move || {
                             if EXIT_GATE.is_exiting() {
                                 return;
                             }
+                            lower_thread_priority();
                             let Some(db) = replay_db else {
                                 return;
                             };
@@ -736,6 +765,7 @@ pub fn run() {
             #[cfg(feature = "github-updater")]
             updates::silent::spawn_periodic_recheck(app.handle().clone());
             auto_sync::spawn(app.handle().clone());
+            unstrap_folder::spawn(app.handle().clone());
             diagnostics::log("Startup: application setup complete");
             Ok(())
         });
@@ -810,6 +840,7 @@ pub fn run() {
             undo_import_batch,
             workout_import_sources,
             export_for_unstrap,
+            unstrap_folder::unstrap_folder,
             export_my_records,
             get_workout_fit_override,
             import_workout_fit,
@@ -893,6 +924,7 @@ pub fn run() {
             ai_handoff_copy_file,
             ai_handoff_autopaste,
             ai_handoff_cancel,
+            tour_progress,
             set_user_prefs,
             get_user_prefs,
             get_storage_estimate,

@@ -14,6 +14,7 @@ export const messages = defineMessages(
     compacting: (pending: number) =>
       `正在压缩历史报文（${pending} 条），压完自动消失；这期间同步会稍等。`,
     compacted: (saved: string) => `历史报文已压缩，省下约 ${saved} 磁盘空间。`,
+    replaying: '正在整理历史数据，只需一次，可以照常使用',
     trayHint: '关闭窗口后 ZeppBridge 留在托盘，继续自动同步。',
     browserPreview: '浏览器预览不读账户数据，用桌面应用打开。',
     routeNotFound: '页面不存在，已返回概览。',
@@ -31,6 +32,7 @@ export const messages = defineMessages(
     compacting: (pending: number) =>
       `Compacting stored payloads (${pending} left) — clears itself when done; sync waits meanwhile.`,
     compacted: (saved: string) => `Stored payloads compacted — freed about ${saved} of disk.`,
+    replaying: 'Tidying up your history — just this once, keep using the app',
     trayHint: 'Closing the window keeps ZeppBridge in the tray — auto-sync continues.',
     browserPreview: 'Use the desktop app. This browser preview reads no account data.',
     routeNotFound: 'Page not found — back to Overview.',
