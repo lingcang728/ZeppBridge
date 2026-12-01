@@ -271,8 +271,9 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
 .section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 
-.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.stat-cell { padding: 10px 12px; border: 1px solid var(--mat-line); border-radius: var(--radius-md); background: var(--mat-inset); min-width: 0; }
+/* 四格一样宽；哪一格的字放不下就自己多占一点，再不够才换行。 */
+.summary-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.stat-cell { flex: 1 1 0; padding: 10px 12px; border: 1px solid var(--mat-line); border-radius: var(--radius-md); background: var(--mat-inset); min-width: max-content; }
 .stat-cell dt { color: var(--subtle); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
 .stat-cell dt.has-hint { width: fit-content; max-width: 100%; text-decoration: underline dotted color-mix(in srgb, var(--subtle) 70%, transparent); text-underline-offset: 3px; cursor: help; }
 .stat-cell dd { margin: 4px 0 0; color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -333,7 +334,8 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 
 /* 窗口（台前调度）窄了，四格排成两行。 */
 @container (max-width: 520px) {
-  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-cell { min-width: 0; }
 }
 /* 列按宽度收：逐组先收累计用时和消耗，再收心率，最后只剩组序和负荷；这时总次数也收起，每组的次数在展开里。 */
 @container (max-width: 720px) {
