@@ -98,11 +98,16 @@
 }
 .stage-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
 .stage-head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.stage-actions { display: flex; align-items: center; gap: 10px; }
+.stage-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; }
 .stage-head { align-items: center; }
 .stage-head h2 { display: inline-flex; align-items: center; gap: 8px; }
 .stage-card { overflow: visible; }
 .nap-block { content-visibility: auto; contain-intrinsic-block-size: auto 190px; }
+.nap-block > .stage-head h2 { flex: none; }
+.nap-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: var(--fs-sm); }
+.nap-hidden-time { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.nap-block + .nap-hidden, .nap-hidden + .nap-hidden { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.hide-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 .nap-block + .nap-block { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .meta-grid {
   content-visibility: auto;

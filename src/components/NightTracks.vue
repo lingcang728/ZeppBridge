@@ -29,7 +29,7 @@ const nameOf = (metric: string) => (metric === 'heart_rate' ? syncStreamLabel('h
 const rows = computed(() => props.tracks.flatMap((track) => {
   const shape = shapeTrack(track, props.from, props.span);
   if (!shape) return [];
-  const unit = unitLabel(track.unit === 'brpm' ? '次/分' : track.unit);
+  const unit = unitLabel(track.unit);
   const low = Math.round(shape.min);
   const high = Math.round(shape.max);
   return [{ metric: track.metric, name: nameOf(track.metric), unit, shape, color: metricColor(track.metric), range: low === high ? `${low}` : `${low}–${high}` }];
@@ -105,6 +105,8 @@ const band = computed(() => {
 .track-dot::before { position: absolute; top: -4px; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 2px var(--surface); content: ''; }
 @media (max-width: 760px) {
   .track-label { grid-column: 1 / -1; max-width: none; flex-direction: row; align-items: baseline; justify-content: space-between; justify-self: stretch; text-align: start; }
+  /* 名字独占一行，线留在分期图那一列，时间轴才对得上。 */
+  .track-plot { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .track-value > *, .track-band, .track-cursor, .track-plot.develop svg { transition: none; }

@@ -82,7 +82,7 @@ const UNIT_KEYS: Record<string, string> = {
   min: 'unit_min', s: 'unit_s', score: 'unit_score', count: 'unit_count', kcal: 'unit_kcal',
   m: 'unit_m', load: 'unit_load', '步': 'unit_steps',
   // 后端 storage/metric_spec.rs 有几项单位键本身是中文（稳定键，不是文案），在这里按键换成各语言说法。
-  '分钟': 'unit_min', '米': 'unit_m', '千卡': 'unit_kcal', '次/分': 'unit_per_min', '秒/公里': 'unit_s_per_km',
+  '分钟': 'unit_min', '米': 'unit_m', '千卡': 'unit_kcal', '次/分': 'unit_per_min', brpm: 'unit_per_min', '秒/公里': 'unit_s_per_km',
 };
 
 export const unitLabel = (unit: string): string => {
