@@ -6,7 +6,7 @@ import { useTrendRange } from '../composables/useTrendRange';
 import { deviceImageFor } from './deviceImages';
 import { METRICS as BODY_METRICS } from '../views/body/bodyCards';
 import type {
-  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, Page, SleepSession, StressPoint, TrainingBalancePoint, Workout,
+  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, NightTrack, Page, SleepSession, StressPoint, TrainingBalancePoint, Workout,
   WorkoutSeries,
 } from '../types';
 
@@ -63,6 +63,11 @@ export const pageQuery = {
     key: `sleep_detail:${sleepId}`,
     fetch: () => backend.getSleepDetail(sleepId),
     deps: SLEEP_STREAMS,
+  }),
+  // 心率、血氧这些别的流也写：不给 deps。
+  nightTracks: (sleepId: string): Query<NightTrack[]> => ({
+    key: `night_tracks:${sleepId}`,
+    fetch: () => backend.getNightTracks(sleepId),
   }),
   recentSleep: (limit: number): Query<SleepSession[]> => ({
     key: `recent_sleep:${limit}`,
@@ -148,7 +153,7 @@ export const activityPageQueries = () => [
   pageQuery.metricSeries(ACTIVITY_METRICS),
   pageQuery.hourlySteps(SERIES_FETCH_DAYS),
 ] as const;
-export const sleepPageQueries = (sleepId: string) => [pageQuery.sleepDetail(sleepId), pageQuery.recentSleep(7)] as const;
+export const sleepPageQueries = (sleepId: string) => [pageQuery.sleepDetail(sleepId), pageQuery.recentSleep(7), pageQuery.nightTracks(sleepId)] as const;
 export const workoutPageQueries = (workoutId: string) => [
   pageQuery.workoutDetail(workoutId),
   pageQuery.workoutSeries(workoutId),

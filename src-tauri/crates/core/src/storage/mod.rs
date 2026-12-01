@@ -173,6 +173,7 @@ pub mod metric_prefs;
 mod metric_spec;
 mod metrics;
 pub mod my_records;
+mod night_tracks;
 mod official;
 mod open;
 mod owner;

@@ -60,6 +60,7 @@ import type {
   WorkoutCodeLabel,
   ReprocessResult,
   SleepSession,
+  NightTrack,
   SleepStageSlice,
   StressPoint,
   SyncReport,
@@ -386,6 +387,10 @@ export const tauriBackend: BridgeBackend = {
 
   getSleepNapStages(sleepId: string) {
     return call<SleepStageSlice[]>('get_sleep_nap_stages', { sleepId });
+  },
+
+  getNightTracks(sleepId: string) {
+    return call<NightTrack[]>('get_night_tracks', { sleepId });
   },
 
   getRecentWorkouts(limit = 500) {

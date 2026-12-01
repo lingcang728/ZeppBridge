@@ -20,7 +20,7 @@ use crate::models::{
     DiagnosticDeviceEvidence, DiagnosticField, DiagnosticObjectShape, DiagnosticReport,
     DiagnosticUnknownDevice, DiagnosticWorkoutCorrection, ExportDetail, ExportResult,
     ExportSelection, FeedbackSubmissionResult, HealthOverview, HeartRatePoint,
-    HeartRateZoneOptions, HeartRateZonePreference, MetricSeries, RawPayloadCompaction,
+    HeartRateZoneOptions, HeartRateZonePreference, MetricSeries, NightTrack, RawPayloadCompaction,
     SleepSession, SleepStageSlice, StorageEstimate, StressPoint, TrainingBalancePoint, UserPrefs,
     Workout, WorkoutSeries, DIAGNOSTIC_NOTE_MAX_CHARS,
 };
@@ -173,6 +173,15 @@ pub async fn get_sleep_nap_stages(
         db.get_sleep_nap_stages(&sleep_id)
     })
     .await
+}
+
+/// The point-by-point readings (heart rate, HRV, SpO2, breathing) recorded during this night.
+#[tauri::command]
+pub async fn get_night_tracks(
+    state: tauri::State<'_, AppState>,
+    sleep_id: String,
+) -> std::result::Result<Vec<NightTrack>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| db.night_tracks(&sleep_id)).await
 }
 
 /// Return the most recent persisted workouts.

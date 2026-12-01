@@ -13,6 +13,13 @@ export interface StressPoint {
   value: number;
 }
 
+/** 一夜里一条逐点读数；点是 `[毫秒时刻, 值]`，按时间排好。 */
+export interface NightTrack {
+  metric: string;
+  unit: string;
+  points: Array<[number, number]>;
+}
+
 export interface Coverage {
   start?: string;
   end?: string;

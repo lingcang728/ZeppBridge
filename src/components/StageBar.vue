@@ -60,6 +60,8 @@ const props = defineProps<{
   slices?: SleepStageSlice[] | null;
   rangeStart?: string;
   rangeEnd?: string;
+  /** 分期图下面接着画几条夜间读数（tracks 插槽，components/NightTracks.vue），共用这根时间轴。 */
+  tracked?: boolean;
   /** 一夜显影（lib/motion/develop.ts）：潜伏时分期条完整但盖着一层底色薄纱，显影时薄纱从左往右退开。 */
   ink?: InkPhase;
 }>();
@@ -129,6 +131,8 @@ const timeline = computed<BarSegment[]>(() => {
 });
 
 const isHypnogram = computed(() => timeline.value.length > 0 && range.value !== null);
+/** 有没有时间轴可画：分期图自己要，只有夜间读数、没有分期片的一夜也要。 */
+const hasAxis = computed(() => isHypnogram.value || (!!props.tracked && range.value !== null));
 
 /**
  * 这一夜有没有认不出来的阶段。
@@ -241,6 +245,14 @@ onBeforeUnmount(() => axisObserver?.disconnect());
 /* 指到哪一段，哪一段就跳一下、旁边标出阶段、起止和时长；点一下固定，键盘左右键逐段走。
    不画竖线：一条贯穿四档的线读不出「这是哪一块」，块自己动起来才读得出。 */
 const pinned = ref(false);
+/** 指着的时刻：下面几条夜间读数跟着亮同一刻。 */
+const cursorAt = ref<number | null>(null);
+const timeAt = (event: PointerEvent): number | null => {
+  const current = range.value;
+  if (!current) return null;
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  return current.from + current.span * Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+};
 /** 清醒这种只有一两分钟的短段，在它附近 6px 内就算指到了它。 */
 const pickSlice = (fraction: number, widthPx: number): BarSegment | null => {
   const current = range.value;
@@ -259,25 +271,28 @@ const sliceAt = (event: PointerEvent): BarSegment | null => {
 const trackPoint = (event: PointerEvent) => {
   if (pinned.value) return;
   hovered.value = sliceAt(event);
+  cursorAt.value = timeAt(event);
 };
 const togglePin = (event: PointerEvent) => {
   const slice = sliceAt(event);
+  cursorAt.value = timeAt(event);
   if (pinned.value && slice === hovered.value) { pinned.value = false; return; }
   hovered.value = slice;
   pinned.value = slice !== null;
 };
-const leaveTrack = () => { if (!pinned.value) hovered.value = null; };
+const leaveTrack = () => { if (!pinned.value) { hovered.value = null; cursorAt.value = null; } };
 const stepSlice = (direction: -1 | 1) => {
   const list = timeline.value;
   if (!list.length || !range.value) return;
   const index = hovered.value ? list.indexOf(hovered.value) : direction > 0 ? -1 : list.length;
   hovered.value = list[Math.max(0, Math.min(list.length - 1, index + direction))];
+  cursorAt.value = ((hovered.value.start ?? 0) + (hovered.value.end ?? 0)) / 2;
   pinned.value = true;
 };
 const onTrackKey = (event: KeyboardEvent) => {
   if (event.key === 'ArrowRight') { event.preventDefault(); stepSlice(1); }
   else if (event.key === 'ArrowLeft') { event.preventDefault(); stepSlice(-1); }
-  else if (event.key === 'Escape' && (pinned.value || hovered.value)) { event.stopPropagation(); pinned.value = false; hovered.value = null; }
+  else if (event.key === 'Escape' && (pinned.value || hovered.value)) { event.stopPropagation(); pinned.value = false; hovered.value = null; cursorAt.value = null; }
 };
 /** 标注：贴着那一块的正上方；最上面一档（清醒）往上没地方，改贴在下方。 */
 const sliceLabel = computed(() => {
@@ -327,8 +342,8 @@ const tooltip = computed(() => {
         <small>{{ isFiniteNumber(stage.minutes) ? `${Math.round(percent(stage.minutes))}%` : '—' }}</small>
       </div>
     </div>
-    <template v-if="isHypnogram">
-      <div class="sleep-timeline">
+    <div v-if="hasAxis" class="sleep-timeline">
+      <template v-if="isHypnogram">
         <div class="lane-labels" aria-hidden="true">
           <span v-for="tone in lanes" :key="tone" :style="{ height: `${LANE_PX}px` }">{{ laneLabel(tone) }}</span>
         </div>
@@ -358,14 +373,15 @@ const tooltip = computed(() => {
             <small>{{ sliceLabel.span }}</small>
           </div>
         </div>
+      </template>
+      <slot v-if="range" name="tracks" :from="range.from" :span="range.span" :cursor="cursorAt" :slice="hovered" :ticks="ticks.map((tick) => tick.left)" :point="trackPoint" :pin="togglePin" :leave="leaveTrack" />
         <div ref="axis" class="stage-axis ticked">
           <span>{{ axisLabels.start }}</span>
           <span v-for="(tick, index) in ticks" :key="tick.left" class="tick" :class="{ crowded: crowded.has(index) }" :style="{ left: `${tick.left}%` }">{{ tick.label }}</span>
           <span>{{ axisLabels.end }}</span>
         </div>
-      </div>
-    </template>
-    <div v-else class="stage-bar-wrap">
+    </div>
+    <div v-if="!isHypnogram && (barSegments.length || !hasAxis)" class="stage-bar-wrap">
       <div v-if="hovered" v-edge-safe class="stage-tooltip" role="tooltip" :style="{ left: `${hoverLeft}%` }">{{ tooltip }}</div>
       <div class="stage-bar":aria-label="t.summaryAria" @pointermove="showSegment($event, barSegments)" @pointerdown.prevent="showSegment($event, barSegments)" @pointerleave="hovered = null">
         <span
@@ -376,7 +392,7 @@ const tooltip = computed(() => {
         />
         <span v-if="washed" ref="wash" class="develop-wash" aria-hidden="true" />
       </div>
-      <div v-if="rangeStart || rangeEnd" class="stage-axis">
+      <div v-if="!hasAxis && (rangeStart || rangeEnd)" class="stage-axis">
         <span>{{ axisLabels.start }}</span>
         <span>{{ axisLabels.end }}</span>
       </div>

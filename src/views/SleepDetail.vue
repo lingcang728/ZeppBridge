@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { CHART_THEME, VChart, chartPalette } from '../lib/echartsSetup';
 import Icon from '../components/Icon.vue';
@@ -7,6 +7,8 @@ import MetricInfoButton from '../components/MetricInfoButton.vue';
 import SectionGroup from '../components/SectionGroup.vue';
 import StageRing from '../components/album/StageRing.vue';
 import StageBar from '../components/StageBar.vue';
+import NightTracks from '../components/NightTracks.vue';
+import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { sleepStageLabel, sleepStageLabels } from '../lib/sleepStages';
 import { useMessages } from '../i18n';
 
@@ -27,7 +29,8 @@ import { formatDate, formatDateTime, formatDuration, formatTimeWithPeriod, isFin
 import { minutesToHours } from '../lib/missingValues';
 import { backend } from '../lib/bridge';
 import { groupNaps } from '../lib/sleepNaps';
-import type { DeviceProfile, SleepSession, SleepStageSlice } from '../types';
+import { shapeTrack } from '../lib/nightTracks';
+import type { DeviceProfile, NightTrack, SleepSession, SleepStageSlice } from '../types';
 import { sleepDetailMessages as messages } from './SleepDetail.i18n';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { pageQuery, sleepPageQueries } from '../lib/pageQueries';
@@ -46,6 +49,15 @@ const night = computed(() => (session.value ? { date: dayKey(new Date(session.va
 const weekSessions = ref<SleepSession[]>([]);
 /* 同一天的小睡阶段片（只有官方授权给；2026-11 T-Rex 3 用户想看午睡的分段）。 */
 const napSlices = ref<SleepStageSlice[]>([]);
+/* 这一夜的逐点读数：接在分期图下面、共用一根时间轴；画不出来的（一夜只有一两个点）不占一行。 */
+const nightTracks = shallowRef<NightTrack[]>([]);
+const shownTracks = computed(() => {
+  const s = session.value;
+  if (!s) return [];
+  const from = new Date(s.start_time).getTime();
+  const span = new Date(s.end_time).getTime() - from;
+  return nightTracks.value.filter((track) => shapeTrack(track, from, span) !== null);
+});
 const naps = computed(() => groupNaps(napSlices.value).map((nap) => ({
   ...nap,
   stages: (['deep', 'light', 'rem', 'awake'] as const).map((tone) => ({ label: sleepStageLabel(tone), minutes: nap.minutes[tone], tone })),
@@ -61,6 +73,7 @@ const preloaded = isTauri() && sleepId.value ? peekAll(sleepPageQueries(sleepId.
 if (preloaded) {
   session.value = preloaded[0];
   weekSessions.value = preloaded[1];
+  nightTracks.value = preloaded[2];
   loading.value = false;
 }
 // 页面上看到的「加载中」：数据到了也等卡 ↔ 页的形变放完再换成内容（composables/useFirstLoad.ts）。
@@ -242,11 +255,12 @@ const loadDetail = async () => {
     return;
   }
   try {
-    const [detailQuery, recentQuery] = sleepPageQueries(sleepId.value);
-    const [detail, recent, napStages] = await Promise.all([
+    const [detailQuery, recentQuery, tracksQuery] = sleepPageQueries(sleepId.value);
+    const [detail, recent, napStages, tracks] = await Promise.all([
       cached(detailQuery),
       cached(recentQuery).catch(() => []),
       backend.getSleepNapStages(sleepId.value).catch(() => []),
+      cached(tracksQuery).catch(() => []),
     ]);
     if (seq !== detailSeq) return;
     const profile = detail
@@ -257,6 +271,7 @@ const loadDetail = async () => {
     session.value = detail;
     weekSessions.value = recent;
     napSlices.value = napStages;
+    nightTracks.value = tracks;
     device.value = profile;
   } catch (cause) {
     if (seq !== detailSeq) return;
@@ -308,7 +323,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
     </header>
 
     <Transition name="skeleton-out" @before-leave="holdInPlace">
-      <div v-if="shownLoading" class="muted-line" aria-live="polite">{{ t.loadingDetail }}</div>
+      <div v-if="shownLoading" class="detail-loading" role="status" :aria-label="t.loadingDetail"><SkeletonBlock height="132px" /><SkeletonBlock height="420px" /></div>
     </Transition>
     <template v-if="!shownLoading">
     <EmptyState v-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error">
@@ -354,8 +369,13 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
           :slices="session.stages"
           :range-start="session.start_time"
           :range-end="session.end_time"
+          :tracked="shownTracks.length > 0"
           :ink="ink"
-        />
+        >
+          <template #tracks="{ point, pin, leave, ...axis }">
+            <NightTracks v-bind="axis" :tracks="shownTracks" :ink="ink" @point="point" @pin="pin" @leave="leave" />
+          </template>
+        </StageBar>
       </section>
 
       <!-- 小睡：一段一条阶段条，没有就整张卡不出现。 -->
