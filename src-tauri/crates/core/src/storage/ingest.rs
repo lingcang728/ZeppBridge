@@ -279,9 +279,14 @@ impl Database {
                         batch.diagnostics.join("; "),
                     ));
                 }
-                counts.primary_records =
-                    (batch.daily_metrics.len() + batch.metric_samples.len()) as i64;
-                self.clear_normalized_for_raw(raw_record_id, "daily_summary")?;
+                counts.primary_records = (batch.daily_metrics.len()
+                    + batch.metric_samples.len()
+                    + batch.food_day_rows()) as i64;
+                // 饮食的日合计由全部留存报文凑成，不属于哪一份：这里既不清也不写，
+                // 写完之后由调用方重算（`food.rs`）。
+                if !food::is_food_key(source_key) {
+                    self.clear_normalized_for_raw(raw_record_id, "daily_summary")?;
+                }
                 self.clear_normalized_for_raw(raw_record_id, "heart_rate")?;
                 for row in batch.daily_metrics {
                     self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;

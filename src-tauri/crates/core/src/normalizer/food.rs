@@ -11,10 +11,13 @@ use super::*;
 /// response from the #103 reporter, so other regional or Health Connect shapes
 /// remain unverified. Unknown fields are diagnosed and raw responses retained.
 ///
-/// 写 `daily_metrics` 而不是 `metric_samples`：一天吃几餐，但有意义的是「今天
+/// 报文只产出条目，不产出日合计：一个当地日的餐可能分在两份报文里，拿单份的部分和
+/// 当整天写下去会互相覆盖（#176）。合计由存储层（`storage/food.rs`）从全部留存报文算。
+///
+/// 合计写 `daily_metrics` 而不是 `metric_samples`：一天吃几餐，但有意义的是「今天
 /// 摄入了多少」。逐餐的热量单独看不构成一条能和活动量对照的曲线，而
 /// u/Vast_Snow_5216 要的正是「营养、恢复和活动量之间的相关性」。
-/// 一个宏量营养素：指标名、可能的字段名、单位，以及一个真实读数只可能落在的
+/// 一个宏量营养素：指标名、可能的字段名，以及一个真实读数只可能落在的
 /// 区间。
 ///
 /// 和体重那边一样，名字来自生态而不是我们见过的报文，所以每一项都要落在区间
@@ -22,8 +25,34 @@ use super::*;
 pub(super) struct Macro {
     pub(super) metric: &'static str,
     pub(super) names: &'static [&'static str],
-    pub(super) unit: &'static str,
     pub(super) range: (f64, f64),
+}
+
+/// 饮食报文产出的四个日合计：指标名与单位。
+pub const FOOD_INTAKE_METRICS: [(&str, &str); 4] = [
+    ("intake_calories", "kcal"),
+    ("intake_protein_g", "g"),
+    ("intake_fat_g", "g"),
+    ("intake_carbs_g", "g"),
+];
+
+/// 一份报文里的一个日桶。
+///
+/// 从接口形状推断：读和写都以桶为单位，改一餐、删一餐换的是整个桶。所以「哪个版本最新」
+/// 以桶为单位判断，`key` 就是桶的身份。空桶也要留下——桶还在、餐没了，就是被删光了。
+#[derive(Debug, Clone)]
+pub struct FoodBucket {
+    pub key: String,
+    pub records: Vec<FoodRecord>,
+}
+
+/// 桶里的一条记录。
+#[derive(Debug, Clone)]
+pub struct FoodRecord {
+    pub entry: FoodEntry,
+    pub at: Option<DateTime<Utc>>,
+    /// `false` = 只有当天合计、没有餐的身份：计入日合计，不当成一餐列出来。
+    pub listed: bool,
 }
 
 /// One body-composition metric: what to call it, which server field names have
@@ -50,31 +79,25 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
         Macro {
             metric: "intake_calories",
             names: &["calories", "calorie", "kcal", "energy"],
-            unit: "kcal",
             range: (1.0, 20000.0),
         },
         Macro {
             metric: "intake_protein_g",
             names: &["protein", "proteins"],
-            unit: "g",
             range: (0.0, 1000.0),
         },
         Macro {
             metric: "intake_fat_g",
             names: &["fatTotal", "fat", "fats"],
-            unit: "g",
             range: (0.0, 1000.0),
         },
         Macro {
             metric: "intake_carbs_g",
             names: &["carbohydrate", "carbohydrates", "carbs"],
-            unit: "g",
             range: (0.0, 2000.0),
         },
     ];
 
-    // 按天累加：一天可能有好几条记录（早中晚各一条，或者一餐一条）。
-    let mut per_day: BTreeMap<(String, &'static str), (f64, &'static str)> = BTreeMap::new();
     let mut unknown: BTreeMap<String, usize> = BTreeMap::new();
 
     for item in items {
@@ -86,6 +109,10 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
         // sample as a meal; the enclosing item is only a day bucket. Reading
         // both would double-count if the bucket later gains aggregate fields.
         let mut entries = Vec::new();
+        let mut bucket = FoodBucket {
+            key: food_bucket_key(object, nested),
+            records: Vec::new(),
+        };
         if let Some((value, samples)) = nested.and_then(|value| {
             value
                 .get("samples")
@@ -118,15 +145,15 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
                     _ => None,
                 })
             };
+            let at = first_value_from(meal, value_object, &["mealtime", "timestamp", "time"])
+                .and_then(parse_timestamp);
             let mut detail = FoodEntry {
                 date: date.clone(),
                 food_log_id: text("foodLogId"),
                 food_name: text("foodName"),
                 food_text: text("foodText"),
                 meal_type: text("mealType"),
-                mealtime: first_value_from(meal, value_object, &["mealtime", "timestamp", "time"])
-                    .and_then(parse_timestamp)
-                    .map(|time| time.to_rfc3339()),
+                mealtime: at.map(|time| time.to_rfc3339()),
                 measure_weight: first_number_from(meal, value_object, &["measureWeight"])
                     .filter(|weight| weight.is_finite() && *weight >= 0.0),
                 nutrients: BTreeMap::new(),
@@ -135,7 +162,6 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
             for Macro {
                 metric,
                 names,
-                unit,
                 range,
             } in MACROS
             {
@@ -157,8 +183,6 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
                     continue;
                 }
                 detail.nutrients.insert(metric.to_string(), value);
-                let entry = per_day.entry((date.clone(), metric)).or_insert((0.0, unit));
-                entry.0 += value;
             }
             if let Some(fiber) = first_number_from(meal, value_object, &["fiber"])
                 .filter(|fiber| fiber.is_finite() && (0.0..=1000.0).contains(fiber))
@@ -166,13 +190,15 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
                 detail.nutrients.insert("fiber_g".into(), fiber);
             }
             // A day aggregate alone must not be presented as an individual meal.
-            if is_sample
+            let listed = is_sample
                 || detail.food_name.is_some()
                 || detail.food_text.is_some()
-                || detail.food_log_id.is_some()
-            {
-                out.food_entries.push(detail);
-            }
+                || detail.food_log_id.is_some();
+            bucket.records.push(FoodRecord {
+                entry: detail,
+                at,
+                listed,
+            });
             let ignored = if is_sample {
                 &FOOD_SAMPLE_FIELDS_NOT_MACROS[..]
             } else {
@@ -185,18 +211,9 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
                 *unknown.entry(key.clone()).or_default() += 1;
             }
         }
+        out.food.push(bucket);
     }
 
-    for ((date, metric), (value, unit)) in per_day {
-        out.daily_metrics.push(DailyMetric {
-            date,
-            metric: metric.to_string(),
-            value,
-            unit: unit.to_string(),
-            source_scope: SourceScope::UserFused,
-            device_id: None,
-        });
-    }
     if !unknown.is_empty() {
         let listed = unknown
             .iter()
@@ -206,6 +223,24 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
         out.diagnostics
             .push(format!("food: 尚未解析的字段：{listed}"));
     }
+}
+
+/// 一个桶的身份。带 `samples[]` 的是日桶，认它自己的时间戳；老的「一条就是一餐」的形状
+/// 先认餐的编号（改了时间也还是同一餐）。都没有时退回日期。
+fn food_bucket_key(object: &Map<String, Value>, value: Option<&Map<String, Value>>) -> String {
+    let is_day_bucket =
+        value.is_some_and(|value| value.get("samples").is_some_and(Value::is_array));
+    if !is_day_bucket {
+        if let Some(id) = first_value_from(object, value, &["foodLogId"]) {
+            return format!("id:{id}");
+        }
+    }
+    if let Some(at) = first_value_from(object, value, &["timestamp", "time", "startTime"])
+        .and_then(parse_timestamp)
+    {
+        return format!("at:{}", at.timestamp_millis());
+    }
+    format!("date:{}", summary_date(object, value).unwrap_or_default())
 }
 
 pub(super) fn food_sample_date(

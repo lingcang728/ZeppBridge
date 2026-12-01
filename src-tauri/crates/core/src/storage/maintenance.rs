@@ -315,9 +315,8 @@ impl Database {
         let cutoff_timestamp = (Utc::now() - Duration::days(days)).to_rfc3339();
         // daily_metrics.date 是设备本地日历日，切不能拿 UTC 的「今天」去比。
         let today = crate::contract::health_today(self.device_time_zone()?.as_deref(), Utc::now());
-        let cutoff_date = (today - Duration::days(days))
-            .format("%Y-%m-%d")
-            .to_string();
+        let first_kept_day = today - Duration::days(days);
+        let cutoff_date = first_kept_day.format("%Y-%m-%d").to_string();
         let changes_before = self.conn.total_changes();
         self.conn.execute_batch("BEGIN IMMEDIATE;")?;
         let deleted = (|| -> Result<()> {
@@ -375,14 +374,23 @@ impl Database {
             // - 报文覆盖的那段时间**整段**都早于保留期。只按拉取时间的话，最近才补拉回来的
             //   几年前的报文会留下，派生行删了它还在——下一次修订号重放把删掉的历史原样
             //   复活，再下一次同步又删掉。窗口跨过保留期的那条留着，它还管着保留期内的行。
+            //
+            // 饮食多留几天：一天的合计由几份报文凑成，合计行只指得住其中一份。保留期
+            // 最早那一天（当地日）的餐可能在一份 UTC 窗口已经过期的报文里，删了它，
+            // 下一次重算这一天就少几餐。
+            let food_cutoff = (first_kept_day - Duration::days(food::WINDOW_PADDING_DAYS))
+                .format("%Y-%m-%d")
+                .to_string();
             self.conn.execute(
                 "DELETE FROM raw_records
                  WHERE (fetched_at < ?1 OR COALESCE(end_utc, start_utc) < ?1)
+                   AND NOT (stream = 'wellness' AND source_key GLOB 'wellness:food:*'
+                            AND COALESCE(end_utc, start_utc) >= ?2)
                    AND NOT EXISTS (SELECT 1 FROM metric_samples m WHERE m.raw_record_id = raw_records.id)
                    AND NOT EXISTS (SELECT 1 FROM daily_metrics d WHERE d.raw_record_id = raw_records.id)
                    AND NOT EXISTS (SELECT 1 FROM sleep_sessions s WHERE s.raw_record_id = raw_records.id)
                    AND NOT EXISTS (SELECT 1 FROM workouts w WHERE w.raw_record_id = raw_records.id)",
-                [&cutoff_timestamp],
+                [&cutoff_timestamp, &food_cutoff],
             )?;
             // 覆盖账本跟着改：被清掉了（哪怕一部分）的月份不能再说「已写入」。以前账本
             // 仍是 persisted，补拉就把这些月份当成做完了跳过，「完整本地副本」也是假的。
@@ -478,7 +486,15 @@ impl Database {
     /// 在 `raw_records` 里——以前两者同事务，失败把 raw 一起 ROLLBACK 了。
     pub fn persist_fetched_record(&self, record: &RawRecord) -> Result<(i64, NormalizationCounts)> {
         let serialized = SerializedPayload::of(record)?;
+        let is_food = record.stream == "wellness" && food::is_food_key(&record.source_key);
         if let Some((raw_id, records_written)) = self.touch_unchanged_raw(record, &serialized)? {
+            // 内容没变，但它现在成了最新的快照：加一餐、被另一份报文记下、又删掉，这一份
+            // 就和加之前一字不差，合计却要跟着回来。
+            if is_food && !crate::normalizer::payload_is_explicitly_empty(&record.payload) {
+                let transaction = ReplayBatch::begin(&self.conn)?;
+                self.refresh_food_days_after(raw_id, record)?;
+                transaction.commit()?;
+            }
             return Ok((
                 raw_id,
                 NormalizationCounts {
@@ -501,6 +517,9 @@ impl Database {
                 &record.payload,
             )?;
             self.clear_raw_quarantine(raw_id)?;
+            if is_food {
+                self.refresh_food_days_after(raw_id, record)?;
+            }
             transaction.commit()?;
             Ok(counts)
         })();

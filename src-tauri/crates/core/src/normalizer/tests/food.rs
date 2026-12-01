@@ -1,5 +1,20 @@
 use super::*;
 
+/// 这份报文单独看时每天的合计。存储层从全部留存报文算，这里只核对条目解析得对不对。
+fn day_totals(batch: &WellnessNormalizedData) -> BTreeMap<(String, &'static str), f64> {
+    let mut totals = BTreeMap::new();
+    for record in batch.food.iter().flat_map(|bucket| &bucket.records) {
+        for (metric, _) in FOOD_INTAKE_METRICS {
+            if let Some(value) = record.entry.nutrients.get(metric) {
+                *totals
+                    .entry((record.entry.date.clone(), metric))
+                    .or_insert(0.0) += value;
+            }
+        }
+    }
+    totals
+}
+
 #[test]
 fn food_day_buckets_sum_meal_samples_on_their_local_days() {
     // Shape and field names come from zepp-food-extractor's captured Food
@@ -25,16 +40,18 @@ fn food_day_buckets_sum_meal_samples_on_their_local_days() {
         }
     }]});
     let batch = Normalizer::normalize_wellness("wellness:food:v2_events", &raw);
-    let rows: BTreeMap<_, _> = batch
-        .daily_metrics
-        .iter()
-        .map(|row| ((row.date.as_str(), row.metric.as_str()), row.value))
-        .collect();
+    let rows = day_totals(&batch);
+    let of = |date: &str, metric: &'static str| rows[&(date.to_string(), metric)];
     assert_eq!(rows.len(), 8);
-    assert_eq!(rows[&("2026-03-29", "intake_calories")], 95.0);
-    assert_eq!(rows[&("2026-03-30", "intake_calories")], 50.0);
-    assert_eq!(rows[&("2026-03-29", "intake_carbs_g")], 25.0);
-    assert_eq!(rows[&("2026-03-30", "intake_fat_g")], 4.0);
+    assert_eq!(batch.food_day_rows(), 8);
+    assert_eq!(of("2026-03-29", "intake_calories"), 95.0);
+    assert_eq!(of("2026-03-30", "intake_calories"), 50.0);
+    assert_eq!(of("2026-03-29", "intake_carbs_g"), 25.0);
+    assert_eq!(of("2026-03-30", "intake_fat_g"), 4.0);
+    assert!(
+        batch.daily_metrics.is_empty(),
+        "单份报文不产出日合计，部分和会盖掉整天（#176）"
+    );
     assert!(batch.metric_samples.is_empty());
 }
 
@@ -54,23 +71,13 @@ fn food_accepts_probe_envelopes_and_nested_dates_without_inventing_macros() {
         json!({"code": 200, "data": {"items": items}}),
     ] {
         let batch = Normalizer::normalize_wellness("wellness:food:v2_events", &raw);
-        let rows: BTreeMap<_, _> = batch
-            .daily_metrics
-            .iter()
-            .map(|row| {
-                (
-                    (row.date.as_str(), row.metric.as_str()),
-                    (row.value, row.unit.as_str()),
-                )
-            })
-            .collect();
         assert_eq!(
-            rows,
+            day_totals(&batch),
             BTreeMap::from([
-                (("2026-09-18", "intake_calories"), (800.0, "kcal")),
-                (("2026-09-18", "intake_protein_g"), (20.0, "g")),
-                (("2026-09-18", "intake_fat_g"), (0.0, "g")),
-                (("2026-09-19", "intake_carbs_g"), (40.0, "g")),
+                (("2026-09-18".to_string(), "intake_calories"), 800.0),
+                (("2026-09-18".to_string(), "intake_protein_g"), 20.0),
+                (("2026-09-18".to_string(), "intake_fat_g"), 0.0),
+                (("2026-09-19".to_string(), "intake_carbs_g"), 40.0),
             ])
         );
         assert!(batch.metric_samples.is_empty());
@@ -92,8 +99,9 @@ fn food_epoch_strings_respect_local_day_and_explicit_dates() {
                 "items": [{"value": {"time": time, "timeZone": "+02:00", "calories": 100}}]
             }),
         );
-        assert_eq!(batch.daily_metrics.len(), 1);
-        assert_eq!(batch.daily_metrics[0].date, "2026-09-19");
+        let rows = day_totals(&batch);
+        assert_eq!(rows.len(), 1);
+        assert!(rows.contains_key(&("2026-09-19".to_string(), "intake_calories")));
     }
     assert_eq!(
         parse_date(&json!("20260918")).as_deref(),
@@ -107,7 +115,7 @@ fn food_epoch_strings_respect_local_day_and_explicit_dates() {
                        "timeZone": "+02:00", "calories": 100}]
         }),
     );
-    assert_eq!(batch.daily_metrics[0].date, "2026-09-17");
+    assert!(day_totals(&batch).contains_key(&("2026-09-17".to_string(), "intake_calories")));
 }
 
 #[test]
@@ -121,6 +129,7 @@ fn food_unknown_or_encoded_payloads_remain_unparsed() {
     ] {
         let batch = Normalizer::normalize_wellness("wellness:food:v2_events", &raw);
         assert!(batch.daily_metrics.is_empty());
+        assert_eq!(batch.food_day_rows(), 0);
         assert!(batch.metric_samples.is_empty());
     }
 }
