@@ -128,7 +128,7 @@ const weekMinis = computed(() => {
   if (!card || !deal.facts.value) return [];
   return weekDays(deal.facts.value, card.suggestion.week_start).map(({ date, card: one }) => ({
     date,
-    day: weekdayOf(date, 'narrow'),
+    day: weekdayOf(date, 'narrow').replace(/\.$/, ''),
     icon: (!one ? null : one.kind === 'night' ? 'moon' : SPORT_ICON[sportOf(one.workout.workout_type)]) as IconName | null,
     night: one?.kind === 'night',
   }));

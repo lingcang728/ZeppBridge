@@ -16,7 +16,7 @@ interface Month { month: number; label: string; count: number; text: string; dis
 defineProps<{
   activeMonths: Month[];
   months: Month[];
-  streak: { text: string; range: string; days: number } | null;
+  streak: { shortText: string; shortRange: string; days: number } | null;
   bestMonth: Month | null;
   longestRun: { id: string; value: string; date: string } | null;
 }>();
@@ -44,8 +44,8 @@ onMounted(() => { settled.value = true; });
     </button>
     <button type="button" class="highlight" :disabled="!streak" @click="open('streak', $event)">
       <span class="head"><Icon name="flame" :size="18" />{{ y.streak }}</span>
-      <strong :class="streak ? 'big' : 'none'"><RollingNumber :value="streak?.text ?? '—'" /></strong>
-      <small><RollingNumber :value="streak?.range ?? ''" /></small>
+      <strong :class="streak ? 'big' : 'none'"><RollingNumber :value="streak?.shortText ?? '—'" /></strong>
+      <small><RollingNumber :value="streak?.shortRange ?? ''" /></small>
     </button>
     <button type="button" class="highlight" :disabled="!bestMonth" @click="open('distance', $event)">
       <span class="head"><Icon name="map" :size="18" />{{ y.bestMonth }}</span>
