@@ -59,6 +59,22 @@ describe('dialog window geometry', () => {
     return values.every((v, i) => i === 0 || (v - values[i - 1]) * sign >= -0.01);
   };
 
+  it('paper keeps the clip on the window edges until it opens, then releases all four corners together', () => {
+    const pill = { left: 1180, top: 18, width: 36, height: 36 };
+    const sheet = { left: 320, top: 60, width: 640, height: 480 };
+    const frames = dialogWindowFrames(pill, sheet, sheet, 10, true, undefined, true);
+    const inset = (frame: Keyframe) => nums(frame.clipPath).slice(0, 4);
+    // 最后一帧以前四条边都不往外放：哪个角都还在裁切的圆弧里。
+    for (const frame of frames.slice(0, -1)) expect(Math.min(...inset(frame))).toBeGreaterThanOrEqual(-0.01);
+    // 放开的前一帧窗口和纸的四边已经重合到两三个像素以内。
+    expect(Math.max(...inset(frames[frames.length - 2]))).toBeLessThan(3);
+    expect(frames[frames.length - 2].offset).toBe(0.995);
+    expect(inset(frames[frames.length - 1])).toEqual([-36, -36, -36, -36]);
+    for (const frame of frames) expect(String(frame.clipPath)).toContain('round 10px');
+    const offsets = frames.map((frame) => frame.offset as number);
+    expect([...offsets].sort((x, y) => x - y)).toEqual(offsets);
+  });
+
   it('a source wider than the panel (shoe row) never shows its extra width past the landing edge', () => {
     const shoe = { left: 48, top: 661, width: 658, height: 83 };
     const panel = { left: 440, top: 120, width: 560, height: 640 };
