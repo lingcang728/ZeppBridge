@@ -138,7 +138,7 @@ const recordDay = (date: string) => displayDateTimeFormatter(
 <style scoped>
 .curve { display: grid; gap: var(--space-3); min-width: 0; }
 .curve-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--space-4); min-width: 0; }
-.curve-head h2 { display: inline-flex; align-items: center; margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
+.curve-head h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
 .curve-picks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px var(--space-4); min-width: 0; }
 .pick-exercise { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .edit-button { display: inline-grid; flex: 0 0 auto; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 999px; background: var(--mat-inset); color: var(--muted); cursor: pointer; }

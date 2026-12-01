@@ -97,7 +97,7 @@ const unknown = computed(() => props.progress.coverage.setsWithoutMuscle);
 <style scoped>
 .weeks { display: grid; gap: var(--space-3); min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--mat-line); }
 .weeks-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--space-4); }
-.weeks-head h3 { display: inline-flex; align-items: center; margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 700; }
+.weeks-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 700; }
 .weeks-chart { width: 100%; height: 200px; }
 .weeks-empty { margin: 0; color: var(--subtle); font-size: var(--fs-sm); }
 .weeks-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--space-4); align-items: start; }
