@@ -554,7 +554,7 @@ impl Database {
 
     /// The same samples as [`Self::workout_heart_rate_histogram`], split by the
     /// local day the workout started on (the training page's weekly zone bars).
-    pub(super) fn workout_heart_rate_by_day(
+    pub(crate) fn workout_heart_rate_by_day(
         &self,
         start: &str,
         end: &str,

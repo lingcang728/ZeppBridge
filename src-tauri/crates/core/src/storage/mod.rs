@@ -190,6 +190,8 @@ mod queries;
 mod record_album;
 mod replay;
 pub mod sleep_journal;
+pub mod strength_actions;
+mod strength_progress;
 mod structure_sample;
 pub mod training_context;
 pub(crate) mod training_coverage;

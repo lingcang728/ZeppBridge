@@ -88,6 +88,7 @@ use commands::{
     sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
     sleep_journal_save, sleep_journal_snooze,
 };
+use commands::{strength_action_save, strength_overview};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
@@ -992,6 +993,8 @@ pub fn run() {
             local_api::reveal_local_api_token,
             local_api::rotate_local_api_token,
             suggestion_cards,
+            strength_overview,
+            strength_action_save,
             card_hand_facts,
             card_hand_lines,
             get_workout_months,

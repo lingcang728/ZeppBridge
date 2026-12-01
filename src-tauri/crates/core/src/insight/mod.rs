@@ -6,6 +6,7 @@ use chrono::{DateTime, Duration, Local, NaiveDate, Utc};
 
 use serde::{Deserialize, Serialize};
 
+pub mod analysis;
 pub mod anomaly;
 pub mod letters;
 pub mod suggest;

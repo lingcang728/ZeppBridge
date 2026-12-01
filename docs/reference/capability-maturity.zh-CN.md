@@ -20,7 +20,10 @@
 | 备份、校验、排队恢复 | ✓ | ✓ | ✗ | — | — | 不适用 |
 | 训练计划起草 / 发到手表 | ✓ | ✓ 粘贴 AI 回复、周视图、单天精调 | ✗ | ✓ 起草；发布要打开「允许 AI 直接发布训练计划」 | — | 拒绝 |
 | 跑后打分 | ✓ | ✓ 概览小卡、计划留档 | ✗ | ✓ `get_training_plan` 里读（`recentFeedback`），`annotate_workout` 写 | — | 拒绝 |
+| 力量进步：单动作曲线、个人纪录、每周肌群组数与容量、动作本地名 / 归并 / 肌群修正 | ✓ 只算有逐组记录的场次，缺的列出来 | ✓ 训练页「力量进步」卡，今日一问「力量同动作」 | ✓ `analyze strength` | ✓ `get_strength_progress`（只读） | — | 拒绝 |
+| 分析：同路线对比、心率区间周分布、两段时间对比 | ✓ 每项带来源、单位、时间窗、覆盖 | 部分：训练页的周区间、今日一问「同一路线」 | ✓ `analyze route` / `zones` / `compare` | ✓ `get_route_comparison`、`get_heart_rate_zone_weeks`、`get_period_comparison` | — | 拒绝 |
 | 睡前日志与睡醒心情（Zepp App 同一份） | ✓ 同步时拉回全部；在这里记的只存本机 | ✓ 首页早安打卡、今日一问「昨晚」、睡眠页睡前因素、睡眠列表上改一晚 | ✗ | ✓ `get_sleep_detail` 里读（`bedtimeJournal`） | — | 不带 |
+| 交给 AI 的提问模板（MCP prompts） | ✓ | 同题的「今日一问」 | — | ✓ 十个，数据按发牌规则挑好，经现有工具取 | — | 只列复盘这次和近几次对比，只看授权的运动 |
 | 教练笔记（AI 记忆） | ✓ | ✓ 改 / 删 / 导出 Markdown；交给 AI 的 `.md` 自动带上 | ✗ | ✓ `propose_coach_note`（立即生效，可在「AI 最近的改动」里撤销） | — | 拒绝 |
 | 账号归属（一个库一个账号） | ✓ | ✓ | ✓ 同步前核对 | — | — | 不适用 |
 
@@ -37,6 +40,7 @@
 | `get_metric_series`、`get_metric_records`、`list_sleep_sessions`、`get_sleep_detail` | 裁到授权日期窗；排除的指标拒绝、排除的字段不出现；归不进任何类别的指标拒绝 |
 | `get_food_data` | 只给按天摄入合计（归身体类），不给逐条饮食；任务关掉饮食就都不给 |
 | `list_available_metrics`、`list_life_events`、`get_data_health`、`get_baselines` | 整库视角，整体拒绝 |
+| `get_strength_progress`、`get_route_comparison`、`get_heart_rate_zone_weeks`、`get_period_comparison` | 跨日聚合，裁到授权日期就不是同一个结论，整体拒绝 |
 | `get_training_context`、`get_athlete_profile`、`get_training_plan`、`draft_training_plan`、`publish_training_plan`、`propose_coach_note` | 跨类别、跨日期或训练计划账本，整体拒绝 |
 | 写入和动作工具（`save_*`、`annotate_workout`、`set_workout_type`、`sync_now`、`export_data`） | 整体拒绝 |
 

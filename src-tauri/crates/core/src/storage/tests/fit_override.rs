@@ -256,6 +256,12 @@ fn sets_can_come_from_the_file_and_go_back_to_the_cloud() {
         .unwrap();
     assert_eq!(strength.total_reps, 18);
     assert_eq!(strength.total_volume_kg, Some(750.0));
+    // 力量进步和详情页同一个口径，不把文件里的次数按云端汇总改回去。
+    let progress = db
+        .strength_progress(None, chrono::NaiveDate::from_ymd_opt(2030, 1, 1).unwrap())
+        .unwrap();
+    let sessions = progress.exercises.iter().flat_map(|e| &e.sessions);
+    assert_eq!(sessions.map(|session| session.reps).sum::<i64>(), 18);
 
     // 重放以后还是用户选的那一份。
     db.reprocess_raw_records().unwrap();

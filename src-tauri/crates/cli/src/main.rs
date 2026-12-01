@@ -39,6 +39,7 @@ use zeppbridge_core::storage::{Database, ReplayPlan, EXPORT_DATA_TYPES, NORMALIZ
 use zeppbridge_core::sync::{SyncManager, SyncReport};
 
 mod args;
+mod cmd_analyze;
 mod cmd_details;
 mod cmd_export;
 mod cmd_fit;
@@ -123,6 +124,7 @@ Commands:
   workout-details     Show coverage or fetch a bounded batch of historical workout details
   probe               Check candidate health endpoints without importing data
   reprocess           Replay stored payloads with the current parser (no network)
+  analyze             Strength progress, same-route, zone-week and period comparisons (no network)
   export              Export local data as JSON / CSV / GPX / FIT
   fit-override        Replace a workout with a corrected .fit on this machine, undo, or list
   set-type            Correct local workout types: --workout ID (repeatable) --type TYPE | --clear
@@ -184,6 +186,19 @@ export options:
   --include-hidden          Also export naps hidden as misdetected (JSON marks
                             each one hidden_by_user)
   --out <path>              Default: write to stdout
+
+analyze options (read-only; the same analysis as the MCP tools):
+  analyze strength          --action <code> | --muscle <group>, --days <N> (default 84),
+                            --limit <N> (exercises, 1-50, default 8)
+                            Muscle groups: chest, back, shoulders, biceps, triceps,
+                            forearms, core, glutes, legs
+  analyze route             --workout <id> (default: the latest route done three times),
+                            --days <N> (default 730), --limit <N> (1-39, default 20)
+  analyze zones             --days <N> (default 84); uses the zone model chosen in the app
+  analyze compare           --days <N> (default 28: that many days up to yesterday against
+                            the days before them), or --from/--to with optional
+                            --with-from/--with-to
+  --days goes up to 3650. Every metric in --json has source, unit, window and coverage.
 
 fit-override options (exactly one form):
   --workout <id> --fit <file.fit>   Replace that workout with the corrected file
@@ -274,6 +289,7 @@ fn run(args: &[String]) -> u8 {
         "workout-details" => cmd_details::cmd_details(rest),
         "probe" => cmd_probe(rest),
         "reprocess" => cmd_reprocess(rest),
+        "analyze" => cmd_analyze::cmd_analyze(rest),
         "export" => cmd_export(rest),
         "fit-override" => cmd_fit_override(rest),
         "set-type" | "hide" | "restore" => cmd_workout_edit::cmd_workout_edit(command, rest),

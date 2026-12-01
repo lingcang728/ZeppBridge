@@ -5,14 +5,14 @@
  * 规则是纯函数，只吃 `card_hand_facts` 给的事实；文案、颜色在界面里。
  */
 import type { AiTaskCategory } from '../../bridge/types';
-import type { HandFacts, HandLines, HandNight, HandWorkout } from '../../../types/hands';
+import type { HandFacts, HandLift, HandLines, HandNight, HandWorkout } from '../../../types/hands';
 
-export type { HandFacts, HandLines, HandNight, HandWorkout };
+export type { HandFacts, HandLift, HandLines, HandNight, HandWorkout };
 
 /** 「按问题发牌」的四种（交给 AI 主面板上直接能选）。 */
 export type QuestionHandKind = 'same_route' | 'distance_best' | 'race_review' | 'recovery_nights';
 /** 首页建议卡点进来的几种。 */
-export type SuggestHandKind = 'review_workout' | 'recovery_day' | 'comeback' | 'plan_tomorrow' | 'session_review' | 'week_review';
+export type SuggestHandKind = 'review_workout' | 'recovery_day' | 'comeback' | 'plan_tomorrow' | 'session_review' | 'strength_exercise' | 'week_review';
 export type HandKind = QuestionHandKind | SuggestHandKind;
 
 /** 这张牌为什么在这手牌里（牌面角标按它写）。 */
@@ -37,7 +37,7 @@ export type CardRole =
   | 'night';
 
 export type HandCard =
-  | { kind: 'workout'; id: string; date: string; role: CardRole; workout: HandWorkout; /** 牌面角标的参数（PR 的距离段等）。 */ note?: string | null }
+  | { kind: 'workout'; id: string; date: string; role: CardRole; workout: HandWorkout; /** 牌面角标的参数（PR 的距离段等）。 */ note?: string | null; /** 「力量同动作」那手牌：这场里的那个动作。 */ lift?: HandLift }
   | { kind: 'night'; id: string; date: string; role: CardRole; night: HandNight; /** 偏离了哪几项。 */ flags?: NightFlag[] };
 
 export type NightFlag = 'hrv_low' | 'rhr_high' | 'sleep_short';

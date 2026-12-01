@@ -53,4 +53,5 @@ export const trimMessages = defineMessages(
     done: 'Recortado',
     undone: 'Grabación completa restaurada',
   },
+  'components/workout/trim',
 );

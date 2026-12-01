@@ -72,7 +72,9 @@ import type {
   WorkoutTrim,
   HiddenSleep,
   WorkoutSeries,
+  StrengthActionLocal,
   StrengthCatalogResult,
+  StrengthOverview,
 } from '../../types';
 
 type UnknownRecord = Record<string, unknown>;
@@ -415,6 +417,14 @@ export const tauriBackend: BridgeBackend = {
 
   getStrengthCatalog(locale: string, refresh?: boolean) {
     return call<StrengthCatalogResult>('get_strength_catalog', { locale, refresh });
+  },
+
+  strengthOverview(days: number | null) {
+    return call<StrengthOverview>('strength_overview', { days });
+  },
+
+  strengthActionSave(input: StrengthActionLocal) {
+    return call<void>('strength_action_save', { input });
   },
 
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null) {

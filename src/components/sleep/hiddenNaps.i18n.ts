@@ -29,4 +29,5 @@ export const hiddenNapsMessages = defineMessages(
     close: 'Cerrar',
     failed: 'No se pudo cambiar',
   },
+  'components/sleep/hiddenNaps',
 );

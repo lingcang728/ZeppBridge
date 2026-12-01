@@ -133,7 +133,7 @@ fn only_the_declared_writers_write_and_none_of_them_deletes() {
         .find(|tool| tool["name"] == "propose_coach_note")
         .unwrap();
     assert_eq!(propose["annotations"]["destructiveHint"], false);
-    assert_eq!(tools.len(), 27);
+    assert_eq!(tools.len(), 31);
 }
 
 #[test]
@@ -180,6 +180,7 @@ fn the_guide_is_listed_and_readable_as_a_resource() {
     assert!(handle("resources/read", &json!({ "uri": "zeppbridge://nope" })).is_err());
     let init = handle("initialize", &json!({})).unwrap();
     assert_eq!(init["capabilities"]["resources"], json!({}));
+    assert_eq!(init["capabilities"]["prompts"], json!({}));
     assert!(init["instructions"]
         .as_str()
         .unwrap()
@@ -226,6 +227,7 @@ fn server_discover_answers_a_modern_client_without_any_handshake() {
         json!(MODERN_PROTOCOL_VERSION)
     );
     assert_eq!(result["capabilities"]["tools"], json!({}));
+    assert_eq!(result["capabilities"]["prompts"], json!({}));
     // 身份挪进了 _meta，不再是顶层的 serverInfo。
     assert_eq!(result["_meta"][META_SERVER_INFO]["version"], json!(VERSION));
     assert!(result["instructions"]
@@ -243,7 +245,30 @@ fn a_modern_tools_list_carries_the_required_envelope() {
     assert_eq!(result["resultType"], json!("complete"));
     assert!(result["ttlMs"].as_i64().unwrap() > 0);
     assert_eq!(result["cacheScope"], json!("public"));
-    assert_eq!(result["tools"].as_array().unwrap().len(), 27);
+    assert_eq!(result["tools"].as_array().unwrap().len(), 31);
+}
+
+/// 旧协议的 `prompts/list` 是裸结果，新协议带信封；两边列的是同一份。
+#[test]
+fn both_protocol_paths_list_the_same_prompts() {
+    let modern = json!({ "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } });
+    let new = handle("prompts/list", &modern).unwrap();
+    assert_eq!(new["resultType"], json!("complete"));
+    assert!(new["ttlMs"].as_i64().unwrap() > 0);
+    assert_eq!(new["cacheScope"], json!("private"));
+    let old = handle("prompts/list", &json!({})).unwrap();
+    assert_eq!(old["prompts"], new["prompts"]);
+    for extra in ["resultType", "ttlMs", "cacheScope", "_meta"] {
+        assert!(old.get(extra).is_none(), "旧协议的结果不该有 {extra}");
+    }
+    for params in [json!({ "name": "nope" }), json!({})] {
+        let mut with_version = params.clone();
+        with_version["_meta"] = modern["_meta"].clone();
+        for params in [params, with_version] {
+            let error = handle("prompts/get", &params).unwrap_err();
+            assert_eq!(error.code, ERR_INVALID_PARAMS);
+        }
+    }
 }
 
 /// 认不出来的版本必须明确拒绝，并**把我们支持的版本列出来**——客户端就
@@ -325,7 +350,7 @@ fn argv_parsing_is_fail_closed() {
 /// 映射，这条测试就红。
 #[test]
 fn every_registered_tool_builds_a_data_request() {
-    let minimal_args: [(&str, Value); 27] = [
+    let minimal_args: [(&str, Value); 31] = [
         ("list_workouts", json!({})),
         ("get_workout_insight", json!({"workoutId": "w"})),
         ("get_metric_series", json!({"metrics": ["spo2_odi"]})),
@@ -342,6 +367,10 @@ fn every_registered_tool_builds_a_data_request() {
         ("get_workout_detail", json!({"workoutId": "w"})),
         ("get_workout_series", json!({"workoutId": "w"})),
         ("list_life_events", json!({})),
+        ("get_strength_progress", json!({})),
+        ("get_route_comparison", json!({})),
+        ("get_heart_rate_zone_weeks", json!({})),
+        ("get_period_comparison", json!({})),
         ("get_training_context", json!({})),
         ("get_athlete_profile", json!({})),
         ("get_training_plan", json!({})),

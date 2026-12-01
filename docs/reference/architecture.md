@@ -130,6 +130,7 @@ this number".
   | v55 | Bedtime journal and wake-up mood |
   | v56 | The first letter |
   | v57 | Pool swims by length |
+  | v58 | Local names, merges and muscle corrections for strength exercises |
   | v59 | Local corrections as views: trimmed workouts, hidden naps, sets taken from a corrected FIT |
 
 - A consistency backup is created automatically before every schema migration;

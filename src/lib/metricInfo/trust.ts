@@ -33,6 +33,8 @@ const TRUST: Record<string, MetricTrust> = {
   hrv_rmssd: 'computed',
   spo2_odi: 'computed',
   training_balance: 'computed',
+  strength_progress: 'computed',
+  strength_weeks: 'computed',
   sleep_weekly: 'computed',
   intake_calories: 'computed',
   intake_protein_g: 'computed',

@@ -5,6 +5,7 @@ defineOptions({ name: 'TrainingStatus' });
 import { computed, onMounted, ref } from 'vue';
 import { createLoadSeq } from '../lib/loadSeq';
 import HeartRateZonePicker from '../components/HeartRateZonePicker.vue';
+import StrengthProgressCard from '../components/strength/StrengthProgressCard.vue';
 import MetricTrendCard from '../components/MetricTrendCard.vue';
 import MetricInfoButton from '../components/MetricInfoButton.vue';
 import SwapChart from '../components/SwapChart.vue';
@@ -407,6 +408,7 @@ useRevisionReload(() => { void load(); });
             />
             <p v-else class="chart-empty">{{ t.balanceEmpty }}</p>
           </section>
+          <StrengthProgressCard />
           <HeartRateZonePicker :days="Math.max(30, rangeDays)" :revision="dataRevision" />
     </template>
   </section>

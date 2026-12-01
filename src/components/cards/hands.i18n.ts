@@ -16,6 +16,7 @@ const messages = defineMessages(
       comeback: '排个轻松的回归',
       plan_tomorrow: '帮我排明天',
       session_review: '最近几次同类训练',
+      strength_exercise: '力量同动作',
       week_review: '上一周',
     },
     kindSub: {
@@ -53,6 +54,7 @@ const messages = defineMessages(
       sameRouteHike: (km: string) => `这是我在同一条路线（约 ${km}）上走的几次。请对比每次的总用时、心率和后半程的心率漂移：同样的路线我是更快了、更省力了，还是退步了？说说可能的原因。`,
       raceReviewAny: (date: string, what: string) => `${date} 这次${what}是比赛（或明显全力的一次），附上了赛前四周的训练和睡眠恢复。请复盘：节奏分配和心率是否合理、赛前的训练量和减量是否合适、睡眠恢复有没有拖后腿，下次比赛前该怎么调整。`,
       sessionReview: (what: string, count: number) => `这是我最近 ${count} 次${what}，附上了这段时间的睡眠恢复。请对比每次的时长、平均心率和训练负荷：强度是在往上走、原地踏步还是在往下掉？恢复跟得上吗？告诉我接下来两周怎么调整。`,
+      strength_exercise: (what: string, count: number) => `这是我最近 ${count} 场练「${what}」的力量训练，逐组的重量、次数、用时都在里面，也附上了这段时间的睡眠恢复。请只比这个动作：最高重量、同重量能做的次数、单次总容量各自是在往上走、持平还是在往下掉，哪一场是转折点；再说说和其他动作的顺序、组间休息、恢复有没有关系；最后给我接下来四周这个动作的加重办法（重量 × 组 × 次）。没有逐组记录的场次不要猜。`,
       sessionStrength: (what: string, count: number) => `这是我最近 ${count} 次${what}，附上了这段时间的睡眠恢复。请对比每次的时长、平均心率和训练负荷：强度是在往上走、原地踏步还是在往下掉？两次之间恢复得过来吗？告诉我接下来两周怎么加量；需要具体的重量、组数、次数的话，先问我。`,
     },
   },
@@ -67,6 +69,7 @@ const messages = defineMessages(
       comeback: 'Ease back in',
       plan_tomorrow: 'Plan tomorrow',
       session_review: 'Recent sessions',
+      strength_exercise: 'Same exercise',
       week_review: 'Last week',
     },
     kindSub: {
@@ -104,6 +107,7 @@ const messages = defineMessages(
       sameRouteHike: (km: string) => `These are my hikes on the same route (about ${km}). Compare total time, heart rate and second-half heart-rate drift: on the same route, am I faster, more efficient, or slipping? Tell me the likely reasons.`,
       raceReviewAny: (date: string, what: string) => `My ${what} on ${date} was a race (or a clear all-out effort). Four weeks of training and sleep before it are attached. Review it: were pacing and heart rate sensible, was the training volume and taper right, did sleep or recovery hold me back, and what should I change before the next race?`,
       sessionReview: (what: string, count: number) => `These are my last ${count} ${what} sessions, with sleep and recovery over the same days. Compare duration, average heart rate and training load across them: is the intensity going up, flat or down, and is recovery keeping up? Tell me how to adjust the next two weeks.`,
+      strength_exercise: (what: string, count: number) => `These are my last ${count} strength sessions with ${what}; every set’s weight, reps and time is included, along with sleep and recovery over the same days. Look at this exercise only: are top weight, reps at the same weight and session volume each going up, flat or down, and which session is the turning point? Then say whether exercise order, rest between sets or recovery plays a part. Finish with a four-week progression for this exercise (weight × sets × reps). Do not guess for sessions without set details.`,
       sessionStrength: (what: string, count: number) => `These are my last ${count} ${what} sessions, with sleep and recovery over the same days. Compare duration, average heart rate and training load across them: is the intensity going up, flat or down, and am I recovering between sessions? Tell me how to progress over the next two weeks; if you need my weights, sets or reps, ask me first.`,
     },
   },
@@ -111,6 +115,7 @@ const messages = defineMessages(
     kind: {
       distance_best: 'Misma distancia · marcas',
       same_route: 'Misma ruta',
+      strength_exercise: 'Mismo ejercicio',
       race_review: 'Revisar carrera',
       recovery_nights: 'Noches con recuperación anómala',
       review_workout: 'Revisar este entrenamiento',
@@ -148,6 +153,7 @@ const messages = defineMessages(
       recovery_day: 'Anoche dormí mal. Adjunto los datos de sueño y recuperación de las últimas noches y los entrenamientos de los últimos días. Ayúdame a planear hoy como día de recuperación: ¿qué actividad me conviene, cuál debería ser el límite de intensidad y a qué hora debería acostarme?',
       comeback: (days: number) => `Llevo ${days} días sin entrenar. Adjunto los últimos entrenamientos antes de la pausa y dos semanas de sueño y recuperación. Ayúdame a planear una vuelta suave, sin excederme, y dime cómo retomar poco a poco la semana siguiente.`,
       plan_tomorrow: (date: string) => `Planifica solo el entrenamiento de mañana (${date}). Adjunto los entrenamientos, el sueño, la recuperación y la carga de entrenamiento de los últimos 7 días. Primero consulta por tu cuenta el clima de mañana en mi ubicación. Después decide si conviene entrenar en interiores o al aire libre y a qué hora. Devuélvelo en el formato de plan de entrenamiento, con from y to configurados como ${date}. No modifiques ningún otro día.`,
+      strength_exercise: (what: string, count: number) => `Estas son mis últimas ${count} sesiones de fuerza con ${what}; están el peso, las repeticiones y el tiempo de cada serie, además del sueño y la recuperación de esos días. Fíjate solo en este ejercicio: ¿el peso máximo, las repeticiones con el mismo peso y el volumen por sesión suben, se mantienen o bajan, y qué sesión marca el cambio? Dime también si influyen el orden de los ejercicios, el descanso entre series o la recuperación. Termina con una progresión de cuatro semanas para este ejercicio (peso × series × repeticiones). No adivines en las sesiones sin series registradas.`,
       // 和运动项目有关的几问按用户常练的大类说（lib/cards/hands/sport.ts），不默认是跑步。
       distanceBestRide: (bucket: string) => `Estos son mis récords y mis últimas salidas en bici de unos ${bucket}. Compara la velocidad media, la frecuencia cardíaca y la carga de entrenamiento: ¿de dónde viene la mejora, qué me falta para el próximo récord y en qué debería centrarme las próximas 4 semanas para esta distancia?`,
       distanceBestSwim: (bucket: string) => `Estos son mis récords y mis últimas sesiones de natación de unos ${bucket}. Compara el ritmo por 100 m, la frecuencia cardíaca y la carga de entrenamiento: ¿de dónde viene la mejora, qué me falta para el próximo récord y en qué debería centrarme las próximas 4 semanas para esta distancia?`,

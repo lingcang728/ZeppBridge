@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   comeback, distanceBest, drawOut, handPicks, nightFlags, planTomorrow, raceLike, raceReview, recoveryDay, recoveryNights, refineSameRoute,
-  reviewWorkout, sameRoute, swapIn, trackDistance, weekDays, weekReview, HAND_MAX, type HandFacts, type HandNight, type HandResult, type HandWorkout,
+  reviewWorkout, sameRoute, strengthExercise, swapIn, trackDistance, weekDays, weekReview, HAND_MAX, type HandFacts, type HandLift, type HandNight, type HandResult, type HandWorkout,
 } from '../hands';
 import { addDays } from '../../aiTask/bridgeScale';
 
@@ -28,6 +28,39 @@ const dealt = (result: HandResult) => {
   return result.hand;
 };
 const ids = (result: HandResult) => dealt(result).cards.map((card) => (card.kind === 'workout' ? card.workout.workout_id : card.date));
+
+describe('力量同动作', () => {
+  const lift = (action_code: number, kg: number | null, record = false): HandLift => ({
+    action_code, exercise_key: null, exercise_name: null, alias: null, top_weight_kg: kg, top_weight_reps: kg === null ? null : 8, max_reps: 8, weight_unit: kg === null ? null : 'kg', record,
+  });
+  const gym = (daysAgo: number, lifts: HandLift[], extra: Partial<HandWorkout> = {}) =>
+    run(daysAgo, 0, 0, { workout_type: 'strength', workout_id: `g${daysAgo}`, distance_m: null, duration_s: 50 * 60, lifts, ...extra });
+
+  it('发练得最多的那个动作：最近几场加更早的纪录，牌上带着那个动作的读数', () => {
+    const list = Array.from({ length: 8 }, (_, i) => gym(7 + i * 7, [lift(20, 50 + i, i === 6), ...(i < 2 ? [lift(30, 40)] : [])]));
+    const hand = dealt(strengthExercise(facts(list)));
+    expect(hand.params.action).toBe(20);
+    expect(hand.cards.map((card) => [card.id, card.role])).toEqual([
+      ['w:g49', 'pr'], ['w:g35', 'recent'], ['w:g28', 'recent'], ['w:g21', 'recent'], ['w:g14', 'recent'], ['w:g7', 'anchor'],
+    ]);
+    expect(hand.cards.every((card) => card.kind === 'workout' && card.lift?.action_code === 20)).toBe(true);
+    expect(hand.bench.map((card) => card.id)).toEqual(['w:g42', 'w:g56']);
+    expect(hand.span).toMatchObject({ from: addDays(TODAY, -49), to: TODAY });
+  });
+
+  it('没有逐组记录的场次、太久以前的、练得不够三场的都不发', () => {
+    const none = strengthExercise(facts([gym(3, []), gym(6, [lift(20, 50)]), gym(9, [lift(20, 50)]), gym(120, [lift(20, 50)])]));
+    expect(none).toEqual({ ok: false, kind: 'strength_exercise', reason: 'no_data' });
+    // 旧后端不给 lifts。
+    expect(strengthExercise(facts([run(1, 5, 330)])).ok).toBe(false);
+  });
+
+  it('天天跑步、偶尔练一次力量的人不问', () => {
+    const runs = Array.from({ length: 20 }, (_, i) => run(80 - i * 4, 5, 330));
+    const gyms = [gym(91, [lift(20, 50)]), gym(60, [lift(20, 50)]), gym(30, [lift(20, 50)])];
+    expect(strengthExercise(facts([...runs, ...gyms])).ok).toBe(false);
+  });
+});
 
 describe('同一路线的历次', () => {
   const loop = { start: at(31.2, 121.5), end: at(31.2005, 121.5) };

@@ -23,7 +23,10 @@
 | Backup, verify, queued restore | ✓ | ✓ | ✗ | — | — | n/a |
 | Training plan drafting / sending to the watch | ✓ | ✓ paste the AI reply, week view, per-day tuning | ✗ | ✓ drafting; publishing needs "Let AI publish training plans directly" | — | refused |
 | Post-workout rating | ✓ | ✓ overview card, plan archive | ✗ | ✓ read in `get_training_plan` (`recentFeedback`); written with `annotate_workout` | — | refused |
+| Ready-made questions for AI (MCP prompts) | ✓ | the same questions as today's cards | — | ✓ ten, data selected by the card rules and fetched through the existing tools | — | lists only the workout review and recent sessions, shared workouts only |
 | Coach notes (AI memory) | ✓ | ✓ edit / delete / export Markdown; included in the AI handoff `.md` | ✗ | ✓ `propose_coach_note` (takes effect at once, undoable under Recent AI changes) | — | refused |
+| Strength progress: per-exercise curves, personal records, weekly sets and volume per muscle group, local exercise names / merges / muscle corrections | ✓ counts only sessions with set records and lists the ones without | ✓ the Strength progress card on the Training page, "same exercise" in Question of the day | ✓ `analyze strength` | ✓ `get_strength_progress` (read-only) | — | refused |
+| Analysis: same-route comparison, weekly heart-rate zones, two date ranges | ✓ every metric has source, unit, window and coverage | partial: weekly zones on the Training page, "same route" in Question of the day | ✓ `analyze route` / `zones` / `compare` | ✓ `get_route_comparison`, `get_heart_rate_zone_weeks`, `get_period_comparison` | — | refused |
 | Bedtime journal and wake-up mood (same entries as the Zepp App) | ✓ pulled in full on sync; entries made here stay on this computer | ✓ morning check-in on Overview, "last night" in Question of the day, bedtime factors on the Sleep page, edit a night from the sleep list | ✗ | ✓ read in `get_sleep_detail` (`bedtimeJournal`) | — | left out |
 | Account ownership (one account per library) | ✓ | ✓ | ✓ checked before sync | — | — | n/a |
 
@@ -45,6 +48,7 @@ handled:
 | `get_metric_series`, `get_metric_records`, `list_sleep_sessions`, `get_sleep_detail` | Clipped to the granted date window; excluded metrics are refused and excluded fields omitted; metrics that fit no category are refused |
 | `get_food_data` | Daily intake totals only (counted as body data), no individual food entries; nothing when the task leaves food out |
 | `list_available_metrics`, `list_life_events`, `get_data_health`, `get_baselines` | Whole-library views, refused entirely |
+| `get_strength_progress`, `get_route_comparison`, `get_heart_rate_zone_weeks`, `get_period_comparison` | Cross-day aggregates that would not be the same conclusion when clipped, refused entirely |
 | `get_training_context`, `get_athlete_profile`, `get_training_plan`, `draft_training_plan`, `publish_training_plan`, `propose_coach_note` | Cross-category, cross-date or training-plan ledger, refused entirely |
 | Write and action tools (`save_*`, `annotate_workout`, `set_workout_type`, `sync_now`, `export_data`) | Refused entirely |
 

@@ -186,6 +186,8 @@ impl Database {
                     "workout_strength_sets",
                     "workout_hr_zones",
                     "workout_local_state",
+                    "workout_trims",
+                    "workout_trim_splits",
                     "workout_annotations",
                     "workout_feedback",
                     "workout_fit_overrides",

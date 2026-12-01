@@ -5,6 +5,7 @@ import { activityInfo, ACTIVITY_METRICS } from './activity';
 import { heartInfo, HEART_METRICS } from './heart';
 import { trainingInfo, TRAINING_METRICS } from './training';
 import { sleepInfo, SLEEP_METRICS } from './sleep';
+import { strengthInfo, STRENGTH_METRICS } from './strength';
 
 /*
  * 「?」浮层的指标注册表（D6）：指标 id → 三段固定文案（这是什么 / 这张图展示什么 /
@@ -32,6 +33,7 @@ const LOOKUPS: ((metric: string) => MetricInfo | null)[] = [
   heartInfo,
   trainingInfo,
   sleepInfo,
+  strengthInfo,
 ];
 
 /** 按指标 id 取三段文案；认不出的 id 返回 null（按钮不渲染）。 */
@@ -52,4 +54,5 @@ export const METRIC_INFO_IDS: string[] = [
   ...HEART_METRICS,
   ...TRAINING_METRICS,
   ...SLEEP_METRICS,
+  ...STRENGTH_METRICS,
 ];

@@ -1714,6 +1714,23 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(57, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v58（力量进步）：动作的本地名、归并和肌群修正，一行一个 Zepp 原始动作编号。
+        // 只改「怎么看」，`workout_strength_sets` 里的编号一个字不动；重放、保留期清理都不碰。
+        // `merge_into` 只走一层：写入时保证目标自己没有再并到别处。
+        self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS strength_action_local (
+                action_code INTEGER PRIMARY KEY CHECK(action_code > 0),
+                alias TEXT,
+                merge_into INTEGER CHECK(merge_into IS NULL OR (merge_into > 0 AND merge_into <> action_code)),
+                muscle_group TEXT,
+                updated_at TEXT NOT NULL
+             );",
+        )?;
+        self.conn.execute_batch("PRAGMA user_version = 58;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(58, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         // v59：数据清洗（隐藏小睡、裁剪运动）的覆盖表与视图，修正 .fit 的逐组选哪一份。
         // 原有的行不动；视图在 `ensure_overlay_schema` 里按内容比对，变了才重建。
         self.ensure_overlay_schema()?;

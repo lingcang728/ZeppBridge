@@ -7,6 +7,7 @@ ZeppBridge keeps the user's Zepp health and training data in a database on this 
 1. `get_training_context` — recent days, workouts, recovery, plans and life events in one call.
 2. `get_athlete_profile` — heart-rate zones, thresholds, PBs, injuries, races, shoes, coach notes.
 3. Dig deeper only when needed: `list_workouts` → `get_workout_detail` / `get_workout_series` / `get_workout_insight`; `get_metric_series`, `get_metric_records`, `get_baselines`, `list_available_metrics`; `list_sleep_sessions` / `get_sleep_detail`; `get_food_data`; `list_life_events`; `get_data_health` (coverage and last sync).
+4. Analysis tools answer whole questions without paging through records: `get_strength_progress` (per exercise or muscle group, records, weekly sets), `get_route_comparison` (the same route over time), `get_heart_rate_zone_weeks`, `get_period_comparison` (two date ranges). Every metric carries `source` (table and official / advanced / imported counts), `unit`, `window` and `coverage` (`have` of `total`). Say the coverage when you draw a conclusion; `reason` explains a missing answer.
 
 ## Data rules
 
@@ -43,6 +44,10 @@ Every write below is recorded in a change ledger. The user can undo each one in 
 
 - `sync_now` — pull new data from Zepp cloud, same path as `zeppbridge-cli sync`. Waits up to 45 s; `running` means it continues in the background, `deferred` means ZeppBridge is reorganising local data first. Many AI apps time out tool calls after 60 s — do not call it repeatedly. No new data is normal until the watch has synced to the Zepp App.
 - `export_data` — write a summary JSON of a date range (≤ 366 days, no routes) into the `exports` folder and return its name (relative to the data folder; no absolute paths are returned). Only when the user wants a file.
+
+## Prompts
+
+The server offers ready-made questions as MCP prompts (slash commands in many AI apps): `review_workout`, `recent_sessions`, `same_route`, `race_review`, `strength_progress`, `plan_tomorrow`, `recovery_day`, `comeback`, `week_review`, `compare_periods`. Each one comes with the data already selected; only call tools for what is missing from it.
 
 ## Scope
 

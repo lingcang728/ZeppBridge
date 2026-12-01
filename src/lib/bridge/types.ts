@@ -48,7 +48,9 @@ import type {
   WorkoutTrim,
   HiddenSleep,
   WorkoutSeries,
+  StrengthActionLocal,
   StrengthCatalogResult,
+  StrengthOverview,
 } from '../../types';
 
 export type UnlistenFn = () => void;
@@ -477,6 +479,10 @@ export interface BridgeBackend {
   getWorkoutSeries(workoutId: string): Promise<WorkoutSeries>;
   /** 力量动作目录：本机缓存优先，过期才问 Zepp；拉不到时返回旧缓存或空目录，不抛错。 */
   getStrengthCatalog(locale: string, refresh?: boolean): Promise<StrengthCatalogResult>;
+  /** 力量进步：曲线、纪录、每周肌群。`days` 为 null = 全部历史。 */
+  strengthOverview(days: number | null): Promise<StrengthOverview>;
+  /** 存一个动作的本地名 / 归并 / 肌群修正；三项都空就是去掉。 */
+  strengthActionSave(input: StrengthActionLocal): Promise<void>;
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null): Promise<Workout>;
   editWorkouts(workoutIds: string[], changeType: boolean, workoutType: string | null, hidden: boolean | null): Promise<{ id: string; changed: number }>;
   undoWorkoutEdit(id: string): Promise<number>;
