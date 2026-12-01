@@ -1,5 +1,6 @@
 //! 组装任务包：提示词、任务文档、锚点运动（从 ai_tasks/export.rs 拆出，逻辑不变）。
 
+use super::condense::CondensePlan;
 use super::workout_extras::{climbs_json, comparison_json, strip_heart_rate};
 use super::*;
 
@@ -174,11 +175,23 @@ impl Database {
 
         // 上下文：每个 enabled 窗口类别一组按日条目，(category,date) 已去重。
         // 空窗类别（全空窗、无行）也会产出 `days: []` 一节——与旧实现一致。
+        // 长范围：近的日子逐条，远的按周 / 月汇总（见 `condense.rs`）。
         let mut context = Vec::new();
+        let mut aggregation = Vec::new();
+        let mut plans: BTreeMap<AiTaskCategory, CondensePlan> = BTreeMap::new();
         for (category, gathers) in sections {
+            let plan = CondensePlan::of(&gathers);
+            let mut periods = plan.as_ref().map(CondensePlan::periods);
             let days = merge_window_gathers(category, gathers);
             let mut day_entries = Vec::with_capacity(days.len());
             for (date, acc) in days {
+                if let (Some(plan), Some(periods)) = (&plan, &mut periods) {
+                    if !plan.keeps(&date)
+                        && periods.add(&date, &acc.metrics, &acc.sleeps, &acc.workouts)
+                    {
+                        continue;
+                    }
+                }
                 let mut entry = Map::new();
                 entry.insert("date".into(), json!(date));
                 let linked: Vec<String> = if workouts_shared {
@@ -201,9 +214,17 @@ impl Database {
             let mut section = Map::new();
             section.insert("category".into(), serde_json::to_value(category)?);
             section.insert("days".into(), Value::Array(day_entries));
+            if let (Some(plan), Some(periods)) = (plan, periods) {
+                section.insert("periods".into(), Value::Array(periods.into_json()));
+                aggregation.push(plan.describe(category));
+                plans.insert(category, plan);
+            }
             context.push(Value::Object(section));
         }
         document.insert("context".into(), Value::Array(context));
+        if !aggregation.is_empty() {
+            document.insert("aggregation".into(), Value::Array(aggregation));
+        }
 
         if workouts_shared {
             document.insert("coverage".into(), serde_json::to_value(coverage)?);
@@ -231,7 +252,15 @@ impl Database {
                         .any(|w| e.date >= w.start_date && e.date <= w.end_date)
                 })
                 .collect();
-            if !food.is_empty() {
+            if let Some(plan) = plans.get(&AiTaskCategory::Body) {
+                let (recent, periods) = plan.food(food);
+                if !recent.is_empty() {
+                    document.insert("food".into(), Value::Array(recent));
+                }
+                if !periods.is_empty() {
+                    document.insert("food_periods".into(), Value::Array(periods));
+                }
+            } else if !food.is_empty() {
                 document.insert("food".into(), serde_json::to_value(food)?);
             }
         }
@@ -257,10 +286,24 @@ impl Database {
                 }
             }
             if !comparisons.is_empty() {
-                document.insert(
-                    "plan_adherence".into(),
-                    serde_json::to_value(comparisons.into_values().collect::<Vec<_>>())?,
-                );
+                if let Some(plan) = plans.get(&AiTaskCategory::Workout) {
+                    let mut rows = Vec::with_capacity(comparisons.len());
+                    for (date, row) in comparisons {
+                        rows.push((date, row.verdict.to_owned(), serde_json::to_value(row)?));
+                    }
+                    let (recent, periods) = plan.adherence(rows);
+                    if !recent.is_empty() {
+                        document.insert("plan_adherence".into(), Value::Array(recent));
+                    }
+                    if !periods.is_empty() {
+                        document.insert("plan_adherence_periods".into(), Value::Array(periods));
+                    }
+                } else {
+                    document.insert(
+                        "plan_adherence".into(),
+                        serde_json::to_value(comparisons.into_values().collect::<Vec<_>>())?,
+                    );
+                }
             }
         }
         // 教练档案（批次 7）：用户确认过的长期事实，不是健康数据，不受类别开关管。

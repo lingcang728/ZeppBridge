@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 mod extras;
+mod periods;
 
 /// 曲线取平均的档位（秒）。1 秒原始采样不进 `.md`：一条长跑就能吃掉整份预算。
 pub const CURVE_AVERAGE_STEPS: [u32; 3] = [10, 30, 60];
@@ -148,6 +149,7 @@ fn render_with(
     daily_metrics_section(&mut out, document);
     sleep_section(&mut out, document, &units);
     workouts_section(&mut out, document, &units, curve_average, summarized);
+    periods::render(&mut out, document);
     attachments_section(&mut out, document);
     if let Some(value) = document.get("food") {
         let _ = writeln!(
@@ -156,7 +158,9 @@ fn render_with(
             serde_json::to_string_pretty(value).unwrap_or_default()
         );
     }
+    periods::render_food(&mut out, document);
     adherence_section(&mut out, document);
+    periods::render_adherence(&mut out, document);
     if !final_plan.trim().is_empty() {
         out.push_str("\n---\n\n");
         out.push_str(final_plan.trim());
@@ -314,6 +318,7 @@ fn summary_section(
         );
     }
     out.push('\n');
+    periods::render_reason(out, document);
 
     if let Some(rows) = document.get("coverage").and_then(Value::as_array) {
         if !rows.is_empty() {
