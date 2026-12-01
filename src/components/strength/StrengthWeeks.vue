@@ -100,7 +100,7 @@ const unknown = computed(() => props.progress.coverage.setsWithoutMuscle);
 .weeks-head h3 { display: inline-flex; align-items: center; margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 700; }
 .weeks-chart { width: 100%; height: 200px; }
 .weeks-empty { margin: 0; color: var(--subtle); font-size: var(--fs-sm); }
-.weeks-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--space-4); align-items: center; }
+.weeks-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--space-4); align-items: start; }
 .weeks-figure { padding: 10px 6px 8px; border-radius: var(--radius-md); background: var(--mat-inset); }
 .weeks-note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); }
 @container (max-width: 620px) { .weeks-body { grid-template-columns: minmax(0, 1fr); } }
