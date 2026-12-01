@@ -19,7 +19,7 @@ import { installGlassTips } from './lib/glassTip';
 import { whenFramesSteady } from './lib/motion/steady';
 import { useSyncController } from './composables/useSyncController';
 import { useFeedbackToast } from './composables/useFeedbackToast';
-import { useAuthorCompose } from './composables/useAuthorCompose';
+import { loadAuthorCompose, useAuthorCompose } from './composables/useAuthorCompose';
 import { useLetterBoxSheet } from './composables/useLetterBoxSheet';
 import { useUiScale } from './composables/useUiScale';
 import { backend, backendLate, isDesktop, whenBackendReady } from './lib/bridge';
@@ -37,7 +37,7 @@ const TourLayer = defineAsyncComponent(() => import('./components/tour/TourLayer
 const UpdateNotice = defineAsyncComponent(() => import('./components/shell/UpdateNotice.vue'));
 const ConfirmHost = defineAsyncComponent(() => import('./components/shell/ConfirmHost.vue'));
 /* 写给作者的信封（顶栏的笔、设置里的卡、信匣里的空信封都开它）：第一次打开才加载。 */
-const AuthorComposeLayer = defineAsyncComponent(() => import('./components/letters/AuthorComposeLayer.vue'));
+const AuthorComposeLayer = defineAsyncComponent(loadAuthorCompose);
 const { writing: authorWriting } = useAuthorCompose();
 /* 信匣浮层（顶栏长按信件）：背后的页面不卸载，返回时不重画（composables/useLetterBoxSheet.ts）。 */
 const LetterBoxLayer = defineAsyncComponent(() => import('./components/letters/LetterBoxLayer.vue'));

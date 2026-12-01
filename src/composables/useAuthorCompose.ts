@@ -33,12 +33,23 @@ export function openAuthorCompose(origin: HTMLElement | null, preset?: AuthorCom
   writing.value = { origin };
 }
 
+type LayerModule = typeof import('../components/letters/AuthorComposeLayer.vue');
+let layer: Promise<LayerModule> | null = null;
+/**
+ * 信纸那一块只加载一次，预取和打开等的是同一个 promise：各自 import 的话，打包后的第二次不再等样式表，
+ * 信纸会在样式到之前挂上去，开信的圆角就量到没生效的值。
+ */
+export const loadAuthorCompose = (): Promise<LayerModule> => {
+  layer ??= import('../components/letters/AuthorComposeLayer.vue').catch((cause: unknown) => { layer = null; throw cause; });
+  return layer;
+};
+
 /** 指针移到笔上 / 聚焦时先把信封那一块取回来：点下去信封第一帧就能从笔里飞出来，不等这块代码。 */
 let prefetched = false;
 export function prefetchAuthorCompose(): void {
   if (prefetched) return;
   prefetched = true;
-  void import('../components/letters/AuthorComposeLayer.vue').catch(() => { prefetched = false; });
+  void loadAuthorCompose().catch(() => { prefetched = false; });
   // 信纸上那几句先在屏幕外排一次版（components/letters/paperWarm.ts），空闲时做，不挤占这一帧。
   void import('../components/letters/paperWarm').then(({ warmPaperText }) => {
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmPaperText, { timeout: 1500 });
