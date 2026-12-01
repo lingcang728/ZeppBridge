@@ -403,6 +403,31 @@ impl Database {
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
     }
 
+    /// 隐藏的每一段归哪一天（本地日，按醒来算，与睡眠列表同口径）。
+    pub(crate) fn hidden_sleep_days(&self) -> Result<Vec<String>> {
+        Ok(self
+            .hidden_sleep()?
+            .iter()
+            .filter_map(|item| parse_datetime(&item.end_time, "sleep_hidden.end").ok())
+            .map(|at| at.with_timezone(&chrono::Local).date_naive().to_string())
+            .collect())
+    }
+
+    /// 裁剪过的运动，按编号。列表一次取全，不逐条查。
+    pub(super) fn workout_trims(&self) -> Result<std::collections::HashMap<String, WorkoutTrim>> {
+        let mut stmt = self.conn.prepare("SELECT workout_id FROM workout_trims")?;
+        let ids = stmt
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let mut trims = std::collections::HashMap::new();
+        for id in ids {
+            if let Some(trim) = self.workout_trim(&id)? {
+                trims.insert(id, trim);
+            }
+        }
+        Ok(trims)
+    }
+
     // ---- 运动裁剪 ---------------------------------------------------------------
 
     /// 裁掉一场运动的头尾。起止都落在这场运动里，只留中间。再裁一次以原始起止为准。

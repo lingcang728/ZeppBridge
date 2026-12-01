@@ -226,6 +226,24 @@ impl Database {
             document.insert("aggregation".into(), Value::Array(aggregation));
         }
 
+        // 隐藏的小睡不在睡眠里，读的人要知道这段时间少了几段。
+        let hidden = self
+            .hidden_sleep_days()?
+            .iter()
+            .filter(|day| {
+                coverage.iter().any(|row| {
+                    row.category == AiTaskCategory::Sleep
+                        && (&row.start_date..=&row.end_date).contains(day)
+                })
+            })
+            .count();
+        if hidden > 0 {
+            document.insert(
+                "local_edits".into(),
+                json!({ "hidden_sleep_in_range": hidden }),
+            );
+        }
+
         if workouts_shared {
             document.insert("coverage".into(), serde_json::to_value(coverage)?);
         } else {
@@ -422,6 +440,9 @@ impl Database {
         if let Some(value) = workout.max_hr {
             object.insert("max_hr".into(), json!(value));
         }
+        if let Some(trim) = self.workout_trim(&workout.workout_id)? {
+            object.insert("local_trim".into(), trim.export_json());
+        }
 
         if task.detail_level == AiTaskDetailLevel::Summary {
             return Ok(object);
@@ -509,6 +530,12 @@ impl Database {
 fn strip_excluded_workout_fields(object: &mut Map<String, Value>, excluded: &[String]) {
     for field in excluded {
         object.remove(field);
+    }
+    // 距离不交出去，裁剪前的距离也不交。
+    if excluded.iter().any(|field| field == "distance_meters") {
+        if let Some(trim) = object.get_mut("local_trim").and_then(Value::as_object_mut) {
+            trim.remove("original_distance_meters");
+        }
     }
     let calories_hidden = excluded.iter().any(|field| field == "calories");
     if calories_hidden {

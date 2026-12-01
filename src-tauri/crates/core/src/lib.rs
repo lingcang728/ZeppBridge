@@ -34,6 +34,9 @@ pub mod workout_climbs;
 
 pub mod storage;
 
+#[cfg(test)]
+mod golden_tests;
+
 /// 临时文件、临时目录名的唯一后缀：纳秒时间戳 + 进程内序号。进程号由调用方另外带上。
 ///
 /// 只用时间戳不够：macOS 的系统时钟只精确到微秒，两个并行测试在同一微秒里拿到同一个名字，

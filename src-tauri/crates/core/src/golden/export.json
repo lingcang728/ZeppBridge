@@ -1,0 +1,1448 @@
+{
+  "analysis": {
+    "heart_rate_zones": {
+      "measured_bases": [
+        {
+          "id": "observed_max",
+          "kind": "max_hr",
+          "label": "实测最高心率",
+          "measured_at": "2026-01-12",
+          "note": "本地记录到的最高心率。没跑到真正的极限时，区间会整体偏窄。",
+          "source": "max(workouts.max_hr)",
+          "unit": "bpm",
+          "value": 160.0
+        }
+      ],
+      "models": [
+        {
+          "above_zone_5_seconds": 0,
+          "bases": [
+            {
+              "id": "observed_max",
+              "kind": "max_hr",
+              "label": "实测最高心率",
+              "measured_at": "2026-01-12",
+              "note": "本地记录到的最高心率。没跑到真正的极限时，区间会整体偏窄。",
+              "source": "max(workouts.max_hr)",
+              "unit": "bpm",
+              "value": 160.0
+            }
+          ],
+          "below_zone_1_seconds": 0,
+          "formula": "区间下界 = 最大心率 x 百分比",
+          "label": "最大心率区间",
+          "model": "max_hr",
+          "selected": false,
+          "zones": [
+            {
+              "label": "热身",
+              "max_bpm": 95,
+              "min_bpm": 80,
+              "seconds": 0,
+              "zone": 1
+            },
+            {
+              "label": "燃脂",
+              "max_bpm": 111,
+              "min_bpm": 96,
+              "seconds": 3,
+              "zone": 2
+            },
+            {
+              "label": "有氧耐力",
+              "max_bpm": 127,
+              "min_bpm": 112,
+              "seconds": 8,
+              "zone": 3
+            },
+            {
+              "label": "无氧耐力",
+              "max_bpm": 143,
+              "min_bpm": 128,
+              "seconds": 10,
+              "zone": 4
+            },
+            {
+              "label": "极限",
+              "max_bpm": 159,
+              "min_bpm": 144,
+              "seconds": 16,
+              "zone": 5
+            }
+          ]
+        }
+      ],
+      "note": "区间边界一律向下取整，与手表一致（乳酸阈值 175 bpm 在表上就是 113/141/154/162/173/190）。不使用 220−年龄 之类的估算，所有基准都取自本地实测值。用户没有指定模型时 selected 全为 false，这里列出的是全部可算的组合，而不是替他挑一个。",
+      "selected_model": null,
+      "source": "workout_samples",
+      "unit": "seconds"
+    }
+  },
+  "capabilities": {
+    "daily_activity": {
+      "rows_in_export": 2,
+      "source_records": 2,
+      "status": "available"
+    },
+    "heart_rate": {
+      "rows_in_export": 3,
+      "source_records": 3,
+      "status": "available"
+    },
+    "sleep": {
+      "rows_in_export": 2,
+      "source_records": 2,
+      "status": "available"
+    },
+    "workouts": {
+      "rows_in_export": 6,
+      "source_records": 6,
+      "status": "available"
+    }
+  },
+  "data": {
+    "daily_metrics": [
+      {
+        "date": "2026-01-12",
+        "device_label": null,
+        "metric": "steps",
+        "source_scope": "device",
+        "unit": "steps",
+        "value": 8421.0
+      },
+      {
+        "date": "2026-01-13",
+        "device_label": null,
+        "metric": "steps",
+        "source_scope": "device",
+        "unit": "steps",
+        "value": 0.0
+      }
+    ],
+    "life_events": [],
+    "metric_samples": [
+      {
+        "device_label": null,
+        "metric": "heart_rate",
+        "source_scope": "device",
+        "timestamp": "2026-01-13T12:00:00+00:00",
+        "unit": "bpm",
+        "value": 61.0
+      },
+      {
+        "device_label": null,
+        "metric": "heart_rate",
+        "source_scope": "device",
+        "timestamp": "2026-01-13T12:01:00+00:00",
+        "unit": "bpm",
+        "value": 64.0
+      },
+      {
+        "device_label": null,
+        "metric": "heart_rate",
+        "source_scope": "device",
+        "timestamp": "2026-01-13T13:00:00+00:00",
+        "unit": "bpm",
+        "value": 70.0
+      }
+    ],
+    "sleep_sessions": [
+      {
+        "awake_minutes": 10,
+        "deep_minutes": 60,
+        "device_label": null,
+        "duration_minutes": 410,
+        "end_time": "2026-01-14T06:00:00+00:00",
+        "light_minutes": 350,
+        "rem_minutes": null,
+        "score": 81,
+        "sleep_id": "sleep-night",
+        "source_scope": "device",
+        "stages": [
+          {
+            "end_time": "2026-01-13T23:30:00+00:00",
+            "stage": "light",
+            "start_time": "2026-01-13T23:00:00+00:00"
+          },
+          {
+            "end_time": "2026-01-14T00:30:00+00:00",
+            "stage": "deep",
+            "start_time": "2026-01-13T23:30:00+00:00"
+          }
+        ],
+        "start_time": "2026-01-13T23:00:00+00:00",
+        "wake_count": 1
+      },
+      {
+        "awake_minutes": 10,
+        "deep_minutes": 60,
+        "device_label": null,
+        "duration_minutes": 390,
+        "end_time": "2026-01-16T06:10:00+00:00",
+        "light_minutes": 330,
+        "rem_minutes": null,
+        "score": null,
+        "sleep_id": "sleep-noscore",
+        "source_scope": "device",
+        "stages": [
+          {
+            "end_time": "2026-01-16T00:00:00+00:00",
+            "stage": "light",
+            "start_time": "2026-01-15T23:30:00+00:00"
+          },
+          {
+            "end_time": "2026-01-16T01:00:00+00:00",
+            "stage": "deep",
+            "start_time": "2026-01-16T00:00:00+00:00"
+          }
+        ],
+        "start_time": "2026-01-15T23:30:00+00:00",
+        "wake_count": 1
+      }
+    ],
+    "workouts": [
+      {
+        "anaerobic_training_effect": null,
+        "avg_cadence_rpm": null,
+        "avg_cadence_spm": null,
+        "avg_hr": 145,
+        "avg_stride_cm": null,
+        "calories": 120,
+        "device_label": null,
+        "distance_meters": 1800.0,
+        "effective_type": "running",
+        "elevation_gain_m": null,
+        "elevation_loss_m": null,
+        "end_time": "2026-01-10T12:10:00+00:00",
+        "hr_zones": [],
+        "laps": [],
+        "local_fit_correction": null,
+        "local_trim": null,
+        "max_altitude_m": null,
+        "max_cadence_rpm": null,
+        "max_cadence_spm": null,
+        "max_hr": 160,
+        "min_altitude_m": null,
+        "min_hr": null,
+        "moving_seconds": 570,
+        "normalized_type": "running",
+        "pauses": [
+          {
+            "end_time": "2026-01-10T12:05:15+00:00",
+            "kind": "manual",
+            "start_time": "2026-01-10T12:04:45+00:00"
+          }
+        ],
+        "route": [
+          {
+            "altitude_m": 30.0,
+            "latitude": 10.0,
+            "longitude": 20.0,
+            "segment_start": true,
+            "timestamp": "2026-01-10T12:00:00+00:00"
+          },
+          {
+            "altitude_m": 31.0,
+            "latitude": 10.001,
+            "longitude": 20.0005,
+            "timestamp": "2026-01-10T12:01:00+00:00"
+          },
+          {
+            "altitude_m": 32.0,
+            "latitude": 10.002,
+            "longitude": 20.001,
+            "timestamp": "2026-01-10T12:02:00+00:00"
+          },
+          {
+            "altitude_m": null,
+            "latitude": 10.003,
+            "longitude": 20.0015,
+            "timestamp": "2026-01-10T12:03:00+00:00"
+          },
+          {
+            "altitude_m": 34.0,
+            "latitude": 10.004,
+            "longitude": 20.002,
+            "timestamp": "2026-01-10T12:04:00+00:00"
+          },
+          {
+            "altitude_m": 35.0,
+            "latitude": 10.005,
+            "longitude": 20.0025,
+            "segment_start": true,
+            "timestamp": "2026-01-10T12:05:00+00:00"
+          },
+          {
+            "altitude_m": 36.0,
+            "latitude": 10.006,
+            "longitude": 20.003,
+            "timestamp": "2026-01-10T12:06:00+00:00"
+          },
+          {
+            "altitude_m": 37.0,
+            "latitude": 10.007,
+            "longitude": 20.0035,
+            "timestamp": "2026-01-10T12:07:00+00:00"
+          },
+          {
+            "altitude_m": 38.0,
+            "latitude": 10.008,
+            "longitude": 20.004,
+            "timestamp": "2026-01-10T12:08:00+00:00"
+          },
+          {
+            "altitude_m": 39.0,
+            "latitude": 10.009,
+            "longitude": 20.0045,
+            "timestamp": "2026-01-10T12:09:00+00:00"
+          },
+          {
+            "altitude_m": 40.0,
+            "latitude": 10.01,
+            "longitude": 20.005,
+            "timestamp": "2026-01-10T12:10:00+00:00"
+          }
+        ],
+        "route_point_count": 11,
+        "rpe": null,
+        "sample_count": 11,
+        "samples": [
+          {
+            "altitude_m": 30.0,
+            "cadence": 170.0,
+            "distance_m": 0.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 135,
+            "pace": 5.555555555555555,
+            "power_watts": 220.0,
+            "speed": 3.0,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:00:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 31.0,
+            "cadence": 170.0,
+            "distance_m": 180.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 137,
+            "pace": 5.537098560354375,
+            "power_watts": 221.0,
+            "speed": 3.01,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:01:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 32.0,
+            "cadence": 170.0,
+            "distance_m": 360.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": null,
+            "pace": 5.518763796909493,
+            "power_watts": 222.0,
+            "speed": 3.02,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:02:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 33.0,
+            "cadence": 170.0,
+            "distance_m": 540.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 141,
+            "pace": 5.500550055005501,
+            "power_watts": 223.0,
+            "speed": 3.03,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:03:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 34.0,
+            "cadence": null,
+            "distance_m": 720.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 143,
+            "pace": 5.482456140350877,
+            "power_watts": 224.0,
+            "speed": 3.04,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:04:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 35.0,
+            "cadence": 170.0,
+            "distance_m": 900.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 145,
+            "pace": 5.46448087431694,
+            "power_watts": 225.0,
+            "speed": 3.05,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:05:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 36.0,
+            "cadence": 170.0,
+            "distance_m": 1080.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 147,
+            "pace": 5.446623093681917,
+            "power_watts": 226.0,
+            "speed": 3.06,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:06:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 37.0,
+            "cadence": 170.0,
+            "distance_m": 1260.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 149,
+            "pace": 5.428881650380022,
+            "power_watts": 227.0,
+            "speed": 3.07,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:07:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 38.0,
+            "cadence": 170.0,
+            "distance_m": 1440.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 151,
+            "pace": 5.411255411255411,
+            "power_watts": 228.0,
+            "speed": 3.08,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:08:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 39.0,
+            "cadence": 170.0,
+            "distance_m": 1620.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 153,
+            "pace": 5.393743257820929,
+            "power_watts": 229.0,
+            "speed": 3.09,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:09:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 40.0,
+            "cadence": 170.0,
+            "distance_m": 1800.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 155,
+            "pace": 5.376344086021505,
+            "power_watts": 230.0,
+            "speed": 3.1,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-10T12:10:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          }
+        ],
+        "source_scope": "device",
+        "splits": [],
+        "start_time": "2026-01-10T12:00:00+00:00",
+        "total_steps": null,
+        "training_effect": null,
+        "training_load": 18.5,
+        "type_source": "string_field",
+        "user_override": null,
+        "vo2max": null,
+        "workout_id": "run-noon",
+        "workout_type": "running",
+        "zepp_type": null
+      },
+      {
+        "anaerobic_training_effect": null,
+        "avg_cadence_rpm": null,
+        "avg_cadence_spm": null,
+        "avg_hr": 145,
+        "avg_stride_cm": null,
+        "calories": 120,
+        "device_label": null,
+        "distance_meters": 1800.0,
+        "effective_type": "running",
+        "elevation_gain_m": null,
+        "elevation_loss_m": null,
+        "end_time": "2026-01-13T00:05:00+00:00",
+        "hr_zones": [],
+        "laps": [],
+        "local_fit_correction": null,
+        "local_trim": null,
+        "max_altitude_m": null,
+        "max_cadence_rpm": null,
+        "max_cadence_spm": null,
+        "max_hr": 160,
+        "min_altitude_m": null,
+        "min_hr": null,
+        "moving_seconds": 570,
+        "normalized_type": "running",
+        "pauses": [
+          {
+            "end_time": "2026-01-13T00:00:15+00:00",
+            "kind": "manual",
+            "start_time": "2026-01-12T23:59:45+00:00"
+          }
+        ],
+        "route": [
+          {
+            "altitude_m": 30.0,
+            "latitude": 10.0,
+            "longitude": 20.0,
+            "segment_start": true,
+            "timestamp": "2026-01-12T23:55:00+00:00"
+          },
+          {
+            "altitude_m": 31.0,
+            "latitude": 10.001,
+            "longitude": 20.0005,
+            "timestamp": "2026-01-12T23:56:00+00:00"
+          },
+          {
+            "altitude_m": 32.0,
+            "latitude": 10.002,
+            "longitude": 20.001,
+            "timestamp": "2026-01-12T23:57:00+00:00"
+          },
+          {
+            "altitude_m": null,
+            "latitude": 10.003,
+            "longitude": 20.0015,
+            "timestamp": "2026-01-12T23:58:00+00:00"
+          },
+          {
+            "altitude_m": 34.0,
+            "latitude": 10.004,
+            "longitude": 20.002,
+            "timestamp": "2026-01-12T23:59:00+00:00"
+          },
+          {
+            "altitude_m": 35.0,
+            "latitude": 10.005,
+            "longitude": 20.0025,
+            "segment_start": true,
+            "timestamp": "2026-01-13T00:00:00+00:00"
+          },
+          {
+            "altitude_m": 36.0,
+            "latitude": 10.006,
+            "longitude": 20.003,
+            "timestamp": "2026-01-13T00:01:00+00:00"
+          },
+          {
+            "altitude_m": 37.0,
+            "latitude": 10.007,
+            "longitude": 20.0035,
+            "timestamp": "2026-01-13T00:02:00+00:00"
+          },
+          {
+            "altitude_m": 38.0,
+            "latitude": 10.008,
+            "longitude": 20.004,
+            "timestamp": "2026-01-13T00:03:00+00:00"
+          },
+          {
+            "altitude_m": 39.0,
+            "latitude": 10.009,
+            "longitude": 20.0045,
+            "timestamp": "2026-01-13T00:04:00+00:00"
+          },
+          {
+            "altitude_m": 40.0,
+            "latitude": 10.01,
+            "longitude": 20.005,
+            "timestamp": "2026-01-13T00:05:00+00:00"
+          }
+        ],
+        "route_point_count": 11,
+        "rpe": null,
+        "sample_count": 11,
+        "samples": [
+          {
+            "altitude_m": 30.0,
+            "cadence": 170.0,
+            "distance_m": 0.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 135,
+            "pace": 5.555555555555555,
+            "power_watts": 220.0,
+            "speed": 3.0,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-12T23:55:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 31.0,
+            "cadence": 170.0,
+            "distance_m": 180.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 137,
+            "pace": 5.537098560354375,
+            "power_watts": 221.0,
+            "speed": 3.01,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-12T23:56:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 32.0,
+            "cadence": 170.0,
+            "distance_m": 360.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": null,
+            "pace": 5.518763796909493,
+            "power_watts": 222.0,
+            "speed": 3.02,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-12T23:57:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 33.0,
+            "cadence": 170.0,
+            "distance_m": 540.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 141,
+            "pace": 5.500550055005501,
+            "power_watts": 223.0,
+            "speed": 3.03,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-12T23:58:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 34.0,
+            "cadence": null,
+            "distance_m": 720.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 143,
+            "pace": 5.482456140350877,
+            "power_watts": 224.0,
+            "speed": 3.04,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-12T23:59:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 35.0,
+            "cadence": 170.0,
+            "distance_m": 900.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 145,
+            "pace": 5.46448087431694,
+            "power_watts": 225.0,
+            "speed": 3.05,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-13T00:00:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 36.0,
+            "cadence": 170.0,
+            "distance_m": 1080.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 147,
+            "pace": 5.446623093681917,
+            "power_watts": 226.0,
+            "speed": 3.06,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-13T00:01:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 37.0,
+            "cadence": 170.0,
+            "distance_m": 1260.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 149,
+            "pace": 5.428881650380022,
+            "power_watts": 227.0,
+            "speed": 3.07,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-13T00:02:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 38.0,
+            "cadence": 170.0,
+            "distance_m": 1440.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 151,
+            "pace": 5.411255411255411,
+            "power_watts": 228.0,
+            "speed": 3.08,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-13T00:03:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 39.0,
+            "cadence": 170.0,
+            "distance_m": 1620.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 153,
+            "pace": 5.393743257820929,
+            "power_watts": 229.0,
+            "speed": 3.09,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-13T00:04:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 40.0,
+            "cadence": 170.0,
+            "distance_m": 1800.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 155,
+            "pace": 5.376344086021505,
+            "power_watts": 230.0,
+            "speed": 3.1,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-13T00:05:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          }
+        ],
+        "source_scope": "device",
+        "splits": [],
+        "start_time": "2026-01-12T23:55:00+00:00",
+        "total_steps": null,
+        "training_effect": null,
+        "training_load": 18.5,
+        "type_source": "string_field",
+        "user_override": null,
+        "vo2max": null,
+        "workout_id": "run-midnight",
+        "workout_type": "running",
+        "zepp_type": null
+      },
+      {
+        "anaerobic_training_effect": null,
+        "avg_cadence_rpm": null,
+        "avg_cadence_spm": null,
+        "avg_hr": 110,
+        "avg_stride_cm": null,
+        "calories": 150,
+        "device_label": null,
+        "distance_meters": null,
+        "effective_type": "strength",
+        "elevation_gain_m": null,
+        "elevation_loss_m": null,
+        "end_time": "2026-01-14T12:50:00+00:00",
+        "hr_zones": [],
+        "laps": [],
+        "local_fit_correction": null,
+        "local_trim": null,
+        "max_altitude_m": null,
+        "max_cadence_rpm": null,
+        "max_cadence_spm": null,
+        "max_hr": 135,
+        "min_altitude_m": null,
+        "min_hr": null,
+        "moving_seconds": null,
+        "normalized_type": "strength",
+        "pauses": [],
+        "route": [],
+        "route_point_count": 0,
+        "rpe": null,
+        "sample_count": 5,
+        "samples": [
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 100,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-14T12:30:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 105,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-14T12:35:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 110,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-14T12:40:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 115,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-14T12:45:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 120,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-14T12:50:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          }
+        ],
+        "source_scope": "device",
+        "splits": [],
+        "start_time": "2026-01-14T12:30:00+00:00",
+        "strength": {
+          "exercise_groups": [
+            {
+              "action_code": 65,
+              "exercise_key": "biceps_curl",
+              "exercise_name": null,
+              "muscle_group": "biceps",
+              "secondary_muscle_groups": [],
+              "sets": 2,
+              "total_reps": 18
+            },
+            {
+              "action_code": 0,
+              "exercise_key": "free_exercise",
+              "exercise_name": null,
+              "muscle_group": null,
+              "secondary_muscle_groups": [],
+              "sets": 1,
+              "total_reps": 15
+            }
+          ],
+          "rest_seconds": null,
+          "sets": [
+            {
+              "action_code": 65,
+              "avg_hr": 106,
+              "calories_kcal": null,
+              "duration_ms": 31000,
+              "exercise_key": null,
+              "exercise_name": null,
+              "muscle_group": null,
+              "reps": 10,
+              "secondary_muscle_groups": [],
+              "set_index": 1,
+              "weight_kg": 40.0,
+              "weight_unit": "kg",
+              "weight_value": 40.0
+            },
+            {
+              "action_code": 65,
+              "avg_hr": 107,
+              "calories_kcal": null,
+              "duration_ms": 32000,
+              "exercise_key": null,
+              "exercise_name": null,
+              "muscle_group": null,
+              "reps": 8,
+              "secondary_muscle_groups": [],
+              "set_index": 2,
+              "weight_kg": 42.5,
+              "weight_unit": "kg",
+              "weight_value": 42.5
+            },
+            {
+              "action_code": 0,
+              "avg_hr": 108,
+              "calories_kcal": null,
+              "duration_ms": 33000,
+              "exercise_key": null,
+              "exercise_name": null,
+              "muscle_group": null,
+              "reps": 15,
+              "secondary_muscle_groups": [],
+              "set_index": 3,
+              "weight_kg": null,
+              "weight_unit": "kg",
+              "weight_value": null
+            }
+          ],
+          "total_reps": 33,
+          "total_sets": 3,
+          "total_volume_kg": 740.0,
+          "zepp_total_sets": null
+        },
+        "total_steps": null,
+        "training_effect": null,
+        "training_load": null,
+        "type_source": "string_field",
+        "user_override": null,
+        "vo2max": null,
+        "workout_id": "strength-offset",
+        "workout_type": "strength",
+        "zepp_type": null
+      },
+      {
+        "anaerobic_training_effect": null,
+        "avg_cadence_rpm": null,
+        "avg_cadence_spm": null,
+        "avg_hr": 120,
+        "avg_stride_cm": null,
+        "calories": null,
+        "device_label": null,
+        "distance_meters": 75.0,
+        "effective_type": "pool_swimming",
+        "elevation_gain_m": null,
+        "elevation_loss_m": null,
+        "end_time": "2026-01-15T12:05:00+00:00",
+        "hr_zones": [],
+        "laps": [
+          {
+            "avg_cadence_spm": null,
+            "avg_hr": 119,
+            "distance_m": 25.0,
+            "duration_seconds": 40,
+            "end_time": "2026-01-15T12:00:40+00:00",
+            "index": 1,
+            "max_hr": null,
+            "pool": {
+              "rest_after_seconds": 20,
+              "stroke": "freestyle",
+              "stroke_code": 2,
+              "stroke_count": 21,
+              "swim_ms": 40000,
+              "swolf": 61
+            },
+            "start_time": "2026-01-15T12:00:00+00:00"
+          },
+          {
+            "avg_cadence_spm": null,
+            "avg_hr": 120,
+            "distance_m": 25.0,
+            "duration_seconds": 40,
+            "end_time": "2026-01-15T12:01:40+00:00",
+            "index": 2,
+            "max_hr": null,
+            "pool": {
+              "rest_after_seconds": 20,
+              "stroke_count": 22,
+              "swim_ms": 40000,
+              "swolf": 62
+            },
+            "start_time": "2026-01-15T12:01:00+00:00"
+          },
+          {
+            "avg_cadence_spm": null,
+            "avg_hr": 121,
+            "distance_m": 25.0,
+            "duration_seconds": 40,
+            "end_time": "2026-01-15T12:02:40+00:00",
+            "index": 3,
+            "max_hr": null,
+            "pool": {
+              "stroke": "freestyle",
+              "stroke_code": 2,
+              "stroke_count": 23,
+              "swim_ms": 40000,
+              "swolf": 63
+            },
+            "start_time": "2026-01-15T12:02:00+00:00"
+          }
+        ],
+        "local_fit_correction": null,
+        "local_trim": null,
+        "max_altitude_m": null,
+        "max_cadence_rpm": null,
+        "max_cadence_spm": null,
+        "max_hr": null,
+        "min_altitude_m": null,
+        "min_hr": null,
+        "moving_seconds": null,
+        "normalized_type": "pool_swimming",
+        "pauses": [],
+        "route": [],
+        "route_point_count": 0,
+        "rpe": null,
+        "sample_count": 6,
+        "samples": [
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 115,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-15T12:00:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 116,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-15T12:01:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 117,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-15T12:02:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 118,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-15T12:03:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 119,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-15T12:04:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": null,
+            "cadence": null,
+            "distance_m": null,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 120,
+            "pace": null,
+            "power_watts": null,
+            "speed": null,
+            "stride_cm": null,
+            "timestamp": "2026-01-15T12:05:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          }
+        ],
+        "source_scope": "device",
+        "splits": [],
+        "start_time": "2026-01-15T12:00:00+00:00",
+        "total_steps": null,
+        "training_effect": null,
+        "training_load": null,
+        "type_source": "string_field",
+        "user_override": null,
+        "vo2max": null,
+        "workout_id": "pool-lengths",
+        "workout_type": "pool_swimming",
+        "zepp_type": null
+      },
+      {
+        "anaerobic_training_effect": null,
+        "avg_cadence_rpm": null,
+        "avg_cadence_spm": null,
+        "avg_hr": null,
+        "avg_stride_cm": null,
+        "calories": null,
+        "device_label": null,
+        "distance_meters": null,
+        "effective_type": "unknown:999",
+        "elevation_gain_m": null,
+        "elevation_loss_m": null,
+        "end_time": "2026-01-16T12:10:00+00:00",
+        "hr_zones": [],
+        "laps": [],
+        "local_fit_correction": null,
+        "local_trim": null,
+        "max_altitude_m": null,
+        "max_cadence_rpm": null,
+        "max_cadence_spm": null,
+        "max_hr": null,
+        "min_altitude_m": null,
+        "min_hr": null,
+        "moving_seconds": null,
+        "normalized_type": "unknown:999",
+        "pauses": [],
+        "route": [],
+        "route_point_count": 0,
+        "rpe": null,
+        "sample_count": 0,
+        "samples": [],
+        "source_scope": "device",
+        "splits": [],
+        "start_time": "2026-01-16T12:00:00+00:00",
+        "total_steps": null,
+        "training_effect": null,
+        "training_load": null,
+        "type_source": "string_field",
+        "user_override": null,
+        "vo2max": null,
+        "workout_id": "bare",
+        "workout_type": "unknown:999",
+        "zepp_type": null
+      },
+      {
+        "anaerobic_training_effect": null,
+        "avg_cadence_rpm": null,
+        "avg_cadence_spm": 170.0,
+        "avg_hr": 146,
+        "avg_stride_cm": 105.0,
+        "calories": 120,
+        "device_label": null,
+        "distance_meters": 1080.0,
+        "effective_type": "running",
+        "elevation_gain_m": 6.0,
+        "elevation_loss_m": 0.0,
+        "end_time": "2026-01-18T12:08:00+00:00",
+        "hr_zones": [],
+        "laps": [],
+        "local_fit_correction": null,
+        "local_trim": {
+          "original_distance_meters": 1800.0,
+          "original_end_time": "2026-01-18T12:10:00+00:00",
+          "original_start_time": "2026-01-18T12:00:00+00:00",
+          "trimmed_at": "<volatile>",
+          "trimmed_by_user": true,
+          "whole_recording_fields": [
+            "calories",
+            "training_load",
+            "training_effect",
+            "anaerobic_training_effect",
+            "vo2max",
+            "rpe"
+          ]
+        },
+        "max_altitude_m": 38.0,
+        "max_cadence_rpm": null,
+        "max_cadence_spm": 170.0,
+        "max_hr": 151,
+        "min_altitude_m": 32.0,
+        "min_hr": 141,
+        "moving_seconds": 330,
+        "normalized_type": "running",
+        "pauses": [
+          {
+            "end_time": "2026-01-18T12:05:15+00:00",
+            "kind": "manual",
+            "start_time": "2026-01-18T12:04:45+00:00"
+          }
+        ],
+        "route": [
+          {
+            "altitude_m": 32.0,
+            "latitude": 10.002,
+            "longitude": 20.001,
+            "timestamp": "2026-01-18T12:02:00+00:00"
+          },
+          {
+            "altitude_m": null,
+            "latitude": 10.003,
+            "longitude": 20.0015,
+            "timestamp": "2026-01-18T12:03:00+00:00"
+          },
+          {
+            "altitude_m": 34.0,
+            "latitude": 10.004,
+            "longitude": 20.002,
+            "timestamp": "2026-01-18T12:04:00+00:00"
+          },
+          {
+            "altitude_m": 35.0,
+            "latitude": 10.005,
+            "longitude": 20.0025,
+            "segment_start": true,
+            "timestamp": "2026-01-18T12:05:00+00:00"
+          },
+          {
+            "altitude_m": 36.0,
+            "latitude": 10.006,
+            "longitude": 20.003,
+            "timestamp": "2026-01-18T12:06:00+00:00"
+          },
+          {
+            "altitude_m": 37.0,
+            "latitude": 10.007,
+            "longitude": 20.0035,
+            "timestamp": "2026-01-18T12:07:00+00:00"
+          },
+          {
+            "altitude_m": 38.0,
+            "latitude": 10.008,
+            "longitude": 20.004,
+            "timestamp": "2026-01-18T12:08:00+00:00"
+          }
+        ],
+        "route_point_count": 7,
+        "rpe": null,
+        "sample_count": 7,
+        "samples": [
+          {
+            "altitude_m": 32.0,
+            "cadence": 170.0,
+            "distance_m": 0.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": null,
+            "pace": 5.518763796909493,
+            "power_watts": 222.0,
+            "speed": 3.02,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:02:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 33.0,
+            "cadence": 170.0,
+            "distance_m": 180.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 141,
+            "pace": 5.500550055005501,
+            "power_watts": 223.0,
+            "speed": 3.03,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:03:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 34.0,
+            "cadence": null,
+            "distance_m": 360.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 143,
+            "pace": 5.482456140350877,
+            "power_watts": 224.0,
+            "speed": 3.04,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:04:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 35.0,
+            "cadence": 170.0,
+            "distance_m": 540.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 145,
+            "pace": 5.46448087431694,
+            "power_watts": 225.0,
+            "speed": 3.05,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:05:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 36.0,
+            "cadence": 170.0,
+            "distance_m": 720.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 147,
+            "pace": 5.446623093681917,
+            "power_watts": 226.0,
+            "speed": 3.06,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:06:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 37.0,
+            "cadence": 170.0,
+            "distance_m": 900.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 149,
+            "pace": 5.428881650380022,
+            "power_watts": 227.0,
+            "speed": 3.07,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:07:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          },
+          {
+            "altitude_m": 38.0,
+            "cadence": 170.0,
+            "distance_m": 1080.0,
+            "equivalent_pace_s_per_km": null,
+            "ground_contact_ms": null,
+            "heart_rate": 151,
+            "pace": 5.411255411255411,
+            "power_watts": 228.0,
+            "speed": 3.08,
+            "stride_cm": 105.0,
+            "timestamp": "2026-01-18T12:08:00+00:00",
+            "vertical_oscillation_mm": null,
+            "vertical_ratio_pct": null
+          }
+        ],
+        "source_scope": "device",
+        "splits": [],
+        "start_time": "2026-01-18T12:02:00+00:00",
+        "total_steps": null,
+        "training_effect": null,
+        "training_load": 18.5,
+        "type_source": "string_field",
+        "user_override": null,
+        "vo2max": null,
+        "workout_id": "run-trimmed",
+        "workout_type": "running",
+        "zepp_type": null
+      }
+    ]
+  },
+  "date_range": {
+    "end": "2026-01-31",
+    "start": "2026-01-01",
+    "timezone": "system_local"
+  },
+  "detail": "full",
+  "devices": [],
+  "generated_at": "<volatile>",
+  "provenance": {
+    "detail_note": "detail=full: per-second workout series and every heart-rate reading are exported as recorded.",
+    "local_edits": {
+      "hidden_sleep_in_range": 1,
+      "hidden_sleep_included": false,
+      "trimmed_workouts": 1
+    },
+    "normalized": true,
+    "note": "Missing fields are omitted or null; values are never fabricated. source_scope preserves user_fused, device, or unknown provenance. device_label is a per-export alias and is not a device identifier.",
+    "raw_payloads_included": false,
+    "source": "ZeppBridge local SQLite"
+  },
+  "record_count": 13,
+  "schema_version": "zeppbridge.ai.v2",
+  "scope": {
+    "end": "2026-01-31",
+    "kind": "date_range",
+    "start": "2026-01-01"
+  },
+  "selected_types": [
+    "daily_activity",
+    "heart_rate",
+    "sleep",
+    "workouts"
+  ]
+}

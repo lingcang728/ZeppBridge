@@ -4,12 +4,34 @@ use super::*;
 
 /// 这次运动有没有这几块（决定要不要为它单开一节）。
 pub(super) fn present(workout: &Value) -> bool {
-    workout.get("comparison").is_some()
+    workout.get("local_trim").is_some()
+        || workout.get("comparison").is_some()
         || workout.get("climbs").is_some()
         || workout.get("strength").is_some()
 }
 
 pub(super) fn render(out: &mut String, workout: &Value) {
+    if let Some(trim) = workout.get("local_trim") {
+        let distance = trim
+            .get("original_distance_meters")
+            .filter(|value| !value.is_null())
+            .map(|value| format!(", {} m", cell(value)))
+            .unwrap_or_default();
+        let whole: Vec<String> = trim
+            .get("whole_recording_fields")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(cell)
+            .collect();
+        let _ = writeln!(
+            out,
+            "Trimmed by the user. Original recording: {}..{}{distance}. Not recomputed, still for the whole recording: {}.\n",
+            cell_opt(trim.get("original_start_time")),
+            cell_opt(trim.get("original_end_time")),
+            whole.join(", ")
+        );
+    }
     if let Some(comparison) = workout.get("comparison").and_then(Value::as_object) {
         out.push_str("#### Compared with recent similar runs\n\n");
         if let Some(runs) = comparison.get("baseline_runs") {

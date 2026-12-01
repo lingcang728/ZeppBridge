@@ -58,6 +58,10 @@ pub(super) fn run_list_workouts(
                 "gpsAvailable": workout.gps_available,
                 "sampleCount": workout.sample_count,
             });
+            // 用户裁掉过头尾：起止、距离、心率都是裁剪后的，详情里有裁剪前的。
+            if workout.local_trim.is_some() {
+                entry["trimmedByUser"] = json!(true);
+            }
             if scope.is_task_scoped() {
                 // 任务里拖出去的字段不出去（R01）。
                 access::project_workout_list_entry(

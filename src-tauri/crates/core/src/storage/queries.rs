@@ -361,7 +361,9 @@ impl Database {
         // 列表每行尾那条区间细条：一页一次批量读回，不逐条查。
         let ids: Vec<String> = workouts.iter().map(|w| w.workout_id.clone()).collect();
         let mut zones = self.hr_zones_for(&ids)?;
+        let mut trims = self.workout_trims()?;
         for workout in &mut workouts {
+            workout.local_trim = trims.remove(&workout.workout_id);
             workout.hr_zones = zones.remove(&workout.workout_id).unwrap_or_default();
         }
         Ok(workouts)

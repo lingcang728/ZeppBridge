@@ -307,6 +307,11 @@ fn summary_section(
     line(out, "window_anchor", task.get("window_anchor"));
     line(out, "include_precise_gps", task.get("include_precise_gps"));
     line(out, "personal_note", task.get("personal_note"));
+    line(
+        out,
+        "hidden_sleep_in_range",
+        document.pointer("/local_edits/hidden_sleep_in_range"),
+    );
     if let Some(seconds) = average {
         let _ = writeln!(out, "- curve_average_seconds: {seconds}");
     }

@@ -1,0 +1,29 @@
+[
+  {
+    "awake_minutes": 10,
+    "deep_minutes": 60,
+    "device_label": null,
+    "duration_minutes": 90,
+    "end_time": "2026-01-17T14:40:00+00:00",
+    "hidden_by_user": true,
+    "light_minutes": 30,
+    "rem_minutes": null,
+    "score": 50,
+    "sleep_id": "nap-hidden",
+    "source_scope": "device",
+    "stages": [
+      {
+        "end_time": "2026-01-17T13:30:00+00:00",
+        "stage": "light",
+        "start_time": "2026-01-17T13:00:00+00:00"
+      },
+      {
+        "end_time": "2026-01-17T14:30:00+00:00",
+        "stage": "deep",
+        "start_time": "2026-01-17T13:30:00+00:00"
+      }
+    ],
+    "start_time": "2026-01-17T13:00:00+00:00",
+    "wake_count": 1
+  }
+]

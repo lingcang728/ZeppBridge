@@ -169,6 +169,20 @@ fn trimming_recomputes_the_summary_and_undo_restores_every_byte() {
 fn personal_records_follow_the_trim() {
     let db = Database::in_memory().unwrap();
     forgot_to_stop(&db);
+    // 纪录只看跑步。
+    db.conn
+        .execute(
+            "UPDATE workouts SET workout_type = 'run' WHERE workout_id = ?1",
+            [ID],
+        )
+        .unwrap();
+    // 开车那段放慢到 5 m/s：太快的会先被纪录的防错规则挡掉，试不出裁剪的作用。
+    let mut decoded = decoded(0.0);
+    for (second, sample) in decoded.samples.iter_mut().enumerate().skip(1201) {
+        sample.speed = Some(5.0);
+        sample.distance_m = Some(3600.0 + (second - 1200) as f64 * 5.0);
+    }
+    db.replace_workout_series(ID, &decoded).unwrap();
     let best = |db: &Database| serde_json::to_value(db.personal_records().unwrap()).unwrap();
     let with_drive = best(&db);
     // 5 公里整段都在开车那段里，裁掉以后不该再有这一项。
@@ -176,7 +190,7 @@ fn personal_records_follow_the_trim() {
     assert!(matches!(trim(&db, 0, 1200), TrimOutcome::Applied(_)));
     let without = best(&db);
     assert_ne!(with_drive, without);
-    assert!(!without.to_string().contains("\"5k\""), "{without}");
+    assert!(!without.to_string().contains(ID), "{without}");
     db.remove_workout_trim(ID).unwrap();
     assert_eq!(best(&db), with_drive);
 }

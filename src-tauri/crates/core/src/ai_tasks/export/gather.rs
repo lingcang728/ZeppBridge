@@ -167,7 +167,9 @@ impl Database {
             "SELECT workout_id, COALESCE(workout_type_override, workout_type),
                     start_time, end_time, distance_meters, moving_seconds,
                     calories, avg_hr, max_hr, min_hr, training_load, vo2max,
-                    source_scope, date(start_time,'localtime')
+                    source_scope, date(start_time,'localtime'),
+                    EXISTS (SELECT 1 FROM workout_trims t
+                             WHERE t.workout_id = workouts_visible.workout_id)
              FROM workouts_visible
              WHERE date(start_time,'localtime') BETWEEN ?1 AND ?2
              ORDER BY start_time",
@@ -195,6 +197,9 @@ impl Database {
                 }
             }
             object.insert("source_scope".into(), json!(source_scope.clone()));
+            if row.get::<_, bool>(14)? {
+                object.insert("trimmed_by_user".into(), json!(true));
+            }
             Ok((
                 row.get::<_, String>(13)?,
                 workout_id,

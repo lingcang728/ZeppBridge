@@ -687,6 +687,13 @@ pub fn project_workout_detail(value: &mut serde_json::Value, excluded: &BTreeSet
     }
     if excluded.contains("distance_meters") {
         object.remove("avg_stride_cm");
+        if let Some(trim) = object
+            .get_mut("local_trim")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            trim.remove("originalDistanceM");
+            trim.remove("distanceM");
+        }
     }
     if excluded.contains("elevation_gain_m") || excluded.contains("elevation_loss_m") {
         object.remove("max_altitude_m");
