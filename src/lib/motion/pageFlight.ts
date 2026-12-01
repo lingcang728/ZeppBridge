@@ -3,7 +3,9 @@ import { NEARLY_HIDDEN } from './flight';
 import { exemptFromSettle } from './interrupt';
 import { BACK_EASE, paced } from './timing';
 import { settleCssAnimations } from './settle';
-import { pageBackdrop, visibleWindow, WINDOW_OFFSETS, windowPoses, type WindowPose, type WindowRect } from './window';
+import {
+  cardPoses, contentPin, contentPlacement, pageBackdrop, replicaPlacement, visibleWindow, WINDOW_OFFSETS, type Placement, type WindowPose, type WindowRect,
+} from './window';
 
 /**
  * 卡 ↔ 页形变里「动页面」的那一段（composables/usePageMorph.ts 管什么时候动、动完怎么交接，这里管怎么动）。
@@ -225,7 +227,7 @@ export const backdropFor = (page: HTMLElement, viewport: Rect, host: HTMLElement
  * 大小，按「走了几成」从自己原来的样子过渡过去：起点是自己，终点正好叠在拷贝上，途中不会一边一个。
  */
 const focusFramesFor = (
-  o: { from: WindowPose; to: WindowPose; focus?: { el: Element; to: Rect }; replica: { rect: Rect } | null; replicaAt?: { x: number; y: number }; scaleReplica?: boolean },
+  o: { from: WindowPose; to: WindowPose; focus?: { el: Element; to: Rect }; replica: { rect: Rect } | null; scaleReplica?: boolean },
   start: Rect,
   current: () => WindowPose,
 ) => {
@@ -235,25 +237,24 @@ const focusFramesFor = (
   // 卡上那一个相对卡框（= 拷贝左上角）的中心和宽：终点换了（卡被往下推）跟着卡一起挪。
   const card = o.replica?.rect ?? o.to.rect;
   const rel = { x: o.focus.to.left + o.focus.to.width / 2 - card.left, y: o.focus.to.top + o.focus.to.height / 2 - card.top, w: o.focus.to.width };
-  const at = o.replicaAt ?? { x: 0, y: 0 };
-  const scales = o.replica && o.scaleReplica !== false;
+  const scales = Boolean(o.replica) && o.scaleReplica !== false;
   const ca = { x: a.left + a.width / 2, y: a.top + a.height / 2 };
-  return (part: Rect) => () => {
-    const poses = windowPoses(o.from, current());
+  return () => {
+    const poses = cardPoses(o.from, current(), scales ? card : null);
     const w0 = poses[0].rect.width, w1 = poses[poses.length - 1].rect.width;
-    const origin = `${r1(ca.x - part.left)}px ${r1(ca.y - part.top)}px`;
     return poses.map((pose, index) => {
       const f = Math.abs(w1 - w0) > 0.5 ? (pose.rect.width - w0) / (w1 - w0) : index / Math.max(1, poses.length - 1);
-      const k = scales ? pose.rect.width / Math.max(1, card.width) : 1;
+      const place = replicaPlacement(pose, card, scales);
+      const k = place.k;
       // 前段就贴上去（ease-out）：线性地追，半路两个年轮还各在一边。
       const g = 1 - (1 - f) ** 3;
-      // 拷贝此刻的左上角 = 页面左上角（锚点）+ replicaAt；它里面那个小年轮跟着 k 缩放。
-      const goal = { x: pose.anchor.x + at.x + rel.x * k, y: pose.anchor.y + at.y + rel.y * k };
+      // 拷贝此刻的左上角 = 页面左上角（锚点）+ 它在页面里的位置；里面那个小年轮跟着 k 缩放。
+      const goal = { x: pose.anchor.x + place.x + rel.x * k, y: pose.anchor.y + place.y + rel.y * k };
       const dx = pose.anchor.x - start.left, dy = pose.anchor.y - start.top;
       const tx = (goal.x - ca.x) * g - dx;
       const ty = (goal.y - ca.y) * g - dy;
       const s = Math.exp(Math.log(Math.max(0.01, (rel.w * k) / a.width)) * g);
-      return { transform: `translate(${r1(tx)}px, ${r1(ty)}px) scale(${r4(s)})`, transformOrigin: origin, offset: WINDOW_OFFSETS[index] };
+      return { transform: `translate(${r1(tx)}px, ${r1(ty)}px) scale(${r4(s)})`, offset: WINDOW_OFFSETS[index] };
     });
   };
 };
@@ -267,9 +268,6 @@ export const fly = (o: {
   duration: number;
   easing: string;
   replica: { el: HTMLElement; rect: Rect } | null;
-  /** 卡拷贝在页面里的位置（页面坐标）。默认左上角（锚点就是页面左上角）；定位到某张卡时是那张卡的位置，
-      滚下去再返回时是此刻看得见的那一段的顶上——拷贝和锚点一起走，落在卡上。 */
-  replicaAt?: { x: number; y: number };
   /** 和页头一起早一点出来 / 晚一点走的那一块（定位的那张卡所在的块；滚下去时看得见的那几块）。 */
   early?: (part: HTMLElement) => boolean;
   replicaFade: Keyframe[];
@@ -279,8 +277,8 @@ export const fly = (o: {
   plate: Keyframe[];
   /** 整个窗口（页面元素自己）的透明度：收回最后一段淡掉，掉头时亮回来。不给就一直是 1。 */
   fade?: Keyframe[];
-  /** 容器形变：页面内容和卡拷贝跟着窗口一起缩放（宽度始终等于窗口宽，左上角钉在窗口左上角）。收回用。 */
-  scale?: boolean;
+  /** 整页铺满时的样子（可视区 + 页面左上角）：容器形变里页面内容按它缩进窗口，开和收同一份，半路掉头接得上。 */
+  full: WindowPose;
   /** 容器形变时拷贝也跟着缩放（卡片类来处）。小来处给 false：拷贝保持原尺寸，钉在落点上。 */
   scaleReplica?: boolean;
   /** 形状在这个线性进度上落定，之后停住（WAAPI 的 endDelay）：收回落地前先对齐，再交接（PAGE_LAND_AT）。 */
@@ -300,7 +298,9 @@ export const fly = (o: {
   const land = Math.min(1, Math.max(0.5, o.landAt ?? 1));
   const timing: KeyframeAnimationOptions = { duration: o.duration * land, endDelay: o.duration * (1 - land), easing: o.easing, fill: 'both' };
   const linear: KeyframeAnimationOptions = { duration: o.duration, easing: 'linear', fill: 'both' };
-  const frames = () => windowPoses(o.from, to).map((pose, index) => ({ ...cardFrame(pose, box, o.radius), offset: WINDOW_OFFSETS[index] }));
+  const shape = o.replica && o.scaleReplica !== false ? o.replica.rect : null;
+  const poses = () => cardPoses(o.from, to, shape);
+  const frames = () => poses().map((pose, index) => ({ ...cardFrame(pose, box, o.radius), offset: WINDOW_OFFSETS[index] }));
   // 页面平时横向是 clip 的（.page 的 overflow-x）：垫底要伸出页面两侧一点，形变期间放开（外面有 clip-path 裁着）。
   const overflowX = page.style.overflowX;
   page.style.overflowX = 'visible';
@@ -308,13 +308,22 @@ export const fly = (o: {
   // 打断由 usePageMorph 自己接手（从此刻掉头接着走），全局的 settleMotion 不能把它快进成一下跳。
   const anims: Animation[] = [];
   const track = (animation: Animation) => { anims.push(exemptFromSettle(animation)); return animation; };
+  const layers: HTMLElement[] = [];
   const main = track(page.animate(frames(), timing));
   if (o.fade) track(page.animate(o.fade, linear));
   if (o.replica) {
     const { el } = o.replica;
     el.dataset.morphLayer = '';
-    Object.assign(el.style, { left: `${r1(o.replicaAt?.x ?? 0)}px`, top: `${r1(o.replicaAt?.y ?? 0)}px`, zIndex: '50' });
-    page.appendChild(el);
+    Object.assign(el.style, { left: '0px', top: '0px', zIndex: '50', transformOrigin: '0 0' });
+    // 窗口和卡比例不同时拷贝旁边空出来的地方：垫一层卡的实色，和拷贝同进同出，不让页面内容从拷贝旁边露出来。
+    const fill = document.createElement('div');
+    fill.dataset.morphLayer = '';
+    fill.setAttribute('aria-hidden', 'true');
+    const { left, top, width, height } = o.backdrop.style;
+    Object.assign(fill.style, { position: 'absolute', left, top, width, height, zIndex: '49', pointerEvents: 'none', background: 'var(--mat-card-solid)' });
+    page.append(fill, el);
+    layers.push(fill, el);
+    track(fill.animate(o.replicaFade, linear));
     // 拷贝里的 CSS 入场动画（描线、淡入）别从头再放（settle.ts）。
     settleCssAnimations(el);
     track(el.animate(o.replicaFade, linear));
@@ -332,32 +341,49 @@ export const fly = (o: {
   };
   for (const part of body) fadePart(part);
 
-  /* 容器形变：每块内容绕「窗口左上角」（页面坐标）缩放，拷贝绕自己的左上角缩放；关键帧和窗口同一组进度、同一条曲线，
-     逐帧对得上。终点换了（retarget）就跟着重算。 */
-  const scaled: Array<{ animation: Animation; frames: () => Keyframe[] }> = [];
-  if (o.scale) {
-    const widths = () => windowPoses(o.from, to).map((pose) => pose.rect.width);
-    const pin = { x: o.to.rect.left - o.to.anchor.x, y: o.to.rect.top - o.to.anchor.y };
-    const base = Math.max(1, o.from.rect.width);
-    const scaleFrames = (of: number, origin: string) => () =>
-      widths().map((width, index) => ({ transform: `scale(${r4(width / of)})`, transformOrigin: origin, offset: WINDOW_OFFSETS[index] }));
-    const focusFrames = focusFramesFor(o, start, () => to);
-    for (const part of [head, ...body]) {
-      if (!part) continue;
-      if (focusFrames && part.contains(o.focus!.el)) {
-        const frames = focusFrames(rectOf(part));
-        scaled.push({ animation: track(part.animate(frames(), timing)), frames });
-        continue;
-      }
-      const box = rectOf(part);
-      const origin = `${r1(start.left + pin.x - box.left)}px ${r1(start.top + pin.y - box.top)}px`;
-      const frames = scaleFrames(base, origin);
-      scaled.push({ animation: track(part.animate(frames(), timing)), frames });
+  /*
+   * 容器形变：每块内容绕整页那一屏的左上角（页面坐标）缩放，拷贝绕自己的左上角缩放；关键帧和窗口同一组进度、同一条曲线，
+   * 逐帧对得上。终点换了（retarget）、版面变了（骨架换成内容）就跟着重算。
+   * 变换原点写在行内样式上、不写进关键帧：关键帧里只要有一个合成器不认的属性（transform-origin），整段就退回主线程逐帧算。
+   */
+  const scaled: Array<{ animation: Animation; frames: () => Keyframe[]; place?: () => void }> = [];
+  const origins = new Map<HTMLElement, string>();
+  const originOf = (part: HTMLElement, x: number, y: number) => {
+    if (!origins.has(part)) origins.set(part, part.style.transformOrigin);
+    part.style.transformOrigin = `${r1(x)}px ${r1(y)}px`;
+  };
+  const placed = (of: (pose: WindowPose) => Placement) => () =>
+    poses().map((pose, index) => {
+      const { x, y, k } = of(pose);
+      return { transform: `translate(${r1(x)}px, ${r1(y)}px) scale(${r4(k)})`, offset: WINDOW_OFFSETS[index] };
+    });
+  const pin = contentPin(o.full);
+  const focusFrames = focusFramesFor(o, start, () => to);
+  const scalePart = (part: HTMLElement) => {
+    const own = part.getBoundingClientRect();
+    if (focusFrames && part.contains(o.focus!.el)) {
+      const a = rectOf(o.focus!.el);
+      originOf(part, a.left + a.width / 2 - own.left, a.top + a.height / 2 - own.top);
+      scaled.push({ animation: track(part.animate(focusFrames(), timing)), frames: focusFrames });
+      return;
     }
-    if (o.replica && o.scaleReplica !== false) {
-      const frames = scaleFrames(Math.max(1, o.replica.rect.width), '0 0');
-      scaled.push({ animation: track(o.replica.el.animate(frames(), timing)), frames });
-    }
+    // 在页面里的排版位置：此刻量一次，之后版面变了按 offset 的差挪。
+    const host = page.getBoundingClientRect();
+    const at = { x: own.left - host.left, y: own.top - host.top };
+    const was = { x: part.offsetLeft, y: part.offsetTop };
+    const place = () => originOf(part, pin.x - at.x - (part.offsetLeft - was.x), pin.y - at.y - (part.offsetTop - was.y));
+    place();
+    const of = placed((pose) => contentPlacement(pose, o.full));
+    const animation = track(part.animate(of(), timing));
+    animation.currentTime = main.currentTime;
+    if (main.playState === 'paused') animation.pause();
+    scaled.push({ animation, frames: of, place });
+  };
+  for (const part of [head, ...body]) if (part) scalePart(part);
+  if (o.replica) {
+    const { el, rect } = o.replica;
+    const of = placed((pose) => replicaPlacement(pose, rect, o.scaleReplica !== false));
+    scaled.push({ animation: track(el.animate(of(), timing)), frames: of });
   }
 
   // 新页的内容晚一点长高（数据回来、骨架换成内容）：裁切的底边是相对页面算的，跟着换，时间轴不变。
@@ -366,6 +392,7 @@ export const fly = (o: {
       if (disposed || main.playState === 'finished') return;
       box = { ...box, width: page.offsetWidth, height: page.offsetHeight };
       (main.effect as KeyframeEffect | null)?.setKeyframes(frames());
+      for (const { place } of scaled) place?.();
     })
     : null;
   resized?.observe(page);
@@ -376,7 +403,9 @@ export const fly = (o: {
       if (disposed || main.playState === 'finished') return;
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node instanceof HTMLElement && node !== head && !parts.has(node) && !node.hasAttribute('data-morph-layer')) fadePart(node);
+          if (!(node instanceof HTMLElement) || node === head || parts.has(node) || node.hasAttribute('data-morph-layer')) continue;
+          scalePart(node);
+          fadePart(node);
         }
       }
       for (const [part, animation] of parts) {
@@ -398,7 +427,8 @@ export const fly = (o: {
     added?.disconnect();
     for (const animation of anims) animation.cancel();
     o.backdrop.remove();
-    o.replica?.el.remove();
+    for (const layer of layers) layer.remove();
+    for (const [part, origin] of origins) part.style.transformOrigin = origin;
     page.style.overflowX = overflowX;
   };
   return {

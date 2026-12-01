@@ -71,6 +71,24 @@ const LAND_HOLD = 0.14;
 const CLOSE_FADE = 0.12;
 /** 真按钮在面板底下亮起来的那一段：遮罩散完（形状走完九成七）以后、面板淡掉以前。 */
 export const SOURCE_IN: readonly [number, number] = [CLOSE_FADE + 0.06, 0.42];
+/** 来处不在面板盖着的范围里（顶栏那枚信件圆钮）：窗口落定以前来处露在外面，提前亮就是圆钮边上多一道弧。等落定再亮。 */
+const SOURCE_IN_OUTSIDE: readonly [number, number] = [CLOSE_FADE, LAND_HOLD];
+/** 没有底板的纸（信纸）飞回来时只剩那枚按钮的半透明拷贝，底下没有实底盖着：真按钮在拷贝淡掉的同一段里接上，不叠成两枚。 */
+const SOURCE_IN_BARE: readonly [number, number] = [0.01, CLOSE_FADE];
+/** 面板打开时的框把来处整个盖住：形变途中窗口才一直包着来处。 */
+export const coversRect = (panel: WindowRect, source: WindowRect, slack = 1): boolean =>
+  source.left >= panel.left - slack && source.top >= panel.top - slack
+  && source.left + source.width <= panel.left + panel.width + slack && source.top + source.height <= panel.top + panel.height + slack;
+/** 关的时候真按钮亮起来的那一段（「开」的时间轴上）。 */
+export const sourceInFor = (bare: boolean, covered: boolean): readonly [number, number] =>
+  bare ? SOURCE_IN_BARE : covered ? SOURCE_IN : SOURCE_IN_OUTSIDE;
+/*
+ * 没有底板的纸的换手（整段时间轴上的进度，不经 onShape）：纸一路缩到和按钮一样大，落定那一刻按钮的拷贝盖上来，
+ * 纸再从它底下淡掉。普通弹窗是内容先淡、拷贝后亮，中间有面板的实底接着；纸自己就是底，先淡掉中间就空了。
+ * 拷贝不能早亮：窗口还比按钮大的时候，它只占左上角那一小块，看着是纸上贴了一枚按钮。
+ */
+const BARE_REPLICA_IN: readonly [number, number] = [LAND_HOLD - 0.01, LAND_HOLD + 0.06];
+const BARE_PAPER_OUT: readonly [number, number] = [0.04, LAND_HOLD];
 /** 关这一组里跟着形状走的那几段（换手）：形状只占停留段以后的时间，按它的进度换算。 */
 const onShape = (offset: number) => LAND_HOLD + (1 - LAND_HOLD) * offset;
 /** 背后的暗色和模糊：关一开始就散，形状走完九成七（倒着放到 0.42）时散完——不再等面板落定以后才散。 */
@@ -414,7 +432,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       // 来处的底铺满整个飞行窗口（替身底下一层，和替身同进同出）：窗口比来处大的那几帧露出的也是来处所在的那块底（信纸），
       // 不是面板自己的实底——来处是信纸上一枚小标签时，以前飞着的是一块深色（浅色下是白色）的方块，落地前在标签上压成一颗深色药丸。
       // 替身自己的样式（类名带的淡底色、圆角）不动，画在这层上面。
-      const fill = source ? fillBehind(source) : null;
+      // 没有底板的纸不铺：纸自己就是底。顶栏里的按钮也不铺：它身后没有卡，找到的是页面的深色画布，铺上去就是一块没边的黑板。
+      const fill = source && !bare && !source.closest('.shell-head') ? fillBehind(source) : null;
       if (fill) {
         const backing = document.createElement('div');
         Object.assign(backing.style, { position: 'absolute', left: '0', top: '0', width: 'var(--flight-w, 100%)', height: 'var(--flight-h, 100%)', zIndex: '3', borderRadius: 'inherit', background: fill, pointerEvents: 'none' });
@@ -450,7 +469,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     if (closing && source) {
       // 真按钮在面板底下提前亮起来（[data-dialog-source="fading"] 不再被样式表压成透明，透明度交给这一段）。
       source.setAttribute('data-dialog-source', 'fading');
-      flight.add(source, [{ opacity: 1 }, { opacity: 1, offset: SOURCE_IN[0] }, { opacity: 0, offset: SOURCE_IN[1] }, { opacity: 0 }]);
+      const [at, until] = sourceInFor(bare, coversRect(target, from ?? start));
+      flight.add(source, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
     }
     // 开：窗口一开始长就换手（正文画好了就接，最早 4%）。
     // 以前只有小来处（一颗按钮，「动笔写信」的绿色块一直跟着走）这样，卡片这类大来处要等到
@@ -460,11 +480,14 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     const earliest = 0.04;
     if (closing) {
       // 关：倒着放。内容在回程前段淡掉，替身接着亮起来（CLOSE_CONTENT_OUT / CLOSE_REPLICA_IN 上面的说明）。
-      if (content) flight.add(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: onShape(CLOSE_CONTENT_OUT[0]) }, { opacity: 1, offset: onShape(CLOSE_CONTENT_OUT[1]) }, { opacity: 1 }]);
+      const landed = (span: readonly [number, number]): readonly [number, number] => [onShape(span[0]), onShape(span[1])];
+      const contentOut = bare ? BARE_PAPER_OUT : landed(CLOSE_CONTENT_OUT);
+      const replicaIn = bare ? BARE_REPLICA_IN : landed(CLOSE_REPLICA_IN);
+      if (content) flight.add(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: contentOut[0] }, { opacity: 1, offset: contentOut[1] }, { opacity: 1 }]);
       // 底层比替身早亮：内容一开始淡就铺上来源那块底（盖在淡掉的内容上），不留面板自己的深色实底在中间露一下。
       for (const layer of replicaLayers) {
-        const [at, until] = layer === replica ? CLOSE_REPLICA_IN : [CLOSE_CONTENT_OUT[0] + 0.06, CLOSE_CONTENT_OUT[1]];
-        flight.add(layer, [{ opacity: 1 }, { opacity: 1, offset: onShape(at) }, { opacity: 0, offset: onShape(until) }, { opacity: 0 }]);
+        const [at, until] = layer === replica ? replicaIn : landed([CLOSE_CONTENT_OUT[0] + 0.06, CLOSE_CONTENT_OUT[1]]);
+        flight.add(layer, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
       }
     } else {
       // 开：内容画好了（下一帧以后）才和替身换手，最早在 earliest。

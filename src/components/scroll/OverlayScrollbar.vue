@@ -165,7 +165,7 @@ const trackDown = (event: PointerEvent) => {
 <style scoped>
 /* 右缘 14px 宽的感应带：平时透明，指针进来就亮。看得见的细条只有 4px，悬停 / 拖动时加宽到 8px。
    淡入淡出分开做：细条跟着滚动出没，年份刻度在长列表里常显（pinned）。 */
-.overlay-scroll { position: absolute; right: 0; z-index: 40; width: 14px; touch-action: none; }
+.overlay-scroll { position: absolute; right: 0; z-index: 40; width: 14px; touch-action: none; transition: opacity 200ms ease; }
 .thumb, .year { opacity: 0; transition: opacity 260ms ease 120ms; }
 .overlay-scroll.shown .thumb, .overlay-scroll.shown .year, .overlay-scroll.pinned .year { opacity: 1; transition-delay: 0ms; transition-duration: 140ms; }
 .thumb { position: absolute; top: 0; right: 0; width: 14px; cursor: default; }
