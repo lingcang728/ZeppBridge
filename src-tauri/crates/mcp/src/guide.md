@@ -45,6 +45,10 @@ Every write below is recorded in a change ledger. The user can undo each one in 
 - `sync_now` — pull new data from Zepp cloud, same path as `zeppbridge-cli sync`. Waits up to 45 s; `running` means it continues in the background, `deferred` means ZeppBridge is reorganising local data first. Many AI apps time out tool calls after 60 s — do not call it repeatedly. No new data is normal until the watch has synced to the Zepp App.
 - `export_data` — write a summary JSON of a date range (≤ 366 days, no routes) into the `exports` folder and return its name (relative to the data folder; no absolute paths are returned). Only when the user wants a file.
 
+## Prompts
+
+The server offers ready-made questions as MCP prompts (slash commands in many AI apps): `review_workout`, `recent_sessions`, `same_route`, `race_review`, `strength_progress`, `plan_tomorrow`, `recovery_day`, `comeback`, `week_review`, `compare_periods`. Each one comes with the data already selected; only call tools for what is missing from it.
+
 ## Scope
 
 If the user turned on "Only shared tasks", this server only sees the workouts and dates of tasks marked "Open to MCP", and every whole-library, coach, write and action tool is refused with `err.mcp.scope_denied`.

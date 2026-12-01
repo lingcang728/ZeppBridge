@@ -438,6 +438,39 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 服务发布 `zeppbridge://guide`（`resources/list` / `resources/read`，握手的 `instructions` 里
 点了名）：工具清单、推荐顺序（先 `get_training_context`）、数据口径和怎么撤销。
 
+### 提问模板（prompts）
+
+服务还发布一组现成的问题（`prompts/list` / `prompts/get`），和首页「今日一问」是同一套题：选一个，
+ZeppBridge 就按发牌的规则挑好数据，连问题一起交给 AI。支持 MCP prompts 的客户端会把它们显示成
+斜杠命令或菜单项：
+
+- **Claude Code**：输入 `/`，找 `/mcp__zeppbridge__review_workout` 这一类（中间是你给服务器起的名字）。
+- **Claude Desktop**：输入框的「+」› 从 ZeppBridge 添加。
+- **VS Code（Copilot Chat）**：输入 `/mcp.zeppbridge.`。
+- **Cursor** 等：在 `/` 菜单里找同名的命令。
+- 客户端没有这个入口时照常提问就行，AI 用工具能取到同样的数据。
+
+有哪些（参数全部可选，都是字符串）：
+
+- `review_workout`：复盘一次运动，默认最近一次；`workoutId`、`sport`、`date`（YYYY-MM-DD）。
+  带上同类的前四次（120 天内、十分钟以上）和这一次对个人基线的比较。
+- `recent_sessions`：同一种运动最近六次，强度在升、持平还是下降；`sport`。
+- `same_route`：同一条路线的历次；`workoutId`。
+- `race_review`：比赛和赛前四周，默认最近一次挂了比赛记录的运动；`workoutId`、`date`。
+- `strength_progress`：力量进步；`actionCode`、`muscleGroup`。
+- `plan_tomorrow`：排明天；`sport`。只存草稿，不发手表。
+- `recovery_day`：把今天安排成恢复日。
+- `comeback`：歇了几天后怎么回来；`sport`。
+- `week_review`：一周回顾，默认上一个整周；`date`（那一周里的任意一天）。
+- `compare_periods`：两段时间对比，默认到昨天为止的 28 天和再前 28 天；`startDate`、`endDate`、
+  `compareStartDate`、`compareEndDate`。
+
+`sport` 写 run、ride、swim、hike、strength、mobility，或者具体的运动类型。
+
+模板里的数据是以这条连接的访问范围调上面那些工具取来的，不多给一个字段：排除的指标不出现。
+`--scope task` 下只列 `review_workout` 和 `recent_sessions`，也只看得到授权的运动；其余的要整库视角，
+直接点名也会以 `err.mcp.scope_denied` 拒绝。
+
 ### 契约
 
 握手时服务器就交代边界，不让客户端从一条空序列去猜：

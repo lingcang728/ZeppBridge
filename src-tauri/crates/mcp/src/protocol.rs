@@ -187,7 +187,7 @@ pub(super) fn handle_scoped(
         }
         return Ok(modern_result(json!({
             "supportedVersions": SUPPORTED_PROTOCOL_VERSIONS,
-            "capabilities": { "tools": {}, "resources": {} },
+            "capabilities": { "tools": {}, "resources": {}, "prompts": {} },
             "instructions": instructions(scope),
             // 握手阶段不打开数据库，所以这里只报模式不报授权数；
             // 每个 tools/call 结果里的 scope.grants 才是实时值。
@@ -215,11 +215,19 @@ pub(super) fn handle_scoped(
                 .map_err(RpcError::from),
             "resources/list" => Ok(modern_result(resource_list())),
             "resources/read" => resource_read(params).map(modern_result),
+            "prompts/list" => {
+                let mut list = prompt_list(scope);
+                list["ttlMs"] = json!(LIST_TTL_MS);
+                // 访问范围不同，列出来的也不同，不能给别的连接共用。
+                list["cacheScope"] = json!("private");
+                Ok(modern_result(list))
+            }
+            "prompts/get" => prompt_get(params, scope, &open_db).map(modern_result),
             // `initialize` / `ping` 在这一版里已经没有了。收到它们说明客户端
             // 把两个时代混着用，明确说清楚比默默照办好。
             other => Err(RpcError::new(
                 ERR_METHOD_NOT_FOUND,
-                format!("不支持的方法：{other}。本服务只提供工具调用和说明书资源。"),
+                format!("不支持的方法：{other}。本服务只提供工具调用、说明书资源和提问模板。"),
             )),
         };
     }
@@ -235,7 +243,7 @@ pub(super) fn handle_scoped(
                 .unwrap_or(LEGACY_PROTOCOL_VERSION);
             Ok(json!({
                 "protocolVersion": requested,
-                "capabilities": { "tools": {}, "resources": {} },
+                "capabilities": { "tools": {}, "resources": {}, "prompts": {} },
                 "serverInfo": server_info(),
                 "instructions": instructions(scope),
                 // 握手只报模式：授权数按调用时实况在每个 tools/call 里给。
@@ -247,9 +255,11 @@ pub(super) fn handle_scoped(
         "tools/call" => call_tool(params, scope).map_err(RpcError::from),
         "resources/list" => Ok(resource_list()),
         "resources/read" => resource_read(params),
+        "prompts/list" => Ok(prompt_list(scope)),
+        "prompts/get" => prompt_get(params, scope, &open_db),
         other => Err(RpcError::new(
             ERR_METHOD_NOT_FOUND,
-            format!("不支持的方法：{other}。本服务只提供工具调用和说明书资源。"),
+            format!("不支持的方法：{other}。本服务只提供工具调用、说明书资源和提问模板。"),
         )),
     }
 }

@@ -543,6 +543,52 @@ The server publishes `zeppbridge://guide` (`resources/list` /
 recommended order (start with `get_training_context`), the data rules and how
 undo works.
 
+### Prompts
+
+The server also publishes ready-made questions (`prompts/list` /
+`prompts/get`), the same set as the "today's question" cards in the app: pick
+one, and ZeppBridge selects the data by the card rules and hands it to the AI
+together with the question. Clients that support MCP prompts show them as slash
+commands or menu items:
+
+- **Claude Code**: type `/` and look for `/mcp__zeppbridge__review_workout` and
+  the like (the middle part is the name you gave the server).
+- **Claude Desktop**: "+" in the message box › Add from ZeppBridge.
+- **VS Code (Copilot Chat)**: type `/mcp.zeppbridge.`.
+- **Cursor** and others: look for the same names in the `/` menu.
+- If your client has no such entry, just ask: the AI can fetch the same data
+  with the tools.
+
+What there is (every argument is optional and a string):
+
+- `review_workout`: review one workout, by default the latest; `workoutId`,
+  `sport`, `date` (YYYY-MM-DD). Includes the four before it of the same kind
+  (within 120 days, ten minutes or longer) and the comparison with your own
+  baseline.
+- `recent_sessions`: the last six sessions of one sport, and whether intensity
+  is going up, flat or down; `sport`.
+- `same_route`: every attempt at the same route; `workoutId`.
+- `race_review`: a race and the four weeks before it, by default the latest
+  workout linked to a race; `workoutId`, `date`.
+- `strength_progress`: strength progress; `actionCode`, `muscleGroup`.
+- `plan_tomorrow`: plan tomorrow; `sport`. Saves a draft only, nothing goes to
+  the watch.
+- `recovery_day`: turn today into a recovery day.
+- `comeback`: how to come back after some days off; `sport`.
+- `week_review`: a week in review, by default the last full week; `date` (any
+  day of that week).
+- `compare_periods`: two periods side by side, by default the 28 days up to
+  yesterday and the 28 before them; `startDate`, `endDate`, `compareStartDate`,
+  `compareEndDate`.
+
+`sport` is run, ride, swim, hike, strength, mobility, or an exact workout type.
+
+The data in a prompt comes from calling the tools above with this connection's
+access scope, and carries nothing more: metrics you excluded do not appear.
+Under `--scope task` only `review_workout` and `recent_sessions` are listed, and
+they see only the shared workouts; the others need the whole library and are
+refused with `err.mcp.scope_denied` even when asked for by name.
+
 ### The contract
 
 The handshake states the boundaries instead of leaving a client to guess from an
