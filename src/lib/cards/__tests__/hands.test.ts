@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   comeback, distanceBest, drawOut, handPicks, nightFlags, planTomorrow, raceLike, raceReview, recoveryDay, recoveryNights, refineSameRoute,
-  reviewWorkout, sameRoute, swapIn, trackDistance, HAND_MAX, type HandFacts, type HandNight, type HandResult, type HandWorkout,
+  reviewWorkout, sameRoute, swapIn, trackDistance, weekDays, weekReview, HAND_MAX, type HandFacts, type HandNight, type HandResult, type HandWorkout,
 } from '../hands';
 import { addDays } from '../../aiTask/bridgeScale';
 
@@ -156,6 +156,32 @@ describe('首页建议卡点进来的牌', () => {
     expect(tomorrow.params.tomorrow).toBe(addDays(TODAY, 1));
     expect(tomorrow.cards.filter((card) => card.kind === 'workout').length).toBe(2);
     expect(planTomorrow(facts([], []))).toEqual({ ok: false, kind: 'plan_tomorrow', reason: 'no_data' });
+  });
+});
+
+describe('上一周', () => {
+  // 2026-11-09 是周一，2026-11-15 是周日；TODAY（11-20）往前数是 11 天和 5 天。
+  const START = '2026-11-09';
+  it('周一到周日一天一格：有运动画最长的那次，没运动画那一晚，都没有就空着', () => {
+    const list = [run(11, 3, 330, { workout_id: 'short' }), run(11, 10, 330, { workout_id: 'long' }), run(4, 5, 330, { workout_id: 'this-week' })];
+    const days = weekDays(facts(list, [night(11), night(9), night(8, { duration_min: null, hrv: null, resting_hr: null })]), START);
+    expect(days.map((day) => day.date)).toEqual(Array.from({ length: 7 }, (_, i) => addDays(START, i)));
+    const first = days[0]!.card;
+    expect(first?.kind === 'workout' && first.workout.workout_id).toBe('long');
+    expect(days[0]!.spare.length).toBe(2);
+    expect(days[2]!.card?.kind).toBe('night');
+    expect(days[3]!.card).toBeNull();
+    expect(days.filter((day) => day.card).length).toBe(2);
+  });
+
+  it('发成一手：每天最多一张，其余进备选，整周都交；一天数据都没有就不发', () => {
+    const list = [run(11, 3, 330, { workout_id: 'short' }), run(11, 10, 330, { workout_id: 'long' }), run(5, 5, 330, { workout_id: 'sunday' })];
+    const hand = dealt(weekReview(facts(list, [night(9)]), START));
+    expect(ids({ ok: true, hand })).toEqual(['long', addDays(TODAY, -9), 'sunday']);
+    expect(hand.bench.map((card) => (card.kind === 'workout' ? card.workout.workout_id : card.date))).toContain('short');
+    expect(hand.span).toMatchObject({ from: START, to: '2026-11-15' });
+    expect(handPicks(hand).byCategory.get('training')?.length).toBe(7);
+    expect(weekReview(facts([run(4, 5, 330)], [night(4)]), START)).toEqual({ ok: false, kind: 'week_review', reason: 'no_data' });
   });
 });
 

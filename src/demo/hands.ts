@@ -7,7 +7,7 @@
  */
 import type { DemoData } from './dataset';
 import type { DemoHandler } from './operations';
-import { dayKey } from './rng';
+import { at, dayKey, round } from './rng';
 import type { HandFacts, HandLines, HandNight, HandWorkout, Suggestion } from '../types/hands';
 
 /** 虚构的环线起点（不是任何人的真实位置）。 */
@@ -21,6 +21,47 @@ const loopPoint = (t: number, km: number, wobble: number): [number, number] => {
   const r = (km / (2 * Math.PI)) * KM_DEG;
   const a = t * Math.PI * 2;
   return [LOOP[0] + r * Math.sin(a) * (1 + wobble * Math.sin(a * 3)), LOOP[1] + r * (1 - Math.cos(a)) * 1.4];
+};
+
+/** 刚过完的那一周（周一到周日）的每周卡：和此前四周比，挑变化最大的一项（每项先除以自己的一步，和后端同一套）。 */
+const WEEK_STEPS: Array<[string, string, number]> = [
+  ['resting_hr', 'bpm', 4], ['hrv', 'ms', 10], ['stress', 'score', 10], ['sleep_duration', 'min', 7], ['workout_count', '次', 35],
+];
+const demoWeek = (data: DemoData): Suggestion | null => {
+  const weekday = data.now.getDay() || 7;
+  const day = (offset: number) => dayKey(at(data.now, offset));
+  const start = day(-weekday - 6);
+  const end = day(-weekday);
+  const baselineStart = day(-weekday - 34);
+  const read = (name: string, from: string, to: string): number[] => {
+    if (name === 'sleep_duration') {
+      return data.sleeps
+        .filter((s) => { const date = dayKey(new Date(s.end_time)); return date >= from && date < to; })
+        .flatMap((s) => (s.duration_minutes ? [s.duration_minutes] : []));
+    }
+    if (name === 'workout_count') {
+      const count = data.workouts.filter((w) => { const date = dayKey(new Date(w.start_time)); return date >= from && date < to; }).length;
+      return count ? [from === start ? count : count / 4] : [];
+    }
+    return (data.metrics[name] ?? []).filter((p) => p.date >= from && p.date < to).map((p) => p.value);
+  };
+  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const ranked = WEEK_STEPS.flatMap(([metric, unit, step]) => {
+    const recent = read(metric, start, day(-weekday + 1));
+    const before = read(metric, baselineStart, start);
+    if (!recent.length || !before.length) return [];
+    const percent = round((mean(recent) / mean(before) - 1) * 100, 1);
+    return [{ metric, unit, value: mean(recent), baseline: mean(before), percent, days: recent.length, score: Math.abs(percent) / step }];
+  }).sort((x, y) => y.score - x.score);
+  const top = ranked[0];
+  if (!top) return null;
+  return {
+    code: 'week_review', key: `week_review:${end}`, week_start: start, week_end: end,
+    headline: {
+      metric: top.metric, unit: top.unit, value: round(top.value, 1), baseline: round(top.baseline, 1), delta_percent: top.percent,
+      direction: Math.abs(top.percent) < 1 ? 'same' : top.percent > 0 ? 'higher' : 'lower', days: top.days,
+    },
+  };
 };
 
 export const createDemoHands = (data: DemoData): Record<string, DemoHandler> => {
@@ -68,6 +109,8 @@ export const createDemoHands = (data: DemoData): Record<string, DemoHandler> => 
           deep_min: night.deep_min, baseline_deep_min: night.deep_min, short: true, deep_low: false, baseline_nights: 28,
         });
       }
+      const week = demoWeek(data);
+      if (week) out.push(week);
       return out;
     },
     card_hand_facts: (a): HandFacts => {

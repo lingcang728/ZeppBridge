@@ -10,7 +10,7 @@ import { ref, shallowRef } from 'vue';
 import { backend } from '../lib/bridge';
 import { useAiTaskDraft } from './useAiTaskDraft';
 import {
-  comeback, dealQuestion, FACT_DAYS, handPicks, ownBucketKm, ownBucketM, planTomorrow, recoveryDay, refineSameRoute, reviewWorkout, sessionReview, sportOf,
+  comeback, dealQuestion, FACT_DAYS, handPicks, ownBucketKm, ownBucketM, planTomorrow, recoveryDay, refineSameRoute, reviewWorkout, sessionReview, sportOf, weekReview,
   type Hand, type Sport, type HandResult, type QuestionHandKind, type SuggestHandKind,
 } from '../lib/cards/hands';
 import { MAX_LINE_WORKOUTS } from '../lib/cards/hands/constants';
@@ -77,6 +77,8 @@ const dealHand = (kind: HandKind, from: HandFacts, suggestion: Suggestion | null
       return planTomorrow(from);
     case 'session_review':
       return sessionReview(from);
+    case 'week_review':
+      return suggestion?.code === 'week_review' ? weekReview(from, suggestion.week_start) : { ok: false, kind, reason: 'no_data' };
     default:
       return dealQuestion(kind, from);
   }
@@ -140,6 +142,7 @@ export const handQuestion = (hand: Hand, t: HandsText, suggestion: Suggestion | 
       return STRENGTH_LIKE.has(sportOf(String(p.type))) ? q.sessionStrength(what, count) : q.sessionReview(what, count);
     }
     case 'recovery_nights': return q.recovery_nights;
+    case 'week_review': return q.week_review(md(String(p.start)), md(String(p.end)));
     case 'review_workout': return q.review_workout;
     case 'recovery_day': return q.recovery_day;
     case 'comeback': return q.comeback(suggestion?.code === 'long_idle' ? suggestion.days : Math.max(1, Number(p.days ?? 0)));
@@ -157,6 +160,7 @@ export const handSubtitle = (hand: Hand, t: HandsText): string | null => {
     case 'recovery_nights': return t.kindSub.recovery_nights;
     case 'plan_tomorrow': return md(String(p.tomorrow));
     case 'session_review': return workoutLabel(String(p.type));
+    case 'week_review': return `${md(String(p.start))}–${md(String(p.end))}`;
     default: return null;
   }
 };
