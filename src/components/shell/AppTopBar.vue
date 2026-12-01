@@ -109,7 +109,7 @@ const messages = defineMessages(
     localeLabel: 'Idioma de la interfaz',
     readyPill: 'Datos listos · pasar a la IA',
     readyTitle: 'Sincronización completada: datos al día. Clic para pasar a la IA.',
-    readyFirstPill: 'Ya llegaron tus datos · ver esta semana',
+    readyFirstPill: 'Primeros datos · ver la semana',
     readyFirstTitle: 'Primera sincronización completada. Haz clic para ir al resumen y ver cómo va esta semana frente a lo habitual.',
     mailTitle: 'Nueva carta · haz clic para escribir, mantén pulsado para abrir el buzón',
     holdForLetters: 'Mantén pulsado para abrir el buzón',
@@ -447,12 +447,13 @@ const overlaps = (): boolean => {
   return false;
 };
 /** 等 DOM 换成新档位，再让传送带按新标签量一次宽度、把宽度也写进 DOM。
+    最后一档语言轮是藏着的，从那一档降下来也要重量：藏着时量到的是 0，照它算什么都放得下。
     只有标签真的变了（换语言、全名 ↔ 短码、字体刚加载完）才量：量一次要把整页强制排版一遍，
     拖窗口边框时每帧都在重排档位，每一档都量就是每帧好几次整页排版。 */
 let measuredKey = '';
 const settleLayout = async () => {
   await nextTick();
-  const key = `${locale.value}:${fit.value >= FIT_SHORT_LOCALE}`;
+  const key = `${locale.value}:${fit.value >= FIT_SHORT_LOCALE}:${fit.value < FIT_MAX}`;
   if (key !== measuredKey) {
     localeWheel.value?.measure();
     measuredKey = key;
@@ -755,6 +756,8 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
   animation: sync-text-in var(--dur-slow) var(--ease-out); }
 @keyframes sync-text-in { from { opacity: 0; } }
 .sync-pill.is-ready { color: var(--ink); font-weight: 600; }
+/* 请人点的这一句要写全，不截断；放不下由 refit 升档让位。 */
+.sync-pill.is-ready .sync-text { max-width: none; }
 .sync-pill.is-ready .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .ready-arrow { color: var(--accent); }
 

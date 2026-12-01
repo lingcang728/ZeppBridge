@@ -904,7 +904,7 @@ export default {
       localeLabel: 'Idioma da interface',
       readyPill: 'Dados prontos · Enviar para IA',
       readyTitle: 'Sincronização concluída e dados em dia. Clique para enviar à IA.',
-      readyFirstPill: "Primeiros dados chegaram · ver esta semana",
+      readyFirstPill: "Primeiros dados · ver a semana",
       readyFirstTitle: "Primeira sincronização concluída. Clique para ver na visão geral como esta semana se compara ao habitual.",
       mailTitle: 'Nova carta · clique para escrever, mantenha pressionado para abrir a caixa de cartas',
       holdForLetters: 'Mantenha pressionado para abrir a caixa de cartas',

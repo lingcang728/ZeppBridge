@@ -963,7 +963,7 @@ export default {
       readyPill: 'Gegevens klaar · naar de AI',
       readyTitle:
         'Synchronisatie voltooid en je lokale gegevens zijn bijgewerkt. Klik om ze naar de AI te sturen.',
-      readyFirstPill: "Eerste gegevens binnen · bekijk deze week",
+      readyFirstPill: "Eerste gegevens · bekijk de week",
       readyFirstTitle: "Eerste synchronisatie klaar. Klik om in het overzicht te zien hoe deze week zich verhoudt tot normaal.",
       mainNav: 'Hoofdnavigatie',
       brandHome: 'ZeppBridge 3 · Overzicht',

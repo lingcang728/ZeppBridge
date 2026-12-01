@@ -1744,7 +1744,7 @@ export default {
     timeUnknown: 'Ora sconosciuta',
     readyPill: 'Dati pronti · affida all’IA',
     readyTitle: 'Sincronizzazione completata, dati locali aggiornati. Fai clic per affidarli all’IA.',
-    readyFirstPill: 'Primi dati ricevuti · vedi questa settimana',
+    readyFirstPill: 'Primi dati · vedi la settimana',
     readyFirstTitle: 'Prima sincronizzazione completata. Fai clic per vedere nella panoramica come questa settimana si confronta con il solito.',
     connectPill: 'Collega account',
     syncingProgress: (current: number, total: number) => `Sincronizzazione ${current}/${total}`,

@@ -1798,7 +1798,7 @@ export default {
       "localeLabel": 'Idioma de la interfície',
       "readyPill": 'Dades a punt · Enviar a la IA',
       "readyTitle": 'Sincronització completada: les dades locals estan actualitzades. Fes clic per enviar-les a la IA.',
-      "readyFirstPill": 'Ja tens les primeres dades · veure aquesta setmana',
+      "readyFirstPill": 'Primeres dades · veure la setmana',
       "readyFirstTitle": 'Primera sincronització completada. Fes clic per anar al resum i veure com es compara aquesta setmana amb l’habitual.',
       "mailTitle": 'Correu nou · fes clic per escriure a l’autor; mantén premut per obrir la bústia',
       "holdForLetters": 'Mantén premut per obrir la bústia',

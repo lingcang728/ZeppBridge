@@ -1794,7 +1794,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       readyPill: 'Daten bereit · an die KI',
       readyTitle:
         'Synchronisierung abgeschlossen · Daten aktuell. Klicken für Übergabe an die KI.',
-      readyFirstPill: "Erste Daten sind da · diese Woche ansehen",
+      readyFirstPill: "Erste Daten da · Woche ansehen",
       readyFirstTitle: "Erste Synchronisierung fertig. Klicke, um in der Übersicht zu sehen, wie diese Woche im Vergleich zu sonst aussieht.",
       syncFailed: 'Synchronisierung fehlgeschlagen',
       syncNow: 'Jetzt synchronisieren',

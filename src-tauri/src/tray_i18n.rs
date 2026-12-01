@@ -96,6 +96,12 @@ const IT: TrayLabels = TrayLabels {
     quit: "Esci",
 };
 
+const PL: TrayLabels = TrayLabels {
+    show: "Otwórz ZeppBridge",
+    sync: "Synchronizuj teraz",
+    quit: "Zakończ",
+};
+
 const KO: TrayLabels = TrayLabels {
     show: "ZeppBridge 열기",
     sync: "지금 동기화",
@@ -127,6 +133,7 @@ pub fn tray_labels(locale: &str) -> TrayLabels {
             "hi" | "hi-in" => return HI,
             "fr" => return FR,
             "it" => return IT,
+            "pl" => return PL,
             "ko" => return KO,
             _ => {}
         }
@@ -151,6 +158,8 @@ mod tests {
         assert_eq!(tray_labels("zh").quit, "退出");
         assert_eq!(tray_labels("es").quit, "Salir");
         assert_eq!(tray_labels("it").quit, "Esci");
+        assert_eq!(tray_labels("pl").quit, "Zakończ");
+        assert_eq!(tray_labels("pl-PL").show, "Otwórz ZeppBridge");
     }
 
     #[test]

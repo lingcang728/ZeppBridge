@@ -1801,7 +1801,7 @@ export default {
     localeLabel: 'Język interfejsu',
     readyPill: 'Dane gotowe · przekaż do AI',
     readyTitle: 'Synchronizacja zakończona — dane lokalne są aktualne. Kliknij, aby przekazać je do AI.',
-    readyFirstPill: 'Pierwsze dane pobrane · zobacz ten tydzień',
+    readyFirstPill: 'Pierwsze dane · zobacz tydzień',
     readyFirstTitle: 'Pierwsza synchronizacja zakończona. Kliknij, aby przejść do podsumowania i sprawdzić ten tydzień w odniesieniu do normy.',
     mailTitle: 'Nowa wiadomość · kliknij, aby napisać, przytrzymaj, aby otworzyć skrzynkę na listy',
     holdForLetters: 'Przytrzymaj dłużej, aby otworzyć skrzynkę na listy',

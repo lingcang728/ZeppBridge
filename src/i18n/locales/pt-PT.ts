@@ -1284,7 +1284,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       readyPill: 'Dados prontos · Enviar à IA',
       readyTitle:
         'Sincronização concluída: os dados locais estão em dia. Clica para enviar à IA.',
-      readyFirstPill: "Primeiros dados recebidos · ver esta semana",
+      readyFirstPill: "Primeiros dados · ver a semana",
       readyFirstTitle: "Primeira sincronização concluída. Clica para veres na vista geral como esta semana se compara ao habitual.",
       connectPill: 'Ligar conta',
       syncingProgress: (current: number, total: number) => `A sincronizar ${current}/${total}`,

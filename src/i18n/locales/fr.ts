@@ -1478,7 +1478,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       timeUnknown: 'Heure inconnue',
       readyPill: 'Données prêtes · confier à l’IA',
       readyTitle: 'Synchro terminée, données locales à jour. Cliquez pour les confier à l’IA.',
-      readyFirstPill: "Premières données reçues · voir cette semaine",
+      readyFirstPill: "Premières données · voir la semaine",
       readyFirstTitle: "Première synchronisation terminée. Cliquez pour voir dans la vue d’ensemble comment cette semaine se compare à d’habitude.",
       connectPill: 'Connecter le compte',
       syncingProgress: (current: number, total: number) => `Synchronisation ${current}/${total}`,
