@@ -2739,7 +2739,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       colExercise: 'Oefening',
       colLoad: 'Belasting × herh.',
       colDuration: 'Settijd',
-      colHr: 'Gem. hartslag',
+      colHr: 'Gem. HF',
       colElapsed: 'Verstreken',
       colCalories: 'Calorieën',
       caloriesValue: (kcal: string) => `${kcal} kcal`,

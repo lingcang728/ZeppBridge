@@ -296,7 +296,8 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .ex-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .set-table .col-weight { text-align: right; }
 .col-weight > span { display: block; }
-.col-weight:not(.muted) > span { white-space: nowrap; }
+/* 「总次数」和「未记录 / 自重」都不折：窄的时候让动作名那一列换行。只剩三列（下面 440）才放开。 */
+.col-weight > span { white-space: nowrap; }
 .col-chev { width: 22px; padding-left: 0 !important; padding-right: 2px !important; color: var(--subtle); text-align: right; line-height: 0; }
 .chev { transition: transform 500ms cubic-bezier(.4, .6, .2, 1); }
 .chev.open { transform: rotate(180deg); }
@@ -344,11 +345,12 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
   .col-hr { display: none; }
   .set-table.sub .col-load { width: 48%; }
   .set-table th { white-space: normal; word-break: keep-all; vertical-align: bottom; }
-  .set-table th.col-sets { white-space: nowrap; }
+  .set-table th.col-sets, .set-table th.col-reps { white-space: nowrap; }
   .ex-muscle { white-space: normal; }
 }
 @container (max-width: 440px) {
   .col-dur, .col-reps { display: none; }
+  .col-weight.muted > span { white-space: normal; }
   .set-table.sub .col-load { width: auto; }
   .set-table th, .set-table td { padding-left: 3px; padding-right: 3px; }
 }
