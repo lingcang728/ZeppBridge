@@ -53,7 +53,7 @@ import DevicesSection from '../../../views/settings/sections/DevicesSection.vue'
 
 let auth: ReturnType<typeof createAuthFlow>;
 const official = {
-  connected: ref(true), waiting: ref(false), needsReauth: ref(false), busy: ref(false),
+  connected: ref(true), waiting: ref(false), needsReauth: ref(false), known: ref(true), busy: ref(false),
   status: ref({ nickname: 'Test account' }), failureText: ref(null),
   disconnect: vi.fn(),
 };
@@ -74,6 +74,7 @@ beforeEach(() => {
   isSyncing.value = false;
   official.connected.value = true;
   official.needsReauth.value = false;
+  official.known.value = true;
   official.status.value = { nickname: 'Test account' };
   models.value = [];
   deviceError.value = null;
@@ -208,6 +209,14 @@ describe('the two connections are compared before anything is connected', () => 
       expect(html).not.toContain(COMPARE);
       expect(html).toContain('Learn more');
     });
+
+  it('stays folded until both connections have been read', async () => {
+    setup(false, false);
+    official.known.value = false;
+    expect(await render(AccountSection)).not.toContain(COMPARE);
+    official.known.value = true;
+    expect(await render(AccountSection)).toContain(COMPARE);
+  });
 
   it('an expired official authorization is not a first connection', async () => {
     setup(false, false);

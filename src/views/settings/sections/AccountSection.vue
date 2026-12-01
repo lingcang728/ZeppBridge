@@ -30,7 +30,8 @@ const w = useMessages(whyHalfDataMessages);
 const t = useMessages(settingsMessages);
 const tools = useMessages(workoutToolsMessages);
 /* 「为什么有些数据没有？」常驻在这张卡上：只连官方授权的人看到一半数据时，第一个来找的就是这里。
-   一条都没连过时，两条连接的对照直接摊在连接按钮上面，先看清再连；连上任意一条就收回这个入口。 */
+   一条都没连过时，两条连接的对照直接摊在连接按钮上面，先看清再连；连上任意一条就收回这个入口。
+   两边的状态都读到了才算「没连」，连着的人不会先闪一下对照。 */
 const whyOpen = ref(false);
 const { appStatus, isSyncing, syncProgress, dataReady, pickUpReady } = useSyncController();
 const router = useRouter();
@@ -81,7 +82,7 @@ const advancedState = computed(() => {
 });
 const statusLine = computed(() => [a.value.official(officialState.value), a.value.advanced(advancedState.value)].join(' · '));
 const anyConnected = computed(() => official.connected.value || accountRecognized.value);
-const compareOpen = computed(() => !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
+const compareOpen = computed(() => Boolean(appStatus.value) && official.known.value && !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
 
 /** 只放一个按钮：官方没连先连官方；官方好了，再看高级数据要不要验证或登录。 */
 type Action = { label: string; primary: boolean; disabled: boolean; run: () => unknown };

@@ -23,6 +23,8 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
   const t = useMessages(settingsMessages);
   const recoveryText = useMessages(credentialRecoveryMessages);
   const status = ref<OfficialStatus>(idle());
+  /** 连没连上已经问到过一次。之前的 idle 只是还不知道，不能当成没连。 */
+  const known = ref(false);
   const busy = ref(false);
   /** 已经按码本地化好的失败说明（后端原文只兜底）。 */
   const failureText = ref<string | null>(null);
@@ -72,6 +74,7 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
 
   const apply = (next: OfficialStatus) => {
     status.value = next;
+    known.value = true;
     trackWaiting(next.state === 'waiting');
     // 全局状态（顶栏、自动同步、首次同步）由同步控制器统一处理，这里只渲染。
     applyOfficialStatus(next);
@@ -181,6 +184,7 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
       if (gen === attachGen) apply(current);
     } catch {
       // 浏览器预览没有桌面端命令。
+      if (gen === attachGen) known.value = true;
     }
   };
   const detach = () => {
@@ -192,7 +196,7 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
   };
 
   return {
-    status, busy, failureText, accountConflict, failureConflict, waitingText, checking, waiting, browserTrouble, callbackSlow, connected, needsReauth, linkCopied,
+    status, known, busy, failureText, accountConflict, failureConflict, waitingText, checking, waiting, browserTrouble, callbackSlow, connected, needsReauth, linkCopied,
     start, cancel, recover, checkNow, disconnect, copyLink, attach, detach,
   };
 };
