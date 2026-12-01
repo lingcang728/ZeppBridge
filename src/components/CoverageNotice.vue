@@ -43,6 +43,7 @@ const messages = defineMessages(
       '同步跑通了，但一条记录也没取到。可能这账号在 Zepp 里本就没有这段数据，也可能手表还没上传到 Zepp App。先在手机 Zepp 里确认有数据，再回来同步。',
     emptyUnconfirmedRegion:
       '同步跑通了，但一条记录也没取到。登录时没能确认账号属于哪个 Zepp 区域，现在用的是猜的那个——打向错误区域的同步就是这样：一路成功，什么都没有。重新连接账号试试。',
+    // 绑定邮箱的菜单路径只核对过简体中文版 Zepp App；其他语言不写菜单名（见 WhyHalfData.i18n.ts）。
     wrongAccount: '登录的可能不是手表绑定的那个账号；用 Google / Apple 注册的账号，要先在 Zepp App 里绑定邮箱（首页右上角头像 → 最下面的「设置」→「账号与安全」→「更换邮箱」），再用邮箱登录。',
     reconnect: '去重新连接',
     short: (covered: number, earliest: string) =>
@@ -61,7 +62,7 @@ const messages = defineMessages(
       'Sync ran but brought back nothing. Either this account has no Zepp data for this period, or the watch has not uploaded to the Zepp app yet. Check Zepp on your phone, then sync again.',
     emptyUnconfirmedRegion:
       'Sync ran but brought back nothing. Sign-in could not confirm your account’s Zepp region, so ZeppBridge is guessing — a sync aimed at the wrong region succeeds and returns nothing, exactly like this. Reconnect your account.',
-    wrongAccount: 'You may have signed in to a different account than the one paired with your watch. If you created that account with Google or Apple, first link an email address in the Zepp app. Tap your profile photo at the top right of the home screen. Open the settings at the bottom of the page, go to the account and security section, and choose the option to change your email address. Then return to ZeppBridge and sign in with that address.',
+    wrongAccount: 'You may have signed in to a different account than the one paired with your watch. If you created that account with Google or Apple, first link an email address to it in the Zepp app. Then return to ZeppBridge and sign in with that address.',
     reconnect: 'Reconnect account',
     short: (covered: number, earliest: string) =>
       `This machine holds ${covered} days (earliest ${earliest}). Earlier dates are blank because they are not fetched yet — not because you recorded nothing then.`,
@@ -79,7 +80,7 @@ const messages = defineMessages(
       'La sincronización funcionó, pero no trajo ni un registro. O esta cuenta no tiene datos de este periodo en Zepp, o el reloj aún no los sube a la app Zepp. Confirma en la app Zepp del teléfono que haya datos y vuelve a sincronizar.',
     emptyUnconfirmedRegion:
       'La sincronización terminó, pero no trajo nada. Al iniciar sesión no se pudo confirmar la región Zepp de tu cuenta, así que ZeppBridge está usando una región adivinada: una sincronización a la región equivocada hace justo esto, funciona y no devuelve nada. Vuelve a conectar tu cuenta.',
-    wrongAccount: 'Puede que hayas iniciado sesión con una cuenta distinta de la vinculada a tu reloj. Si creaste esa cuenta con Google o Apple, primero añade un correo electrónico en la app Zepp. En la pantalla de inicio, toca el avatar en la esquina superior derecha y abre Ajustes al final de la página. Ve a Cuenta y seguridad y elige Cambiar correo electrónico. Luego vuelve a ZeppBridge e inicia sesión con ese correo.',
+    wrongAccount: 'Puede que hayas iniciado sesión con una cuenta distinta de la vinculada a tu reloj. Si creaste esa cuenta con Google o Apple, primero vincula una dirección de correo electrónico a esa cuenta desde la app Zepp. Luego vuelve a ZeppBridge e inicia sesión con esa dirección.',
     reconnect: 'Volver a conectar la cuenta',
     short: (covered: number, earliest: string) =>
       `Este equipo solo tiene ${covered} días de datos (desde ${earliest}). Lo anterior está en blanco porque aún no se descarga de la nube, no porque no hubiera registros.`,

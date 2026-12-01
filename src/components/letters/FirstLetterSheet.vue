@@ -17,6 +17,7 @@ import { formatDistance, formatDuration } from '../../lib/format';
 import { workoutLabel } from '../../lib/labels';
 import { firstLetterAsks, shortOfAYear, sportTotals, type FirstAsk } from '../../lib/letters/firstLetter';
 import { metricColor } from '../../lib/metricTone';
+import { tidyStops as tidy } from '../../lib/tidyStops';
 import type { InsightFact } from '../../types';
 import type { FirstLetter } from '../../types/letters';
 
@@ -28,8 +29,6 @@ const router = useRouter();
 const deal = useHandDeal();
 onMounted(() => { void deal.loadFacts(); });
 
-/* 有的语言日期、单位自带句点（2025 г.、39 Min.），落在句末会变成两个。 */
-const tidy = (text: string) => text.replace(/\.\.(?=\s|$)/g, '.');
 const amountOf = (meters: number | null, seconds: number) =>
   [meters ? formatDistance(meters) : '', seconds > 0 ? formatDuration(seconds / 60) : ''].filter(Boolean).join(t.value.and);
 const totals = computed(() => sportTotals(props.letter));
