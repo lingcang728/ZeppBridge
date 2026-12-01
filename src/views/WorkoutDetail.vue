@@ -6,7 +6,7 @@
  * 数据和动作在 composables/useWorkoutDetail.ts，显示计算在 useWorkoutPresentation.ts，力量训练的联动在
  * useStrengthDetail.ts，轨迹几何和图表配置在 lib/workoutRoute.ts、lib/workoutCharts.ts，各张卡在 components/workout/。
  * 有哪些卡由这里按数据决定：没有数据的卡直接不出现，不放空卡。 */
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import WorkoutTools from '../components/WorkoutTools.vue';
 import { workoutToolsMessages } from '../components/WorkoutTools.i18n';
@@ -29,6 +29,8 @@ import WorkoutStrengthCard from '../components/workout/WorkoutStrengthCard.vue';
 import WorkoutStrengthMapCard from '../components/workout/WorkoutStrengthMapCard.vue';
 import WorkoutFeelCard from '../components/workout/WorkoutFeelCard.vue';
 import WorkoutProvenanceCard from '../components/workout/WorkoutProvenanceCard.vue';
+import WorkoutTrimDialog from '../components/workout/WorkoutTrimDialog.vue';
+import { trimMessages } from '../components/workout/trim.i18n';
 import AskAiButton from '../components/ask/AskAiButton.vue';
 import { CARD_GLYPHS, WORKOUT_CARDS, type StageCard } from '../components/workout/workoutCards';
 import { stageMessages } from '../components/workout/stage/stage.i18n';
@@ -39,6 +41,7 @@ import { expectsRoute } from '../lib/workoutGps';
 import { sportClass } from '../lib/stage/prefs';
 import { useWorkoutDetail } from '../composables/useWorkoutDetail';
 import { useWorkoutFitCorrection } from '../composables/useWorkoutFitCorrection';
+import { useWorkoutTrim } from '../composables/useWorkoutTrim';
 import { useWorkoutPresentation } from '../composables/useWorkoutPresentation';
 import { useStrengthDetail } from '../composables/useStrengthDetail';
 import type { StrengthWorkoutDetail } from '../types';
@@ -65,6 +68,10 @@ const {
 } = useWorkoutDetail(workoutId);
 /* reactive 包一层：模板里不用写 .value，状态（刚才那句提示）跟着卡走。 */
 const fit = reactive(useWorkoutFitCorrection(workoutId));
+const trim = reactive(useWorkoutTrim(workoutId));
+const trimText = useMessages(trimMessages);
+const trimOrigin = ref<HTMLElement | null>(null);
+const showTrim = (origin: HTMLElement) => { trimOrigin.value = origin; trim.show(); };
 /* 列表缩放的第四档：Ctrl + 滚轮往外退回运动列表的日档、停在这一次上（lib/album/recordZoom.ts）。 */
 useRecordZoomOut({ kind: 'workouts', listName: 'WorkoutList', listPath: '/workouts', id: () => workoutId.value, day: () => (workout.value ? localDay(workout.value.start_time) : null) });
 
@@ -139,7 +146,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
             <GlyphTile :name="workoutArt" tone="activity" :size="46" />
             <div class="detail-name">
               <h1 id="workout-detail-title">{{ sportName }}</h1>
-              <p class="detail-time"><Icon name="clock" :size="14" />{{ formatDate(workout.start_time, 'dated') }} {{ formatTime(workout.start_time) }} · {{ formatClock(durationMinutes) }}</p>
+              <p class="detail-time"><Icon name="clock" :size="14" />{{ formatDate(workout.start_time, 'dated') }} {{ formatTime(workout.start_time) }} · {{ formatClock(durationMinutes) }}<span v-if="workout.local_trim" class="trim-badge">{{ trimText.badge }}</span></p>
             </div>
           </div>
           <p v-if="workout.effective_type === 'strength' && !series?.strength?.sets?.length" class="footnote">{{ tools.strengthHint }}</p>
@@ -190,9 +197,11 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         </template>
         <template #feel><WorkoutFeelCard :workout-id="workoutId" /></template>
         <template #provenance>
-          <WorkoutProvenanceCard :workout="workout" :device-name="deviceName" :sync-badge="syncBadge" :fit="fit" @replace-fit="fit.replace" @restore-fit="fit.restore" @refetch="fit.refetch" />
+          <WorkoutProvenanceCard :workout="workout" :device-name="deviceName" :sync-badge="syncBadge" :fit="fit" :trim="trim" :trimmable="(series?.samples.length ?? 0) > 1"
+            @replace-fit="fit.replace" @restore-fit="fit.restore" @refetch="fit.refetch" @choose-sets="fit.chooseSets" @trim="showTrim" @undo-trim="trim.undo" />
         </template>
       </StageShell>
+      <WorkoutTrimDialog v-if="trim.open && series" :start="workout.start_time" :end="workout.end_time" :samples="series.samples" :busy="trim.busy" :error="trim.error" :origin="trimOrigin" @close="trim.close" @confirm="trim.trim" />
       <p class="page-foot"><GlyphTile name="secure" :size="18" />{{ routeExpected ? t.pageFoot : t.pageFootNoRoute }}</p>
     </template>
     </template>
@@ -207,6 +216,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
 .detail-name { min-width: 0; }
 .detail-name h1 { margin: 0; overflow: hidden; color: var(--ink); font-size: clamp(22px, 2.4vw, 32px); line-height: 1.15; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
 .detail-time { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.trim-badge { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: var(--fs-xs); white-space: nowrap; }
 .type-correct { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--fs-xs); }
 .footnote { margin: 6px 0 0; }
 </style>
