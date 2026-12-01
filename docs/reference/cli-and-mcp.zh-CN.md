@@ -131,6 +131,21 @@ zeppbridge-cli set-type --undo EDIT_ID --json
 
 一次导出最多 366 天。
 
+### 分析
+
+```bash
+zeppbridge-cli analyze strength --muscle back --days 180 --json      # 力量进步：按动作（--action 编号）或肌群
+zeppbridge-cli analyze route --workout <id> --json                   # 同一条路线的历次
+zeppbridge-cli analyze zones --days 84 --json                        # 每周在各心率区间的时间
+zeppbridge-cli analyze compare --from 2026-03-01 --to 2026-03-31 --json   # 两段时间，默认和前面同样长的一段比
+```
+
+只读、不联网，和 MCP 的四个分析型工具是同一份结果。`--json` 里每项指标都有来源（哪张表、官方 / 高级 /
+导入各多少）、单位、时间窗和覆盖（该有几个、实际有几个）。比不出来不算失败：照常以 `0` 退出，`reason`
+写明原因，如 `no_same_route`、`zone_model_not_chosen`、`low_coverage`、`outside_library`。`--days` 最多
+3650；`compare` 的 `--days` 是到昨天为止的 N 天和它前面的 N 天，`--with-from` / `--with-to` 指定拿来比的
+那段。用户关掉「参与分析」的指标会从结果里去掉。
+
 ### 解析器升级
 
 派生记录（运动类型、睡眠分期、压力曲线）在报文第一次入库时产出。解析器改版后，只有重放
@@ -326,6 +341,8 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 - `get_food_data` 只回按天的摄入合计（归身体类），不给逐条记录。
 - 整库视角的工具整体拒绝：`list_available_metrics`、`list_life_events`、`get_data_health`、
   `get_baselines`。
+- 分析型工具整体拒绝：`get_strength_progress`、`get_route_comparison`、
+  `get_heart_rate_zone_weeks`、`get_period_comparison`。裁到授权的那几天就是另一条曲线、另一个纪录了。
 - 教练工具、所有写工具和两个动作整体拒绝。
 
 没选运动的任务（「最近 N 天」）窗口截止到今天，和导出一致。多个任务同时开放时按并集放行。
@@ -353,6 +370,10 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 | `get_sleep_detail` | 一晚睡眠的明细，分期时长单位分钟；`bedtimeJournal` 是这一晚自己记的睡前日志（`beforeBed` 英文码、`wakeMood`），没记是 `null`，任务范围里不带 |
 | `list_life_events` | 指定日期窗口内的本机生活事件 |
 | `get_data_health` | 每条流的抓取 / 解析 / 写入状态与覆盖情况。逐流解析计数把 `empty_response`（Zepp 对那段时间回了空列表：本来就没有，不是错误）和 `quarantined`（解析器读不懂的报文）分开 |
+| `get_strength_progress` | 力量进步：每个动作每一场的最高重量、同重量次数、容量、估算 1RM 与个人纪录，每周各肌群的组数和容量（主练与辅助分开，手表训练负荷另列）。可按 `actionCode`、`muscleGroup`、`days` 筛；没有逐组记录的场次列在 `coverage.missing` |
+| `get_route_comparison` | 同一条路线的历次：用时、距离、配速、平均心率、负荷，锚点对上一次和其余几次的中位数与范围；规则在 `rule`，不返回坐标 |
+| `get_heart_rate_zone_weeks` | 每周在五个心率区间里各多少秒，用的是用户在应用里选的模型；没选就回 `reason`，不替用户挑 |
+| `get_period_comparison` | 两段时间对比：运动合计（按每周比）和睡眠、恢复、活动的按日均值；两边都给覆盖，数据不够就不给变化并写明原因 |
 | `get_training_context` | 近期训练与恢复一次给齐（默认 28 天，最多 90）：按本地日对齐的每日表（准备度、静息心率及基线——取自睡眠汇总的 `rhr`，不是睡眠期间的平均心率——睡眠 HRV 及基线、压力、每日负荷、步数、睡眠与小睡）、每次运动摘要（配速 s/km、心率区间秒数、负荷、训练效果、手表 RPE 和用户自己的 `userRpe` 与酸痛部位）、距上次运动几天、已生效的计划和生活事件（`epoch: true` 是起了名的纪元，如「备战首马」） |
 | `get_athlete_profile` | 最大心率（手表自报 / 近一年实测）、静息心率（睡眠汇总的 `rhr`）、手表的心率区间、乳酸阈值、VO₂max（手表估算）、身高体重、近 90 天跑步、用户写给 AI 的背景、教练笔记（`coachNotes`）和用户的履历（`journal`：本机算的 5K / 10K / 半马 / 全马 PB、还没好和最近好的伤病、带 A/B/C 优先级的将来比赛与比赛成绩、还在穿的跑鞋与里程、纪元） |
 | `get_training_plan` | 训练计划账本：已生效的计划、每个 7 天窗口的送达状态、未发的草稿、是否允许 AI 直接发布 |
@@ -382,6 +403,10 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 `get_metric_series` 对它不画的指标名静默跳过、不回序列；先调 `list_available_metrics`，
 `daily_metrics`、`metric_samples` 里的任何指标（以及 `sleep_score`）用 `get_metric_records` 读。
 没有工具返回原始云端报文。
+
+四个分析型工具的每项指标都带 `source`（表名，官方 `official` / 高级 `advanced` / 导入 `imported` 各多少）、
+`unit`、`window` 和 `coverage`（`have` / `total` / `unit`）。估算 1RM 只在 10 次以内的组上算，公式写在
+`oneRepMaxFormula`。
 
 `get_data_health` 让模型分清「没同步」和「那段时间本来就没数据」。
 

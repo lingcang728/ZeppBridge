@@ -16,6 +16,7 @@ use zeppbridge_core::paths;
 use zeppbridge_core::storage::Database;
 
 mod actions;
+mod analysis;
 mod browse;
 mod coach;
 mod protocol;
@@ -28,6 +29,7 @@ mod tools;
 mod writes;
 
 use actions::*;
+use analysis::*;
 use browse::*;
 use coach::*;
 use protocol::*;

@@ -163,6 +163,25 @@ to this machine's library only.
 
 One export covers at most 366 days.
 
+### Analysis
+
+```bash
+zeppbridge-cli analyze strength --muscle back --days 180 --json      # by exercise (--action CODE) or muscle group
+zeppbridge-cli analyze route --workout <id> --json                   # the same route over time
+zeppbridge-cli analyze zones --days 84 --json                        # weekly time per heart-rate zone
+zeppbridge-cli analyze compare --from 2026-03-01 --to 2026-03-31 --json   # against the same length right before it
+```
+
+Read-only and offline, with the same results as the four MCP analysis tools.
+Every metric under `--json` has its source (table, and how much came from the
+official, advanced and import channels), unit, time window and coverage (how
+many there should be and how many there are). Having nothing to compare is not a
+failure: the command exits `0` and `reason` says why, such as `no_same_route`,
+`zone_model_not_chosen`, `low_coverage` or `outside_library`. `--days` goes up to
+3650; for `compare` it means that many days up to yesterday against the same
+number before them, and `--with-from` / `--with-to` pick the other period.
+Metrics the user took out of analysis are left out.
+
 ### Normalizer upgrades
 
 Derived records (a workout's sport type, sleep stages, the stress curve) are
@@ -398,6 +417,10 @@ truncated:
 - `get_food_data` returns daily intake totals only (as body data), no entries.
 - Whole-library views are refused: `list_available_metrics`,
   `list_life_events`, `get_data_health`, `get_baselines`.
+- The analysis tools are refused: `get_strength_progress`,
+  `get_route_comparison`, `get_heart_rate_zone_weeks`, `get_period_comparison`.
+  Clipped to the granted days they would be a different curve and different
+  records.
 - Coach tools, every write tool and both actions are refused.
 
 A task with no selected workouts ("the last N days") has a window ending today,
@@ -427,6 +450,10 @@ within) or `err.mcp.scope_no_grants` (nothing is shared).
 | `get_sleep_detail` | One night in detail, stage durations in minutes; `bedtimeJournal` is the bedtime journal kept for that night (`beforeBed` English codes, `wakeMood`), `null` when not kept, left out inside task scope |
 | `list_life_events` | Locally authored life events in a date window |
 | `get_data_health` | Fetch/parse/write state and coverage per stream. Per-stream parse counts separate `empty_response` (Zepp answered with an empty list for that window: nothing there, not an error) from `quarantined` (a payload the parser could not read) |
+| `get_strength_progress` | Strength progress: for each exercise and session the top weight, reps at each weight, volume, estimated 1RM and personal records, plus weekly sets and volume per muscle group (primary and secondary kept apart, watch training load listed separately). Filter by `actionCode`, `muscleGroup` and `days`; sessions without set records are in `coverage.missing` |
+| `get_route_comparison` | The same route over time: duration, distance, pace, average heart rate and load, with the anchor against the previous attempt and the median and range of the others; the matching rule is in `rule`; no coordinates |
+| `get_heart_rate_zone_weeks` | Seconds per week in each of the five heart-rate zones, under the model the user chose in the app; without a choice it returns a `reason` and picks nothing |
+| `get_period_comparison` | Two date ranges compared: workout totals (per week) and daily means for sleep, recovery and activity; both sides state their coverage, and when there is not enough data the change is left out with a reason |
 | `get_training_context` | Recent training and recovery in one call (default 28 days, maximum 90): a day-by-day table aligned to local dates (readiness, resting heart rate and baseline — taken from the sleep summary's `rhr`, not the average heart rate during sleep — sleep HRV and baseline, stress, daily load, steps, sleep and naps), a summary of every workout (pace in s/km, seconds per heart-rate zone, load, training effect, the watch's RPE plus the user's own `userRpe` and sore spots), days since the last workout, the active plan and life events (`epoch: true` marks a named era such as a marathon build) |
 | `get_athlete_profile` | Maximum heart rate (watch-reported and observed over a year), resting heart rate (the sleep summary's `rhr`), the watch's heart-rate zones, lactate threshold, VO₂max (a watch estimate), height and weight, runs from the last 90 days, the background the user wrote for AI, coach notes (`coachNotes`), and the user's journal (`journal`: 5K / 10K / half / marathon PBs computed locally, ongoing and recently healed injuries, upcoming races with A/B/C priority and race results, shoes in use with mileage, named eras) |
 | `get_training_plan` | The training-plan ledger: the active plan, delivery state per 7-day window, unsent drafts, and whether AI may publish directly |
@@ -463,6 +490,11 @@ available through `get_metric_series`.
 series for them; call `list_available_metrics` first, and use
 `get_metric_records` for anything in `daily_metrics` or `metric_samples` (plus
 `sleep_score`). No tool returns raw cloud payloads.
+
+Every metric from the four analysis tools carries `source` (the table, and counts
+per `official` / `advanced` / `imported` channel), `unit`, `window` and `coverage`
+(`have` / `total` / `unit`). Estimated 1RM only uses sets of up to 10 reps; the
+formula is in `oneRepMaxFormula`.
 
 `get_data_health` lets a model tell "nothing was synced" apart from "there
 really was no data in that period".

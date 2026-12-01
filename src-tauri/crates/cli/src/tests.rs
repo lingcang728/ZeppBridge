@@ -250,6 +250,7 @@ fn the_help_text_names_every_command_that_can_be_run() {
         "status",
         "sync",
         "reprocess",
+        "analyze",
         "export",
         "contract",
         "shoes",
@@ -257,6 +258,57 @@ fn the_help_text_names_every_command_that_can_be_run() {
     ] {
         assert!(HELP.contains(command), "帮助里没有 {command}");
     }
+}
+
+#[test]
+fn analyze_arguments_are_checked_before_any_library_is_opened() {
+    use crate::cmd_analyze::{parse, Analysis};
+    let today = chrono::NaiveDate::from_ymd_opt(2026, 3, 15).unwrap();
+    let ask = |list: &[&str]| parse(&args(list), today);
+    let Ok(Analysis::Compare(a, b)) = ask(&["compare", "--days", "7", "--json"]) else {
+        panic!("compare")
+    };
+    assert_eq!((a.end.to_string(), a.days()), ("2026-03-14".to_string(), 7));
+    assert_eq!((b.end.to_string(), b.days()), ("2026-03-07".to_string(), 7));
+    let Ok(Analysis::Strength(query)) = ask(&["strength", "--muscle", "back", "--limit", "3"])
+    else {
+        panic!("strength")
+    };
+    assert_eq!(
+        (query.muscle_group.as_deref(), query.days, query.limit),
+        (Some("back"), 84, Some(3))
+    );
+    for wrong in [
+        &[][..],
+        &["nothing"],
+        &["strength", "--muscle", "wings"],
+        &["strength", "--action", "bench"],
+        &["strength", "--days", "0"],
+        &["route", "--limit", "40"],
+        &["zones", "--workout", "1"],
+        &["compare", "--from", "2026-01-01"],
+        &["compare", "--from", "2026-02-01", "--to", "2026-01-01"],
+        &["compare", "--from", "2026-03-01", "--to", "2026-03-20"],
+        &[
+            "compare",
+            "--with-from",
+            "2026-01-01",
+            "--with-to",
+            "2026-01-02",
+        ],
+        &[
+            "compare",
+            "--days",
+            "7",
+            "--from",
+            "2026-03-01",
+            "--to",
+            "2026-03-07",
+        ],
+    ] {
+        assert!(ask(wrong).is_err(), "{wrong:?}");
+    }
+    assert_eq!(run(&args(&["analyze", "nothing"])), EXIT_USAGE);
 }
 
 #[test]

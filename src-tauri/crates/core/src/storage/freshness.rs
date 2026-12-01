@@ -171,7 +171,7 @@ impl Database {
     /// 解析不出的极值行返回 None：以前这类行会被 date() 折成 NULL、自然
     /// 掉出 MIN/MAX；换算失败让这张表不报边界，和「没数据」同等处理，
     /// 而不是把整个查询拖下水。
-    pub(super) fn coverage_day_bounds(&self) -> Result<(Option<String>, Option<String>)> {
+    pub(crate) fn coverage_day_bounds(&self) -> Result<(Option<String>, Option<String>)> {
         self.coverage_day_bounds_in(false)
     }
 
