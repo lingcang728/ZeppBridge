@@ -339,12 +339,12 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
 /* 作者回过信：信封左下一枚蓝章（和右下的红章分开），没拆开看过的新回复章色深一些。作者那页用黑墨水。 */
 .answered {
   position: absolute; left: 16px; bottom: 16px; z-index: 8; padding: 3px 10px; border: 2px solid rgb(36 70 126 / .55); border-radius: 4px;
-  color: rgb(36 70 126 / .7); font: 800 var(--fs-2xs)/1.3 var(--font-sans); letter-spacing: .08em; rotate: 6deg; pointer-events: none;
-  box-sizing: border-box; max-width: 112px; text-align: center; text-wrap: balance;
+  color: rgb(36 70 126 / .7); font: 800 var(--fs-2xs)/1.3 var(--font-sans); letter-spacing: .03em; rotate: 6deg; pointer-events: none;
+  box-sizing: border-box; max-width: 116px; padding-inline: 7px; text-align: center; text-wrap: balance; word-break: keep-all;
 }
 /* 两枚章都有：各占一边，字多就折行，不压在一起。 */
-.verdict.paired { box-sizing: border-box; max-width: 132px; }
-.verdict.paired b { letter-spacing: .06em; text-wrap: balance; }
+.verdict.paired { box-sizing: border-box; max-width: 132px; padding-inline: 7px; word-break: keep-all; }
+.verdict.paired b { font-size: var(--fs-xs); letter-spacing: .02em; text-wrap: balance; }
 .answered.fresh { border-color: rgb(36 70 126 / .9); color: rgb(36 70 126); box-shadow: 0 0 0 3px rgb(36 70 126 / .12); }
 .author-sheet { color: #1f2328; }
 .author-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

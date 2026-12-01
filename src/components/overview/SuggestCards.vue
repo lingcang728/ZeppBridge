@@ -112,7 +112,8 @@ const COUNTED = new Set(['sleep_duration', 'workout_count']);
 const weekTitle = (card: WeekCard): string => {
   const h = card.suggestion.headline;
   const what = weekly.metricLabel(`weekly.${h.metric}`, h.metric);
-  const value = weekly.formatNumber({ metric: h.metric, unit: h.unit } as InsightFact, h.value);
+  // 打分和负荷只报数：标题里「33 score」「349 load」读不通。
+  const value = weekly.formatNumber({ metric: h.metric, unit: h.unit === 'score' || h.unit === 'load' ? '' : h.unit } as InsightFact, h.value);
   const tt = t.value.week;
   if (h.delta_percent === null) return tt.plain(what, value);
   const percent = `${Math.abs(h.delta_percent).toFixed(Math.abs(h.delta_percent) < 10 ? 1 : 0)}%`;
