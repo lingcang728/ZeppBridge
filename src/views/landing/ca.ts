@@ -119,7 +119,7 @@ const pack: LandingPack = {
         },
         {
           title: 'Connexió de dades avançades',
-          copy: 'Afegeix-la per accedir a HRV, oxigen a la sang, estrès o recuperació.',
+          copy: 'Afegeix-la per accedir a VFC, oxigen a la sang, estrès o recuperació.',
           detail: 'Accés amb correu electrònic o telèfon. Els camps són diferents i no tots els dispositius els mesuren o els retornen.',
         },
         {
