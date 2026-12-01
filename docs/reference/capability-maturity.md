@@ -81,6 +81,11 @@ as `3.0.0`.
   under the official channel.
 - **Official workout details**: when one is permanently unavailable it is set
   aside and retried later.
+- **Workouts edited in the Zepp app**: advanced-data details are fetched once.
+  For workouts from the last 30 days, a changed update time in the workout list
+  fetches that workout's details again (at most 5 per sync; a failed or
+  incomplete response keeps the stored details). Older, hidden and imported
+  workouts are left alone, and official-channel details are not refetched.
 - **Self-update**: silent. The app checks on launch and downloads a new version
   in the background (signature-checked); a ring around the top-left logo shows
   progress and glows once it is ready, and nothing is replaced until the user

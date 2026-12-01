@@ -186,6 +186,84 @@ fn weight_survives_when_the_unit_cell_is_not_kg_or_lb() {
     assert_eq!(detail.total_volume_kg, Some(740.0));
 }
 
+/// 记法码 11 的重量是千克的十倍（训练模板的组、在 Zepp App 里改过的组），同一场里手表
+/// 原样记的行（0、-1、lb）不受影响：逐行看码，不看数值大小（#170）。
+#[test]
+fn tenth_kg_rows_are_scaled_per_row_and_watch_rows_are_left_alone() {
+    let lap = [
+        // 改过：92.5 kg 记 925.0。
+        synthetic_62_col_row(0, 36, 110, 6.0, 925.0, 7, 11, 6, 36_160),
+        // 没改过：手表写的千克，单位码 -1 和 0 各一行。
+        synthetic_62_col_row(1, 16, 101, 2.0, 80.0, 8, -1, 1310, 15_760),
+        synthetic_62_col_row(2, 20, 106, 2.0, 80.0, 8, 0, 1310, 20_170),
+        // 改过的小重量：除完只有 1.5 kg，按数值大小判断会漏掉。
+        synthetic_62_col_row(3, 25, 101, 2.0, 15.0, 8, 11, 40, 25_410),
+        // 没改过的大重量：300 kg 就是 300 kg。
+        synthetic_62_col_row(4, 40, 120, 6.0, 300.0, 5, 0, 61, 40_000),
+        // lb 照手表原样换算，不除。
+        synthetic_62_col_row(5, 30, 100, 3.0, 100.0, 10, 1, 14, 30_000),
+        // 改过但没填重量、手表没记重量：都留空。
+        synthetic_62_col_row(6, 30, 100, 3.0, 0.0, 12, 11, 62, 30_000),
+        synthetic_62_col_row(7, 30, 100, 3.0, -1.0, 12, -1, 62, 30_000),
+    ]
+    .join(";");
+    let data = json!({ "lap": lap, "type": 52 });
+    let sets = parse_strength_sets(data.as_object().unwrap());
+    assert_eq!(
+        sets.iter()
+            .map(|s| (s.weight_value, s.weight_unit.as_str(), s.weight_kg))
+            .collect::<Vec<_>>(),
+        vec![
+            (Some(92.5), "kg", Some(92.5)),
+            (Some(80.0), "kg", Some(80.0)),
+            (Some(80.0), "kg", Some(80.0)),
+            (Some(1.5), "kg", Some(1.5)),
+            (Some(300.0), "kg", Some(300.0)),
+            (Some(100.0), "lb", Some(45.359)),
+            (None, "kg", None),
+            (None, "kg", None),
+        ]
+    );
+
+    // 汇总里的次数改过时，重量仍跟着对上的那一行走。
+    let groups = history(&[
+        (6, 7),
+        (1310, 8),
+        (1310, 8),
+        (40, 10),
+        (61, 5),
+        (14, 10),
+        (62, 12),
+        (62, 12),
+    ]);
+    let detail =
+        build_strength_workout_detail(sets, true, Some(8), None, None, Some(&groups)).unwrap();
+    // 7*92.5 + 8*80 + 8*80 + 10*1.5 + 5*300 + 10*45.359 = 3896.09；没有重量的两组不计。
+    assert_eq!(detail.total_volume_kg, Some(3896.09));
+    assert_eq!(detail.total_reps, 72);
+}
+
+/// 十倍写法的量程按换算后的千克判断；记法码 15 是自重，重量格里有数也不当重量。
+#[test]
+fn tenth_kg_range_is_checked_after_scaling_and_bodyweight_rows_carry_no_weight() {
+    let lap = [
+        synthetic_62_col_row(0, 30, 100, 3.0, 2_505.0, 5, 11, 61, 30_000),
+        synthetic_62_col_row(1, 30, 100, 3.0, 25_000.0, 5, 11, 61, 30_000),
+        synthetic_62_col_row(2, 30, 100, 3.0, 2_505.0, 5, 0, 61, 30_000),
+        synthetic_62_col_row(3, 30, 100, 3.0, 0.0, 12, 15, 62, 30_000),
+        synthetic_62_col_row(4, 30, 100, 3.0, 700.0, 12, 15, 62, 30_000),
+    ]
+    .join(";");
+    let data = json!({ "lap": lap, "type": 52 });
+    let sets = parse_strength_sets(data.as_object().unwrap());
+    assert_eq!(
+        sets.iter().map(|s| s.weight_kg).collect::<Vec<_>>(),
+        vec![Some(250.5), None, None, None, None]
+    );
+    let detail = build_strength_workout_detail(sets, true, None, None, None, None).unwrap();
+    assert_eq!(detail.total_volume_kg, Some(1252.5));
+}
+
 /// 报文带力量训练标记时，距离 / 累计秒那两列不是 0 也照样解析；不带标记时仍按跑步分圈拒掉。
 #[test]
 fn strength_envelope_relaxes_the_running_lap_guard_only_when_present() {

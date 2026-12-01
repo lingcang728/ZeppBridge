@@ -1,6 +1,7 @@
 //! 运动详情队列（拉到一条写一条）、抓到的记录落库与一条流的收尾、失败与不可用的报告。
 
 use super::*;
+use crate::storage::detail_queue::DetailQueueItem;
 
 impl SyncManager {
     /// 拉取待补的跑步明细，**拉到一条写一条**。
@@ -58,6 +59,9 @@ impl SyncManager {
                             None,
                         )?;
                     }
+                    if parsed {
+                        db.settle_workout_detail_mark(&item.workout_id)?;
+                    }
                     reports.push(report);
                 }
                 Err(error) if error.is_cancelled() => return Err(error),
@@ -89,7 +93,71 @@ impl SyncManager {
         } else {
             None
         };
-        pending_details_outcome(reports, error)
+        let mut reports = pending_details_outcome(reports, error)?;
+        // 没拉过的都试完了，再看云端改过的。
+        reports.extend(
+            self.refresh_changed_details(deadline, Utc::now(), |item| async move {
+                self.fetcher
+                    .fetch_sport_detail_record(&item.workout_id, &item.source, Utc::now(), None)
+                    .await
+            })
+            .await?,
+        );
+        Ok(reports)
+    }
+
+    /// 重拉云端改过的明细（见 `storage::detail_refresh`）。失败、空的、解不开的都不碰手里那份，
+    /// 也不算这条流失败，记一次退避下轮再试。
+    pub(super) async fn refresh_changed_details<F, Fut>(
+        &self,
+        deadline: Instant,
+        now: DateTime<Utc>,
+        fetch: F,
+    ) -> Result<Vec<StreamReport>>
+    where
+        F: Fn(DetailQueueItem) -> Fut,
+        Fut: std::future::Future<Output = Result<FetchedRecord>>,
+    {
+        let changed = self
+            .db
+            .lock()
+            .await
+            .pending_detail_refreshes(crate::contract::DETAIL_REFRESH_PER_SYNC, now)?;
+        let mut reports = Vec::new();
+        for item in changed {
+            if self.cancel.load(Ordering::SeqCst) {
+                return Err(ZeppBridgeError::Cancelled);
+            }
+            if Instant::now() >= deadline {
+                break;
+            }
+            let workout_id = item.workout_id.clone();
+            match fetch(item).await {
+                Ok(record) => {
+                    let db = self.write_db().await?;
+                    if !db.detail_can_replace_stored(&workout_id, &record.raw.payload)? {
+                        tracing::warn!("重拉的运动明细 {workout_id} 不完整，保留原有明细");
+                        db.defer_workout_detail_refresh(&workout_id, now)?;
+                        continue;
+                    }
+                    let report = Self::persist_record(&db, record)?.report;
+                    if matches!(report.status, StreamStatus::Success) {
+                        db.settle_workout_detail_mark(&workout_id)?;
+                    } else {
+                        db.defer_workout_detail_refresh(&workout_id, now)?;
+                    }
+                    reports.push(report);
+                }
+                Err(error) if error.is_cancelled() || error.needs_reauth() => return Err(error),
+                Err(error) => {
+                    tracing::warn!("重拉运动明细 {workout_id} 失败: {error}");
+                    self.write_db()
+                        .await?
+                        .defer_workout_detail_refresh(&workout_id, now)?;
+                }
+            }
+        }
+        Ok(reports)
     }
 
     /// 没有待拉取的明细也要写 sync_state：否则上一轮残留的 failed 会一直挂着。
@@ -156,6 +224,13 @@ impl SyncManager {
         } else {
             Vec::new()
         };
+        let change_marks: Vec<_> = records
+            .iter()
+            .filter(|record| record.raw.source_key.starts_with("sport_history:"))
+            .flat_map(|record| {
+                crate::normalizer::Normalizer::workout_change_marks(&record.raw.payload)
+            })
+            .collect();
         let incomplete = records.iter().any(|record| record.incomplete);
         let reasons: std::collections::BTreeSet<_> = records
             .iter()
@@ -175,6 +250,7 @@ impl SyncManager {
         for record in records {
             reports.push(Self::persist_record(&db, record)?.report);
         }
+        db.note_workout_change_marks(&change_marks, Utc::now())?;
         if !incomplete
             && !reports
                 .iter()

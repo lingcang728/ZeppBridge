@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 mod band;
 mod band_items;
 mod blood_pressure;
+mod change_marks;
 mod device;
 mod food;
 mod metrics;
@@ -22,6 +23,7 @@ mod wellness;
 
 use band_items::*;
 use blood_pressure::*;
+pub use change_marks::WorkoutChangeMark;
 use device::*;
 use food::*;
 pub use food::{FoodBucket, FoodRecord, FOOD_INTAKE_METRICS};

@@ -430,4 +430,6 @@ pub fn quick_window_days(full_refresh_due: bool) -> i64 {
 }
 
 #[cfg(test)]
+mod detail_refresh_tests;
+#[cfg(test)]
 mod tests;

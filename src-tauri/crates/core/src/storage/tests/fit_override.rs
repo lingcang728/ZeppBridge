@@ -232,6 +232,43 @@ fn a_fit_correction_survives_replay_and_undo_restores_the_cloud() {
     assert!(series.samples.iter().any(|s| s.heart_rate == Some(150)));
 }
 
+/// 云端改过、明细重拉回来：修正还在，撤销以后拿到的是改过的云端版。
+#[test]
+fn a_fit_correction_survives_a_refetched_cloud_detail() {
+    let db = Database::in_memory().unwrap();
+    insert_cloud_workout(&db);
+    let bytes = corrected_fit();
+    let imported = decode_fit_file(&bytes).unwrap();
+    db.import_workout_fit("1700000000", Some("river.fit"), &bytes, &imported)
+        .unwrap();
+    let payload = serde_json::json!({ "data": {
+        "trackid": 1_700_000_000i64, "time": "0;300;300;", "heart_rate": "0,161;300,2;300,-2;"
+    } });
+    assert!(db
+        .detail_can_replace_stored("1700000000", &payload)
+        .unwrap());
+    db.persist_fetched_record(&RawRecord {
+        stream: "workout_detail".into(),
+        source_key: "workout_detail:1700000000:run.huami.com".into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: ts(),
+        end_utc: None,
+        payload,
+        capability: CapabilityStatus::Verified,
+    })
+    .unwrap();
+    assert_eq!(distance(&db), Some(2200.0));
+    assert_eq!(pause_count(&db), 1);
+    let first = |db: &Database| {
+        let series = db.get_workout_series("1700000000").unwrap();
+        series.samples.first().and_then(|s| s.heart_rate)
+    };
+    assert_eq!(first(&db), Some(140));
+    assert!(db.remove_workout_fit("1700000000").unwrap());
+    assert_eq!(first(&db), Some(161));
+}
+
 #[test]
 fn a_fit_from_another_workout_is_refused() {
     let db = Database::in_memory().unwrap();
