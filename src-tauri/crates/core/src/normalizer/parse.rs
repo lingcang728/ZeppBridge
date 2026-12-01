@@ -38,7 +38,7 @@ pub(super) fn extract_items(raw: &Value) -> Result<Vec<&Value>> {
             return Ok(array.iter().collect());
         }
         if let Some(data_object) = data.as_object() {
-            for key in ["items", "records", "results", "list", "summary"] {
+            for key in DATA_ARRAY_KEYS {
                 if let Some(array) = data_object.get(key).and_then(Value::as_array) {
                     if array.is_empty() {
                         return Err(ZeppBridgeError::DataUnavailable(format!(
@@ -62,6 +62,10 @@ pub(super) fn extract_items(raw: &Value) -> Result<Vec<&Value>> {
     )))
 }
 
+/// `data` 对象里装记录数组的键。判断「这一页有哪些记录」的地方都用这一份：
+/// 运动列表的真实形状是 `data.summary`，少认一个就会把完整的一页当成看不懂。
+pub(crate) const DATA_ARRAY_KEYS: [&str; 5] = ["items", "records", "results", "list", "summary"];
+
 /// 云端明确回了一个空集合（`[]`、`data: []`、`data.items: []` 这类）。
 ///
 /// 和 `extract_items` 认同一批容器：它在这里报「为空」的，这里就是 `true`。
@@ -81,7 +85,7 @@ pub fn payload_is_explicitly_empty(raw: &Value) -> bool {
     }
     match object.get("data") {
         Some(Value::Array(array)) => array.is_empty(),
-        Some(Value::Object(data)) => ["items", "records", "results", "list", "summary"]
+        Some(Value::Object(data)) => DATA_ARRAY_KEYS
             .iter()
             .find_map(|key| data.get(*key).and_then(Value::as_array))
             .is_some_and(Vec::is_empty),

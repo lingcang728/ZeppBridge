@@ -339,13 +339,16 @@ impl Database {
                 std::thread::sleep(std::time::Duration::from_millis(150));
             }
         }
-        // 饮食的日合计由全部留存报文凑成，逐条重放时不动，走完一遍再统一重算。
+        // 走完一遍再统一算的两样：饮食的日合计由全部留存报文凑成，逐条重放时不动；
+        // 「这一天的运动拉全了」的证据要拿列表和库里的运动对，得等运动都写完。
         // 拿不到写锁的收法和上面每一批一样：修订号不推进，下次启动继续。
-        if plan.iter().any(|(_, _, key)| food::is_food_key(key)) {
+        let food = plan.iter().any(|(_, _, key)| food::is_food_key(key));
+        let workouts = plan.iter().any(|(_, stream, _)| stream == "workouts");
+        if food || workouts {
             if background_write_abort_requested() {
                 return Ok(counts);
             }
-            let _food_guard = match options.batch_lock {
+            let _guard = match options.batch_lock {
                 Some(dir) => match write_lock::acquire_with_timeout(
                     dir,
                     write_lock::WritePurpose::Reprocess,
@@ -360,7 +363,12 @@ impl Database {
                 None => None,
             };
             let transaction = ReplayBatch::begin(&self.conn)?;
-            self.refresh_food_days(None, None)?;
+            if food {
+                self.refresh_food_days(None, None)?;
+            }
+            if workouts {
+                self.rebuild_workout_day_evidence()?;
+            }
             transaction.commit()?;
         }
         if band_heart_rate > 0 {
