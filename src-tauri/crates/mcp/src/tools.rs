@@ -299,12 +299,7 @@ pub(super) const COACH_TOOLS: [&str; 6] = [
 ];
 
 /// `get_food_data` 按天合计的四个摄入指标。
-pub(super) const FOOD_METRICS: [&str; 4] = [
-    "intake_calories",
-    "intake_protein_g",
-    "intake_fat_g",
-    "intake_carbs_g",
-];
+pub(super) const FOOD_METRICS: [&str; 4] = zeppbridge_core::contract::FOOD_INTAKE_METRICS;
 
 /// `days`（含今天）换成本地日范围，与 `storage::metric_series` 同一个窗口算法。
 pub(super) fn days_back(args: &Value) -> (NaiveDate, NaiveDate) {

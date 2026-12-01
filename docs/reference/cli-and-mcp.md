@@ -397,7 +397,8 @@ truncated:
   (heart-rate zones when heart rate is excluded, stride when distance is).
   `get_workout_series` never returns the precise route, and refuses per-point
   sections for a workout whose task excludes any field.
-- `get_food_data` returns daily intake totals only (as body data), no entries.
+- `get_food_data` returns daily intake totals only (as body data), no entries,
+  and is refused when the task leaves food out.
 - Whole-library views are refused: `list_available_metrics`,
   `list_life_events`, `get_data_health`, `get_baselines`.
 - Coach tools, every write tool and both actions are refused.

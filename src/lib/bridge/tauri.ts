@@ -425,6 +425,7 @@ export const tauriBackend: BridgeBackend = {
   undoWorkoutEdit(id: string) { return call<number>('undo_workout_edit', { id }); },
   getHiddenWorkoutPage(limit: number, offset: number) { return call<Page<Workout>>('get_hidden_workout_page', { limit, offset }); },
   getWorkoutDetailCoverage(channel?: WorkoutDetailChannel) { return call<WorkoutDetailCoverage>('get_workout_detail_coverage', { channel: channel ?? null }); },
+  refetchWorkout(workoutId: string) { return call<'updated' | 'kept'>('refetch_workout', { workoutId }); },
   startWorkoutDetailBackfill(maxRecords: number, retryFailed: boolean, channel?: WorkoutDetailChannel) { return call<WorkoutDetailCoverage>('start_workout_detail_backfill', { maxRecords, retryFailed, channel: channel ?? null }); },
 
   getWorkoutFitOverride(workoutId: string) {

@@ -155,6 +155,34 @@ fn task_scope_refuses_whole_library_tools_and_food_entries() {
 }
 
 #[test]
+fn a_task_without_food_shares_no_intake_totals() {
+    let payload = |excluded: Value| {
+        json!({
+            "id": "t1",
+            "workout_ids": ["anchor"],
+            "categories": [{
+                "category": "body", "enabled": true, "days_before": 14,
+                "include_workout_day": true, "excluded_metrics": excluded,
+            }],
+        })
+        .to_string()
+    };
+    let task = AccessScope::TaskScoped;
+    let library = small_library();
+    library.share_task("t1", &payload(json!([])), true);
+    ok(&library.call(&task, "get_food_data", json!({"days": 30})));
+
+    let library = small_library();
+    library.share_task("t1", &payload(json!(["food"])), true);
+    assert_denied(&library.call(&task, "get_food_data", json!({"days": 30})));
+    assert_denied(&library.call(
+        &task,
+        "get_metric_records",
+        json!({"metric": "intake_calories", "source": "daily_metrics"}),
+    ));
+}
+
+#[test]
 fn task_metric_records_and_sleep_list_stay_inside_granted_windows() {
     let library = small_library();
     let payload = json!({

@@ -120,7 +120,7 @@ watch(() => props.away, (away) => { if (away) { product.value = false; menu.valu
         <div class="site-preferences">
           <SegmentTrack ref="themeTrack" class="site-theme" variant="bare" icon-only :items="themes" :model-value="landingThemeMode" :aria-label="journey.system" @update:model-value="theme" />
           <span class="preference-divider" aria-hidden="true"></span>
-          <CapsuleWheel ref="localeWheel" class="site-locale" variant="bare" plain loop :span="128" :fit-peek="18" :items="localeOptions" :model-value="locale" :aria-label="copy.nav.language" @update:model-value="language" />
+          <CapsuleWheel ref="localeWheel" class="site-locale" variant="bare" plain loop tap-to-scroll :span="128" :fit-peek="18" :items="localeOptions" :model-value="locale" :aria-label="copy.nav.language" @update:model-value="language" />
         </div>
         <a class="lp-btn lp-btn-primary nav-download" href="#download" @click.prevent="go('download')"><span class="nav-download-icon" aria-hidden="true"><LandingIcon name="download" :size="17" /></span><span class="nav-download-label">{{ journey.nav.download }}</span></a>
         <button class="lp-icon-btn mobile-toggle" type="button" :aria-label="journey.nav.menu" :aria-expanded="menu" aria-controls="mobile-nav" @click="menu = !menu"><Icon :name="menu ? 'x' : 'dots'" :size="18" /></button>

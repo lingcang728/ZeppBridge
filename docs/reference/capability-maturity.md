@@ -43,7 +43,7 @@ handled:
 | `list_workouts`, `get_workout_insight`, `get_workout_detail` | Only granted workouts; excluded fields never leave (`get_workout_detail` also drops what could be derived back, such as heart-rate zones and stride); insight baselines are recomputed over the granted set |
 | `get_workout_series` | Never returns precise tracks; for a workout where the task excluded any field, per-point series are refused entirely |
 | `get_metric_series`, `get_metric_records`, `list_sleep_sessions`, `get_sleep_detail` | Clipped to the granted date window; excluded metrics are refused and excluded fields omitted; metrics that fit no category are refused |
-| `get_food_data` | Daily intake totals only (counted as body data), no individual food entries |
+| `get_food_data` | Daily intake totals only (counted as body data), no individual food entries; nothing when the task leaves food out |
 | `list_available_metrics`, `list_life_events`, `get_data_health`, `get_baselines` | Whole-library views, refused entirely |
 | `get_training_context`, `get_athlete_profile`, `get_training_plan`, `draft_training_plan`, `publish_training_plan`, `propose_coach_note` | Cross-category, cross-date or training-plan ledger, refused entirely |
 | Write and action tools (`save_*`, `annotate_workout`, `set_workout_type`, `sync_now`, `export_data`) | Refused entirely |
@@ -85,8 +85,12 @@ as `3.0.0`.
 - **Workouts edited in the Zepp app**: advanced-data details are fetched once.
   For workouts from the last 30 days, a changed update time in the workout list
   fetches that workout's details again (at most 5 per sync; a failed or
-  incomplete response keeps the stored details). Older, hidden and imported
-  workouts are left alone, and official-channel details are not refetched.
+  incomplete response keeps the stored details). Details stored before this
+  tracking existed are fetched once more when the workout changed after they
+  were stored. Older, hidden and imported workouts are not refetched
+  automatically; **Fetch again from the cloud** on a workout's source card
+  refetches that one workout, however old. Official-channel details are not
+  refetched.
 - **Training load balance**: the 7-day, 28-day and acute:chronic values appear
   only when the workout list is complete for every day involved and every
   workout has a load; today is still running and does not count. An older

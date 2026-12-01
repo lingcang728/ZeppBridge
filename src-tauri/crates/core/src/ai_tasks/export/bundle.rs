@@ -234,11 +234,14 @@ impl Database {
                 serde_json::to_value(coverage_without_anchors(coverage))?,
             );
         }
-        if task
-            .categories
-            .iter()
-            .any(|r| r.category == AiTaskCategory::Body && r.enabled)
-        {
+        if task.categories.iter().any(|r| {
+            r.category == AiTaskCategory::Body
+                && r.enabled
+                && !r
+                    .excluded_metrics
+                    .iter()
+                    .any(|name| name == crate::contract::FOOD_EXCLUSION)
+        }) {
             let windows: Vec<_> = coverage
                 .iter()
                 .filter(|r| r.category == AiTaskCategory::Body)

@@ -9,7 +9,7 @@
  */
 import { computed } from 'vue';
 import type { IconName } from '../../components/Icon.vue';
-import { AI_TASK_CATEGORY_META, categoryLabel, categoryRangeOf } from '../../lib/aiTask/categories';
+import { AI_TASK_CATEGORY_META, categoryLabel, categoryRangeOf, foodExclusionOf } from '../../lib/aiTask/categories';
 import { emptyCategories } from '../../lib/aiTask/emptyCategories';
 import type { AiTask, AiTaskCategory, AiTaskCoverage, AiTaskPreview } from '../../lib/bridge/types';
 import { useAiTaskDraft } from '../useAiTaskDraft';
@@ -128,7 +128,7 @@ export const useStageCards = () => {
       line: picked ? s.value.picked(picked) : s.value.recent(range.days_before + 1),
       have: row ? row.days_with_data : null,
       total: row ? row.days_in_range : null,
-      sub: extra ? s.value.extraWorkouts(extra) : row && !row.days_with_data ? s.value.noRecord : null,
+      sub: extra ? s.value.extraWorkouts(extra) : row && !row.days_with_data ? s.value.noRecord : foodExclusionOf(range).length ? s.value.foodOff : null,
       pending,
     };
   };

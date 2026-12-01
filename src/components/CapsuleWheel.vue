@@ -6,7 +6,8 @@
  * 像传送带转过扶梯拐角一样侧转、缩小、变淡，到胶囊边缘被渐隐吃掉——没有硬边。
  * `loop` 时首尾相接：停在第一项，左边露出的是最后几项，不会空出半截胶囊。
  *
- * 手势：按住左右拖（竖向时上下拖），松手按速度吸附到最近一项；滚轮一格一项；
+ * 手势：按住左右拖（竖向时上下拖），松手按速度吸附到最近一项；滚轮一格一项
+ * （`tapToScroll` 时要先点过或拖过，不然滚页面时指针路过就把它转了）；
  * 点两侧的选项直接转过去；←/→（↑/↓）、Home/End 同样可用。
  *
  * 位置是一个连续的浮点下标 `pos`，所有项的形变都由它算出来，拖动和吸附动画
@@ -46,7 +47,10 @@ const props = withDefaults(defineProps<{
   activatable?: boolean;
   /** 不挂折射透镜：放在毛玻璃底栏里的滚轮（祖先有背景滤镜时透镜只取样得到一块暗色，悬停 / 转动时整块发黑）。 */
   plain?: boolean;
+  /** 点过、拖过或聚焦以后滚轮才转它，指针离开就收回；没点过时滚轮照常滚页面。语言轮用它。 */
+  tapToScroll?: boolean;
 }>(), {
+  tapToScroll: false,
   plain: false,
   orientation: 'horizontal',
   span: 148,
@@ -267,6 +271,7 @@ const layoutScale = () => {
 
 const onDown = (event: PointerEvent) => {
   if (props.disabled || event.button !== 0 || !event.isPrimary || !root.value) return;
+  arm();
   cancelAnimationFrame(raf);
   raf = 0;
   animating.value = false;
@@ -320,8 +325,11 @@ const onUp = (event: PointerEvent) => {
 
 /* —— 滚轮：攒够一格走一项 —— */
 let wheelAcc = 0;
+let armed = false;
+const arm = () => { armed = true; };
+const disarm = () => { armed = false; wheelAcc = 0; };
 const onWheel = (event: WheelEvent) => {
-  if (props.disabled) return;
+  if (props.disabled || (props.tapToScroll && !armed)) return;
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (!delta) return;
   event.preventDefault();
@@ -414,6 +422,9 @@ const current = computed(() => props.items[indexOf(props.modelValue)]);
     @pointerup="onUp"
     @pointercancel="onUp"
     @lostpointercapture="onUp"
+    @pointerleave="disarm"
+    @focus="arm"
+    @blur="disarm"
     @keydown="onKeydown"
   >
     <span class="wheel-lens" aria-hidden="true" :style="lensStyle"></span>

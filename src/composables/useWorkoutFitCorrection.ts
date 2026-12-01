@@ -7,6 +7,9 @@ import { workoutDetailMessages } from '../views/WorkoutDetail.i18n';
 import type { WorkoutFitOverride } from '../types';
 
 /**
+ * 「来源信息」里改这条运动数据的三个动作，共用一组状态。
+ *
+ * 从云端重取：在手机上改过这一场、这里还是旧的，点一下重拉汇总和明细。
  * #140：拿修正过的 .fit 顶替这条运动，或者撤回去。只改本机——Zepp 开放接口没有导入运动的端点。
  * 写完标一次数据变了，详情、序列、列表都按新数据重读。
  */
@@ -31,7 +34,7 @@ export const useWorkoutFitCorrection = (workoutId: Ref<string>) => {
     }
   };
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void>, failed = t.value.fitFailed) => {
     busy.value = true;
     note.value = null;
     error.value = null;
@@ -39,7 +42,7 @@ export const useWorkoutFitCorrection = (workoutId: Ref<string>) => {
       await action();
       markDataChanged();
     } catch (cause) {
-      error.value = toUserMessage(cause, t.value.fitFailed);
+      error.value = toUserMessage(cause, failed);
     } finally {
       busy.value = false;
     }
@@ -71,7 +74,16 @@ export const useWorkoutFitCorrection = (workoutId: Ref<string>) => {
     });
   };
 
+  const refetch = async () => {
+    if (busy.value || !isTauri()) return;
+    const id = workoutId.value;
+    await run(async () => {
+      const outcome = await tauriApi.refetchWorkout(id);
+      if (id === workoutId.value) note.value = outcome === 'updated' ? t.value.refetchDone : t.value.refetchKept;
+    }, t.value.refetchFailed);
+  };
+
   watch(workoutId, (id) => void load(id), { immediate: true });
 
-  return { override, busy, note, error, replace, restore };
+  return { override, busy, note, error, replace, restore, refetch };
 };

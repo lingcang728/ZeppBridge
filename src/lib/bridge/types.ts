@@ -479,6 +479,8 @@ export interface BridgeBackend {
   undoWorkoutEdit(id: string): Promise<number>;
   getHiddenWorkoutPage(limit: number, offset: number): Promise<Page<Workout>>;
   getWorkoutDetailCoverage(channel?: WorkoutDetailChannel): Promise<WorkoutDetailCoverage>;
+  /** 从云端重取这一场；kept = 云端给的不如手里的全，明细没换。 */
+  refetchWorkout(workoutId: string): Promise<'updated' | 'kept'>;
   startWorkoutDetailBackfill(maxRecords: number, retryFailed: boolean, channel?: WorkoutDetailChannel): Promise<WorkoutDetailCoverage>;
   /** #140：本机用修正过的 .fit 顶替这条运动；`path` 是用户在对话框里选的文件。 */
   getWorkoutFitOverride(workoutId: string): Promise<WorkoutFitOverride | null>;
