@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Tagebuch', text: 'Persönliche Bestleistungen, Wettkampf-Countdowns und eine Medaillenwand. Laufschuhe erinnern dich, sobald ihre Distanz erreicht ist.', scene: 'journal' },
       { id: 'feel', title: 'Nach dem Training', text: 'Bewerte die Einheit, markiere schmerzende Stellen und notiere, welche Schuhe du getragen hast.', scene: 'feel' },
       { id: 'import', title: 'Importieren und aufräumen', text: 'GPX-, FIT- und Strava-Exporte lassen sich direkt importieren. Wähle mehrere Einheiten aus, um ihren Typ auf einmal zu ändern oder sie auszublenden.', scene: 'import' },
-      { id: 'letters', title: 'Briefkasten', text: 'Zu jeder Version ein Brief vom Autor. Wenn du antwortest, liest er mit und antwortet dir. Dazu jede Woche ein Brief über deine Daten.', scene: 'letters' },
+      { id: 'letters', title: 'Briefkasten', text: 'Zu jeder Version ein Brief vom Autor. Wenn du antwortest, liest er mit und antwortet dir.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'An KI geben', title: 'Nutze Abos, die du schon hast. Ohne Extrakosten.', lead: 'Wähle den Zeitraum: Deine Einträge werden zu einer Datei. Gib sie deiner gewohnten KI, sprich weiter und bring den Planentwurf zurück.', points: [
       { id: 'providers', title: 'Acht Anbieter zur Wahl', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok und Qwen. Mit deinem bestehenden Konto und Kontingent.', scene: 'ai' },

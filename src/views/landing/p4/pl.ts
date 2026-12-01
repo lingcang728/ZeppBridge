@@ -25,7 +25,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Dziennik', text: 'Rekordy życiowe, odliczanie do zawodów i ściana medali. Buty przypominają, kiedy osiągną swój limit kilometrów.', scene: 'journal' },
       { id: 'feel', title: 'Po treningu', text: 'Oceń sesję, wskaż, gdzie boli, i zapisz, w jakich butach biegałeś.', scene: 'feel' },
       { id: 'import', title: 'Import i porządki', text: 'Importuj pliki GPX, FIT i eksporty ze Stravy. Zaznacz kilka, aby masowo zmienić ich typ lub ukryć.', scene: 'import' },
-      { id: 'letters', title: 'Skrzynka na listy', text: 'List od autora przy każdej wersji. Jeśli odpiszesz, autor przeczyta i odpowie. Do tego co tydzień list o Twoich danych.', scene: 'letters' },
+      { id: 'letters', title: 'Skrzynka na listy', text: 'List od autora przy każdej wersji. Jeśli odpiszesz, autor przeczyta i odpowie.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Przekaż do AI', title: 'Wykorzystaj subskrypcję, którą już opłacasz.', lead: 'Wybierz dni, a Twoje dane połączą się w jeden plik. Przekaż go sztucznej inteligencji, z której korzystasz na co dzień, poprowadź rozmowę i przenieś wersję roboczą z powrotem.', points: [
       { id: 'providers', title: 'Osiem modeli do wyboru', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok i Qwen. Wykorzystaj własne konto i dostępny limit.', scene: 'ai' },

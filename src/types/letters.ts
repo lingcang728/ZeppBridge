@@ -87,20 +87,6 @@ export interface StructureSample {
   shifted_times: number;
 }
 
-/* 信匣里的数据来信（批次 7）：每周数据来信、时间胶囊、那年今天。 */
-export interface SnapshotValue {
-  metric: string;
-  unit: string;
-  value: number | null;
-  days: number;
-}
-
-export interface LetterSnapshot {
-  start: string;
-  end: string;
-  values: SnapshotValue[];
-}
-
 /** 第一封来信的事实（后端 insight::letters::first）：只有数，没有的项不出现；句子在界面写。 */
 export interface FirstLetter {
   /** 写下那天（本地日）。 */
@@ -120,42 +106,16 @@ export interface FirstLetter {
 
 export interface DataLetter {
   id: number;
-  kind: 'weekly' | 'capsule' | 'first';
+  kind: 'first';
   written_at: string;
-  open_on: string | null;
-  opened_at: string | null;
-  /** 胶囊没到日子：话和快照都拿不到。 */
-  sealed: boolean;
-  note: string | null;
-  weekly: import('./insight').WeeklyReport | null;
   first: FirstLetter | null;
-  written_snapshot: LetterSnapshot | null;
-  opened_snapshot: LetterSnapshot | null;
-}
-
-export interface OnThisDayWorkout {
-  workout_id: string;
-  workout_type: string;
-  start_time: string;
-  distance_meters: number | null;
-  duration_seconds: number | null;
-}
-
-export interface OnThisDayYear {
-  date: string;
-  years_ago: number;
-  values: SnapshotValue[];
-  workouts: OnThisDayWorkout[];
 }
 
 /** 来信提醒要看的状态（后端 insight::letters::MailStatus）。看没看过由界面自己记。 */
 export interface DataLetterMailStatus {
   first_letter_id: number | null;
-  latest_weekly_id: number | null;
-  due_capsule_ids: number[];
 }
 
 export interface DataLettersView {
   letters: DataLetter[];
-  on_this_day: OnThisDayYear[];
 }

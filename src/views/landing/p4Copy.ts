@@ -48,7 +48,7 @@ const zh: P4Copy = {
       { id: 'journal', title: '履历', text: '个人最好成绩、比赛倒计时、奖牌墙；跑鞋到了里程，提醒你换。', scene: 'journal' },
       { id: 'feel', title: '练完说两句', text: '给这次打个分，标出哪里酸痛，记下穿的哪双鞋。', scene: 'feel' },
       { id: 'import', title: '导入与整理', text: 'GPX、FIT 和 Strava 导出都能导进来；多选后批量改类型或隐藏。', scene: 'import' },
-      { id: 'letters', title: '信匣', text: '作者每版寄来一封信，你回信，作者会读也会回。每周还有一封你的数据来信。', scene: 'letters' },
+      { id: 'letters', title: '信匣', text: '作者每版寄来一封信，你回信，作者会读也会回。', scene: 'letters' },
     ] },
     { id: 'ai', name: '交给 AI', title: '复用已有订阅，不多花一分钱。', lead: '选好日子，记录变成一个文件。交给常用的 AI，继续对话，再把初稿带回来。', points: [
       { id: 'providers', title: '八家任选', text: 'ChatGPT、Claude、Gemini、Kimi、DeepSeek、豆包、Grok、Qwen。沿用你已有的账号和额度。', scene: 'ai' },

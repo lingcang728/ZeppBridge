@@ -37,7 +37,27 @@ export type Suggestion =
     last_workout_id: string;
     last_workout_type: string;
     last_date: string;
+  }
+  | {
+    code: 'week_review';
+    /** 一周一张，带着那周的最后一天。 */
+    key: string;
+    /** 刚过完的那一周：周一、周日。 */
+    week_start: string;
+    week_end: string;
+    headline: WeekHeadline;
   };
+
+/** 上一周里和本人此前 28 天相比变化最大的一件事。没有够用的基线时只有现状（后三项一起为 null）。 */
+export interface WeekHeadline {
+  metric: string;
+  unit: string;
+  value: number;
+  baseline: number | null;
+  delta_percent: number | null;
+  direction: 'higher' | 'lower' | 'same' | null;
+  days: number;
+}
 
 export type SuggestionCode = Suggestion['code'];
 

@@ -90,27 +90,27 @@ export const startCollapse = (ctx: MorphCtx, job: Collapse) => {
   // 两头画着同一样东西（年轮）：大的一路缩到卡上那个小的上（pageFlight.ts 的 focus）。
   const focusFrom = present ? el.querySelector('[data-morph-focus]') : null;
   const focusTo = focusFrom ? present?.querySelector<HTMLElement>('[data-morph-focus]') : null;
+  const full = { rect: bleedRect(viewport, trail.radius), anchor: { x: box.left, y: box.top } };
   const flight = fly({
     page: el,
     backdrop,
     radius: trail.radius,
-    from: reversing ? { rect: reversing.snap.window, anchor: reversing.snap.anchor } : { rect: bleedRect(viewport, trail.radius), anchor: { x: box.left, y: box.top } },
+    from: reversing ? { rect: reversing.snap.window, anchor: reversing.snap.anchor } : full,
+    full,
     // 滚下去再返回：缩回卡的是此刻看得见的那一段（锚点抬高滚过的距离），走的路和没滚时一样长。
     to: { rect: target, anchor: { x: target.left, y: target.top - job.lift } },
     duration,
     easing: PAGE_BACK_EASE,
     replica: present ? cardReplica(present) : null,
-    replicaAt: { x: 0, y: job.lift },
     replicaFade: reversing && reversing.snap.content < 0.5
       ? replicaBack(reversing.snap.replica)
       : (small ? replicaLateIn : replicaMorphIn)(reversing ? reversing.snap.replica : 0),
     head: (small ? contentShrinkOut : contentMorphOut)(reversing ? reversing.snap.content : 1),
     body: (small ? contentShrinkOut : contentMorphOut)(reversing ? reversing.snap.content : 1),
-    // 容器形变：内容和卡拷贝跟着窗口一起缩放，整页逐渐变成那张卡（pageFlight.ts 的 PAGE_BACK_MS 上面的说明）。
-    // 小来处的拷贝不缩放（trail.small）：按窗口宽缩放会把一颗小按钮放大成一整屏。
-    scale: true,
+    // 小来处的拷贝不缩放（trail.small）：按窗口缩放会把一颗小按钮放大成一整屏。
     scaleReplica: !small,
-    focus: focusFrom && focusTo ? { el: focusFrom, to: rectOf(focusTo) } : undefined,
+    // 开到一半掉头时不用：年轮那一块此刻正缩着，从原尺寸起步会跳一下。
+    focus: focusFrom && focusTo && !reversing ? { el: focusFrom, to: rectOf(focusTo) } : undefined,
     plate: plateOut(reversing ? reversing.snap.plate : 1),
     // 最后一段整个窗口淡掉，露出底下已经亮好的真卡（找不到卡时不淡：落地后另有一段淡出）。
     fade: present ? windowOut(reversing ? reversing.snap.page : 1) : undefined,

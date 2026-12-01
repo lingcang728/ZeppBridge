@@ -5,8 +5,8 @@
 //! 健康数据本身不在这里：那些在云端有、在「导出」里另有 JSON / CSV / FIT / GPX。这一份是
 //! 「理解」的那一半，用户知道随时能带走，才敢往里存。
 //!
-//! 逐表原样导出（列名就是键），不做转换，以后表加了列也自动带上。唯一的例外是没到日子的
-//! 时间胶囊：原文连自己都还看不到，导出里也只留「哪天开封」。
+//! 逐表原样导出（列名就是键），不做转换，以后表加了列也自动带上。时间胶囊也一样，没到开封日的
+//! 照样带原文：应用里已经没有封和拆胶囊的地方，这里是取回它们的唯一出口。
 use chrono::{DateTime, Utc};
 use rusqlite::types::ValueRef;
 use serde_json::{json, Map, Value};
@@ -56,10 +56,7 @@ impl Database {
             if !exists {
                 continue;
             }
-            let mut rows = self.table_rows(table)?;
-            if table == "data_letters" {
-                rows.iter_mut().for_each(seal_unopened_capsule);
-            }
+            let rows = self.table_rows(table)?;
             counts.insert(table.to_string(), json!(rows.len()));
             tables.insert(table.to_string(), Value::Array(rows));
         }
@@ -99,19 +96,5 @@ impl Database {
             out.push(Value::Object(object));
         }
         Ok(out)
-    }
-}
-
-/// 没开封的时间胶囊：原文和快照都不导出，只留哪天开封。
-fn seal_unopened_capsule(row: &mut Value) {
-    let Some(object) = row.as_object_mut() else {
-        return;
-    };
-    let capsule = object.get("kind").and_then(Value::as_str) == Some("capsule");
-    let opened = object.get("opened_at").is_some_and(|v| !v.is_null());
-    if capsule && !opened {
-        object.insert("note".into(), Value::Null);
-        object.insert("body".into(), Value::Null);
-        object.insert("sealed".into(), Value::Bool(true));
     }
 }

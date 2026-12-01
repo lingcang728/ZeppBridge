@@ -1,6 +1,6 @@
 //! 信匣里的第一封来信：第一次同步完成、库里有了数据之后寄一封，一库一封。
 //!
-//! 和每周来信一样是写下那一刻的快照：只存事实码和数值，句子由界面按语言写；没有的事实就不出现，
+//! 是写下那一刻的快照：只存事实码和数值，句子由界面按语言写；没有的事实就不出现，
 //! 不补 0，不和任何人群比较，也不下结论。升级上来的老库不寄（迁移 v56 在库里记一笔 `skipped`）。
 //!
 //! 运动按类型给次数、距离、时长，归到「跑步 / 骑行……」哪一类由界面的 `sportOf` 定，这里不另写一份分类。
@@ -11,8 +11,8 @@ use crate::storage::{FIRST_LETTER_META_KEY, FIRST_LETTER_SKIPPED};
 
 /// 第一封来信的 `period_key`：表里这一列唯一，所以一库只可能有一封。
 pub const FIRST_LETTER_PERIOD_KEY: &str = "first";
-/// 近一段取多少天（和胶囊快照同一个窗口）。
-pub const FIRST_LETTER_RECENT_DAYS: i64 = SNAPSHOT_DAYS;
+/// 近一段取多少天。
+pub const FIRST_LETTER_RECENT_DAYS: i64 = 28;
 /// 近 28 天和更早各至少要有这么多天的读数才摆在一起（和周报的基线同一条下限）。
 const MIN_DAYS: usize = weekly::MIN_BASELINE_DAYS as usize;
 /// 静息心率、HRV 的历史最多往回看多少天。

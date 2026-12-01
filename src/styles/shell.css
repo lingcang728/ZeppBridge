@@ -177,6 +177,8 @@
 html[data-motion] [class*='page-'].page-collapse-leave-active,
 html[data-motion] [class*='page-'].page-expand-enter-active { pointer-events: none; }
 html[data-motion] .page-veil { pointer-events: auto; }
+/* 滚动条和年份刻度在页面外面、不跟窗口走：形变途中先收起来，不然新页的刻度在窗口长出来之前就浮在来处页上。 */
+html[data-motion] .overlay-scroll { opacity: 0; transition: none; }
 /* 形变途中顶栏玻璃外沿只留模糊、摘掉折射（lib/glassLens.ts 的 url() 滤镜）：页面在它底下每帧都在变，
    这几圈 SVG 折射（位移图 + 色散）就要每帧重算一遍，进出页的帧率因此掉到一半左右。落地即恢复；只换这几个类，不碰别的。 */
 html[data-motion] .glass-rim, html[data-motion] .segment-glass { -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important; }
@@ -227,3 +229,6 @@ h1, h2, p { margin-top: 0; }
 .glass-tip.below { translate: 0 -4px; }
 .glass-tip.shown { opacity: 1; translate: 0 0; }
 @media (prefers-reduced-motion: reduce) { .glass-tip { transition: opacity 120ms ease; translate: none; } }
+
+/* 信件圆钮的红点伸在圆外面：替身被窗口裁成圆，红点会缺一角，替身里不画，等真按钮亮起来一起出现。 */
+[data-dialog-replica] .mail-dot { visibility: hidden; }

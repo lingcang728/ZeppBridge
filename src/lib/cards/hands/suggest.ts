@@ -1,10 +1,10 @@
 /**
- * 首页建议卡点进来的几手牌：复盘这次、排个恢复日、排个轻松的回归、帮我排明天、最近几次同类训练。
+ * 首页建议卡点进来的几手牌：复盘这次、排个恢复日、排个轻松的回归、帮我排明天、最近几次同类训练、上一周。
  * 和「按问题发牌」同一套牌的形状，交给 AI 的时候也走同一条路（toTask.ts）。
  */
 import { COMEBACK_LAST, COMEBACK_SPAN_DAYS, RECENT_DAYS, SESSION_DAYS, SESSION_KEEP, SESSION_MIN } from './constants';
 import { DISTANCE_SPORTS, sportOf, sportProfile, type Sport } from './sport';
-import type { HandFacts, HandResult, HandWorkout } from './types';
+import type { HandCard, HandFacts, HandNight, HandResult, HandWorkout } from './types';
 import { addDays, familyOf, finishHand, nightCard, substantial, workoutCard } from './util';
 
 const RECOVERY_CATEGORIES = ['sleep', 'recovery', 'resting_hr'] as const;
@@ -112,6 +112,34 @@ export const sessionReview = (facts: HandFacts): HandResult => {
       { kind: 'session_review', span: { from: first, to: facts.today, categories: [...RECOVERY_CATEGORIES] }, params: { type: picked[0]!.workout_type, count: picked.length } },
       kept.map((w, i) => workoutCard(w, i === 0 ? 'anchor' : 'recent')),
       newest.slice(SESSION_KEEP).map((w) => workoutCard(w, 'same')),
+    ),
+  };
+};
+
+/** 这一晚有没有读数。 */
+const nightHasData = (n: HandNight) => n.duration_min !== null || n.hrv !== null || n.resting_hr !== null;
+
+/** 一周七天，从周一起：这一天最长的一次运动，没运动就是那一晚；都没有就是 null。 */
+export const weekDays = (facts: HandFacts, start: string): Array<{ date: string; card: HandCard | null; spare: HandCard[] }> =>
+  Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(start, i);
+    const workouts = facts.workouts.filter((w) => w.date === date && substantial(w)).sort((a, b) => b.duration_s - a.duration_s);
+    const night = facts.nights.find((n) => n.date === date && nightHasData(n));
+    const cards = [...workouts.map((w) => workoutCard(w, 'recent')), ...(night ? [nightCard(night, 'night')] : [])];
+    return { date, card: cards[0] ?? null, spare: cards.slice(1) };
+  });
+
+/** 「上一周」：周一到周日一天一张（运动优先，没运动就是那一晚），那一周的睡眠、恢复、静息心率、负荷一起交。 */
+export const weekReview = (facts: HandFacts, start: string): HandResult => {
+  const days = weekDays(facts, start);
+  const cards = days.flatMap((day) => (day.card ? [day.card] : []));
+  if (!cards.length) return { ok: false, kind: 'week_review', reason: 'no_data' };
+  return {
+    ok: true,
+    hand: finishHand(
+      { kind: 'week_review', span: { from: start, to: addDays(start, 6), categories: [...RECOVERY_CATEGORIES, 'training'] }, params: { start, end: addDays(start, 6) } },
+      cards,
+      days.flatMap((day) => day.spare),
     ),
   };
 };

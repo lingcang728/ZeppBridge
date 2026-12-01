@@ -19,7 +19,7 @@ export type Sheet =
   | { kind: 'notes'; version: string }
   | { kind: 'echo'; version: string; text: string; lang: string }
   | { kind: 'reply'; version: string }
-  /* 「你的信」里的信（每周来信、时间胶囊）：内容由外面按 id 画；fixed 的那张只有一页、不分页（写胶囊那张）。 */
+  /* 不是作者来信的信：内容由外面按 id 画；fixed 的那张只有一页、不分页（写信那张）。 */
   | { kind: 'custom'; id: string; label: string; fixed?: boolean };
 
 /** 不是作者来信、用同一只信封装的信。compose：空信封，打开就自己抽出一张空信纸来写（不翻面、没有火漆）。 */

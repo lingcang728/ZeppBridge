@@ -532,14 +532,10 @@ export interface BridgeBackend {
   lettersSync(): Promise<import('../../types/letters').LetterBoxView>;
   /** 一次运动的结构样本（不给编号取最近一次）；这次运动没存原始报文时为 null。 */
   workoutStructureSample(workoutId?: string | null): Promise<import('../../types/letters').StructureSample | null>;
-  /** 信匣的数据来信：顺手寄出上一周的来信，再读出全部来信和那年今天。 */
+  /** 信匣里由应用自己写的信：第一封来信该寄就先寄，再读出来。 */
   dataLettersState(): Promise<import('../../types/letters').DataLettersView>;
-  /** 来信提醒要看的状态：最新一封每周来信的 id、到了日子还封着的胶囊（顺手寄出上一周的来信）。 */
+  /** 来信提醒要看的状态：第一封来信的 id（该寄就顺手寄出）。 */
   dataLettersMailStatus(): Promise<import('../../types/letters').DataLetterMailStatus>;
-  /** 封一个时间胶囊，`openOn` 是本地日 YYYY-MM-DD。 */
-  dataLettersSealCapsule(note: string, openOn: string): Promise<number>;
-  /** 开封一个到期的胶囊。 */
-  dataLettersOpenCapsule(id: number): Promise<import('../../types/letters').DataLetter>;
   /** 带走我的一切：自己写下、整理的记录导出成一份 JSON，返回条数。 */
   exportMyRecords(path: string): Promise<number>;
   /** 导入一种来源的一个或多个文件，合成一批。 */

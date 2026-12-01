@@ -27,7 +27,7 @@ withDefaults(defineProps<{
   state?: 'sealed' | 'opening' | 'open' | 'still';
   bundled?: number;
   to?: string;
-  /** 邮票面值另印（每周来信、时间胶囊）；不给就印版本号。 */
+  /** 邮票面值另印（第一封来信）；不给就印版本号。 */
   stampLabel?: string;
   /** 自己寄出去的（我的回信）。 */
   mine?: boolean;
@@ -53,7 +53,7 @@ const SIDE_EDGES = 'M0 0C20 12 60 37 75 47Q83 52 75 57M160 0C140 12 100 37 85 47
 </script>
 
 <template>
-  <div :class="['envelope', `face-${face}`, `is-${state}`, { bundled: bundled > 1, mine }]">
+  <div :class="['envelope', `face-${face}`, `is-${state}`, { bundled: bundled > 1, mine, posted: postmark }]">
     <span v-if="bundled > 2" class="env-ghost two" aria-hidden="true"></span>
     <span v-if="bundled > 1" class="env-ghost one" aria-hidden="true"></span>
     <span class="env-back" aria-hidden="true"></span>
@@ -189,6 +189,9 @@ const SIDE_EDGES = 'M0 0C20 12 60 37 75 47Q83 52 75 57M160 0C140 12 100 37 85 47
 /* 自己写的：蓝墨水。 */
 .mine .env-to { top: 30%; color: #24467e; }
 .mine .env-lines { top: 48%; }
+/* 盖了邮戳的：收件人只写到邮戳左边，写不下就折行，往上长（底下是写地址的线）。 */
+.posted .env-to { top: auto; bottom: 50.3%; max-width: 46%; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
+.posted.mine .env-to { bottom: 60.3%; }
 /* 寄出邮戳：压住邮票左下角，往左拖三道波浪线。 */
 .env-postmark {
   position: absolute; right: 19%; top: 27%; z-index: 7; display: grid; place-content: center; justify-items: center; gap: 1px;
