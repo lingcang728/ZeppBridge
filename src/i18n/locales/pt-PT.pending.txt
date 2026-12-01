@@ -1,2 +1,15 @@
 # 尚未覆盖的键（i18n:check --write-pending 生成；W4 翻译一行删一行）。
 # 格式：moduleId.键路径。
+components/cards/hands.kind.week_review
+components/cards/hands.question.week_review
+components/overview/suggest.week.aria
+components/overview/suggest.week.cardCount
+components/overview/suggest.week.fewer
+components/overview/suggest.week.higher
+components/overview/suggest.week.lower
+components/overview/suggest.week.minimize
+components/overview/suggest.week.more
+components/overview/suggest.week.plain
+components/overview/suggest.week.restore
+components/overview/suggest.week.same
+components/tour/tour.steps.letters.s3

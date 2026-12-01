@@ -1321,48 +1321,6 @@ export default {
   },
 
   // Source: src/components/letters/dataLetters.i18n.ts
-  'components/letters/dataLetters': {
-    tab: 'Twoje listy',
-    empty: 'Nie ma jeszcze listów. Po każdym pełnym tygodniu trafi tu list z podsumowaniem danych; możesz też zamknąć kapsułę czasu dla siebie w przyszłości.',
-    loadFailed: 'Nie udało się wczytać Twoich listów',
-    onThisDay: 'Tamtego roku dzisiaj',
-    yearsAgo: (years: number) =>
-      years === 1
-        ? 'Rok temu tego dnia'
-        : `${years} ${plural(years, {
-            one: 'rok',
-            few: 'lata',
-            many: 'lat',
-            other: 'lat',
-          })} temu tego dnia`,
-    stepsLabel: 'Kroki',
-    steps: (count: string) => `${count} kroków`,
-    workout: (type: string, km: string | null, minutes: number | null) =>
-      [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-    capsules: 'Kapsuły czasu',
-    toFuture: 'Do: Mnie w przyszłości',
-    writeFuture: 'Napisz do siebie w przyszłości',
-    capsulePlaceholder: 'Napisz do siebie w przyszłości. Po zapieczętowaniu nikt nie przeczyta jej przed nadejściem wyznaczonego dnia — nawet Ty.',
-    openAfter: 'Otwarcie',
-    spanHalfYear: 'za pół roku',
-    spanOneYear: 'za rok',
-    spanThreeYears: 'za trzy lata',
-    seal: 'Zapieczętuj',
-    sealing: 'Pieczętowanie…',
-    sealFailed: 'Nie udało się zapieczętować. Spróbuj ponownie później.',
-    sealedUntil: (date: string) => `Zapieczętowana · otwarcie: ${date}`,
-    sealedOn: (date: string) => `Zapisano ${date}`,
-    due: 'Pora na otwarcie',
-    open: 'Otwórz',
-    openFailed: 'Nie udało się otworzyć. Spróbuj ponownie później.',
-    openedOn: (date: string) => `Otwarto ${date}`,
-    then: 'W chwili zapisu',
-    now: 'W chwili otwarcia',
-    windowNote: 'Każda wartość to średnia z poprzednich 28 dni',
-    weekly: 'Listy cotygodniowe',
-    weekRange: (from: string, to: string) => `${from} – ${to}`,
-    vsBefore: (value: string, percent: string) => `poprzednie 4 tyg.: ${value} · ${percent}`,
-  },
 
   "components/InsightCard": {
     title: 'Przebieg biegu',
@@ -1919,7 +1877,6 @@ export default {
       letters: {
         s1: 'Ikona listu w prawym górnym rogu: kliknij, aby napisać do autora (przycisk „Skrzynka na listy” pod listem przełącza widok), albo przytrzymaj, aby otworzyć skrzynkę na listy. Czerwona kropka oznacza nową wiadomość lub odpowiedź.',
         s2: 'Listy od autora przy każdej aktualizacji są tutaj; otwórz, aby przeczytać.',
-        s3: '„Twoje listy” zawierają cotygodniowe podsumowania danych i listy do przyszłego siebie; odpowiedzi i znaczki w dwóch ostatnich.',
       },
       metric: {
         s1: 'Wybierz zakres czasu raz, a każda strona go zapamięta.',
@@ -2300,8 +2257,6 @@ export default {
     raceHalf: 'Półmaraton miejski',
     race10k: 'Jesienny bieg uliczny na 10 km',
     injury: 'Ból po zewnętrznej stronie prawego kolana (pasmo biodrowo-piszczelowe)',
-    capsuleNote:
-      'Ja sprzed roku: wtedy dopiero zaczynałem biegać trzy razy w tygodniu i kolano jeszcze trochę bolało. Mam nadzieję, że wciąż biegasz i nie zapominasz o rozciąganiu.',
     codeLabel: 'Pickleball',
     lifeTrip: 'Wyjazd służbowy (Szanghaj)',
     lifeCold: 'Przeziębienie',
@@ -2622,7 +2577,6 @@ export default {
     'err.letters.rejected': 'Serwer nie przyjął tej odpowiedzi. Może być wymagana aktualizacja aplikacji.',
     'err.letters.attachment_invalid': 'Załączonego obrazu nie można otworzyć albo jest za duży. Wybierz inny i wyślij ponownie.',
     'err.auth.fresh_start_failed': 'Nie udało się przygotować nowego folderu danych — bieżące dane pozostały bez zmian',
-    'err.letters.capsule_date': 'Nieprawidłowa data otwarcia — wybierz ją ponownie',
     'err.feedback.toast_failed': 'Nie udało się wyświetlić powiadomienia systemowego',
     'err.export.my_records': 'Nie udało się zapisać tego pliku — spróbuj w innej lokalizacji',
     'err.export.unstrap':

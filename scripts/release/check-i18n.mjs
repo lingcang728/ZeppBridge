@@ -106,6 +106,11 @@ const ALLOWED = [
     why: '后端配速的稳定单位键，由 lib/aiTask/metrics.ts 的 unitLabel 本地化。',
   },
   {
+    file: 'demo/hands.ts',
+    text: "['workout_count', '次', 35]",
+    why: 'Demo backend fact unit; the interface localizes it through the metric unit table.',
+  },
+  {
     file: 'demo/facts.ts',
     text: "fact('workout_count'",
     why: '一周对比里「次」是后端给的单位值，界面按指标 id 取自己语言的单位写法。',

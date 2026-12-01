@@ -3772,8 +3772,6 @@ Règles :
       raceHalf: 'Semi-marathon de la ville',
       race10k: 'Course sur route 10 km d’automne',
       injury: 'Douleur sur la face externe du genou droit (syndrome de l’essuie-glace)',
-      capsuleNote:
-        'Il y a un an : je venais de commencer à courir trois fois par semaine et j’avais encore un peu mal au genou. J’espère que tu cours toujours, et que tu penses à t’étirer.',
       codeLabel: 'Pickleball',
       lifeTrip: 'Déplacement professionnel (Shanghai)',
       lifeCold: 'Rhume',
@@ -3852,7 +3850,6 @@ Règles :
         letters: {
           s1: 'L’icône lettre en haut à droite : cliquez pour écrire à l’auteur (le bouton « Boîte aux lettres » sous la lettre permet d’y basculer), ou maintenez-la appuyée pour ouvrir la boîte aux lettres ; un point rouge signale un nouveau courrier ou une réponse.',
           s2: 'Les lettres de l’auteur à chaque mise à jour sont ici ; ouvrez-en une pour la lire.',
-          s3: '« Vos lettres » rassemble les résumés hebdomadaires et vos lettres au futur ; réponses et timbres dans les deux derniers.',
         },
         metric: {
           s1: 'Choisissez une période une seule fois, toutes les pages s’en souviennent.',
@@ -4420,43 +4417,6 @@ Règles :
       fileFilter: 'Invite ZeppBridge',
     },
 
-    'components/letters/dataLetters': {
-      tab: 'Vos lettres',
-      empty:
-        'Aucune lettre pour l’instant. À la fin de chaque semaine complète, vous recevrez une lettre résumant vos données ; vous pouvez aussi sceller une capsule temporelle pour votre futur vous.',
-      loadFailed: 'Impossible de lire vos lettres',
-      onThisDay: 'Ce jour-là',
-      yearsAgo: (years: number) =>
-        years === 1 ? 'Il y a un an aujourd’hui' : `Il y a ${years} ans aujourd’hui`,
-      stepsLabel: 'Pas',
-      steps: (count: string) => `${count} pas`,
-      workout: (type: string, km: string | null, minutes: number | null) =>
-        [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-      capsules: 'Capsules temporelles',
-      toFuture: 'Pour : mon futur moi',
-      writeFuture: 'Écrivez à votre futur vous',
-      capsulePlaceholder:
-        'Écrivez à votre futur vous. Une fois scellée, personne ne pourra la lire avant la date prévue — pas même vous aujourd’hui.',
-      openAfter: 'Ouvrir',
-      spanHalfYear: 'dans six mois',
-      spanOneYear: 'dans un an',
-      spanThreeYears: 'dans trois ans',
-      seal: 'Sceller',
-      sealing: 'Scellement en cours…',
-      sealFailed: 'Impossible de sceller la capsule. Veuillez réessayer plus tard.',
-      sealedUntil: (date: string) => `Scellée · ouverture le ${date}`,
-      sealedOn: (date: string) => `Écrite le ${date}`,
-      due: 'C’est le moment',
-      open: 'Ouvrir',
-      openFailed: 'Impossible d’ouvrir la capsule. Veuillez réessayer plus tard.',
-      openedOn: (date: string) => `Ouverte le ${date}`,
-      then: 'À la rédaction',
-      now: 'À l’ouverture',
-      windowNote: 'Chaque valeur représente la moyenne des 28 jours précédents',
-      weekly: 'Lettres hebdomadaires',
-      weekRange: (from: string, to: string) => `${from} – ${to}`,
-      vsBefore: (value: string, percent: string) => `4 semaines précédentes ${value} · ${percent}`,
-    },
 
     'components/letters/stamps': {
       kind: {
@@ -4910,7 +4870,6 @@ Règles :
     'err.update.launch_failed': 'La nouvelle version est en place mais n’a pas pu démarrer ; ouvrez-la manuellement une fois',
     'err.auth.fresh_start_failed':
       'Impossible de préparer un nouveau dossier de données ; vos données actuelles restent inchangées',
-    'err.letters.capsule_date': 'La date d’ouverture n’est pas valide. Veuillez la sélectionner à nouveau.',
     'err.feedback.toast_failed': 'Impossible d’afficher la notification système.',
     'err.export.my_records': 'Impossible d’écrire ce fichier. Choisissez un autre emplacement et réessayez.',
     'err.export.unstrap':

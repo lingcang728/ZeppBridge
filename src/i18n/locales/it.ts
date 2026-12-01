@@ -624,40 +624,6 @@ export default {
     },
   },
 
-  'components/letters/dataLetters': {
-    tab: 'Le tue lettere',
-    empty: 'Ancora nessuna lettera. Al termine di ogni settimana intera riceverai una lettera con i tuoi dati; puoi anche sigillare una capsula per il tuo io futuro.',
-    loadFailed: 'Impossibile leggere le tue lettere',
-    onThisDay: 'Accadde oggi',
-    yearsAgo: (years: number) => (years === 1 ? 'Un anno fa oggi' : `${years} anni fa oggi`),
-    stepsLabel: 'Passi',
-    steps: (count: string) => `${count} passi`,
-    workout: (type: string, km: string | null, minutes: number | null) =>
-      [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-    capsules: 'Capsule del tempo',
-    toFuture: 'A: il mio io futuro',
-    writeFuture: 'Scrivi al tuo io futuro',
-    capsulePlaceholder: 'Scrivi al tuo io futuro. Una volta sigillata, nessuno potrà leggerla prima della data stabilita — nemmeno tu.',
-    openAfter: 'Apri',
-    spanHalfYear: 'tra sei mesi',
-    spanOneYear: 'tra un anno',
-    spanThreeYears: 'tra tre anni',
-    seal: 'Sigilla',
-    sealing: 'Sigillatura in corso…',
-    sealFailed: 'Impossibile sigillare, riprova più tardi.',
-    sealedUntil: (date: string) => `Sigillata · si apre il ${date}`,
-    sealedOn: (date: string) => `Scritta il ${date}`,
-    due: 'È arrivato il momento',
-    open: 'Apri',
-    openFailed: 'Impossibile aprire, riprova più tardi.',
-    openedOn: (date: string) => `Aperta il ${date}`,
-    then: 'Quando è stata scritta',
-    now: 'All’apertura',
-    windowNote: 'Ciascuno è la media dei 28 giorni precedenti',
-    weekly: 'Lettere settimanali',
-    weekRange: (from: string, to: string) => `${from} – ${to}`,
-    vsBefore: (value: string, percent: string) => `4 settimane precedenti ${value} · ${percent}`,
-  },
 
   'components/MetricInfo': {
     about: (label: string) => `Informazioni su «${label}»`,
@@ -1850,7 +1816,6 @@ export default {
       letters: {
         s1: 'Icona della posta in alto a destra: clicca per scrivere all’autore (il pulsante «Cassetta postale» sotto la lettera ti fa passare lì), oppure tieni premuto per aprire la cassetta delle lettere; un punto rosso segnala nuova posta o risposte.',
         s2: 'Le lettere dell’autore ad ogni aggiornamento sono qui; aprine una per leggerla.',
-        s3: '«Le tue lettere» raccoglie i riepiloghi settimanali e le lettere per il tuo io futuro; risposte e francobolli negli ultimi due.',
       },
       devices: {
         s1: 'Una riga per dispositivo; aprilo per correggere il modello o nasconderlo. I dati rimangono comunque.',
@@ -2160,8 +2125,6 @@ export default {
     taskFile: 'ultimi 14 giorni',
     taskTitle: (month: number, day: number) => `Ultimi 14 giorni · ${day}/${month}`,
     tempoRun: 'Corsa a ritmo',
-    capsuleNote:
-      'Da un anno fa: avevo appena iniziato a correre tre volte a settimana e il ginocchio mi faceva ancora un po’ male. Spero che tu stia ancora correndo, e senza dimenticare lo stretching.',
     codeLabel: 'Pickleball',
     lifeTrip: 'Viaggio di lavoro (Shanghai)',
     lifeCold: 'Raffreddore',
@@ -5589,7 +5552,6 @@ Regole:
   'err.rings.save': 'Impossibile salvare l’immagine degli anelli — controlla che la cartella Immagini sia scrivibile',
   'err.auth.fresh_start_failed':
     'Impossibile preparare una nuova cartella dei dati; i dati attuali non sono stati modificati',
-  'err.letters.capsule_date': 'La data di apertura non è valida. Selezionala di nuovo.',
   'err.feedback.toast_failed': 'Impossibile mostrare la notifica di sistema.',
   'err.export.my_records':
     'Impossibile scrivere questo file. Prova in un’altra posizione.',

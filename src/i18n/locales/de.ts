@@ -312,7 +312,6 @@ export default {
       'Der Server hat diese Antwort nicht angenommen. Möglicherweise musst du die App aktualisieren.',
     'err.auth.fresh_start_failed':
       'Neuer Datenordner konnte nicht vorbereitet werden; deine aktuellen Daten bleiben unverändert',
-    'err.letters.capsule_date': 'Dieses Öffnungsdatum ist ungültig. Bitte wähle es erneut.',
     'err.feedback.toast_failed': 'Die Systembenachrichtigung konnte nicht angezeigt werden.',
     'err.export.my_records':
       'Diese Datei konnte nicht geschrieben werden. Versuche es an einem anderen Speicherort.',
@@ -4320,8 +4319,6 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       raceHalf: 'Stadt-Halbmarathon',
       race10k: '10-km-Herbst-Straßenlauf',
       injury: 'Schmerzen an der Außenseite des rechten Knies (IT-Band)',
-      capsuleNote:
-        'Von mir vor einem Jahr: Damals hatte ich gerade angefangen, dreimal die Woche zu laufen, und mein Knie tat noch etwas weh. Ich hoffe, du läufst immer noch – und vergisst das Dehnen nicht.',
       codeLabel: 'Pickleball',
       lifeTrip: 'Geschäftsreise (Shanghai)',
       lifeCold: 'Erkältung',
@@ -4841,7 +4838,6 @@ Regeln:
         letters: {
           s1: 'Das Briefsymbol oben rechts: Klicke, um dem Autor zu schreiben (über „Briefkasten“ unter dem Brief wechselst du dorthin), oder halte es gedrückt, um den Briefkasten direkt zu öffnen; ein roter Punkt zeigt neue Post oder Antworten an.',
           s2: 'Die Briefe des Autors zu jedem Update liegen hier; öffne einen zum Lesen.',
-          s3: '„Deine Briefe“ enthält wöchentliche Datenbriefe und Briefe an dein zukünftiges Ich; Antworten und Briefmarken in den letzten beiden.',
         },
         metric: {
           s1: 'Wähle den Zeitraum einmal aus – alle Seiten merken ihn sich.',
@@ -5107,43 +5103,6 @@ Regeln:
       importPrompt: '.zbprompt importieren',
       imported: (title: string) => `„${title}“ importiert. Wähle Trainings aus und es ist startklar.`,
       fileFilter: 'ZeppBridge-Prompt',
-    },
-    'components/letters/dataLetters': {
-      tab: 'Deine Briefe',
-      empty:
-        'Noch keine Briefe vorhanden. Nach jeder vollen Woche trifft hier ein Datenbrief ein; du kannst auch eine Zeitkapsel für dein zukünftiges Ich versiegeln.',
-      loadFailed: 'Deine Briefe konnten nicht geladen werden',
-      onThisDay: 'An diesem Tag',
-      yearsAgo: (years: number) =>
-        years === 1 ? 'Heute vor einem Jahr' : `Heute vor ${years} Jahren`,
-      stepsLabel: 'Schritte',
-      steps: (count: string) => `${count} Schritte`,
-      workout: (type: string, km: string | null, minutes: number | null) =>
-        [type, km ? `${km} km` : '', minutes ? `${minutes} Min.` : ''].filter(Boolean).join(' · '),
-      capsules: 'Zeitkapseln',
-      toFuture: 'An: Mein zukünftiges Ich',
-      writeFuture: 'Schreibe an dein zukünftiges Ich',
-      capsulePlaceholder:
-        'Schreibe an dein zukünftiges Ich. Einmal versiegelt, kann niemand sie vor dem Stichtag lesen – nicht einmal du selbst.',
-      openAfter: 'Öffnen',
-      spanHalfYear: 'in einem halben Jahr',
-      spanOneYear: 'in einem Jahr',
-      spanThreeYears: 'in drei Jahren',
-      seal: 'Versiegeln',
-      sealing: 'Wird versiegelt…',
-      sealFailed: 'Konnte nicht versiegelt werden. Bitte später erneut versuchen.',
-      sealedUntil: (date: string) => `Versiegelt · Öffnung am ${date}`,
-      sealedOn: (date: string) => `Verfasst am ${date}`,
-      due: 'Der Tag ist da',
-      open: 'Öffnen',
-      openFailed: 'Konnte nicht geöffnet werden. Bitte später erneut versuchen.',
-      openedOn: (date: string) => `Geöffnet am ${date}`,
-      then: 'Beim Verfassen',
-      now: 'Beim Öffnen',
-      windowNote: 'Jeweils der Durchschnitt der vorangegangenen 28 Tage',
-      weekly: 'Wöchentliche Briefe',
-      weekRange: (from: string, to: string) => `${from} – ${to}`,
-      vsBefore: (value: string, percent: string) => `vorherige 4 Wochen ${value} · ${percent}`,
     },
     'components/workout/workoutImport': {
       open: 'Trainings importieren',

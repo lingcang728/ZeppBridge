@@ -3293,8 +3293,6 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       raceHalf: 'Meia maratona da cidade',
       race10k: 'Corrida de estrada de 10K de outono',
       injury: 'Dor na face externa do joelho direito (trato iliotibial)',
-      capsuleNote:
-        'De mim há um ano: tinha acabado de começar a correr três vezes por semana e o joelho ainda me doía um pouco. Espero que ainda estejas a correr e que não te esqueças dos alongamentos.',
       codeLabel: 'Pickleball',
       lifeTrip: 'Viagem de trabalho (Xangai)',
       lifeCold: 'Constipação',
@@ -4192,7 +4190,6 @@ Regras:
         letters: {
           s1: 'O ícone de carta no canto superior direito: clica para escrever ao autor (o botão «Caixa de correio» por baixo da carta permite alternar) ou mantém premido para abrir a caixa de correio. Um ponto vermelho assinala novas cartas ou respostas.',
           s2: 'As cartas do autor a cada atualização ficam aqui; abre uma para ler.',
-          s3: '«As tuas cartas» reúne resumos semanais de dados e cartas para o teu eu do futuro; respostas e selos nos dois últimos.',
         },
         metric: {
           s1: 'Escolhe o período uma vez e todas as páginas irão lembrar-se dele.',
@@ -4753,42 +4750,6 @@ Regras:
       imported: (title: string) => `Importado «${title}». Escolhe os treinos e está pronto.`,
       fileFilter: 'Instruções do ZeppBridge',
     },
-    'components/letters/dataLetters': {
-      tab: 'As tuas cartas',
-      empty:
-        'Ainda não há cartas. Após cada semana completa chega uma carta com dados, e podes selar uma cápsula para o teu eu futuro.',
-      loadFailed: 'Não foi possível ler as tuas cartas',
-      onThisDay: 'Neste dia',
-      yearsAgo: (years: number) => (years === 1 ? 'Há um ano neste dia' : `Há ${years} anos neste dia`),
-      stepsLabel: 'Passos',
-      steps: (count: string) => `${count} passos`,
-      workout: (type: string, km: string | null, minutes: number | null) =>
-        [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-      capsules: 'Cápsulas do tempo',
-      toFuture: 'Para: o meu eu futuro',
-      writeFuture: 'Escreve para o teu eu futuro',
-      capsulePlaceholder:
-        'Escreve para o teu eu futuro. Depois de selada, ninguém a pode ler antes do dia chegar — nem mesmo tu.',
-      openAfter: 'Abrir',
-      spanHalfYear: 'daqui a seis meses',
-      spanOneYear: 'daqui a um ano',
-      spanThreeYears: 'daqui a três anos',
-      seal: 'Selar',
-      sealing: 'A selar…',
-      sealFailed: 'Não foi possível selar. Tenta novamente mais tarde.',
-      sealedUntil: (date: string) => `Selada · abre a ${date}`,
-      sealedOn: (date: string) => `Escrita a ${date}`,
-      due: 'Chegou o dia',
-      open: 'Abrir',
-      openFailed: 'Não foi possível abrir. Tenta novamente mais tarde.',
-      openedOn: (date: string) => `Aberta a ${date}`,
-      then: 'Quando foi escrita',
-      now: 'Quando foi aberta',
-      windowNote: 'Cada valor é a média dos 28 dias anteriores',
-      weekly: 'Cartas semanais',
-      weekRange: (from: string, to: string) => `${from} – ${to}`,
-      vsBefore: (value: string, percent: string) => `4 semanas anteriores ${value} · ${percent}`,
-    },
     'components/workout/workoutImport': {
       open: 'Importar treinos',
       close: 'Fechar importação',
@@ -5185,7 +5146,6 @@ Regras:
       'Não foi possível guardar a imagem dos anéis — verifique se a pasta Imagens tem permissão de escrita',
     'err.auth.fresh_start_failed':
       'Não foi possível preparar uma nova pasta de dados; os teus dados atuais mantêm-se inalterados',
-    'err.letters.capsule_date': 'A data de abertura não é válida. Escolhe-a novamente.',
     'err.feedback.toast_failed': 'Não foi possível apresentar a notificação do sistema.',
     'err.export.my_records': 'Não foi possível gravar o ficheiro. Tenta outra localização.',
     'err.export.unstrap':

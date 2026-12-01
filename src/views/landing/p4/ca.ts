@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Historial', text: 'Millors marques, compte enrere per a les curses i un mur de medalles. Les sabatilles t’avisen quan arriben al quilometratge previst.', scene: 'journal' },
       { id: 'feel', title: 'Després d’entrenar', text: 'Puntua la sessió, indica on et fa mal i apunta quines sabatilles duies.', scene: 'feel' },
       { id: 'import', title: 'Importar i ordenar', text: 'Importa fitxers GPX, FIT i exportacions de Strava. Selecciona diverses sessions per canviar-ne el tipus o amagar-les totes alhora.', scene: 'import' },
-      { id: 'letters', title: 'Bústia', text: 'L’autor envia una carta amb cada versió. Si respons, la llegeix i et contesta. I cada setmana, una carta sobre les teves dades.', scene: 'letters' },
+      { id: 'letters', title: 'Bústia', text: 'L’autor envia una carta amb cada versió. Si respons, la llegeix i et contesta.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Enviar a la IA', title: 'Aprofita les subscripcions que ja tens. Sense cost addicional.', lead: 'Tria les dates i els teus registres es reuneixen en un sol fitxer. Comparteix-lo amb la IA que fas servir, continua la conversa i recupera’n l’esborrany.', points: [
       { id: 'providers', title: 'Vuit opcions', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok i Qwen. Fes servir els comptes i les quotes que ja tens.', scene: 'ai' },

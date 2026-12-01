@@ -231,8 +231,6 @@ export default {
       raceHalf: 'Halve marathon van de stad',
       race10k: '10 km-wegwedstrijd in de herfst',
       injury: 'Pijn buitenkant rechterknie (IT-band)',
-      capsuleNote:
-        'Van een jaar geleden: ik was net begonnen met drie keer per week hardlopen en mijn knie deed nog een beetje pijn. Ik hoop dat je nog steeds hardloopt, en niet vergeet te rekken.',
       codeLabel: 'Pickleball',
       lifeTrip: 'Zakenreis (Shanghai)',
       lifeCold: 'Verkoudheid',
@@ -4241,7 +4239,6 @@ Regels:
         letters: {
           s1: 'Het brievenpictogram rechtsboven: tik om naar de auteur te schrijven (met de knop ‘Brievenbus’ onder de brief schakel je over), of houd ingedrukt om de brievenbus te openen; een rode stip meldt nieuwe post of reacties.',
           s2: 'Brieven van de auteur bij elke update liggen hier; open er een om te lezen.',
-          s3: '‘Jouw brieven’ bevat wekelijkse gegevensbrieven en brieven aan je toekomstige zelf; antwoorden en postzegels in de laatste twee.',
         },
         metric: {
           s1: 'Kies het tijdsbereik één keer en elke pagina onthoudt het.',
@@ -4818,43 +4815,6 @@ Regels:
       imported: (title: string) => `“${title}” geïmporteerd. Kies trainingen en je kunt aan de slag.`,
       fileFilter: 'ZeppBridge-prompt',
     },
-    'components/letters/dataLetters': {
-      tab: 'Je brieven',
-      empty:
-        'Nog geen brieven. Na elke volledige week ontvang je hier een gegevensbrief; je kunt ook een tijdcapsule verzegelen voor je toekomstige zelf.',
-      loadFailed: 'Kon je brieven niet laden',
-      onThisDay: 'Op deze dag',
-      yearsAgo: (years: number) =>
-        years === 1 ? 'Vandaag een jaar geleden' : `Vandaag ${years} jaar geleden`,
-      stepsLabel: 'Stappen',
-      steps: (count: string) => `${count} stappen`,
-      workout: (type: string, km: string | null, minutes: number | null) =>
-        [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-      capsules: 'Tijdcapsules',
-      toFuture: 'Aan: mijn toekomstige zelf',
-      writeFuture: 'Schrijf aan je toekomstige zelf',
-      capsulePlaceholder:
-        'Schrijf aan je toekomstige zelf. Eenmaal verzegeld kan niemand het vóór de datum lezen — zelfs jij nu niet.',
-      openAfter: 'Openen',
-      spanHalfYear: 'over zes maanden',
-      spanOneYear: 'over een jaar',
-      spanThreeYears: 'over drie jaar',
-      seal: 'Verzegelen',
-      sealing: 'Verzegelen…',
-      sealFailed: 'Kon niet worden verzegeld. Probeer het later opnieuw.',
-      sealedUntil: (date: string) => `Verzegeld · opent op ${date}`,
-      sealedOn: (date: string) => `Geschreven op ${date}`,
-      due: 'Het is zover',
-      open: 'Openen',
-      openFailed: 'Kon niet worden geopend. Probeer het later opnieuw.',
-      openedOn: (date: string) => `Geopend op ${date}`,
-      then: 'Bij het schrijven',
-      now: 'Bij het openen',
-      windowNote: 'Telkens het gemiddelde van de voorgaande 28 dagen',
-      weekly: 'Wekelijkse brieven',
-      weekRange: (from: string, to: string) => `${from} – ${to}`,
-      vsBefore: (value: string, percent: string) => `vorige 4 weken ${value} · ${percent}`,
-    },
     'components/workout/workoutImport': {
       open: 'Trainingen importeren',
       close: 'Import sluiten',
@@ -5256,7 +5216,6 @@ Regels:
     'err.workout_fit.too_large': 'Dit bestand is te groot om een .fit van één training te zijn',
     'err.auth.fresh_start_failed':
       'Kon geen nieuwe gegevensmap voorbereiden; je huidige gegevens zijn ongewijzigd gebleven',
-    'err.letters.capsule_date': 'Die openingsdatum is niet geldig. Kies opnieuw.',
     'err.feedback.toast_failed': 'De systeemmelding kon niet worden getoond.',
     'err.export.my_records':
       'Kon dat bestand niet schrijven. Probeer een andere locatie.',
