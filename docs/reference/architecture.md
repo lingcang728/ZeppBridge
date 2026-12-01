@@ -112,7 +112,7 @@ this number".
   bytes), from which hourly steps are read (`storage/hourly_steps.rs`). No
   simulated curve or map is drawn where there is no real sample or route.
 - The live schema version is `PRAGMA user_version = CURRENT_SCHEMA_VERSION`
-  (`storage/mod.rs`, currently 56). Migration steps live in
+  (`storage/mod.rs`, currently 57). Migration steps live in
   `storage/migrations.rs`. Derived columns are backfilled by a local replay
   triggered by a `NORMALIZER_REVISION` change, with no network access needed.
   Notable steps:
@@ -129,6 +129,7 @@ this number".
   | v52 | Per-set strength training detail |
   | v55 | Bedtime journal and wake-up mood |
   | v56 | The first letter |
+  | v57 | Pool swims by length |
 
 - A consistency backup is created automatically before every schema migration;
   the migration does not proceed if the backup or its integrity check fails. The

@@ -86,6 +86,11 @@ as `3.0.0`.
   fetches that workout's details again (at most 5 per sync; a failed or
   incomplete response keeps the stored details). Older, hidden and imported
   workouts are left alone, and official-channel details are not refetched.
+- **Training load balance**: the 7-day, 28-day and acute:chronic values appear
+  only when the workout list is complete for every day involved and every
+  workout has a load; today is still running and does not count. An older
+  library gets this record from its stored workout lists during one local
+  reprocess; days whose lists were cleaned up stay blank.
 - **Self-update**: silent. The app checks on launch and downloads a new version
   in the background (signature-checked); a ring around the top-left logo shows
   progress and glows once it is ready, and nothing is replaced until the user

@@ -209,6 +209,7 @@ pub fn zepp_lang_for_locale(locale: &str) -> &'static str {
         l if l.starts_with("hi") => "hi_IN",
         l if l.starts_with("ja") => "ja_JP",
         l if l.starts_with("ko") => "ko_KR",
+        "ca" => "ca_ES",
         _ => "en_US",
     }
 }
