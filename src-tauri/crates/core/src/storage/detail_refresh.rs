@@ -1,8 +1,9 @@
 //! 已有明细的运动，在云端改过以后重拉那一场（最近 `DETAIL_REFRESH_DAYS` 天）。
 //!
 //! 信号是运动列表里的 `updateTime`（见 `Normalizer::workout_change_marks`）。每场记两个值：
-//! 列表上最近一次看到的，和存下明细时列表上的；两个不同就是改过。第一次见到、手里已经有明细的，
-//! 把当前值记成基线，不重拉。账放在 `app_meta` 的一个键里，过了窗口的项随手清掉。
+//! 列表上最近一次看到的，和存下明细时列表上的；两个不同就是改过。第一次见到、手里已经有明细的：
+//! 存下明细以后云端才改的，记成待重拉；其余把当前值记成基线，不重拉。
+//! 账放在 `app_meta` 的一个键里，过了窗口的项随手清掉。
 use super::detail_queue::DetailQueueItem;
 use super::*;
 use crate::contract::DETAIL_REFRESH_DAYS;
@@ -12,6 +13,10 @@ const MARKS_KEY: &str = "workout_detail_marks_v1";
 /// 一次没成以后隔多久再试；连着 [`MAX_WORKOUT_DETAIL_ATTEMPTS`] 次都没成就隔
 /// [`WORKOUT_DETAIL_ATTEMPT_DECAY`]。
 const RETRY_AFTER: Duration = Duration::hours(1);
+/// 没有账的老明细，修改时间比拉取时间晚过这么多才算「拉完以后又改的」：两边时钟不是同一只。
+const CLOCK_SLACK: Duration = Duration::minutes(5);
+/// 存下明细时的修改时间未知，只知道后来改过。列表的 `updateTime` 一定大于 0，不会和它撞上。
+const DETAIL_OUTDATED: i64 = 0;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Mark {
@@ -25,6 +30,13 @@ struct Mark {
     attempts: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retry_after: Option<DateTime<Utc>>,
+}
+
+/// 能单独重拉的一场，见 [`Database::refetchable_workout`]。
+pub struct RefetchTarget {
+    pub source: String,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
 }
 
 type Marks = std::collections::BTreeMap<String, Mark>;
@@ -73,11 +85,61 @@ impl Database {
                     mark.retry_after = None;
                 }
                 if mark.detail.is_none() && self.has_legacy_workout_detail(&item.workout_id)? {
-                    mark.detail = Some(item.updated);
+                    let outdated = changed_at(item.updated).is_some_and(|changed| {
+                        matches!(self.workout_detail_fetched_at(&item.workout_id),
+                            Ok(Some(fetched)) if changed > fetched + CLOCK_SLACK)
+                    });
+                    mark.detail = Some(if outdated {
+                        DETAIL_OUTDATED
+                    } else {
+                        item.updated
+                    });
                 }
             }
             Ok(())
         })
+    }
+
+    /// 手里这份明细是什么时候从云端拿到的。
+    fn workout_detail_fetched_at(&self, workout_id: &str) -> Result<Option<DateTime<Utc>>> {
+        let prefix = format!("workout_detail:{workout_id}:");
+        let fetched: Option<String> = self.conn.query_row(
+            "SELECT MAX(r.fetched_at) FROM raw_records r
+             WHERE r.stream = 'workout_detail'
+               AND substr(r.source_key, 1, length(?1)) = ?1
+               AND NOT EXISTS (SELECT 1 FROM raw_quarantine q WHERE q.raw_record_id = r.id)",
+            [prefix],
+            |row| row.get(0),
+        )?;
+        Ok(fetched
+            .and_then(|value| DateTime::parse_from_rfc3339(&value).ok())
+            .map(|value| value.with_timezone(&Utc)))
+    }
+
+    /// 能单独重拉的一场：有 Zepp 来源、不是从文件导入的。
+    pub fn refetchable_workout(&self, workout_id: &str) -> Result<Option<RefetchTarget>> {
+        let row: Option<(String, String, Option<String>)> = self
+            .conn
+            .query_row(
+                "SELECT w.zepp_source, w.start_time, w.end_time FROM workouts w
+                 WHERE w.workout_id = ?1 AND NULLIF(TRIM(w.zepp_source), '') IS NOT NULL
+                   AND NOT EXISTS(SELECT 1 FROM workout_imports i WHERE i.workout_id = w.workout_id)",
+                [workout_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        let Some((source, start, end)) = row else {
+            return Ok(None);
+        };
+        let start = parse_datetime(&start, "workouts.start_time")?;
+        let end = end
+            .and_then(|value| parse_datetime(&value, "workouts.end_time").ok())
+            .unwrap_or(start);
+        Ok(Some(RefetchTarget {
+            source,
+            start,
+            end: end.max(start),
+        }))
     }
 
     /// 这一场的明细刚存好：和列表上的修改时间对齐。
@@ -184,6 +246,16 @@ impl Database {
             .all(|(had, has)| has || !had);
         Ok(fresh.track_id == stored.track_id && kept)
     }
+}
+
+/// 列表里的 `updateTime`：毫秒，个别响应给的是秒。
+fn changed_at(updated: i64) -> Option<DateTime<Utc>> {
+    let millis = if updated < 100_000_000_000 {
+        updated.checked_mul(1000)?
+    } else {
+        updated
+    };
+    DateTime::from_timestamp_millis(millis)
 }
 
 /// 一份明细里各类内容有没有。采样按列看有没有数值：只剩运动编号的空壳也能解出一排没有数值的采样。

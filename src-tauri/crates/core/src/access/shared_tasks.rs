@@ -159,7 +159,15 @@ pub(super) fn expand_task(
                 continue;
             };
             if let Some(window) = GrantWindow::new(category, start, end) {
-                windows.push(window.with_excluded(range.excluded_metrics.iter().cloned()));
+                let mut excluded = range.excluded_metrics.clone();
+                // 不交饮食：按天的摄入合计也一起排除，MCP 和导出同一个口径。
+                if excluded
+                    .iter()
+                    .any(|name| name.trim() == crate::contract::FOOD_EXCLUSION)
+                {
+                    excluded.extend(crate::contract::FOOD_INTAKE_METRICS.map(str::to_string));
+                }
+                windows.push(window.with_excluded(excluded));
             }
         }
     }

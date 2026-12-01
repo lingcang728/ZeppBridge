@@ -190,7 +190,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         </template>
         <template #feel><WorkoutFeelCard :workout-id="workoutId" /></template>
         <template #provenance>
-          <WorkoutProvenanceCard :workout="workout" :device-name="deviceName" :sync-badge="syncBadge" :fit="fit" @replace-fit="fit.replace" @restore-fit="fit.restore" />
+          <WorkoutProvenanceCard :workout="workout" :device-name="deviceName" :sync-badge="syncBadge" :fit="fit" @replace-fit="fit.replace" @restore-fit="fit.restore" @refetch="fit.refetch" />
         </template>
       </StageShell>
       <p class="page-foot"><GlyphTile name="secure" :size="18" />{{ routeExpected ? t.pageFoot : t.pageFootNoRoute }}</p>

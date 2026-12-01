@@ -34,7 +34,7 @@
 | `list_workouts`、`get_workout_insight`、`get_workout_detail` | 只看授权的运动；排除的字段不出去（`get_workout_detail` 连心率区间、步幅这类能算回来的也去掉）；洞察基线按授权集重算 |
 | `get_workout_series` | 精确轨迹一律不给；任务排除了任一字段的运动，逐点序列整个拒绝 |
 | `get_metric_series`、`get_metric_records`、`list_sleep_sessions`、`get_sleep_detail` | 裁到授权日期窗；排除的指标拒绝、排除的字段不出现；归不进任何类别的指标拒绝 |
-| `get_food_data` | 只给按天摄入合计（归身体类），不给逐条饮食 |
+| `get_food_data` | 只给按天摄入合计（归身体类），不给逐条饮食；任务关掉饮食就都不给 |
 | `list_available_metrics`、`list_life_events`、`get_data_health`、`get_baselines` | 整库视角，整体拒绝 |
 | `get_training_context`、`get_athlete_profile`、`get_training_plan`、`draft_training_plan`、`publish_training_plan`、`propose_coach_note` | 跨类别、跨日期或训练计划账本，整体拒绝 |
 | 写入和动作工具（`save_*`、`annotate_workout`、`set_workout_type`、`sync_now`、`export_data`） | 整体拒绝 |
@@ -56,7 +56,7 @@
 - **官方开放平台**：压力、血氧、经期、体重秤、房颤要另外向 Zepp 申请；长日期范围会被静默截断，所以按 ≤90 天分块拉；官方的每小时步数不全，以高级数据的逐分钟数据为主。详见[官方接口事实](official-api-facts.zh-CN.md)。
 - **换账号**：一个 `data` 只装一个账号。设置里的「换个账号从头开始」会把当前 `data` 挪到 `data-before-时间`。两条渠道配置成不同账号时，桌面端将官方补充同步错误写入日志，CLI 在官方渠道结果中报告。
 - **官方运动明细**：某条永久拿不到时会先放下，隔段时间再试。
-- **在 Zepp App 里改过的运动**：高级数据的明细存过一次后不再拉；最近 30 天的运动，列表里的修改时间变了就重拉那一场（每轮同步最多 5 场，拉不到或不完整就留着原来的）。更早的、隐藏的、导入的不重拉；官方通道的明细不重拉。
+- **在 Zepp App 里改过的运动**：高级数据的明细存过一次后不再拉；最近 30 天的运动，列表里的修改时间变了就重拉那一场（每轮同步最多 5 场，拉不到或不完整就留着原来的）。记账之前就存下的明细，修改时间晚于拉取时间的也重拉一次。更早的、隐藏的、导入的不自动重拉；运动详情的「来源信息」里有「从云端重取」，点一下只重拉这一场，早于 30 天的也行。官方通道的明细不重拉。
 - **运动负荷平衡**：7 天、28 天和急慢比只在那几天的运动列表都拉全、每场都有负荷值时才出；今天还没过完，不算。旧库在一次本地重解析时从留存的运动列表补出这份记录，列表已经清掉的日子补不出。
 - **自更新**：静默——打开就查，有新版本就在后台下载（验签），左上角标志外圈画进度、下好后亮一圈；用户点「更新」才替换，替换前先等同步 / 补拉结束。安装版走 NSIS（passive），便携版原地换 exe，Apple 芯片的 macOS 换 `.app`；Linux 交给包管理器或手动下载。便携版要求每次发版都带 `windows-x86_64-portable` 包（`scripts/release/package-portable.ps1`）。
 - **升级**：单向，升上去回不去；回 2.x 只能用升级前快照，而快照在库确认完好后会自动删掉。

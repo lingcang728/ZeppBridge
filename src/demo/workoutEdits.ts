@@ -58,6 +58,7 @@ export const createDemoWorkoutEdits = (data: DemoData): Record<string, DemoHandl
       return edit.before.length;
     },
     get_workout_detail_coverage: () => ({ pending: 0, persisted: data.workouts.length + hidden.size, empty_from_cloud: 0, request_failed: 0, parse_failed: 0, unavailable: 0, ready: 0 }),
+    refetch_workout: () => 'updated',
     start_workout_detail_backfill: () => ({ pending: 0, persisted: data.workouts.length + hidden.size, empty_from_cloud: 0, request_failed: 0, parse_failed: 0, unavailable: 0, ready: 0 }),
   };
 };

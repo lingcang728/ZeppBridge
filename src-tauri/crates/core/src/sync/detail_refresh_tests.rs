@@ -158,6 +158,141 @@ async fn the_first_list_after_an_upgrade_only_records_a_baseline() {
 }
 
 #[tokio::test]
+async fn a_workout_edited_after_its_detail_was_stored_is_fetched_once_after_an_upgrade() {
+    let manager = manager();
+    let (edited, untouched, seconds) = (days_ago(2), days_ago(3), days_ago(4));
+    list(&manager, &[(edited, 100), (untouched, 100), (seconds, 100)]).await;
+    for id in [edited, untouched, seconds] {
+        store_detail(&manager, id, 140).await;
+    }
+    let now = Utc::now();
+    {
+        let db = manager.db.lock().await;
+        db.conn
+            .execute(
+                "UPDATE raw_records SET fetched_at = ?1 WHERE stream = 'workout_detail'",
+                [(now - Duration::days(1)).to_rfc3339()],
+            )
+            .unwrap();
+        db.conn
+            .execute(
+                "DELETE FROM app_meta WHERE key = 'workout_detail_marks_v1'",
+                [],
+            )
+            .unwrap();
+    }
+    // 一场拉完以后才改，一场改完才拉；还有一场的修改时间以秒计。
+    let upgraded = [
+        (edited, (now - Duration::hours(2)).timestamp_millis()),
+        (untouched, (now - Duration::days(2)).timestamp_millis()),
+        (seconds, (now - Duration::hours(3)).timestamp()),
+    ];
+    list(&manager, &upgraded).await;
+    let asked = refresh(&manager, now, |id| Ok(detail(id, heart(id, 155)))).await;
+    assert_eq!(asked, vec![edited, seconds]);
+    assert_eq!(first_heart_rate(&manager, edited).await, Some(155.0));
+    assert_eq!(first_heart_rate(&manager, untouched).await, Some(140.0));
+
+    list(&manager, &upgraded).await;
+    assert!(refresh(&manager, now, never).await.is_empty());
+}
+
+fn history(id: i64, meters: &str) -> FetchedRecord {
+    let payload = serde_json::json!({ "code": 1, "data": { "next": -1, "summary": [{
+        "trackid": id, "end_time": id + 600, "type": 1, "dis": meters,
+        "source": SOURCE, "createTime": 1_700_000_000_000i64, "updateTime": 900,
+    }] } });
+    FetchedRecord {
+        incomplete: false,
+        incomplete_reason: None,
+        raw: RawRecord {
+            stream: "workouts".into(),
+            source_key: crate::fetcher::sport_history_key("run", &payload),
+            source_scope: SourceScope::Device,
+            device_id: None,
+            start_utc: Utc::now() - Duration::days(400),
+            end_utc: Some(Utc::now()),
+            payload,
+            capability: CapabilityStatus::Verified,
+        },
+    }
+}
+
+#[tokio::test]
+async fn one_workout_can_be_refetched_on_request_however_old_it_is() {
+    let manager = manager();
+    let id = days_ago(300);
+    list(&manager, &[(id, 100)]).await;
+    store_detail(&manager, id, 140).await;
+
+    let outcome = manager
+        .refetch_workout_with(
+            &id.to_string(),
+            |window| async move {
+                assert!(window.start_utc.timestamp() < id && window.end_utc.timestamp() > id + 600);
+                Ok(vec![history(id, "3000")])
+            },
+            |source| async move {
+                assert_eq!(source, SOURCE);
+                Ok(detail(id, heart(id, 155)))
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(outcome, WorkoutRefetch::Updated);
+    assert_eq!(first_heart_rate(&manager, id).await, Some(155.0));
+    let meters: Option<f64> = manager
+        .db
+        .lock()
+        .await
+        .conn
+        .query_row(
+            "SELECT distance_meters FROM workouts WHERE workout_id = ?1",
+            [id.to_string()],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(meters, Some(3000.0));
+
+    // 云端这次给的不全：汇总照样更新，明细留着手里的。
+    let outcome = manager
+        .refetch_workout_with(
+            &id.to_string(),
+            |_| async move { Ok(vec![history(id, "3100")]) },
+            |_| async move { Ok(detail(id, serde_json::json!({ "data": { "trackid": id } }))) },
+        )
+        .await
+        .unwrap();
+    assert_eq!(outcome, WorkoutRefetch::Kept);
+    assert_eq!(first_heart_rate(&manager, id).await, Some(155.0));
+}
+
+#[tokio::test]
+async fn imported_and_unknown_workouts_cannot_be_refetched() {
+    let manager = manager();
+    let id = days_ago(2);
+    list(&manager, &[(id, 100)]).await;
+    mark_imported(&*manager.db.lock().await, id);
+    for target in [id.to_string(), "missing".to_string()] {
+        let error = manager
+            .refetch_workout_with(
+                &target,
+                |_| async { panic!("不该发请求") },
+                |_| async { panic!("不该发请求") },
+            )
+            .await
+            .unwrap_err();
+        assert!(error.is_unavailable());
+    }
+    let _active = manager.run_lock.lock().await;
+    assert!(manager
+        .refetch_workout(&id.to_string())
+        .await
+        .unwrap_err()
+        .is_busy());
+}
+
+#[tokio::test]
 async fn only_the_changed_workout_is_fetched_and_only_once() {
     let manager = manager();
     let (a, b) = (days_ago(2), days_ago(3));

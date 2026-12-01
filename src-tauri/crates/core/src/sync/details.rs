@@ -1,6 +1,16 @@
 use super::*;
 use crate::storage::detail_queue::DetailCoverage;
 
+/// 单独重拉一场的结果。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkoutRefetch {
+    /// 明细换成了云端现在这份。
+    Updated,
+    /// 云端这次给的明细是空的、解不开或者不如手里的全，明细没换。
+    Kept,
+}
+
 pub(super) fn detail_failure_status(error: &ZeppBridgeError) -> &'static str {
     if error.is_unavailable() {
         "empty_from_cloud"
@@ -116,6 +126,81 @@ impl SyncManager {
             .lock()
             .await
             .workout_detail_coverage_for_channel(Some(false))
+    }
+}
+
+impl SyncManager {
+    /// 用户点名重拉这一场：先重取它前后一天的运动列表（汇总和逐组汇总在列表里），再重取明细。
+    /// 不看开始时间有多久，也不看退避。
+    pub async fn refetch_workout(&self, workout_id: &str) -> Result<WorkoutRefetch> {
+        let _run = self
+            .run_lock
+            .try_lock()
+            .map_err(|_| ZeppBridgeError::Busy("另一个同步任务正在进行".into()))?;
+        self.cancel.store(false, Ordering::SeqCst);
+        self.stand_aside_if_local_maintenance()?;
+        let _lease = self.begin_run(WritePurpose::HistoryBackfill).await?;
+        self.refetch_workout_with(
+            workout_id,
+            |window| self.fetcher.fetch_workout_records(window),
+            |source| async move {
+                self.fetcher
+                    .fetch_sport_detail_record(workout_id, &source, Utc::now(), None)
+                    .await
+            },
+        )
+        .await
+    }
+
+    /// 锁和租约由 [`Self::refetch_workout`] 拿好。
+    pub(super) async fn refetch_workout_with<L, LFut, D, DFut>(
+        &self,
+        workout_id: &str,
+        list: L,
+        detail: D,
+    ) -> Result<WorkoutRefetch>
+    where
+        L: FnOnce(FetchWindow) -> LFut,
+        LFut: std::future::Future<Output = Result<Vec<FetchedRecord>>>,
+        D: FnOnce(String) -> DFut,
+        DFut: std::future::Future<Output = Result<FetchedRecord>>,
+    {
+        let target = self
+            .db
+            .lock()
+            .await
+            .refetchable_workout(workout_id)?
+            .ok_or_else(|| ZeppBridgeError::Unavailable("这条运动没有云端来源".into()))?;
+        let window = FetchWindow::between(
+            target.start - chrono::Duration::days(1),
+            target.end + chrono::Duration::days(1),
+        )?;
+        let records = list(window).await?;
+        self.abort_if_cancelled()?;
+        let report = self.persist_records_quietly("workouts", records).await?;
+        if report.status == StreamStatus::Failed {
+            return Err(ZeppBridgeError::ParseError(
+                report.message.unwrap_or_else(|| "运动列表没有写入".into()),
+            ));
+        }
+        self.abort_if_cancelled()?;
+        let record = detail(target.source.clone()).await?;
+        self.abort_if_cancelled()?;
+
+        let db = self.write_db().await?;
+        let _quiet = db.quiet_sync_state();
+        let usable = if db.has_legacy_workout_detail(workout_id)? {
+            db.detail_can_replace_stored(workout_id, &record.raw.payload)?
+        } else {
+            !crate::normalizer::payload_is_explicitly_empty(&record.raw.payload)
+        };
+        if !usable || Self::persist_record(&db, record)?.report.status != StreamStatus::Success {
+            return Ok(WorkoutRefetch::Kept);
+        }
+        db.record_detail_request(workout_id, "persisted", None)?;
+        db.record_workout_detail_fetch_result(workout_id, &target.source, true)?;
+        db.settle_workout_detail_mark(workout_id)?;
+        Ok(WorkoutRefetch::Updated)
     }
 }
 

@@ -112,6 +112,24 @@ describe('dropLegacyMetricExclusions', () => {
     expect(cleaned.workout_ids).toBe(task.workout_ids);
   });
 
+  it('不带饮食是界面上能选的，留着、不算旧排除', () => {
+    const task = newTaskDraft();
+    task.categories = task.categories.map((range) =>
+      range.category === 'body' ? { ...range, excluded_metrics: ['food'] }
+        : range.category === 'sleep' ? { ...range, excluded_metrics: ['food'] } : range);
+    const { task: cleaned, droppedCount } = dropLegacyMetricExclusions(task);
+    expect(droppedCount).toBe(1);
+    expect(cleaned.categories.find((range) => range.category === 'body')?.excluded_metrics).toEqual(['food']);
+  });
+
+  it('换模板不会把饮食带回来，专门问饮食的那个除外', () => {
+    const task = newTaskDraft();
+    task.categories = task.categories.map((range) => (range.category === 'body' ? { ...range, excluded_metrics: ['food'] } : range));
+    const bodyOf = (id: string) => applyTemplateToDraft(task, template({ id })).categories.find((range) => range.category === 'body');
+    expect(bodyOf('week_review')?.excluded_metrics).toEqual(['food']);
+    expect(bodyOf('food_recovery')?.excluded_metrics).toEqual([]);
+  });
+
   it('没有排除时原样返回同一对象（droppedCount = 0）', () => {
     const task = newTaskDraft();
     const { task: cleaned, droppedCount } = dropLegacyMetricExclusions(task);

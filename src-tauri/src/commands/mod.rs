@@ -261,7 +261,7 @@ pub(crate) use push::{
 pub(crate) use status::get_app_status;
 pub(crate) use sync::{
     background_quick_sync, cancel_sync, get_coverage_ledger, get_workout_detail_coverage,
-    probe_data_capabilities, reset_coverage_ledger, retry_failed_backfill_chunks,
+    probe_data_capabilities, refetch_workout, reset_coverage_ledger, retry_failed_backfill_chunks,
     start_history_backfill, start_history_sync, start_incremental_sync,
     start_workout_detail_backfill,
 };

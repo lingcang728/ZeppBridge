@@ -329,6 +329,17 @@ pub fn metric_names() -> Vec<&'static str> {
     METRICS.iter().map(|item| item.metric).collect()
 }
 
+/// 任务「身体」类的 `excluded_metrics` 里写它，就是这次不交饮食：逐条记录和按天的摄入合计都不出去。
+pub const FOOD_EXCLUSION: &str = "food";
+
+/// 按天的摄入合计。
+pub const FOOD_INTAKE_METRICS: [&str; 4] = [
+    "intake_calories",
+    "intake_protein_g",
+    "intake_fat_g",
+    "intake_carbs_g",
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;

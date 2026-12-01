@@ -620,6 +620,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
       <Transition name="stale-tip">
         <div v-if="cloudStaleText && !isSyncing" class="cloud-stale-tip glass-control" role="status">
           <p>{{ cloudStaleText }}</p>
+          <p class="stale-edited">{{ syncCopy.cloudStaleEdited }}</p>
           <div class="stale-actions">
             <button type="button" class="pill-button quiet" @click="dismissCloudStale()">{{ syncCopy.cloudStaleDismiss }}</button>
             <button type="button" class="pill-button" @click="runSync('incremental', undefined, { skipProbe: true })">{{ syncCopy.cloudStaleRetry }}</button>
@@ -634,7 +635,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
         <SegmentTrack ref="themeTrack" class="theme-toggle" variant="bare" icon-only :items="themeOptions"
           :model-value="themeMode" :aria-label="t.themeTitle" @update:model-value="onThemeChange" @reselect="onThemeChange" />
         <span class="group-divider" aria-hidden="true"></span>
-        <CapsuleWheel ref="localeWheel" class="locale-wheel" variant="bare" loop :span="168" :fit-peek="fit >= FIT_SHORT_LOCALE ? 12 : 26" :items="localeOptions"
+        <CapsuleWheel ref="localeWheel" class="locale-wheel" variant="bare" loop tap-to-scroll :span="168" :fit-peek="fit >= FIT_SHORT_LOCALE ? 12 : 26" :items="localeOptions"
           :model-value="shownLocale" :aria-label="t.localeLabel" @update:model-value="onLocaleChange" />
       </div>
     </div>
@@ -798,6 +799,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
 .cloud-stale-tip { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; display: grid; gap: 10px; width: min(380px, calc(100vw - 32px));
   padding: 12px 12px 10px 16px; border-radius: 20px; color: var(--ink); font-size: var(--fs-sm); line-height: 1.55; }
 .cloud-stale-tip p { margin: 0; }
+.cloud-stale-tip .stale-edited { margin-top: 4px; color: var(--muted); }
 .stale-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .stale-tip-enter-active { transition: opacity 260ms ease, translate 360ms cubic-bezier(.2, .8, .2, 1); }
 .stale-tip-leave-active { transition: opacity 180ms ease, translate 200ms ease-in; }

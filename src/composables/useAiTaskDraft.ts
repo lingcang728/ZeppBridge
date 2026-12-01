@@ -26,7 +26,7 @@ import {
   newTaskDraft,
   taskSnapshot,
 } from '../lib/aiTask/draft';
-import { AI_TASK_CATEGORY_META, categoryRangeOf, withCategoryRange } from '../lib/aiTask/categories';
+import { AI_TASK_CATEGORY_META, categoryRangeOf, FOOD_EXCLUSION, foodIncluded, withCategoryRange } from '../lib/aiTask/categories';
 import { createUndoStack } from '../lib/aiTask/undoStack';
 import { useAiTaskLibrary } from './useAiTaskLibrary';
 import { defineMessages, messagesOf } from '../i18n';
@@ -379,7 +379,7 @@ const atInitial = computed(() => {
   return !draft.value.workout_ids.length && draft.value.template_id === fresh.template_id && draft.value.categories.every((range) => {
     const base = byCategory.get(range.category);
     if (!AI_TASK_CATEGORY_META[range.category].hasWindow || !base) return true;
-    return range.enabled === !emptyCategories.has(range.category) && range.days_before === base.days_before && !range.picked_days?.length;
+    return range.enabled === !emptyCategories.has(range.category) && range.days_before === base.days_before && !range.picked_days?.length && foodIncluded(range);
   });
 });
 
@@ -460,6 +460,12 @@ export function useAiTaskDraft() {
       if (range.days_before === next && !range.picked_days?.length) return;
       rememberSelection();
       patchRange(category, { days_before: next, picked_days: [] });
+    },
+    /** 「身体」牌背面：这次带不带饮食，进撤销栈。 */
+    setFoodIncluded: (include: boolean) => {
+      if (foodIncluded(categoryRangeOf(draft.value.categories, 'body')) === include) return;
+      rememberSelection();
+      patchRange('body', { excluded_metrics: include ? [] : [FOOD_EXCLUSION] });
     },
     setWindowDays,
     applyRangeToAll,

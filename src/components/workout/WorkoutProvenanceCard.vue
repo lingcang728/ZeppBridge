@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* 运动详情的「来源信息」小卡。它放在哪一列由页面按两列实际高度决定（放进更矮的那列），
    两列底部尽量齐平，不再有一边空出一大片。
+   在手机上改过这一场时，从云端重取也在这里。
    #140：用修正过的 .fit 顶替这条运动也在这里——它改的正是「这条数据从哪来」。
    「写信给作者」也在这里：信纸上先附上这一次运动的结构样本（认没见过的运动报文用）。 */
 import GlyphTile from '../GlyphTile.vue';
@@ -21,7 +22,7 @@ defineProps<{
   syncBadge: string;
   fit: { override: WorkoutFitOverride | null; busy: boolean; note: string | null; error: string | null };
 }>();
-const emit = defineEmits<{ replaceFit: []; restoreFit: [] }>();
+const emit = defineEmits<{ replaceFit: []; restoreFit: []; refetch: [] }>();
 const t = useMessages(workoutDetailMessages);
 const s = useSampleText();
 const writeAuthor = (event: MouseEvent, workoutId: string) => openAuthorCompose(event.currentTarget as HTMLElement, { sampleWorkoutId: workoutId });
@@ -45,6 +46,7 @@ const imported = (workout: WorkoutMetrics) => workout.type_source === 'imported'
       </template>
     </dl>
     <div v-if="desktop" class="fit-actions">
+      <button v-if="workout.zepp_source && !imported(workout)" class="button secondary" type="button" :disabled="fit.busy" :title="t.refetchHint" @click="emit('refetch')">{{ t.refetch }}</button>
       <button class="button secondary" type="button" :disabled="fit.busy" @click="emit('replaceFit')">{{ fit.override ? t.fitReplaceAgain : t.fitReplace }}</button>
       <button v-if="fit.override" class="button secondary" type="button" :disabled="fit.busy" @click="emit('restoreFit')">{{ t.fitRestore }}</button>
     </div>
