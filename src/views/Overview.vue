@@ -36,6 +36,7 @@ import { holdInPlace } from '../lib/motion/holdInPlace';
 import { indexSeries, latestValue } from '../lib/metricSeries';
 import { metricColor } from '../lib/metricTone';
 import { vTilt } from '../lib/tilt';
+import { vReveal } from '../lib/motion/scrollReveal';
 import { formatMetric, isFiniteNumber } from '../lib/format';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { focusSplit, type FocusChoice, type FocusModule } from '../lib/focusAreas';
@@ -469,22 +470,23 @@ useSectionTour('home');
     <div v-if="!showSkeleton && !showLoadError" :class="['dashboard-grid', { 'is-focus': focusMode }]">
       <template v-if="!focusMode">
         <!-- 心率卡的格子由外壳持有：卡片是异步 chunk，骨架与本体占同一个格子。 -->
-        <div class="hr-card-slot">
+        <div v-reveal class="hr-card-slot">
           <HeartRateCard v-tilt :points="heartRateSeries" :current-hr="overview?.current_hr ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" />
         </div>
-        <StepsCard v-tilt :steps="stepsToday" :distance-meters="distanceToday" :goal="overview?.steps_goal ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" :week="stepsWeek" />
-        <SleepCard v-tilt :sleep="lastSleep" />
+        <StepsCard v-tilt v-reveal :steps="stepsToday" :distance-meters="distanceToday" :goal="overview?.steps_goal ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" :week="stepsWeek" />
+        <SleepCard v-tilt v-reveal :sleep="lastSleep" />
       </template>
       <template v-else>
         <div
           v-for="(cell, index) in focusCells"
           :key="cell.id"
+          v-reveal
           :class="['focus-cell', { 'is-wide': (focusCells?.length ?? 0) % 2 === 1 && index === (focusCells?.length ?? 0) - 1 }]"
         >
           <component :is="cell.component" v-bind="cell.props" v-tilt />
         </div>
       </template>
-      <RecentCard v-tilt :sleep="recentSleep" :workouts="recentWorkouts" />
+      <RecentCard v-tilt v-reveal :sleep="recentSleep" :workouts="recentWorkouts" />
     </div>
 
     <!-- 收起来的模块都在这枚胶囊后面：不是删掉，一键摊回来；摊开后再收回去。 -->

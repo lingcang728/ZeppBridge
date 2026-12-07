@@ -114,6 +114,23 @@ export const rankSuggestions = (facts: HandFacts, signals: readonly Suggestion[]
   return out;
 };
 
+/**
+ * 卡面现在是哪一问：今天手动换到的那一问优先；没换过、而今天醒来那晚记了睡前打卡，就是「昨晚睡得怎么样」
+ * （打卡并进了今日一问，卡面带着心情和标签）；都没有就是推荐的第一问。找不到就退回第一问。
+ */
+export const currentIndex = (ranked: readonly RankedSuggestion[], picked: string | null, journaledToday: boolean): number => {
+  const at = (template: string) => ranked.findIndex((s) => s.template === template);
+  if (picked) {
+    const i = at(picked);
+    if (i >= 0) return i;
+  }
+  if (journaledToday) {
+    const i = at('sleep_review');
+    if (i >= 0) return i;
+  }
+  return 0;
+};
+
 /** 今天推荐的那一问（没有能问的就是 null）。 */
 export const pickSuggestion = (facts: HandFacts, signals: readonly Suggestion[] = [], today = facts.today): RankedSuggestion | null =>
   rankSuggestions(facts, signals, today)[0] ?? null;

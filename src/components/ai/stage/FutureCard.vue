@@ -16,7 +16,8 @@ import SegmentTrack from '../../SegmentTrack.vue';
 import Icon from '../../Icon.vue';
 import ReceiptFace from './ReceiptFace.vue';
 import PlanFace from './PlanFace.vue';
-import { reducedMotion } from '../../../lib/motion/cards';
+import { reducedMotion, SPRINGS } from '../../../lib/motion/cards';
+import { riseIn } from '../../../lib/motion/rise';
 import { paced } from '../../../lib/motion/timing';
 import type { AiTaskIssue, AiTaskPrepareResult, AiTaskTemplate } from '../../../lib/bridge/types';
 import type { DayRow } from '../../../lib/trainingPlan/week';
@@ -107,7 +108,7 @@ const askFace = ref<'question' | 'receipt'>(props.face === 'receipt' ? 'receipt'
 watch(() => props.face, (face) => { if (face !== 'plan') askFace.value = face; });
 const pickSide = (value: string) => { void turn(value === 'plan' ? 'plan' : askFace.value); };
 
-/** 提问 ⇄ 计划：旧内容淡出 → 换内容 → 牌高由 ResizeObserver 平滑过渡 → 新内容稍晚淡入（时长都按全局节奏 paced 放慢）。 */
+/** 提问 ⇄ 计划：旧内容淡出 → 换内容 → 牌高由 ResizeObserver 平滑过渡 → 新内容稍晚一行行浮上来（时长都按全局节奏 paced 放慢）。 */
 const crossfade = async (next: FutureFace) => {
   const el = body.value!;
   const out = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: paced(140), easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' });
@@ -116,9 +117,11 @@ const crossfade = async (next: FutureFace) => {
   pin();
   emit('update:face', next);
   await nextTick();
-  const fadeIn = el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: paced(300), delay: paced(160), easing: EASE, fill: 'backwards' });
+  const lines = el.children.length
+    ? riseIn(el.children, { spring: SPRINGS.rise, distance: '14px', stagger: 45, delay: paced(140) })
+    : [el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: paced(300), delay: paced(160), easing: EASE, fill: 'backwards' })];
   out.cancel();
-  await fadeIn.finished.catch(() => undefined);
+  await Promise.all(lines.map((a) => a.finished.catch(() => undefined)));
   unpin();
 };
 let turning: Promise<void> | null = null;

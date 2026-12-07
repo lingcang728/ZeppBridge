@@ -3,6 +3,7 @@ import { NEARLY_HIDDEN } from './flight';
 import { exemptFromSettle } from './interrupt';
 import { BACK_EASE, paced } from './timing';
 import { settleCssAnimations } from './settle';
+import { reducedMotion, SPRINGS, springCurve } from './cards/spring';
 import { pageBackdrop, visibleWindow, WINDOW_OFFSETS, windowPoses, type WindowPose, type WindowRect } from './window';
 
 /**
@@ -292,6 +293,11 @@ export const fly = (o: {
    * `to` 是卡上那一个此刻的框（屏幕坐标）；终点换了（retarget）跟着卡一起挪。
    */
   focus?: { el: Element; to: Rect };
+  /**
+   * 展开时内容各块除了淡入，再依次从下方浮上来一点（rise 弹簧，略冲过头再回来）：和淡入同时开始、按块错开。
+   * 这段位移不登记进形变（不随落地撤掉，自己放完）；收回、掉头时不给。
+   */
+  rise?: boolean;
 }): Flight => {
   const { page } = o;
   const start = rectOf(page);
@@ -324,11 +330,24 @@ export const fly = (o: {
   if (head) track(head.animate(o.head, linear));
   const parts = new Map<HTMLElement, Animation>();
   const leavingParts = new WeakSet<HTMLElement>();
+  /* 内容各块的上浮：从淡入开始的那一刻起，按块错开（最多错开到第 6 块，后面的和第 6 块一起）。
+     晚到的块（骨架换成内容）从此刻接着浮。只动独立的 translate，不碰形变用的 transform。 */
+  const riseAt = o.duration * (OPEN_AT + OPEN_SPAN * IN_FROM);
+  const startedAt = performance.now();
+  let risen = 0;
+  const risePart = (part: HTMLElement) => {
+    if (!o.rise || o.early?.(part) || reducedMotion()) return;
+    const { easing, duration } = springCurve(SPRINGS.rise);
+    const delay = Math.max(0, riseAt - (performance.now() - startedAt)) + Math.min(risen, 5) * 55;
+    risen += 1;
+    part.animate([{ translate: '0 28px' }, { translate: '0 0' }], { duration, easing, delay, fill: 'backwards' });
+  };
   const fadePart = (part: HTMLElement) => {
     const animation = track(part.animate(o.early?.(part) ? o.head : o.body, linear));
     animation.currentTime = main.currentTime;
     if (main.playState === 'paused') animation.pause();
     parts.set(part, animation);
+    risePart(part);
   };
   for (const part of body) fadePart(part);
 

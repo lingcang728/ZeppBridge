@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickSuggestion, rankSuggestions, type HandFacts, type HandNight, type HandWorkout } from '../hands';
+import { currentIndex, pickSuggestion, rankSuggestions, type HandFacts, type HandNight, type HandWorkout } from '../hands';
 import { addDays } from '../../aiTask/bridgeScale';
 import type { Suggestion } from '../../../types/hands';
 
@@ -124,5 +124,23 @@ describe('今日一问按用户常练的项目来问', () => {
     const card = ranked.hand.cards.find((c) => c.role === 'race')!;
     expect(card.kind === 'workout' && card.workout.workout_id).toBe('gran-fondo');
     expect(ranked.hand.params.date).toBe(card.date);
+  });
+});
+
+describe('今日一问当前停在哪一张', () => {
+  const ranked = (...templates: string[]) => templates.map((template) => ({ template })) as unknown as Parameters<typeof currentIndex>[0];
+
+  it('手动换过的那张优先', () => {
+    expect(currentIndex(ranked('distance_best', 'sleep_review', 'session_review'), 'session_review', true)).toBe(2);
+  });
+
+  it('今天记过睡前日志：停在「昨晚睡得怎么样」', () => {
+    expect(currentIndex(ranked('distance_best', 'sleep_review'), null, true)).toBe(1);
+  });
+
+  it('没记过、或没有这一张、或手动换的那张已不在：回到第一张', () => {
+    expect(currentIndex(ranked('distance_best', 'sleep_review'), null, false)).toBe(0);
+    expect(currentIndex(ranked('distance_best'), null, true)).toBe(0);
+    expect(currentIndex(ranked('distance_best', 'sleep_review'), 'gone', false)).toBe(0);
   });
 });

@@ -65,6 +65,8 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     // 收到最后一段（窗口在淡掉）又点开：窗口从此刻的透明度亮回来。
     fade: reversing && reversing.snap.page < 1 ? windowBack(reversing.snap.page) : undefined,
     early: focusPart ? (part) => part === focusPart : undefined,
+    // 从卡里长出来：内容各块依次浮上来（掉头接着长时不再浮一遍）。
+    rise: !reversing,
   });
   const veil = leaving ? pageVeil(leaving.el, viewport) : null;
   settleTransitions(el, leaving?.el);

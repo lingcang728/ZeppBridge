@@ -335,6 +335,8 @@ html.is-backgrounded :is(.spinning, .ring-arc, .indeterminate) { animation-play-
     animation: none;
   }
 }
+/* 滚动冒出（lib/motion/scrollReveal.ts）：首屏以下的块先藏在下面，滚到才冒出来；藏着时自己的入场动画不放，免得冒出时重复浮一遍。 */
+.reveal-pending { opacity: 0; translate: 0 28px; animation: none !important; }
 
 /* 折叠（<details>）展开 / 收起不硬切（审计 B5，2026-10-07）：内容区的高度从 0 平滑到自身高度、同时淡入，
    收起反过来。全应用十来处折叠一起生效，不用逐个改组件。只在支持 ::details-content 的内核上生效

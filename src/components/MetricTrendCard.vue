@@ -34,6 +34,7 @@ import BaselineTag from './ask/BaselineTag.vue';
 import UsualRange from './ask/UsualRange.vue';
 import MetricInfoButton from './MetricInfoButton.vue';
 import PickDaysButton from './cards/PickDaysButton.vue';
+import { vAvoid } from '../lib/motion/avoid';
 import type { MetricSeries } from '../types';
 import { defineMessages, useMessages } from '../i18n';
 
@@ -75,6 +76,8 @@ const messages = defineMessages(
   'components/MetricTrendCard',
 );
 const t = useMessages(messages);
+/** 右上角那排小按钮：指针靠近时微微被吸过去。 */
+const ACTIONS_AVOID = { mode: 'attract', radius: 44, max: 3, selector: '.trend-actions > button' } as const;
 
 /** 事件名是用户自己写的，进 tooltip 的 HTML 前转义。 */
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -278,7 +281,7 @@ const hasEventMarks = computed(() => {
        以前标题和说明挤在左边、最新读数占着右上角：葡语这种长标题被压成一列一个词竖着排，
        右边却空着一大块。现在标题独占一行、读数在它下面；解释挪进了标题旁的「?」浮层。 -->
   <section ref="card" class="trend-card" :aria-label="label" :data-focus-key="series?.metric">
-    <header class="trend-head">
+    <header v-avoid="ACTIONS_AVOID" class="trend-head">
       <!-- 第一行锁死：标题在左、省略号截断；右边永远是三枚图标（?、挑日子、问 AI）。
            长语言的全文留在按钮自己的 title / aria-label 里。 -->
       <div class="trend-top">

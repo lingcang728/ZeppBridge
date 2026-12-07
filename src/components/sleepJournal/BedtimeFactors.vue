@@ -5,9 +5,15 @@
  * 睡眠页的主角是下面每一晚的记录，这块默认收成一行：标题 + 最好、最差的那一项；点一下展开（记住开合）。
  * - 展开后一行一个标签：图标 + 名字、几晚（小点）、从中线往两边长的条、差值。绿 = 睡得更好，红 = 更差（醒得少才算好）。
  * - 两边都够数（后端 `min_nights`）才给差值；不够的放在下面一圈环里，「再记 N 晚」。一晚都没记过就整块不画。
- * - 开合：网格行 0fr ↔ 1fr 过渡，不量高度。
+ * - 开合：布局一次换好，卡从旧高度裁开 / 下面的块平移让位（lib/motion/reflow.ts），不逐帧改网格行——
+ *   以前展开那半秒整页每帧都在重排。展开后各行依次浮上来；收起时先淡出再合上。
+ * - 因素表等卡 ↔ 页形变放完再读，不和形变抢帧。
  */
 import { computed, onMounted, ref, watch } from 'vue';
+import { afterMotion } from '../../lib/motion/budget';
+import { reducedMotion } from '../../lib/motion/cards';
+import { growInPlace } from '../../lib/motion/reflow';
+import { riseIn } from '../../lib/motion/rise';
 import Icon from '../Icon.vue';
 import SegmentTrack, { type SegmentItem } from '../SegmentTrack.vue';
 import BedtimeIcon from './BedtimeIcon.vue';
@@ -24,7 +30,33 @@ const journal = useSleepJournal();
 const metric = ref<Metric>('score');
 const open = ref((() => { try { return localStorage.getItem(OPEN_KEY) === '1'; } catch { return false; } })());
 watch(open, (value) => { try { localStorage.setItem(OPEN_KEY, value ? '1' : '0'); } catch { /* 记不住就算了 */ } });
-onMounted(() => { void journal.loadFactors(); });
+onMounted(() => afterMotion(() => { void journal.loadFactors(); }));
+
+const root = ref<HTMLElement | null>(null);
+let busy = false;
+const toggle = async () => {
+  const el = root.value;
+  if (busy) return;
+  if (!el || reducedMotion()) {
+    open.value = !open.value;
+    return;
+  }
+  busy = true;
+  try {
+    if (open.value) {
+      const inner = el.querySelector<HTMLElement>('.bf-inner');
+      const fade = inner?.animate([{ opacity: 1 }, { opacity: 0, translate: '0 -6px' }], { duration: 150, easing: 'ease', fill: 'forwards' });
+      await fade?.finished.catch(() => undefined);
+      await growInPlace(el, () => { open.value = false; });
+      fade?.cancel();
+    } else {
+      await growInPlace(el, () => { open.value = true; });
+      riseIn(el.querySelectorAll('.bf-sub, .bf-row, .bf-wait'), { stagger: 30, distance: '12px' });
+    }
+  } finally {
+    busy = false;
+  }
+};
 useRevisionReload(() => { void journal.loadFactors(); });
 watch(journal.saves, () => { void journal.loadFactors(); });
 
@@ -90,9 +122,9 @@ const dotsOf = (n: number) => Math.min(n, 9);
 </script>
 
 <template>
-  <section v-if="visible" :class="['bedtime-factors', { open }]" aria-labelledby="bedtime-factors-title">
+  <section v-if="visible" ref="root" :class="['bedtime-factors', { open }]" aria-labelledby="bedtime-factors-title">
     <header class="bf-head">
-      <button type="button" class="bf-toggle" :aria-expanded="open" aria-controls="bedtime-factors-body" @click="open = !open">
+      <button type="button" class="bf-toggle" :aria-expanded="open" aria-controls="bedtime-factors-body" @click="toggle">
         <span class="bf-ic" aria-hidden="true"><Icon name="moon" :size="16" /></span>
         <h3 id="bedtime-factors-title">{{ t.factorsTitle }}</h3>
         <span v-if="!open" class="bf-summary">
@@ -133,8 +165,7 @@ const dotsOf = (n: number) => Math.min(n, 9);
 <style scoped>
 /* 收起时是一条轻板（和列表行一样高），不抢下面每一晚的记录；展开才是一张卡的分量。 */
 .bedtime-factors { display: grid; margin-bottom: 14px; padding: 6px 8px; border-radius: var(--radius-lg);
-  background: var(--mat-card); box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, none);
-  transition: padding 420ms cubic-bezier(.2, .8, .2, 1); }
+  background: var(--mat-card); box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, none); }
 .bedtime-factors.open { padding: 8px 12px 14px; }
 .bf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .bf-toggle { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 14px;
@@ -152,8 +183,8 @@ const dotsOf = (n: number) => Math.min(n, 9);
 .bf-pill.bad b { color: var(--danger); }
 .bf-chev { flex: none; margin-left: auto; color: var(--subtle); transition: rotate 320ms cubic-bezier(.2, .8, .2, 1); }
 .open .bf-chev { rotate: 180deg; }
-.bf-body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 460ms cubic-bezier(.2, .8, .2, 1), opacity 300ms ease; }
-.open .bf-body { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 460ms cubic-bezier(.2, .8, .2, 1), opacity 340ms ease 100ms; }
+.bf-body { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.open .bf-body { grid-template-rows: 1fr; opacity: 1; }
 .bf-inner { min-height: 0; overflow: hidden; }
 .bf-sub { margin: 2px 0 6px 50px; color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; }
 /* 条那一栏有上限：屏幕再宽也不拉成横跨整页的一长条，差值紧跟在条后面。 */
@@ -185,5 +216,5 @@ const dotsOf = (n: number) => Math.min(n, 9);
   .bf-n { display: none; }
   .bf-summary { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .bf-bar > span, .bf-body, .bf-chev, .bedtime-factors { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bf-bar > span, .bf-chev { transition: none; } }
 </style>

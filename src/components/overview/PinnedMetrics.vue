@@ -26,6 +26,7 @@ import {
 import type { MetricSeries } from '../../types';
 import { useMessages } from '../../i18n';
 import { pinnedMetricsMessages } from './PinnedMetrics.i18n';
+import { vAvoid } from '../../lib/motion/avoid';
 
 defineOptions({ name: 'OverviewPinnedMetrics' });
 
@@ -94,6 +95,7 @@ const tileIds = computed<string[]>((previous) => {
 const gridClass = computed(() => ['pins-grid', { 'just-pinned': justPinned.value }]);
 const gridStyle = computed(() => ({ '--count': tileIds.value.length }));
 const PIN_DURATION = { enter: 900, leave: 0 };
+const AVOID = { mode: 'repel', radius: 110, max: 7, lift: 2 } as const;
 
 let loadSeq = 0;
 /** 上一次读取失败了。已经显示着的数据保留，没有数据的磁贴说「读不出来」而不是「无记录」。 */
@@ -153,7 +155,8 @@ const apply = async (next: string[]) => {
 
     <!-- 灌色动画在 ::after 和子元素上，Vue 只看得见磁贴自己的 240ms 过渡，会在 27% 处撤掉
          enter-active 把它截断：时长显式给 900。离场是 display:none，不用等。 -->
-    <TransitionGroup v-else tag="div" name="pin" :appear="justPinned" :duration="PIN_DURATION"
+    <!-- 鼠标避让：指针在哪块上，那块被托起一点，旁边的让开几像素（lib/motion/avoid.ts）。 -->
+    <TransitionGroup v-else v-avoid="AVOID" tag="div" name="pin" :appear="justPinned" :duration="PIN_DURATION"
       :class="gridClass" :style="gridStyle">
       <PinTile v-for="id in tileIds" :key="id" :id="id" />
     </TransitionGroup>

@@ -19,6 +19,10 @@ export const SPRINGS = {
   pop: { stiffness: 520, damping: 26 },
   /** 理牌：利落地叠齐，几乎不回弹（第三轮 A1）。 */
   stack: { stiffness: 340, damping: 34 },
+  /** 进场内容的 Q 弹：冲过头约 12% 再回来（阻尼比 ≈ 0.56）。只给「出现」用——形变、收回、关浮层不回弹。 */
+  bouncy: { stiffness: 260, damping: 18 },
+  /** 文字 / 块从下方浮上来：快到位、只冲过头一点点（阻尼比 ≈ 0.69）。 */
+  rise: { stiffness: 300, damping: 24 },
 } as const satisfies Record<string, Spring>;
 
 export interface SpringCurve {

@@ -16,6 +16,8 @@ const entries = shallowRef(new Map<string, SleepJournalEntry>());
 const factors = ref<SleepFactors | null>(null);
 /** 每存一次加一：睡前因素据此重读。 */
 const saves = ref(0);
+/** 想改今天这条（今日一问上的「改」）：加一，首页打卡卡原路展开回来、进入编辑。 */
+const editRequests = ref(0);
 let promptSeq = 0;
 let factorsSeq = 0;
 const timers = new Map<string, number>();
@@ -98,5 +100,8 @@ export const useSleepJournal = () => {
     try { await backend.sleepJournalSnooze(); } catch { /* 同上 */ }
   };
 
-  return { prompt, entries, factors, saves, loadPrompt, loadRange, loadFactors, entry, save, saveSoon, dismiss, snooze };
+  /** 请首页打卡卡展开回来改今天这条（它还挂着、今天的问还在时才有用）。 */
+  const requestEdit = () => { editRequests.value += 1; };
+
+  return { prompt, entries, factors, saves, editRequests, loadPrompt, loadRange, loadFactors, entry, save, saveSoon, dismiss, snooze, requestEdit };
 };

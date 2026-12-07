@@ -10,11 +10,11 @@
  * 再下面一行小字是就绪度和 `.md` 的体量，点它进「寄出前检查」（从这行长出来，返回缩回这里）。
  * 准备文件时环在转（只转 <svg> 自己，上合成器）。同步中锁是灰的、不能点。
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import CapsuleWheel from '../../CapsuleWheel.vue';
 import Icon from '../../Icon.vue';
 import { AI_PROVIDERS, type AiProvider, type AiProviderId } from '../../../lib/aiProviders';
-import { reducedMotion } from '../../../lib/motion/cards';
+import { reducedMotion, SPRINGS, springCurve } from '../../../lib/motion/cards';
 import { usePressHold } from '../../../composables/usePressHold';
 import { chargeHum, launchBoom, type ChargeHum } from '../../../lib/motion/launchSound';
 import { useHandoffText } from '../HandoffDock.i18n';
@@ -90,6 +90,15 @@ const onKeyDown = (event: KeyboardEvent) => {
 const onKeyUp = (event: KeyboardEvent) => { if (!fired) { hold.keyup(event); stopHum(); } };
 const go = () => { if (!props.disabled) emit('go'); };
 onBeforeUnmount(() => { window.clearTimeout(launchTimer); stopHum(); });
+
+/** 换了 AI：锁里那枚图标从小弹回原大、转半圈落定（只动图标自己的 scale / rotate，不碰锁的蓄力位移）。 */
+const icon = ref<HTMLImageElement | null>(null);
+watch(() => props.provider.id, async (next, prev) => {
+  if (!prev || next === prev || reducedMotion()) return;
+  await nextTick();
+  const { easing, duration } = springCurve(SPRINGS.bouncy);
+  icon.value?.animate([{ scale: '.4', rotate: '-30deg', opacity: 0 }, { scale: '1', rotate: '0deg', opacity: 1 }], { duration, easing });
+});
 </script>
 
 <template>
@@ -110,7 +119,7 @@ onBeforeUnmount(() => { window.clearTimeout(launchTimer); stopHum(); });
       </svg>
       <svg v-if="busy" class="spin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" :r="RING_R" :stroke-dasharray="`${RING * 0.18} ${RING}`" /></svg>
       <span class="wave" aria-hidden="true"></span>
-      <span class="disc" :style="{ translate: tremble }"><img :src="provider.localIcon" alt="" /></span>
+      <span class="disc" :style="{ translate: tremble }"><img ref="icon" :src="provider.localIcon" alt="" /></span>
     </button>
     <div class="lock-wheel">
       <CapsuleWheel class="wheel" loop activatable :span="196" :items="items" :model-value="provider.id" :disabled="disabled"

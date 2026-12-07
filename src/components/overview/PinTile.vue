@@ -17,7 +17,7 @@ const tile = computed(() => tiles.value.get(props.id)!);
 </script>
 
 <template>
-  <RouterLink :to="pinHref(tile.metric)" data-morph-card
+  <RouterLink :to="pinHref(tile.metric)" data-morph-card data-avoid
     :class="['pin-tile', { 'is-empty': tile.value === '—' }]" :style="{ '--tone': tile.tone }" :aria-label="t.tileAria(tile.label, tile.value)">
     <span class="pin-label"><i class="pin-dot" aria-hidden="true"></i>{{ tile.label }}</span>
     <span class="pin-value"><strong>{{ tile.value }}</strong><small v-if="tile.unit && tile.value !== '—'">{{ tile.unit }}</small></span>
@@ -40,6 +40,8 @@ const tile = computed(() => tiles.value.get(props.id)!);
   color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out), box-shadow var(--dur-base) ease;
 }
 .pin-tile:hover { translate: 0 -2px; }
+/* 鼠标避让起作用时（PinnedMetrics 的 v-avoid）位移逐帧由它写，抬起也由它给：这里的位移过渡让开，不然会被拖慢。 */
+[data-avoiding] > .pin-tile { transition: box-shadow var(--dur-base) ease; }
 .pin-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pin-label { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .pin-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 60%, transparent); }

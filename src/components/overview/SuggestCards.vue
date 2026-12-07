@@ -15,17 +15,21 @@
  *   点胶囊完全倒放。设置 → AI 里能整个关掉。
  *   没有能问的就整张不画。
  * - 去交给 AI 细调：从卡面这一块长成那一页，返回时落回这里（卡展开时整张几乎一屏高，从它长出来看不出在动）。
+ * - 睡前打卡：今天醒来那晚记了，又没手动换过别的，卡面就是「昨晚睡得怎么样」；小字那一行换成心情和勾的标签
+ *   （首页打卡记好后飞进这里，SleepJournalCard），右上角多一个「改」，点了打卡卡原路展开回来。
  *   离开概览时牌桌就地收掉，回来时卡是合上的：返回形变落回的就是整张卡，不会只落回上半截、牌还摊在下面。
  */
-import { computed, defineAsyncComponent, nextTick, onActivated, onDeactivated, onMounted, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue';
 import { useRouter } from 'vue-router';
 import Icon, { type IconName } from '../Icon.vue';
 import { useSuggestText } from './suggest.i18n';
 import { useHandsText } from '../cards/hands.i18n';
 import { handQuestion, handSport, handSubtitle, handWorkout, useHandDeal } from '../../composables/useHandDeal';
-import { bucketOf, rankSuggestions, sportOf, type Hand, type RankedSuggestion, type Sport, type SuggestTemplate } from '../../lib/cards/hands';
+import { bucketOf, currentIndex, rankSuggestions, sportOf, type Hand, type RankedSuggestion, type Sport, type SuggestTemplate } from '../../lib/cards/hands';
 import { afterMotion } from '../../lib/motion/budget';
-import { suggestAvailable, suggestChip, suggestMorph, useSuggestCards } from '../../composables/useSuggestCards';
+import { suggestAvailable, suggestCard, suggestChip, suggestMorph, suggestSleepReady, useSuggestCards } from '../../composables/useSuggestCards';
+import { riseIn } from '../../lib/motion/rise';
+import { MOOD_BY_CODE, TAG_BY_CODE } from '../sleepJournal/journalCodes';
 import { flyCardChip } from '../../lib/motion/chipFlight';
 import HoldSendButton from './HoldSendButton.vue';
 import { CLOSE_EASE, OPEN_EASE, paced } from '../../lib/motion/timing';
@@ -46,7 +50,7 @@ import { formatDistance, formatDuration } from '../../lib/format';
 import { workoutLabel } from '../../lib/labels';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { metricColor } from '../../lib/metricTone';
-import { CARD_RETURN_MS, reducedMotion } from '../../lib/motion/cards';
+import { CARD_RETURN_MS, reducedMotion, SPRINGS } from '../../lib/motion/cards';
 import type { Suggestion } from '../../types/hands';
 
 const loadTable = () => import('../cards/HandTable.vue');
@@ -76,12 +80,10 @@ const ranked = computed<RankedSuggestion[]>(() => {
 });
 /* 有没有能问的：胶囊据此决定出不出（缩小着时这张卡不画，但排序照算）。 */
 watch(() => ranked.value.length > 0, (has) => { suggestAvailable.value = has; }, { immediate: true });
+/* 今天能不能问睡眠：能的话首页打卡记好后并进这张卡。 */
+watch(() => ranked.value.some((s) => s.template === 'sleep_review'), (ready) => { suggestSleepReady.value = ready; }, { immediate: true });
 const mini = computed(() => prefs.minimized());
-const index = computed(() => {
-  const picked = prefs.picked();
-  const at = picked ? ranked.value.findIndex((s) => s.template === picked) : -1;
-  return Math.max(0, at);
-});
+const index = computed(() => currentIndex(ranked.value, prefs.picked(), !isBlank(lastNight.value)));
 const current = computed(() => ranked.value[index.value] ?? null);
 
 /**
@@ -156,9 +158,22 @@ const sleepReviewQuestion = () => {
   const extra = journalSentence(lastNight.value, jt.value);
   return extra ? `${t.value.sleepReviewQuestion}${jt.value.sentenceGap}${extra}` : t.value.sleepReviewQuestion;
 };
-/* 卡面合着时也要知道昨晚记没记（扇形里那张睡前牌）：轮到这一问就读一下今天这条。 */
+/* 昨晚记没记决定卡面是哪一问、扇形里有没有那张睡前牌：今天这条一开始就读一下（一行，很快）。 */
 const isSleepReview = computed(() => current.value?.template === 'sleep_review');
-watch([isSleepReview, wakeToday], ([on, day]) => { if (on) void sleepJournal.loadRange(day, day); }, { immediate: true });
+watch(wakeToday, (day) => { void sleepJournal.loadRange(day, day); }, { immediate: true });
+/** 卡面小字那一行换成昨晚记的心情和标签（记了的话）。 */
+const journalRow = computed(() => {
+  const entry = lastNight.value;
+  if (!isSleepReview.value || isBlank(entry)) return null;
+  const mood = entry!.mood ? MOOD_BY_CODE.get(entry!.mood) : undefined;
+  return {
+    mood: entry!.mood,
+    moodName: mood ? jt.value.mood[mood.key] : '',
+    tags: entry!.behaviors.map((code) => TAG_BY_CODE.get(code)).filter((tag): tag is NonNullable<typeof tag> => !!tag),
+  };
+});
+/** 「改」只在首页打卡卡还能展开回来时出（今天的问还在）。 */
+const canEditJournal = computed(() => !!journalRow.value && !!sleepJournal.prompt.value);
 /** 扇形最后那张睡前牌：画第一个睡前标签，只记了心情就画那张脸。 */
 const journalMini = computed(() => {
   const entry = lastNight.value;
@@ -186,6 +201,21 @@ const next = () => {
 
 /* ---------- 展开：牌从卡面那叠小牌里抽出来 ---------- */
 const root = ref<HTMLElement | null>(null);
+/* 首页打卡记好后要飞进这张卡：挂着时告诉它在哪。 */
+watch(root, (el) => { suggestCard.value = el; });
+onBeforeUnmount(() => { if (suggestCard.value === root.value) suggestCard.value = null; });
+/* 卡面没换问题、只是那一行心情和标签变了（打卡记好 / 改过）：那一行重新浮上来。 */
+watch(() => journalRow.value && JSON.stringify(journalRow.value), (now, before) => {
+  if (!now || now === before || instant) return;
+  void nextTick(() => { riseIn(root.value?.querySelectorAll('.ask-journal > *') ?? [], { stagger: 40, delay: 120, distance: '12px', scale: 0.92 }); });
+});
+/** 换一问：新的一问各行依次从下方 Q 弹地浮上来（旧的先淡出，见样式里的 ask-swap-leave）。 */
+const onSwapEnter = (el: Element, done: () => void) => {
+  if (instant) { done(); return; }
+  const parts = el.querySelectorAll('.ask-eyebrow, .ask-text strong, .ask-text small, .ask-journal, .ask-mini');
+  const animations = riseIn(parts, { spring: SPRINGS.rise, stagger: 45, delay: 30, distance: '18px' });
+  void Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(done);
+};
 const faceEl = ref<HTMLElement | null>(null);
 const stack = ref<HTMLElement | null>(null);
 const setStack = (el: Element | ComponentPublicInstance | null) => { stack.value = el instanceof HTMLElement ? el : null; };
@@ -469,12 +499,17 @@ onDeactivated(() => {
     <section v-if="face && !mini" ref="root" :class="['ask', { open }]" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="t.aria">
       <div ref="faceEl" class="ask-face">
         <button type="button" class="ask-main" :aria-expanded="open" :aria-label="open ? t.collapse : t.expand" @click="toggle">
-          <Transition :name="instant ? 'ask-fade' : 'ask-swap'" mode="out-in">
+          <Transition :name="instant ? 'ask-fade' : 'ask-swap'" mode="out-in" @enter="onSwapEnter">
             <span :key="face.key" class="ask-body">
               <span class="ask-text">
                 <span class="ask-eyebrow"><Icon :name="face.icons[0]!" :size="14" />{{ t.aria }}</span>
                 <strong>{{ face.title }}</strong>
-                <small>{{ face.sub }}</small>
+                <!-- 记了睡前打卡：小字换成心情和标签（首页打卡记好后飞进来的就是这些）。 -->
+                <span v-if="journalRow" class="ask-journal">
+                  <span v-if="journalRow.mood" class="ask-jmood"><MoodFace :code="journalRow.mood" :size="22" />{{ journalRow.moodName }}</span>
+                  <span v-for="tag in journalRow.tags" :key="tag.code" class="ask-jtag" :style="{ '--chip-tone': tag.color }"><BedtimeIcon :code="tag.code" :size="16" />{{ jt.tag[tag.key] }}</span>
+                </span>
+                <small v-else>{{ face.sub }}</small>
               </span>
               <span :ref="setStack" class="ask-fan" aria-hidden="true" :style="{ '--n': face.icons.length + (journalMini ? 1 : 0) }">
                 <span v-for="(icon, i) in face.icons" :key="icon" class="ask-mini" :style="{ '--i': i }"><Icon :name="icon" :size="18" /></span>
@@ -487,6 +522,7 @@ onDeactivated(() => {
           </Transition>
         </button>
         <div class="ask-tools">
+          <button v-if="canEditJournal" type="button" class="ask-tool" :aria-label="jt.edit" :title="jt.edit" @click="sleepJournal.requestEdit()"><Icon name="edit" :size="14" /></button>
           <button type="button" class="ask-tool" :disabled="open || ranked.length < 2" :aria-label="t.refresh" :title="t.refresh" @click="next">
             <span class="ask-refresh-icon" :style="{ rotate: `${-360 * spins}deg` }"><Icon name="refresh" :size="15" /></span>
           </button>
@@ -534,6 +570,12 @@ onDeactivated(() => {
 .ask-eyebrow { display: inline-flex; align-items: center; gap: 7px; color: var(--ask-tone); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; }
 .ask-text strong { color: var(--ink); font-size: var(--fs-3xl); font-weight: 700; line-height: 1.22; text-wrap: balance; overflow-wrap: anywhere; }
 .ask-text small { color: var(--subtle); font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+/* 小字位置上的心情和标签：一行小胶囊，和小字差不多高（卡面高度不跳）。 */
+.ask-journal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.ask-jmood, .ask-jtag { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 1px 10px 1px 4px; border-radius: 999px;
+  color: var(--ink); font-size: var(--fs-xs); font-weight: 650; white-space: nowrap; }
+.ask-jmood { background: color-mix(in srgb, var(--sleep) 14%, transparent); }
+.ask-jtag { background: color-mix(in srgb, var(--chip-tone) 13%, transparent); }
 /* 右边一把扇开的小牌：这一手的缩影，每张画一个图标。展开时牌从这里抽出来、收起时缩回这里。 */
 /* 牌多一张（昨晚的睡前牌）时不加宽：总跨度、总角度固定，按张数均分，整把留在卡里不出界。 */
 .ask-fan { --step: calc(78px / var(--n)); position: relative; flex: none; width: calc(70px + (var(--n) - 1) * var(--step)); height: 94px; margin: 24px 10px 0 0; }
@@ -581,11 +623,10 @@ onDeactivated(() => {
 .ask-note.sent { color: var(--good, var(--accent)); }
 .ask-note.failed { color: var(--danger); }
 
-/* 换一问：旧的往上走、由清变糊、淡出；新的从下面由糊变清、淡入，两段错开不叠影。 */
-.ask-swap-leave-active { transition: opacity 200ms ease, transform 220ms cubic-bezier(.4, 0, .8, .6), filter 200ms ease; }
-.ask-swap-leave-to { opacity: 0; transform: translateY(-12px); filter: blur(6px); }
-.ask-swap-enter-active { transition: opacity 320ms ease 80ms, transform 440ms cubic-bezier(.2, .8, .2, 1) 80ms, filter 340ms ease 80ms; }
-.ask-swap-enter-from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+/* 换一问：旧的往上走、淡出；新的各行由 onSwapEnter 依次从下方 Q 弹地浮上来，两段错开不叠影。
+   不逐帧模糊（整块 blur 每帧重画）。 */
+.ask-swap-leave-active { transition: opacity 200ms ease, transform 220ms cubic-bezier(.4, 0, .8, .6); }
+.ask-swap-leave-to { opacity: 0; transform: translateY(-12px); }
 .ask-fade-enter-active, .ask-fade-leave-active { transition: opacity 160ms ease; }
 .ask-fade-enter-from, .ask-fade-leave-to { opacity: 0; }
 /* 整张卡头一次出现：原地淡入。缩成胶囊、从胶囊长回来走窗口形变（chipFlight），那时不加这层过渡。 */

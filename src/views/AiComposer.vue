@@ -35,6 +35,10 @@ import { useStageSend } from '../composables/ai/useStageSend';
 import { useAttachFlight } from '../composables/ai/useAttachFlight';
 import { useCloudDrag } from '../composables/ai/useCloudDrag';
 import { useCloudPhysics } from '../composables/ai/useCloudPhysics';
+import { usePointerRepel } from '../composables/ai/usePointerRepel';
+import { arrivalDelay } from '../lib/motion/arrival';
+import { lessMotion } from '../lib/motion/lessMotion';
+import { riseIn } from '../lib/motion/rise';
 import { useBoxPour } from '../composables/ai/useBoxPour';
 import { useAiTaskDraft } from '../composables/useAiTaskDraft';
 import { useAiTaskLibrary } from '../composables/useAiTaskLibrary';
@@ -155,6 +159,18 @@ const physics = useCloudPhysics({
   bounds: () => zone.value,
 });
 watch(() => drag.live.value, () => physics.kick());
+/* 指针在撒牌区里移动：近处的牌轻轻让开、移开弹回；线跟着牌走（usePointerRepel）。拖着、交出、有浮层开着时不让。 */
+const repel = usePointerRepel({
+  stage,
+  boxes: () => cards.value.map((c) => {
+    const r = restOf(c.id) ?? { x: 0, y: 0 };
+    const o = drag.offsetOf(c.id);
+    return { id: c.id, x: r.x + o.x, y: r.y + o.y, width: cloud.value.width, height: cloud.value.height };
+  }),
+  paused: () => !!drag.live.value || send.gathering.value || flight.busy.value || paused.value || !!backCard.value || profile.value || adding.value,
+});
+watch(() => drag.live.value, () => repel.kick());
+onMounted(() => repel.bind(stage.value));
 /**
  * 拖着一张牌时（10-09，用户：视觉焦点要始终在手里这张牌上）：手里这张浮在最上面，别的牌退成剪影、线和锁淡一档。
  * 10-13 起不再整块压高斯模糊：那层模糊有边，牌被挤出舞台时一道分界线清清楚楚，周围的牌也全看不清了。
@@ -217,7 +233,8 @@ const placed = computed(() => cards.value.map((card) => {
   const stored = drag.offsetOf(card.id);
   const o = live ?? stored;
   const s = physics.shiftOf(card.id);
-  return { card, rest, x: rest.x + o.x + s.x, y: rest.y + o.y + s.y, stayY: rest.y + stored.y, rot: cloud.value.slots[cards.value.indexOf(card)]?.rot ?? 0 };
+  const r = repel.shiftOf(card.id);
+  return { card, rest, x: rest.x + o.x + s.x + r.x, y: rest.y + o.y + s.y + r.y, stayY: rest.y + stored.y, rot: cloud.value.slots[cards.value.indexOf(card)]?.rot ?? 0 };
 }));
 const tree = computed(() => {
   const l = layout.value;
@@ -314,6 +331,56 @@ onMounted(() => document.addEventListener('visibilitychange', onVisibility));
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibility));
 onActivated(() => { paused.value = document.hidden; measure(); void refreshMcpSidecar(); });
 onDeactivated(() => { paused.value = true; });
+/* ---------- 首次进场（缓存的页面回来不重放） ----------
+ * 门锁先弹出来；牌按离锁的远近依次冒出（越近越早，带一点旋转回正，Q 弹）；牌落定后线从锁画向各张牌；
+ * 右边那张牌和里面的内容一行行浮上来。牌晚到太久（读数据慢）就不放，直接出现。 */
+let introWindow = 0;
+let introDone = false;
+const intro = () => {
+  const root = stage.value;
+  if (introDone || !root || !cards.value.length || !slots.size) return;
+  introDone = true;
+  // 已经交出去（牌收进了锁、线收着）就没有可放的。
+  if (lessMotion() || flight.away.value || performance.now() - introWindow > 1500) return;
+  const bouncy = springCurve(SPRINGS.bouncy);
+  const fadeIn = (el: Element, delay: number, duration = 260) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+  const lock = root.querySelector<HTMLElement>('.lock-host');
+  const lockBox = lock?.getBoundingClientRect() ?? null;
+  if (lock) {
+    lock.animate([{ scale: '.55' }, { scale: '1' }], { duration: bouncy.duration, easing: bouncy.easing, fill: 'backwards' });
+    fadeIn(lock, 0, 200);
+  }
+  let latest = 0;
+  for (const slot of slots.values()) {
+    const card = slot.querySelector<HTMLElement>('.scard');
+    if (!card) continue;
+    const box = card.getBoundingClientRect();
+    const delay = 120 + Math.round(arrivalDelay(box, lockBox) * 1.6);
+    latest = Math.max(latest, delay);
+    // 从锁那边冒出来一点：起点朝锁偏 18%。
+    const dx = lockBox ? (lockBox.left + lockBox.width / 2 - (box.left + box.width / 2)) * 0.18 : 0;
+    const dy = lockBox ? (lockBox.top + lockBox.height / 2 - (box.top + box.height / 2)) * 0.18 : 24;
+    card.animate([{ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px`, scale: '.86', rotate: '-5deg' }, { translate: '0 0', scale: '1', rotate: '0deg' }],
+      { duration: bouncy.duration, easing: bouncy.easing, delay, fill: 'backwards' });
+    fadeIn(card, delay);
+  }
+  // 线：从锁（路径起点）画向牌，按牌飞出的顺序错开一点。
+  const draw = latest + 220;
+  root.querySelectorAll<SVGPathElement>('.threads .tree path').forEach((path, i) => {
+    path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 560, delay: draw + i * 28, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' });
+  });
+  const right = root.querySelector('.threads .right');
+  if (right) fadeIn(right, draw + 120, 420);
+  const future = root.querySelector<HTMLElement>('.future');
+  if (future) {
+    fadeIn(future, 140, 300);
+    const lines = future.querySelector('.question') ? '.face-switch, .question > *' : '.face-switch, .face-body > *';
+    riseIn(future.querySelectorAll(lines), { spring: SPRINGS.rise, distance: '16px', stagger: 50, delay: 220 });
+  }
+};
+onMounted(() => { introWindow = performance.now(); void nextTick(intro); });
+watch(() => cards.value.length, () => { void nextTick(intro); });
+
 /* 新手引导：这个板块第一次打开时就地讲一遍（lib/tour/chapters.ts）。 */
 useSectionTour('ai');
 </script>

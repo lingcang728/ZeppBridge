@@ -197,7 +197,17 @@ const removeAfterEach = router.afterEach(() => {
 const onPageBeforeLeave = (el: Element) => {
   (el as HTMLElement).style.top = `${-leavingScroll}px`;
 };
+/* 滚动中（html[data-scrolling]，停下 160ms 后撤）：顶栏玻璃外沿只留模糊、摘掉 SVG 折射，内容暂不接指针（shell.css）。
+   内容在顶栏底下每帧都在动，折射就要每帧重算一遍——降速实测首页滚动 30 帧，摘掉后回到 60 帧。 */
+let scrollIdle = 0;
+const markScrolling = () => {
+  const root = document.documentElement;
+  if (!root.hasAttribute('data-scrolling')) root.setAttribute('data-scrolling', '');
+  window.clearTimeout(scrollIdle);
+  scrollIdle = window.setTimeout(() => root.removeAttribute('data-scrolling'), 160);
+};
 const onMainScroll = (event: Event) => {
+  markScrolling();
   const under = (event.target as HTMLElement).scrollTop > 2;
   // 换入口开跑以前滚动区归零了，旧页还垫在原来的位置从顶栏下面经过：顶栏的模糊先别退（useTabFade 放开它）。
   if (!under && tabFade.holdEdge.value) return;

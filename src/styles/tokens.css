@@ -164,7 +164,8 @@
   --lens-lift: cubic-bezier(.3, 1.45, .45, 1);
   --lens-drop: cubic-bezier(.25, .8, .3, 1);
   /* 切页与形变统一用两档时长、两条缓动（D-1）：进场 / 展开用 std + enter，返回 / 收回用 back。
-     回弹只留在导航胶囊的滑块上（SegmentTrack），切页和卡片收回一律不回弹。
+     切页、卡↔页形变、卡片收回、关浮层一律不回弹；回弹留给导航胶囊的滑块（SegmentTrack）和「出现」的内容——
+     滚动冒出的卡、上浮的文字、标签胶囊、交给 AI 页的牌（lib/motion/cards/spring.ts 的 bouncy / rise）。
      2026-10-03 整体放慢（用户：「傻快傻快的」，参考 iOS）：320 / 380 → 420 / 460；悬停、按下这类即时反馈仍是 fast。
      2026-10-12 再放慢三成（「真的调慢一点」，和 lib/motion/timing.ts 的 PACE 同一个数）：420 / 460 → 550 / 600。 */
   --dur-std: 550ms;

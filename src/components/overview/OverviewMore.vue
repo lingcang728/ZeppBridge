@@ -9,6 +9,7 @@ import WeeklyReportCard from '../WeeklyReportCard.vue';
 import SourcesStrip from './SourcesStrip.vue';
 import RingsSeasonCard from './RingsSeasonCard.vue';
 import StatusEntryCard, { type EntryFact } from './StatusEntryCard.vue';
+import { vReveal } from '../../lib/motion/scrollReveal';
 
 type Entry = {
   /** 每一项带自己的最新值和近 7 天形状。 */
@@ -30,16 +31,16 @@ withDefaults(defineProps<{
 
 <template>
   <div class="overview-more">
-    <WeeklyReportCard />
+    <WeeklyReportCard v-reveal />
     <div v-if="showEntries" class="entry-pair">
-      <StatusEntryCard to="/body" tone="body" icon="recovery" :aria-label="bodyAria" :title="bodyTitle"
+      <StatusEntryCard v-reveal to="/body" tone="body" icon="recovery" :aria-label="bodyAria" :title="bodyTitle"
         :facts="body.facts" :caption="body.caption" />
-      <StatusEntryCard to="/training" tone="training" icon="training-load" :aria-label="trainingAria" :title="trainingTitle"
+      <StatusEntryCard v-reveal to="/training" tone="training" icon="training-load" :aria-label="trainingAria" :title="trainingTitle"
         :facts="training.facts" :caption="training.caption" />
     </div>
-    <RingsSeasonCard />
+    <RingsSeasonCard v-reveal />
     <!-- 履历从运动页的「年」档进（/workouts?zoom=year），概览不再挂入口。 -->
-    <SourcesStrip />
+    <SourcesStrip v-reveal />
   </div>
 </template>
 

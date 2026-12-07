@@ -2,13 +2,17 @@
 /**
  * 首页早安打卡：「昨晚睡了 7 小时 9 分，醒来感觉怎么样？」
  *
- * 先点一张脸，下面展开「睡前做了什么」（常见的 8 个 + 更多）；「记好了」才存，存完收成一行：脸和心情 + 勾的标签 + 改。
- * 问 ↔ 记好的一行之间整张卡的高度平滑过渡（量前后高度，只动 height）。
+ * 先点一张脸，下面展开「睡前做了什么」（常见的 8 个 + 更多）；「记好了」才存。
+ * 存好后并进下面的今日一问：脸和勾上的标签飞进它右边那把扇牌，今日一问当天换成「昨晚睡得怎么样」、
+ * 卡面上带着心情和标签；这张卡收起，下面的卡滑上来。今日一问不在（关掉了 / 缩成胶囊 / 今天问不了睡眠）时，
+ * 才收成一行：脸和心情 + 勾的标签 + 改。今日一问上的「改」会让这张卡原路展开回来。
+ *
+ * 变高 / 变矮都是布局一次到位、只走合成层（lib/motion/reflow.ts）：以前逐帧过渡高度，整页每帧重排，点一下卡一下。
  * 码和 Zepp App 里那两项一样：在 Zepp 里记的同步时拉回来；这里记的只存本机，不写回 Zepp。
  *
  * 不纠缠：只问今天醒来的那一晚、醒来 18 小时内；记过、关掉、「这周别问」都不再出现。没有就整张不画。
  */
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import Icon from '../Icon.vue';
 import MoodRow from './MoodRow.vue';
 import MoodFace from './MoodFace.vue';
@@ -17,38 +21,27 @@ import TagChips from './TagChips.vue';
 import { useSleepJournalText } from './sleepJournal.i18n';
 import { useSleepJournal } from '../../composables/useSleepJournal';
 import { useRevisionReload } from '../../composables/useRevisionReload';
+import { suggestCard, suggestSleepReady, useSuggestCards } from '../../composables/useSuggestCards';
 import { formatDuration } from '../../lib/format';
 import { MOODS, sortCodes, TAG_BY_CODE } from './journalCodes';
-import { reducedMotion } from '../../lib/motion/cards';
+import { growInPlace } from '../../lib/motion/reflow';
+import { riseIn } from '../../lib/motion/rise';
+import { flyGhosts, liftGhosts } from '../../lib/motion/merge';
 import type { BedtimeCode, WakeMood } from '../../types/sleepJournal';
 
 const t = useSleepJournalText();
 const journal = useSleepJournal();
+const suggest = useSuggestCards();
 const { prompt } = journal;
 const mood = ref<WakeMood | null>(null);
 const tags = ref<BedtimeCode[]>([]);
 const busy = ref(false);
 /** 刚记好的那一晚：收成一行，直到点 × 或下次重读。 */
 const done = ref<{ date: string } | null>(null);
+/** 记好后并进了今日一问：这张卡整个收起。 */
+const merged = ref(false);
 const editing = ref(false);
 const root = ref<HTMLElement | null>(null);
-
-/** 换一种样子（问 ↔ 记好的一行）：整张卡的高度从旧值平滑过到新值。 */
-const reshape = async (change: () => void) => {
-  const el = root.value;
-  const from = el?.getBoundingClientRect().height ?? 0;
-  change();
-  await nextTick();
-  if (!el || !el.isConnected || reducedMotion()) return;
-  const to = el.getBoundingClientRect().height;
-  if (Math.abs(to - from) < 1) return;
-  el.style.overflow = 'hidden';
-  const grow = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 420, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-  const inner = el.firstElementChild;
-  inner?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 80, easing: 'ease', fill: 'backwards' });
-  await grow.finished.catch(() => undefined);
-  el.style.overflow = '';
-};
 
 const reset = () => { mood.value = null; tags.value = []; };
 const load = () => { if (!done.value && !mood.value) void journal.loadPrompt(); };
@@ -62,10 +55,53 @@ const title = computed(() => {
   const at = text.indexOf(duration.value);
   return at < 0 ? { pre: text, em: '', post: '' } : { pre: text.slice(0, at), em: duration.value, post: text.slice(at + duration.value.length) };
 });
-const showAsk = computed(() => prompt.value && (!done.value || editing.value));
+const showAsk = computed(() => prompt.value && ((!done.value && !merged.value) || editing.value));
+const showDone = computed(() => !!done.value && !merged.value && !editing.value);
+/** 下半截「睡前做了什么」开着：选了脸或标签、或者在改。 */
+const isOpen = computed(() => mood.value !== null || tags.value.length > 0 || editing.value);
 
 const toggle = (code: BedtimeCode) => {
-  tags.value = tags.value.includes(code) ? tags.value.filter((c) => c !== code) : sortCodes([...tags.value, code]);
+  const next = tags.value.includes(code) ? tags.value.filter((c) => c !== code) : sortCodes([...tags.value, code]);
+  // 没选脸、取消了最后一枚：下半截收回去，平滑地收。
+  if (isOpen.value && !next.length && mood.value === null && !editing.value) { void growInPlace(root.value, () => { tags.value = next; }); return; }
+  tags.value = next;
+};
+
+/** 下半截的内容依次 Q 弹地浮上来：那句问话、一枚枚胶囊、「记好了」。 */
+const riseMore = () => {
+  const box = root.value?.querySelector('.jc-more');
+  if (!box) return;
+  riseIn([box.querySelector('.jc-sub'), ...box.querySelectorAll('.tag-chip'), box.querySelector('.jc-save')].filter((el): el is Element => !!el),
+    { stagger: 16, delay: 40, distance: '14px', scale: 0.96 });
+};
+/** 点脸：头一次选上时下半截长出来（卡从旧高度裁开，下面的卡从原处滑下去）；取消到全空时收回去。 */
+const pickMood = async (next: WakeMood | null) => {
+  const opening = !isOpen.value && next !== null;
+  const closing = isOpen.value && next === null && !tags.value.length && !editing.value;
+  if (!opening && !closing) { mood.value = next; return; }
+  await growInPlace(root.value, () => { mood.value = next; });
+  if (opening) riseMore();
+};
+
+/** 记好后能不能并进今日一问：那张卡挂着、今天能问睡眠。 */
+const mergeTarget = (): HTMLElement | null => {
+  const card = suggestCard.value;
+  if (!card?.isConnected || !suggestSleepReady.value || suggest.minimized()) return null;
+  return card;
+};
+
+/** 并进今日一问：脸和勾上的标签拷成替身，这张卡淡掉收起（下面的卡滑上来），替身飞进今日一问的扇牌。 */
+const mergeAway = async (date: string, card: HTMLElement) => {
+  const el = root.value;
+  const ghosts = liftGhosts([el?.querySelector('.mood-pick.on .mood-face'), ...(el?.querySelectorAll('.tag-chip.on') ?? [])]);
+  // 今日一问当天换到「昨晚睡得怎么样」：卡面换问题的同时，这边在收。
+  suggest.pick('sleep_review');
+  if (el) await el.animate([{ opacity: 1 }, { opacity: 0, scale: '.985' }], { duration: 180, easing: 'ease', fill: 'forwards' }).finished.catch(() => undefined);
+  let target: DOMRect | null = null;
+  await growInPlace(el, () => { merged.value = true; done.value = { date }; editing.value = false; }, {
+    afterLayout: () => { target = (card.querySelector('.ask-fan') ?? card).getBoundingClientRect(); },
+  });
+  await flyGhosts(ghosts, target ?? card.getBoundingClientRect());
 };
 
 const save = async () => {
@@ -74,7 +110,13 @@ const save = async () => {
   busy.value = true;
   try {
     await journal.save(night.date, tags.value, mood.value);
-    await reshape(() => { done.value = { date: night.date }; editing.value = false; });
+    const card = mergeTarget();
+    if (card) {
+      await mergeAway(night.date, card);
+    } else {
+      await growInPlace(root.value, () => { done.value = { date: night.date }; editing.value = false; });
+      riseIn(root.value?.querySelectorAll('.jc-done > *') ?? [], { stagger: 30, distance: '10px' });
+    }
   } catch {
     // 没存上：卡留着，用户可以再点一次。
   } finally {
@@ -82,8 +124,32 @@ const save = async () => {
   }
 };
 
-const edit = () => { void reshape(() => { editing.value = true; }); };
-const close = () => { done.value = null; editing.value = false; prompt.value = null; reset(); };
+const edit = async () => {
+  await growInPlace(root.value, () => { editing.value = true; });
+  riseMore();
+};
+/** 今日一问上点了「改」：这张卡从收起的地方原路展开回来，带着今天记的内容。 */
+watch(journal.editRequests, async () => {
+  const night = prompt.value;
+  if (!night || !merged.value) return;
+  const entry = journal.entry(night.date);
+  if (entry) { mood.value = entry.mood; tags.value = [...entry.behaviors]; }
+  // 卡挂上之前先记下今日一问和它后面各块的位置（拿它前面那一块当起点）：卡从今日一问上面那条缝里长出来，下面的往下让。
+  const before = suggestCard.value?.previousElementSibling;
+  await growInPlace(before instanceof HTMLElement ? before : null, async () => { merged.value = false; editing.value = true; await nextTick(); });
+  riseIn(root.value ? [root.value] : [], { distance: '10px' });
+  riseMore();
+});
+/** 收起整张（× / 这周别问）：先淡掉，再让下面的卡滑上来。 */
+const fadeOut = async () => {
+  const el = root.value;
+  if (el) await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease', fill: 'forwards' }).finished.catch(() => undefined);
+};
+const leave = async (action: () => unknown) => {
+  await fadeOut();
+  await growInPlace(root.value, action);
+};
+const close = () => leave(() => { done.value = null; editing.value = false; prompt.value = null; reset(); });
 const moodName = computed(() => {
   const key = MOODS.find((m) => m.code === mood.value)?.key;
   return key ? t.value.mood[key] : '';
@@ -92,27 +158,25 @@ const doneTags = computed(() => tags.value.map((code) => TAG_BY_CODE.get(code)!)
 </script>
 
 <template>
-  <section v-if="prompt && (showAsk || done)" ref="root" :class="['journal-card', { compact: !showAsk }]" role="group" :aria-label="t.aria">
+  <section v-if="prompt && (showAsk || showDone)" ref="root" :class="['journal-card', { compact: !showAsk }]" data-reflow-host role="group" :aria-label="t.aria">
     <template v-if="showAsk">
       <header class="jc-head">
         <strong class="jc-ask">{{ title.pre }}<em v-if="title.em">{{ title.em }}</em>{{ title.post }}</strong>
         <span v-if="!editing" class="jc-tools">
-          <button type="button" class="pill-button quiet" @click="journal.snooze()">{{ t.snooze }}</button>
-          <button type="button" class="jc-close" :aria-label="t.dismiss" :title="t.dismiss" @click="journal.dismiss()"><Icon name="x" :size="15" /></button>
+          <button type="button" class="pill-button quiet" @click="leave(() => journal.snooze())">{{ t.snooze }}</button>
+          <button type="button" class="jc-close" :aria-label="t.dismiss" :title="t.dismiss" @click="leave(() => journal.dismiss())"><Icon name="x" :size="15" /></button>
         </span>
       </header>
-      <MoodRow v-model="mood" :size="44" labeled :disabled="busy" />
-      <div :class="['jc-more', { open: mood !== null || tags.length > 0 || editing }]">
-        <div class="jc-more-inner">
-          <p class="jc-sub"><Icon name="moon" :size="16" />{{ t.beforeBed }}</p>
-          <TagChips :selected="tags" collapsible large :disabled="busy" @toggle="toggle" />
-          <div class="jc-foot">
-            <button type="button" class="pill-button jc-save" :disabled="busy" @click="save">{{ t.save }}</button>
-          </div>
+      <MoodRow :model-value="mood" :size="44" labeled :disabled="busy" @update:model-value="pickMood" />
+      <div v-if="isOpen" class="jc-more">
+        <p class="jc-sub"><Icon name="moon" :size="16" />{{ t.beforeBed }}</p>
+        <TagChips :selected="tags" collapsible large :disabled="busy" @toggle="toggle" />
+        <div class="jc-foot">
+          <button type="button" class="pill-button jc-save" :disabled="busy" @click="save">{{ t.save }}</button>
         </div>
       </div>
     </template>
-    <div v-else-if="done" class="jc-done">
+    <div v-else class="jc-done">
       <span v-if="mood" class="jc-mood"><MoodFace :code="mood" :size="44" /><span><small>{{ t.moodLabel }}</small><b>{{ moodName }}</b></span></span>
       <span v-if="doneTags.length" class="jc-tags">
         <span v-for="tag in doneTags" :key="tag.code" class="jc-tag" :style="{ '--chip-tone': tag.color }"><BedtimeIcon :code="tag.code" :size="22" />{{ t.tag[tag.key] }}</span>
@@ -134,11 +198,8 @@ const doneTags = computed(() => tags.value.map((code) => TAG_BY_CODE.get(code)!)
 .jc-close { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
 .jc-close:hover { background: var(--glass-press); color: var(--ink); }
 .jc-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* 选了脸才长出下半截：高度用 grid 行 0fr → 1fr 过渡，不量高度。 */
-.jc-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 480ms cubic-bezier(.2, .8, .2, 1), opacity 360ms ease 80ms; }
-.jc-more.open { grid-template-rows: 1fr; opacity: 1; }
-.jc-more-inner { display: grid; gap: 10px; min-height: 0; overflow: hidden; }
-.jc-more:not(.open) .jc-more-inner { visibility: hidden; }
+/* 选了脸才长出下半截：布局一次到位，卡从旧高度裁开（lib/motion/reflow.ts），不逐帧过渡高度。 */
+.jc-more { display: grid; gap: 10px; min-width: 0; }
 /* 和标题同字号同字重：两问是同一张卡上的两句。 */
 .jc-sub { display: flex; align-items: center; gap: 8px; margin: 6px 2px 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
 .jc-sub :deep(svg) { color: var(--sleep); }
@@ -155,5 +216,4 @@ const doneTags = computed(() => tags.value.map((code) => TAG_BY_CODE.get(code)!)
 .jc-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 999px;
   background: color-mix(in srgb, var(--chip-tone) 12%, transparent); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
 .jc-edit { margin-left: auto; }
-@media (prefers-reduced-motion: reduce) { .jc-more { transition: none; } }
 </style>

@@ -61,6 +61,10 @@ export const suggestAvailable = ref(false);
 export const suggestMorph = ref<'idle' | 'to-chip' | 'from-chip'>('idle');
 /** 胶囊元素（SuggestChip 挂上时写）。 */
 export const suggestChip = shallowRef<HTMLElement | null>(null);
+/** 首页上正摆着的那张今日一问（卡挂着、没缩成胶囊时写）：睡前打卡记好后把心情和标签飞进它。 */
+export const suggestCard = shallowRef<HTMLElement | null>(null);
+/** 今天能不能问「昨晚睡得怎么样」：能的话，睡前打卡记好后今日一问当天就换到这一问、打卡并进去。 */
+export const suggestSleepReady = ref(false);
 
 const write = (next: Stored) => {
   const cutoff = localDay(new Date(Date.now() - KEEP_DAYS * 86_400_000));

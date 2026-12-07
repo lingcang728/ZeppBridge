@@ -88,6 +88,12 @@ const initialLoading = useFirstLoad(loading);
 
 // The first query can return 200 nights. Fill the screen immediately and mount
 // the remaining rows after the transition in small batches.
+// 用户正在滚、而且已挂的行离底还有一屏多时，这一批先缓一缓：挂一批行在降速下就是一个长任务，落在滚动帧里就是一下顿。
+const scrollingFar = () => {
+  if (!document.documentElement.hasAttribute('data-scrolling')) return false;
+  const main = document.getElementById('main-content');
+  return !!main && main.scrollHeight - main.scrollTop - main.clientHeight > main.clientHeight * 1.5;
+};
 const renderLimit = ref<number | null>(Math.ceil(window.innerHeight / 44) + 4);
 const rendered = computed(() => renderLimit.value === null ? sessions.value : sessions.value.slice(0, renderLimit.value));
 const rendering = computed(() => rendered.value.length < sessions.value.length);
@@ -100,6 +106,10 @@ const fillList = () => {
   const generation = ++fillGeneration;
   const addRows = () => {
     if (fillGeneration !== generation) return;
+    if (scrollingFar()) {
+      window.setTimeout(() => nextSlot(addRows), 180);
+      return;
+    }
     const limit = (renderLimit.value ?? 0) + 24;
     if (limit >= sessions.value.length) {
       renderLimit.value = null;
