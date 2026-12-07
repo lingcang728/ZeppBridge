@@ -184,12 +184,13 @@ fn a_contributed_device_source_number_is_recognised_without_any_product_name() {
 }
 
 /// 认不出型号的体脂秤（`deviceType` = 1）显示成「秤」这一类，不算未识别设备，
-/// 也不进反馈报告；反馈库里的 101–104 全是这一类。
+/// 也不进反馈报告；反馈库里的 101–104 全是这一类（102、104 已经进了目录，
+/// 这里用目录里没有的 101，初代小米体脂秤）。
 #[test]
 fn an_unmatched_scale_is_labelled_by_family_and_left_out_of_the_report() {
     let payload = json!({
         "items": [
-            { "deviceId": "SCALE-PRIVATE-1", "deviceSource": 102, "deviceType": 1 },
+            { "deviceId": "SCALE-PRIVATE-1", "deviceSource": 101, "deviceType": 1 },
             { "deviceId": "WATCH-PRIVATE-1", "deviceSource": 12340001, "deviceType": 0 },
             { "deviceId": "WATCH-PRIVATE-2", "deviceSource": 11010307, "deviceType": 0 }
         ]
