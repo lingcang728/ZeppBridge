@@ -156,6 +156,27 @@ fn the_daily_goals_are_read_from_the_summary_samples() {
     assert_eq!(daily("steps"), Some((189.0, "steps")));
 }
 
+/// 7 日负荷和手表给的个人目标区间同一条记录下发（SPORT_LOAD 的形状，数值虚构）。
+#[test]
+fn the_training_load_target_band_rides_with_the_weekly_load() {
+    let raw = json!({ "items": [{
+            "currnetDayTrainLoad": 80, "dayId": "2026-08-11", "deviceSource": 1,
+            "generatedTime": 1786406400, "updateTime": 1786445324000i64,
+            "wtlSum": 300, "wtlSumOptimalMax": 600, "wtlSumOptimalMin": 250,
+            "wtlSumOverreaching": 720
+        }] });
+    let rows = Normalizer::normalize_daily_summary(&raw).unwrap();
+    let daily = |metric: &str| {
+        rows.iter()
+            .find(|row| row.metric == metric)
+            .map(|row| row.value)
+    };
+    assert_eq!(daily("training_load"), Some(300.0));
+    assert_eq!(daily("training_load_optimal_min"), Some(250.0));
+    assert_eq!(daily("training_load_optimal_max"), Some(600.0));
+    assert_eq!(daily("training_load_overreaching"), Some(720.0));
+}
+
 /// 没设目标时报文写 0。0 不是「目标是 0 步」，不写进去。
 #[test]
 fn a_goal_of_zero_means_no_goal_was_set_and_is_not_stored() {

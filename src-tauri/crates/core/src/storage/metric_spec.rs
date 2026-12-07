@@ -7,7 +7,7 @@
 /// `metric_samples` metrics are aggregated to one point per local day; the
 /// spread of that day's samples becomes `min` / `max`, which is real rather
 /// than derived.
-pub(super) const SERIES_METRICS: [(&str, MetricSource, &str); 60] = [
+pub(super) const SERIES_METRICS: [(&str, MetricSource, &str); 63] = [
     ("blood_pressure_systolic", MetricSource::Samples, "mmHg"),
     ("blood_pressure_diastolic", MetricSource::Samples, "mmHg"),
     ("blood_pressure_pulse", MetricSource::Samples, "bpm"),
@@ -66,6 +66,21 @@ pub(super) const SERIES_METRICS: [(&str, MetricSource, &str); 60] = [
     ("step_goal", MetricSource::Daily(None), "步"),
     ("calorie_goal", MetricSource::Daily(None), "千卡"),
     ("active_minutes_goal", MetricSource::Daily(None), "分钟"),
+    (
+        "training_load_optimal_min",
+        MetricSource::Daily(None),
+        "load",
+    ),
+    (
+        "training_load_optimal_max",
+        MetricSource::Daily(None),
+        "load",
+    ),
+    (
+        "training_load_overreaching",
+        MetricSource::Daily(None),
+        "load",
+    ),
     ("hrv", MetricSource::Samples, "ms"),
     ("hrv_rmssd", MetricSource::Samples, "ms"),
     // 体重与体成分。一天可能称好几次，所以存在 `metric_samples` 里，按天折成

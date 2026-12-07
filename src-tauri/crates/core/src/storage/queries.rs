@@ -437,6 +437,7 @@ impl Database {
             bio_charge: self.latest_daily_f64("bio_charge")?,
             hybrid_charge: self.latest_daily_f64("hybrid_charge")?,
             training_load: self.latest_daily_f64("training_load")?,
+            training_load_target: self.latest_training_load_target()?,
             vo2max: self.latest_daily_f64("vo2max")?,
             steps_today: self.latest_daily_i32_for_date("steps", today)?,
             active_calories_today: self
@@ -447,6 +448,29 @@ impl Database {
             coverage,
             source_scope,
         })
+    }
+
+    /// 最近一天同时有最佳区间上下限的目标区间；过量线那天没给就不带。
+    fn latest_training_load_target(&self) -> Result<Option<TrainingLoadTarget>> {
+        self.conn
+            .query_row(
+                "SELECT lo.value, hi.value, over.value
+                 FROM daily_metrics lo
+                 JOIN daily_metrics hi ON hi.date = lo.date AND hi.metric = 'training_load_optimal_max'
+                 LEFT JOIN daily_metrics over ON over.date = lo.date AND over.metric = 'training_load_overreaching'
+                 WHERE lo.metric = 'training_load_optimal_min'
+                 ORDER BY lo.date DESC LIMIT 1",
+                [],
+                |row| {
+                    Ok(TrainingLoadTarget {
+                        optimal_min: row.get(0)?,
+                        optimal_max: row.get(1)?,
+                        overreaching: row.get(2)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(Into::into)
     }
 
     pub(super) fn overview_metadata(

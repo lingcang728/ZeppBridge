@@ -207,7 +207,7 @@ const stepsToday = computed(() => isFiniteNumber(overview.value?.steps_today) ? 
 const lastSleep = computed(() => recentSleep.value[0] ?? null);
 
 const trainingLoad = computed(() => isFiniteNumber(overview.value?.training_load) ? overview.value.training_load : null);
-const loadBand = computed(() => trainingLoadTierText(trainingLoad.value, overview.value?.training_load_scale));
+const loadBand = computed(() => trainingLoadTierText(trainingLoad.value, overview.value?.training_load_scale, overview.value?.training_load_target));
 
 /**
  * The two entry cards.

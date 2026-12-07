@@ -27,6 +27,12 @@ export interface Coverage {
   streams?: number;
 }
 
+export interface TrainingLoadTarget {
+  optimal_min: number;
+  optimal_max: number;
+  overreaching?: number;
+}
+
 export interface HealthOverview {
   current_hr?: number;
   resting_hr?: number;
@@ -40,6 +46,8 @@ export interface HealthOverview {
   steps_today?: number;
   steps_goal?: number;
   training_load_scale?: number;
+  /** 手表给的 7 日负荷个人目标区间；没同步到就没有这一项。 */
+  training_load_target?: TrainingLoadTarget;
   active_calories_today?: number;
   latest_heart_rate_at?: string;
   last_updated?: string;

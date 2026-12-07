@@ -6,6 +6,7 @@ import {
   isReferenceLoadScale,
   trainingLoadTier,
   trainingLoadTierLabel,
+  trainingLoadZone,
   trainingLoadTierText,
 } from '../trainingLoadTier';
 
@@ -81,5 +82,22 @@ describe('trainingLoadTier', () => {
     expect(trainingLoadTierText(100)).toBe('moderate (reference)');
     setLocale('es');
     expect(trainingLoadTierText(700)).toBe('muy alta (referencia)');
+  });
+
+  it('uses the watch target band when it has one, without the reference mark', () => {
+    const target = { optimal_min: 261, optimal_max: 607, overreaching: 735 };
+    expect(trainingLoadZone(249, target)).toBe('belowOptimal');
+    expect(trainingLoadZone(261, target)).toBe('optimal');
+    expect(trainingLoadZone(607, target)).toBe('optimal');
+    expect(trainingLoadZone(700, target)).toBe('aboveOptimal');
+    expect(trainingLoadZone(735, target)).toBe('overreaching');
+    expect(trainingLoadZone(900, { optimal_min: 261, optimal_max: 607 })).toBe('aboveOptimal');
+    // 区间不完整就交给参考刻度。
+    expect(trainingLoadZone(300, { optimal_min: 607, optimal_max: 261 })).toBeNull();
+    setLocale('zh');
+    expect(trainingLoadTierText(300, null, target)).toBe('最佳区间');
+    expect(trainingLoadTierText(200, null, null)).toBe('中等（参考）');
+    setLocale('en');
+    expect(trainingLoadTierText(800, null, target)).toBe('overreaching');
   });
 });

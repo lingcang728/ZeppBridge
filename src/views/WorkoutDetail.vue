@@ -23,6 +23,7 @@ import WorkoutDecodedCard from '../components/workout/WorkoutDecodedCard.vue';
 import WorkoutExportCard from '../components/workout/WorkoutExportCard.vue';
 import WorkoutHero from '../components/workout/WorkoutHero.vue';
 import WorkoutHrZonesCard from '../components/workout/WorkoutHrZonesCard.vue';
+import WorkoutSwimCard from '../components/workout/WorkoutSwimCard.vue';
 import WorkoutRouteCard from '../components/workout/WorkoutRouteCard.vue';
 import WorkoutSeriesStatusCard from '../components/workout/WorkoutSeriesStatusCard.vue';
 import WorkoutStrengthCard from '../components/workout/WorkoutStrengthCard.vue';
@@ -116,6 +117,7 @@ const stageCards = computed<StageCard[]>(() => {
     put('strength-sets', names['strength-sets']);
     if (strengthDetail.hasMap.value) put('strength-map', names['strength-map']);
   }
+  if (workout.value?.swim || series.value?.laps.some((lap) => lap.pool)) put('swim', names.swim);
   if (routeExpected.value) put('route', names.route, { ...CARD_GLYPHS.route, icon: workoutArt.value === 'outdoor-cycling' ? 'outdoor-cycling' : 'outdoor-run' }, !routeCanvas.value);
   if (series.value?.climbs) put('climbs', names.climbs);
   for (const [id, card] of charts.value) put(id, card.title, { icon: card.icon, tone: card.tone });
@@ -185,6 +187,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #insight><InsightCard :insight="insight" :loading="insightLoading" :error="insightError" /></template>
         <template #strength-sets><WorkoutStrengthCard v-if="series?.strength" :strength="series.strength" :detail="strengthDetail" /></template>
         <template #strength-map><WorkoutStrengthMapCard :detail="strengthDetail" /></template>
+        <template #swim><WorkoutSwimCard :swim="workout.swim ?? null" :laps="series?.laps ?? []" /></template>
         <template #route><WorkoutRouteCard :canvas="routeCanvas" /></template>
         <template #climbs><WorkoutClimbsCard v-if="series?.climbs" :climbs="series.climbs" :cycling="workoutArt === 'outdoor-cycling'" :relief="relief" :slope="slope" /></template>
         <template v-for="[id, card] in charts" #[id]>

@@ -546,7 +546,10 @@ pub fn metric_category(metric: &str) -> Option<AccessCategory> {
         | "active_minutes"
         | "step_goal"
         | "calorie_goal"
-        | "active_minutes_goal" => AccessCategory::Training,
+        | "active_minutes_goal"
+        | "training_load_optimal_min"
+        | "training_load_optimal_max"
+        | "training_load_overreaching" => AccessCategory::Training,
         "weight" | "bmi" | "height" | "body_fat_rate" | "body_water_rate" | "muscle_mass"
         | "bone_mass" | "protein_rate" | "visceral_fat" | "bmr" | "body_balance_score"
         | "intake_calories" | "intake_protein_g" | "intake_fat_g" | "intake_carbs_g" => {

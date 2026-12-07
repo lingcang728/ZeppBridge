@@ -19,7 +19,11 @@ import type {
 export const HEART_TREND_METRICS = ['resting_hr', 'hrv', 'hrv_rmssd'] as const;
 /** 心率详情顶部曲线最长可切到 7 天（168 小时），首屏一次读好后本地切换 24h / 48h / 7d。 */
 export const HEART_SERIES_MAX_HOURS = 168;
-export const TRAINING_METRICS = ['vo2max', 'training_load', 'lactate_threshold_hr', 'lactate_threshold_pace', 'pai_total'] as const;
+export const TRAINING_METRICS = [
+  'vo2max', 'training_load', 'lactate_threshold_hr', 'lactate_threshold_pace', 'pai_total',
+  // 7 日负荷的个人目标区间：只用来给负荷归档，不单独画卡。
+  'training_load_optimal_min', 'training_load_optimal_max', 'training_load_overreaching',
+] as const;
 export const ACTIVITY_METRICS = ['steps', 'distance', 'active_calories', 'active_minutes'] as const;
 /** 训练负荷平衡至少看一个月：28 天窗口要先有这么长的跑道才算得出比值。 */
 export const TRAINING_BALANCE_DAYS = Math.max(28, SERIES_FETCH_DAYS);

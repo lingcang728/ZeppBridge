@@ -67,10 +67,17 @@ const error = ref<string | null>(null);
 
 const vo2max = computed(() => series.value.vo2max ?? null);
 const trainingLoad = computed(() => series.value.training_load ?? null);
-/* 训练负荷档位（D6）：和概览入口卡同一份逻辑（lib/trainingLoadTier.ts）。这一页没有
-   后端给的个人刻度，用参考刻度 600，档位自带「（参考）」标记——不标会让人以为
-   分级是手表给的。 */
-const loadBand = computed(() => trainingLoadTierText(trainingLoad.value?.latest?.value));
+/* 训练负荷档位（D6）：和概览入口卡同一份逻辑（lib/trainingLoadTier.ts）。有手表给的个人目标区间
+   就按它归档；没有才用参考刻度 600，档位自带「（参考）」标记——不标会让人以为分级是手表给的。 */
+const loadTarget = computed(() => {
+  /* 只认和最新负荷同一天的区间：区间跟着体能变，拿别的日子的区间给今天归档会说错。 */
+  const day = trainingLoad.value?.latest?.date;
+  const at = (metric: string) => fullSeries.value[metric]?.points.find((point) => point.date === day)?.value ?? null;
+  const low = at('training_load_optimal_min');
+  const high = at('training_load_optimal_max');
+  return day && low != null && high != null ? { optimal_min: low, optimal_max: high, overreaching: at('training_load_overreaching') } : null;
+});
+const loadBand = computed(() => trainingLoadTierText(trainingLoad.value?.latest?.value, null, loadTarget.value));
 /* PAI 是滚动 7 天的总值（pai_total）：卡片说明一直这么写，概览磁贴也是它。以前这里画的是当天新挣的
    pai_daily（1 左右），和概览的 12 对不上，用户不知道信哪个（2026-10-04）。 */
 const pai = computed(() => series.value.pai_total ?? null);

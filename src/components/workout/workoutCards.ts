@@ -8,7 +8,7 @@ import type { GlyphTone } from '../../lib/glyphs';
 import type { Column } from '../../lib/stage/layout';
 
 export const WORKOUT_CARDS = [
-  'summary', 'insight', 'strength-sets', 'strength-map', 'route', 'climbs',
+  'summary', 'insight', 'strength-sets', 'strength-map', 'swim', 'route', 'climbs',
   'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence', 'hr-zones', 'series-status',
   'decoded', 'export', 'feel', 'provenance',
 ] as const;
@@ -25,7 +25,7 @@ export const GROW_CARDS: ReadonlyMap<string, number> = new Map([
   ['route', 160], ['chart-heart', CHART_SHRINK], ['chart-pace', CHART_SHRINK], ['chart-altitude', CHART_SHRINK], ['chart-cadence', CHART_SHRINK],
 ]);
 /** 横向的宽卡：组里打头的是它时默认让它占整行（3 张主卡在上、4 张上一下三），不被塞进窄列。 */
-export const WIDE_CARDS: ReadonlySet<string> = new Set(['summary', 'insight', 'strength-sets', 'route', 'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence']);
+export const WIDE_CARDS: ReadonlySet<string> = new Set(['summary', 'insight', 'strength-sets', 'swim', 'route', 'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence']);
 
 /** 窄窗口里同组时缩成舞台右上角画中画的卡（翻逐组明细时肌肉图一直看得见）。 */
 export const PIP_CARDS: ReadonlySet<string> = new Set(['strength-map']);
@@ -55,6 +55,7 @@ export const CARD_GLYPHS: Record<string, { icon: DesignIconName; tone: GlyphTone
   insight: { icon: 'training-load', tone: 'accent' },
   'strength-sets': { icon: 'power', tone: 'training' },
   'strength-map': { icon: 'body-activity', tone: 'training' },
+  swim: { icon: 'pace', tone: 'pace' },
   route: { icon: 'outdoor-run', tone: 'activity' },
   climbs: { icon: 'health-watch', tone: 'altitude' },
   'hr-zones': { icon: 'heart-rate', tone: 'heart' },

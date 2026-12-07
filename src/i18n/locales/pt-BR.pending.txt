@@ -1,5 +1,34 @@
 # 尚未覆盖的键（i18n:check --write-pending 生成；W4 翻译一行删一行）。
 # 格式：moduleId.键路径。
+components/workout/stage/stage.cards.swim
+components/workout/swimCard.avgPace
+components/workout/swimCard.bestPace
+components/workout/swimCard.byStroke
+components/workout/swimCard.colIndex
+components/workout/swimCard.colRest
+components/workout/swimCard.colStroke
+components/workout/swimCard.colStrokes
+components/workout/swimCard.colSwolf
+components/workout/swimCard.colTime
+components/workout/swimCard.eyebrow
+components/workout/swimCard.lengths
+components/workout/swimCard.mainStroke
+components/workout/swimCard.meters
+components/workout/swimCard.per100
+components/workout/swimCard.perLength
+components/workout/swimCard.perStroke
+components/workout/swimCard.pool
+components/workout/swimCard.spm
+components/workout/swimCard.stroke.backstroke
+components/workout/swimCard.stroke.breaststroke
+components/workout/swimCard.stroke.butterfly
+components/workout/swimCard.stroke.freestyle
+components/workout/swimCard.stroke.medley
+components/workout/swimCard.stroke.other
+components/workout/swimCard.strokeRate
+components/workout/swimCard.strokes
+components/workout/swimCard.swolf
+components/workout/swimCard.title
 components/workout/zeppNote.cancel
 components/workout/zeppNote.done
 components/workout/zeppNote.edit
@@ -13,3 +42,7 @@ components/workout/zeppNote.whatRpe
 components/workout/zeppNote.writeBack
 components/workout/zeppNote.writeHint
 components/workout/zeppNote.writing
+lib/trainingLoadTier.aboveOptimal
+lib/trainingLoadTier.belowOptimal
+lib/trainingLoadTier.optimal
+lib/trainingLoadTier.overreaching
