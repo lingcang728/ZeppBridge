@@ -184,12 +184,13 @@ fn a_contributed_device_source_number_is_recognised_without_any_product_name() {
 }
 
 /// 认不出型号的体脂秤（`deviceType` = 1）显示成「秤」这一类，不算未识别设备，
-/// 也不进反馈报告；反馈库里的 101–104 全是这一类。
+/// 也不进反馈报告；反馈库里的 101–104 全是这一类（102、104 已经进了目录，
+/// 这里用目录里没有的 101，初代小米体脂秤）。
 #[test]
 fn an_unmatched_scale_is_labelled_by_family_and_left_out_of_the_report() {
     let payload = json!({
         "items": [
-            { "deviceId": "SCALE-PRIVATE-1", "deviceSource": 102, "deviceType": 1 },
+            { "deviceId": "SCALE-PRIVATE-1", "deviceSource": 101, "deviceType": 1 },
             { "deviceId": "WATCH-PRIVATE-1", "deviceSource": 12340001, "deviceType": 0 },
             { "deviceId": "WATCH-PRIVATE-2", "deviceSource": 11010307, "deviceType": 0 }
         ]
@@ -890,4 +891,60 @@ fn unknown_devices_are_reported_as_pairs_without_the_owner_name() {
     assert!(!serde_json::to_string(&known)
         .unwrap()
         .contains("unknownDevices"));
+}
+
+/// #178：元数据接口给的名字补进认不出的当前设备；运动历史里出现、账户里已解绑、
+/// 接口叫得出名字的旧设备单独成条；接口没回答的编号不凭空造设备。
+#[test]
+fn device_metadata_names_unknown_and_legacy_devices() {
+    let mut items = vec![
+        json!({"deviceSource": 11403520, "deviceType": 0, "deviceId": "TREX-DS"}),
+        json!({"deviceSource": 8716544, "deviceType": 0, "deviceId": "TREX3"}),
+    ];
+    let legacy = vec![61, 8_716_544, 10_289_410, 555];
+    let lookup = device_meta_lookup_codes(&items, &legacy);
+    // 8716544 目录认得、也是当前设备，不问；其余都问。
+    assert_eq!(lookup, vec![61, 555, 10_289_410]);
+
+    let meta = json!([
+        {"deviceSource": 11403520, "productNameEN": "Amazfit T-Rex Dual Solar", "model": "A2570", "deviceType": 0},
+        {"deviceSource": 61, "productNameEN": "Zepp E", "productName": "Zepp E", "model": "A1957"},
+        {"deviceSource": 10289410, "productNameEN": "", "productName": "Amazfit Helio Strap", "model": "A2445"},
+        {"deviceSource": 212, "productNameEN": "Mi Smart Band 6", "model": ""}
+    ]);
+    let names = device_meta_names(&meta);
+    assert_eq!(
+        names.get(&10_289_410).unwrap().0.as_deref(),
+        Some("Amazfit Helio Strap")
+    );
+    assert_eq!(names.get(&212).unwrap().1, None, "空型号不当 A 码");
+
+    apply_device_meta(&mut items, &names);
+    assert_eq!(items[0]["productName"], "Amazfit T-Rex Dual Solar");
+    assert_eq!(items[0]["modelCode"], "A2570");
+    assert!(items[1].get("productName").is_none());
+
+    let legacy_items = legacy_device_items(&legacy, &items, &names);
+    let codes = legacy_items
+        .iter()
+        .map(|item| item["deviceSource"].as_i64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(codes, vec![61, 10_289_410]);
+    let profiles = parse_device_profiles(&serde_json::Value::Array(legacy_items));
+    assert_eq!(profiles[0].catalog_id.as_deref(), Some("zepp-e-square"));
+    assert_eq!(
+        profiles[1].catalog_id.as_deref(),
+        Some("amazfit-helio-strap")
+    );
+}
+
+#[test]
+fn csv_export_needs_an_absolute_csv_file() {
+    let dir = std::env::temp_dir();
+    assert!(validate_csv_path(dir.join("zb.csv").to_str().unwrap()).is_ok());
+    assert!(validate_csv_path(dir.join("zb.CSV").to_str().unwrap()).is_ok());
+    assert!(validate_csv_path(dir.join("zb.json").to_str().unwrap()).is_err());
+    assert!(validate_csv_path("zb.csv").is_err());
+    assert!(validate_csv_path("   ").is_err());
+    assert!(validate_csv_path(dir.to_str().unwrap()).is_err());
 }

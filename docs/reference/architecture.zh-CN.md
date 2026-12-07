@@ -46,7 +46,7 @@ Zepp 官方授权 ──► 中转站（zeppbridge.com）──► api-open.zepp
 - 保留期可选 1–365 天，默认 365。清理按健康记录自己的时间戳，并回收不再被引用的原始行。新建的库默认开启长期归档，不自动清理。
 - 保留 `user_fused`、`device`、`unknown` 来源；来源不明时不静默融合。
 - 编码未验证的报文只存原始数据。`band_data` 里唯一解码的是核对过的逐分钟格式（1440 分钟 × 8 字节），从中读出每小时步数（`storage/hourly_steps.rs`）。没有真实样本或路线的地方不画模拟曲线或地图。
-- 当前 schema 版本是 `PRAGMA user_version = CURRENT_SCHEMA_VERSION`（`storage/mod.rs`，目前是 55），迁移步骤在 `storage/migrations.rs`。派生列由 `NORMALIZER_REVISION` 变更触发的本地重放回填，不需要重新联网。主要节点：
+- 当前 schema 版本是 `PRAGMA user_version = CURRENT_SCHEMA_VERSION`（`storage/mod.rs`，目前是 59），迁移步骤在 `storage/migrations.rs`。派生列由 `NORMALIZER_REVISION` 变更触发的本地重放回填，不需要重新联网。主要节点：
 
   | 版本 | 改动 |
   | --- | --- |
@@ -59,6 +59,10 @@ Zepp 官方授权 ──► 中转站（zeppbridge.com）──► api-open.zepp
   | v47–v49 | 隐藏设备、小睡阶段、MCP 改动账本 |
   | v52 | 力量训练逐组明细 |
   | v55 | 睡前日志与睡醒心情 |
+  | v56 | 第一封来信 |
+  | v57 | 泳池逐趟 |
+  | v58 | 力量动作的本地名、归并和肌群修正 |
+  | v59 | 用视图叠加的本地修正：裁剪的运动、隐藏的小睡、逐组取自修正 FIT |
 
 - 每次 schema 迁移前自动做一份一致性备份；备份或它的完整性检查失败，迁移就不进行。迁移本身拿到跨进程写锁后才开始。
 - 重放进行中 `storage::replay_in_progress()` 为真，这时发起的云端同步会以 `deferred` 结果让开、一分钟后自动重试，不和重放抢 SQLite 写锁。
@@ -101,8 +105,8 @@ Zepp 官方授权 ──► 中转站（zeppbridge.com）──► api-open.zepp
 
 - 主导航是概览、交给 AI（`/ai`）和设置。顶栏放连接状态、全局同步和信件按钮。
 - 主题：深色、浅色、跟随系统（设置 › 显示与语言）。界面缩放可调（80%–125%，也可以 Ctrl + / Ctrl - / Ctrl 0），界面特效也可调（自动 / 完整 / 低特效；自动 = 在 Linux、性能偏弱或电量低时用低特效）。
-- 界面提供**十四个语言与地区选项**：简体中文、英文、西班牙语、荷兰语、巴西葡萄牙语、欧洲葡萄牙语、德语、俄语、印地语、法语、意大利语、波兰语、韩语、繁体中文。首次启动跟随第一个受支持的系统语言，否则用英文；设置里随时可换，选择存在 `localStorage['zeppbridge-locale']`。日期、星期名和数字分组也跟着语言走（`i18n/intlLocale()`）。
-  - 中文、英文和西班牙语文案和所在模块放在一起（`defineMessages(zh, en, es?, moduleId?)`，大页面配一个 `*.i18n.ts`）。其余十一种用 `src/i18n/locales/<locale>.ts` 语言包，按需加载、按 `moduleId` 对应。缺的译文回落英文；繁体中文回落简体中文。
+- 界面提供**十五个语言与地区选项**：简体中文、英文、西班牙语、荷兰语、巴西葡萄牙语、欧洲葡萄牙语、德语、俄语、印地语、法语、意大利语、波兰语、韩语、加泰罗尼亚语、繁体中文。首次启动跟随第一个受支持的系统语言，否则用英文；设置里随时可换，选择存在 `localStorage['zeppbridge-locale']`。日期、星期名和数字分组也跟着语言走（`i18n/intlLocale()`）。
+  - 中文、英文和西班牙语文案和所在模块放在一起（`defineMessages(zh, en, es?, moduleId?)`，大页面配一个 `*.i18n.ts`）。其余十二种用 `src/i18n/locales/<locale>.ts` 语言包，按需加载、按 `moduleId` 对应。缺的译文回落英文；繁体中文回落简体中文。
   - `defineMessages` 用 `NoInfer` 把形状钉在中文那一半上：英文少键、多键或参数对不上都编译不过。
   - **后端不按语言产出文案。** 四个出口（界面、CLI、MCP、导出）对同一个问题必须给出同样的回答，所以后端发稳定的码（`recordsUnitCode`、`HealthAction.code`、`SyncProgress.code`、`InsightFact.reason_code`、`err.*`、`ui.*` …），同时保留给 CLI 用的中文原文。界面按码渲染自己的文案，认不出码时才回落原文。导出 JSON 里的 `note` / `detail_note` / `reason` 字段永不翻译：它们是外部脚本读的契约。
   - i18n 检查怎么工作见[开发文档](../development/development.zh-CN.md)。

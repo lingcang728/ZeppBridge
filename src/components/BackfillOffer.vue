@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router';
 import Icon from './Icon.vue';
 import { useBackfillOffer, type OfferYears } from '../composables/useBackfillOffer';
 import { displayDateTimeFormatter, parseDisplayDate } from '../lib/dateTime';
+import { tidyStops } from '../lib/tidyStops';
 import { useBackfillOfferText } from './BackfillOffer.i18n';
 
 const props = withDefaults(defineProps<{
@@ -29,7 +30,7 @@ const earliestText = computed(() => (offer.earliest.value ? displayDateTimeForma
 <template>
   <div v-if="visible" class="backfill-offer" role="status">
     <Icon :name="offer.busy.value ? 'sync' : 'clock'" :size="14" :class="{ spin: offer.busy.value }" />
-    <span class="line">{{ offer.busy.value ? (offer.message.value ?? t.running) : offer.error.value ?? offer.message.value ?? t.offer(earliestText) }}</span>
+    <span class="line">{{ offer.busy.value ? (offer.message.value ?? t.running) : offer.error.value ?? offer.message.value ?? tidyStops(t.offer(earliestText)) }}</span>
     <template v-if="offer.busy.value">
       <button type="button" class="pill-button quiet" @click="offer.stop()">{{ t.stop }}</button>
     </template>

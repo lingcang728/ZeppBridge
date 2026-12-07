@@ -45,6 +45,10 @@ pub struct DeviceProfile {
     /// 数据照旧；单台查档案（睡眠页、运动详情）时仍会返回它，带着这个标记。
     #[serde(default)]
     pub hidden: bool,
+    /// 账户里已经解绑、只在运动历史的 `source` 里留了编号的旧设备（#178）。
+    /// 只用来认出名字和展示，不当作当前设备。
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub legacy: bool,
     pub firmware: Option<String>,
     pub serial: Option<String>,
     pub device_id: Option<String>,

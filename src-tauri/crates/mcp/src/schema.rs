@@ -1,10 +1,11 @@
-//! 十六个只读工具、训练计划起草 / 发布与教练档案三个写工具，加上 `schema_writes` 里 3.1.2 的六个写工具和两个动作的声明（名称、说明、参数结构、注解）。和 `docs/reference/cli-and-mcp*.md` 的工具表一一对应，
+//! 二十个只读工具（十六个查询、四个分析）、训练计划起草 / 发布与教练档案三个写工具，加上 `schema_writes` 里 3.1.2 的六个写工具和两个动作的声明（名称、说明、参数结构、注解）。和 `docs/reference/cli-and-mcp*.md` 的工具表一一对应，
 //! 由 `the_documented_tools_are_exactly_the_registered_ones` 守着。
 
 use super::*;
 
 pub(super) fn tool_definitions() -> Vec<Value> {
     let mut tools = data_tool_definitions();
+    tools.extend(analysis_tool_definitions());
     tools.extend(coach_tool_definitions());
     tools.extend(schema_writes::write_tool_definitions());
     // 没写注解的都是只读查询：告诉客户端可以放心自动调用。

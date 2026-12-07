@@ -35,9 +35,15 @@ Helio Armband 只为留存来源列出，标为 `status=accessory`、`supported=
 编号（`10813699` = Active Max、`11141376` = Balance 3、`7995649` = GTS 4、`8454401` = Bip 5）。
 
 3.1.1 之前，编号来自用户在应用里手动指认、并选择分享出来的型号。这条上报已经删掉；
-当时收下、官方表里没有的那一小批（Helio Strap / Strap Pro / Ring、Balance 2 XT、
-Balance 2 的 `10486017` 等）**冻结保留**，不再增加。现在反馈报告只带「目录认不出的
+当时收下、官方表里没有的那一小批（Helio Strap / Strap Pro / Ring、Balance 2 XT 等）**冻结保留**，不再增加。现在反馈报告只带「目录认不出的
 `deviceSource` 编号」，用来发现官方表更新了什么，工具见[反馈分拣](../../scripts/feedback/README.md)。
+
+官方表还没列、反馈里又反复出现的编号，用 Zepp 自己的设备元数据接口
+`/device/settings/meta?deviceSources=…`（Zepp App 拿它显示型号名）核对：2026-12-07 收了
+`11403520` = T-Rex Dual Solar、`102` = 小米体脂秤 2、`104` = Amazfit 体脂秤、`12` = Bip、
+`246` = GTS 4 Mini，并纠正了众包表：`10486017` 是 Balance 2 XT，不是 Balance 2。
+联网刷新设备时，目录认不出的编号也会先问这个接口，拿到的型号名参与匹配；运动历史里出现过、
+账户里已经解绑的旧设备也这样找回名字，标成「以前用过」（#178）。
 
 规则由
 [`scripts/assets/build-device-catalog.py`](../../scripts/assets/build-device-catalog.py)

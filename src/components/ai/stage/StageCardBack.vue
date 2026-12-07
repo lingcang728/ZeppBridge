@@ -2,13 +2,14 @@
 /**
  * 舞台上一张类别牌的背面（二级，2026-10-08）：从被点的那张牌长出来（ModalDialog → dialogFlight），收起缩回去。
  * 只放这一类自己的事：回溯多久（7 / 14 / 30 / 90 天 / 1 年 / 全部，玻璃分段）、里面几天有数据、挑具体日子（三级：牌桌从这张牌发牌）、
- * 这一类不交。原来「你的过去」二级页的那排柱状条不再有。
+ * 这一类不交；「身体」多一个带不带饮食的开关。原来「你的过去」二级页的那排柱状条不再有。
  * 3.0.4：「应用到所有类别」把这一类的范围抄给其它类别；选了 1 年 / 全部时给整个任务的体积估算，
  * 本机历史不够长时就地问要不要补拉。
  */
 import { computed, ref } from 'vue';
 import ModalDialog from '../../ModalDialog.vue';
 import SegmentTrack from '../../SegmentTrack.vue';
+import GlassSwitch from '../../GlassSwitch.vue';
 import Icon from '../../Icon.vue';
 import TintIcon from '../TintIcon.vue';
 import BackfillOffer from '../../BackfillOffer.vue';
@@ -16,7 +17,7 @@ import { addDays, ALL_RANGE_DAYS, BRIDGE_RANGES, dayKey, LONG_RANGE_DAYS, snapRa
 import { formatTokens } from '../../../lib/aiTask/budget';
 import { formatBytes } from '../../../lib/format';
 import { useAiTaskPreview } from '../../../composables/useAiTaskPreview';
-import { categoryRangeOf } from '../../../lib/aiTask/categories';
+import { categoryRangeOf, foodIncluded } from '../../../lib/aiTask/categories';
 import { useAiTaskDraft } from '../../../composables/useAiTaskDraft';
 import type { StageCardModel } from '../../../composables/ai/useStageCards';
 import { useBridgeText } from '../bridge/bridge.i18n';
@@ -33,6 +34,7 @@ const days = computed(() => snapRange(range.value.days_before + 1));
 const rangeName = (n: number) => (n === ALL_RANGE_DAYS ? s.value.all : n === 365 ? s.value.year1 : b.value.days(n));
 const items = computed(() => BRIDGE_RANGES.map((n) => ({ value: n as number, label: rangeName(n) })));
 const titleId = `stage-back-${props.card.id}`;
+const foodId = `${titleId}-food`;
 const applied = ref(false);
 const setDays = (n: number) => { applied.value = false; ctl.setCategoryDays(props.card.category!, n - 1); };
 const applyAll = () => { ctl.applyRangeToAll(props.card.category!); applied.value = true; };
@@ -67,6 +69,10 @@ const drop = () => { ctl.setCategoryEnabled(props.card.category!, false); emit('
         <BackfillOffer v-if="long" place="ai-range" :start="rangeFrom" :preset="days >= ALL_RANGE_DAYS ? 10 : 1" />
         <button type="button" class="apply-all" :disabled="applied" @click="applyAll"><Icon :name="applied ? 'check' : 'copy'" :size="14" />{{ applied ? s.appliedAll : s.applyAll }}</button>
       </section>
+      <div v-if="card.category === 'body'" class="food">
+        <span :id="foodId">{{ s.food }}</span>
+        <GlassSwitch :model-value="foodIncluded(range)" :aria-labelledby="foodId" @update:model-value="ctl.setFoodIncluded" />
+      </div>
       <button type="button" class="deal" @click="emit('deal')"><Icon name="cards" :size="16" />{{ card.category === 'workout' ? s.pickWorkouts : s.pickDays }}<Icon name="chevron-right" :size="14" /></button>
       <footer>
         <button type="button" class="pill-button quiet" @click="drop">{{ s.drop }}</button>
@@ -93,6 +99,8 @@ h3 { margin: 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; 
 .apply-all:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .deal { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow);
   color: var(--ink); font: 600 var(--fs-sm) var(--font-sans); text-align: left; cursor: pointer; }
+.food { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; font-size: var(--fs-sm); font-weight: 600; }
+.food span { min-width: 0; overflow-wrap: anywhere; }
 .deal > :first-child { color: var(--tint); }
 .deal > :last-child { margin-left: auto; color: var(--subtle); }
 .deal:hover { background: color-mix(in srgb, var(--tint) 8%, var(--mat-inset)); }

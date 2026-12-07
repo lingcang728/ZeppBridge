@@ -8,8 +8,8 @@
 浮层、提示气泡这类本来就盖在上面的（role=tooltip、[data-ash-skip]、不可见的）跳过。
 
 需要先起不带夹具的开发服务器（.claude/launch.json 的 landing-dev，端口 5190）：
-    python scripts/verify/text_overlap.py [--url http://127.0.0.1:5190] [--locales fr,de] [--width 1440]
-退出码 0 = 全部通过。全量十四种语言 × 十一页约八分钟，单线程、不会满载。
+    python scripts/verify/text_overlap.py [--url http://127.0.0.1:5190] [--locales fr,de] [--width 1440] [--theme light]
+退出码 0 = 全部通过。全量十五种语言 × 十一页约八分钟，单线程、不会满载。
 """
 import argparse
 import asyncio
@@ -18,8 +18,8 @@ from datetime import date, timedelta
 
 from playwright.async_api import async_playwright
 
-# 全部十四种界面语言。
-LOCALES = ['zh', 'zh-TW', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko']
+# 全部十五种界面语言。
+LOCALES = ['zh', 'zh-TW', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca']
 # 计划模块（2026-10-12 第 3 批）：周视图和明天的单天页（演示库的计划从今天排起）。
 PATHS = ['/', '/body', '/training', '/heart', '/activity', '/ai', '/ai/exchanges', '/ai/check', '/ai/plan',
          f'/ai/plan/{(date.today() + timedelta(days=1)).isoformat()}', '/settings',
@@ -97,6 +97,7 @@ async def main():
     ap.add_argument('--url', default='http://127.0.0.1:5190')
     ap.add_argument('--locales', default=','.join(LOCALES))
     ap.add_argument('--width', type=int, default=1440)
+    ap.add_argument('--theme', choices=('dark', 'light'), default='dark')
     args = ap.parse_args()
     failures = 0
     async with async_playwright() as p:
@@ -104,7 +105,7 @@ async def main():
         for loc in args.locales.split(','):
             page = await browser.new_page(viewport={'width': args.width, 'height': 900})
             for path in PATHS:
-                await page.goto(f'{args.url}/?demo=1&theme=dark&lang={loc}&route={path}')
+                await page.goto(f'{args.url}/?demo=1&theme={args.theme}&lang={loc}&route={path}')
                 await page.wait_for_timeout(2600)
                 found = await page.evaluate(PROBE)
                 if found:

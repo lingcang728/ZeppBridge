@@ -109,7 +109,7 @@ const messages = defineMessages(
     localeLabel: 'Idioma de la interfaz',
     readyPill: 'Datos listos · pasar a la IA',
     readyTitle: 'Sincronización completada: datos al día. Clic para pasar a la IA.',
-    readyFirstPill: 'Ya llegaron tus datos · ver esta semana',
+    readyFirstPill: 'Primeros datos · ver la semana',
     readyFirstTitle: 'Primera sincronización completada. Haz clic para ir al resumen y ver cómo va esta semana frente a lo habitual.',
     mailTitle: 'Nueva carta · haz clic para escribir, mantén pulsado para abrir el buzón',
     holdForLetters: 'Mantén pulsado para abrir el buzón',
@@ -447,12 +447,13 @@ const overlaps = (): boolean => {
   return false;
 };
 /** 等 DOM 换成新档位，再让传送带按新标签量一次宽度、把宽度也写进 DOM。
+    最后一档语言轮是藏着的，从那一档降下来也要重量：藏着时量到的是 0，照它算什么都放得下。
     只有标签真的变了（换语言、全名 ↔ 短码、字体刚加载完）才量：量一次要把整页强制排版一遍，
     拖窗口边框时每帧都在重排档位，每一档都量就是每帧好几次整页排版。 */
 let measuredKey = '';
 const settleLayout = async () => {
   await nextTick();
-  const key = `${locale.value}:${fit.value >= FIT_SHORT_LOCALE}`;
+  const key = `${locale.value}:${fit.value >= FIT_SHORT_LOCALE}:${fit.value < FIT_MAX}`;
   if (key !== measuredKey) {
     localeWheel.value?.measure();
     measuredKey = key;
@@ -577,7 +578,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
 
     <div class="topbar-actions">
       <span v-if="statusError" class="sr-only" role="status">{{ statusError }}</span>
-      <!-- 信件总入口：短按圆图标直接丝滑展开成写信信纸；长按展开信匣；有新回信 / 每周来信 / 到期胶囊时亮红点。 -->
+      <!-- 信件总入口：短按圆图标直接丝滑展开成写信信纸；长按展开信匣；有新回信 / 第一封来信时亮红点。 -->
       <button
         ref="mailBtn"
         type="button"
@@ -619,6 +620,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
       <Transition name="stale-tip">
         <div v-if="cloudStaleText && !isSyncing" class="cloud-stale-tip glass-control" role="status">
           <p>{{ cloudStaleText }}</p>
+          <p class="stale-edited">{{ syncCopy.cloudStaleEdited }}</p>
           <div class="stale-actions">
             <button type="button" class="pill-button quiet" @click="dismissCloudStale()">{{ syncCopy.cloudStaleDismiss }}</button>
             <button type="button" class="pill-button" @click="runSync('incremental', undefined, { skipProbe: true })">{{ syncCopy.cloudStaleRetry }}</button>
@@ -633,7 +635,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
         <SegmentTrack ref="themeTrack" class="theme-toggle" variant="bare" icon-only :items="themeOptions"
           :model-value="themeMode" :aria-label="t.themeTitle" @update:model-value="onThemeChange" @reselect="onThemeChange" />
         <span class="group-divider" aria-hidden="true"></span>
-        <CapsuleWheel ref="localeWheel" class="locale-wheel" variant="bare" loop :span="168" :fit-peek="fit >= FIT_SHORT_LOCALE ? 12 : 26" :items="localeOptions"
+        <CapsuleWheel ref="localeWheel" class="locale-wheel" variant="bare" loop tap-to-scroll :span="168" :fit-peek="fit >= FIT_SHORT_LOCALE ? 12 : 26" :items="localeOptions"
           :model-value="shownLocale" :aria-label="t.localeLabel" @update:model-value="onLocaleChange" />
       </div>
     </div>
@@ -755,6 +757,8 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
   animation: sync-text-in var(--dur-slow) var(--ease-out); }
 @keyframes sync-text-in { from { opacity: 0; } }
 .sync-pill.is-ready { color: var(--ink); font-weight: 600; }
+/* 请人点的这一句要写全，不截断；放不下由 refit 升档让位。 */
+.sync-pill.is-ready .sync-text { max-width: none; }
 .sync-pill.is-ready .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .ready-arrow { color: var(--accent); }
 
@@ -795,6 +799,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
 .cloud-stale-tip { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; display: grid; gap: 10px; width: min(380px, calc(100vw - 32px));
   padding: 12px 12px 10px 16px; border-radius: 20px; color: var(--ink); font-size: var(--fs-sm); line-height: 1.55; }
 .cloud-stale-tip p { margin: 0; }
+.cloud-stale-tip .stale-edited { margin-top: 4px; color: var(--muted); }
 .stale-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .stale-tip-enter-active { transition: opacity 260ms ease, translate 360ms cubic-bezier(.2, .8, .2, 1); }
 .stale-tip-leave-active { transition: opacity 180ms ease, translate 200ms ease-in; }

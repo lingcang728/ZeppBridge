@@ -23,6 +23,7 @@ import type {
   AutostartState,
 } from './types';
 import type {
+  WorkoutWriteBack,
   HourlySteps,
   LifeEvent,
   PlanDraftPreview,
@@ -60,6 +61,7 @@ import type {
   WorkoutCodeLabel,
   ReprocessResult,
   SleepSession,
+  NightTrack,
   SleepStageSlice,
   StressPoint,
   SyncReport,
@@ -67,8 +69,13 @@ import type {
   UserPrefs,
   Workout,
   WorkoutFitOverride,
+  WorkoutFitSets,
+  WorkoutTrim,
+  HiddenSleep,
   WorkoutSeries,
+  StrengthActionLocal,
   StrengthCatalogResult,
+  StrengthOverview,
 } from '../../types';
 
 type UnknownRecord = Record<string, unknown>;
@@ -363,6 +370,14 @@ export const tauriBackend: BridgeBackend = {
     return call<UserPrefs>('set_user_prefs', { retentionDays, historySyncDays, archiveEnabled });
   },
 
+  tourProgress(seen?: number) {
+    return call<number>('tour_progress', { seen: seen ?? null });
+  },
+
+  updateNoticeSeen(seen?: string) {
+    return call<string | null>('update_notice_seen', { seen: seen ?? null });
+  },
+
   getUserPrefs() {
     return call<UserPrefs>('get_user_prefs');
   },
@@ -382,6 +397,10 @@ export const tauriBackend: BridgeBackend = {
 
   getSleepNapStages(sleepId: string) {
     return call<SleepStageSlice[]>('get_sleep_nap_stages', { sleepId });
+  },
+
+  getNightTracks(sleepId: string) {
+    return call<NightTrack[]>('get_night_tracks', { sleepId });
   },
 
   getRecentWorkouts(limit = 500) {
@@ -405,6 +424,14 @@ export const tauriBackend: BridgeBackend = {
     return call<StrengthCatalogResult>('get_strength_catalog', { locale, refresh });
   },
 
+  strengthOverview(days: number | null) {
+    return call<StrengthOverview>('strength_overview', { days });
+  },
+
+  strengthActionSave(input: StrengthActionLocal) {
+    return call<void>('strength_action_save', { input });
+  },
+
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null) {
     return call<Workout>('set_workout_type_override', {
       workoutId,
@@ -418,6 +445,8 @@ export const tauriBackend: BridgeBackend = {
   undoWorkoutEdit(id: string) { return call<number>('undo_workout_edit', { id }); },
   getHiddenWorkoutPage(limit: number, offset: number) { return call<Page<Workout>>('get_hidden_workout_page', { limit, offset }); },
   getWorkoutDetailCoverage(channel?: WorkoutDetailChannel) { return call<WorkoutDetailCoverage>('get_workout_detail_coverage', { channel: channel ?? null }); },
+  refetchWorkout(workoutId: string) { return call<'updated' | 'kept'>('refetch_workout', { workoutId }); },
+  writeBackWorkout(workoutId: string, rpe: number | null, memo: string | null) { return call<WorkoutWriteBack>('write_back_workout', { workoutId, rpe, memo }); },
   startWorkoutDetailBackfill(maxRecords: number, retryFailed: boolean, channel?: WorkoutDetailChannel) { return call<WorkoutDetailCoverage>('start_workout_detail_backfill', { maxRecords, retryFailed, channel: channel ?? null }); },
 
   getWorkoutFitOverride(workoutId: string) {
@@ -429,6 +458,12 @@ export const tauriBackend: BridgeBackend = {
   removeWorkoutFit(workoutId: string) {
     return call<boolean>('remove_workout_fit', { workoutId });
   },
+  getWorkoutFitSets(workoutId: string) { return call<WorkoutFitSets | null>('get_workout_fit_sets', { workoutId }); },
+  setWorkoutFitSets(workoutId: string, fromFile: boolean) { return call<WorkoutFitSets | null>('set_workout_fit_sets', { workoutId, fromFile }); },
+  trimWorkout(workoutId: string, start: string, end: string) { return call<WorkoutTrim>('trim_workout', { workoutId, start, end }); },
+  removeWorkoutTrim(workoutId: string) { return call<boolean>('remove_workout_trim', { workoutId }); },
+  setSleepHidden(sleepId: string, napStart: string | null, hidden: boolean) { return call<void>('set_sleep_hidden', { sleepId, napStart, hidden }); },
+  listHiddenSleep() { return call<HiddenSleep[]>('list_hidden_sleep'); },
 
   getWorkoutTypeOptions() {
     return call<SportOption[]>('get_workout_type_options');
@@ -557,12 +592,6 @@ export const tauriBackend: BridgeBackend = {
   dataLettersMailStatus() {
     return call<import('../../types/letters').DataLetterMailStatus>('data_letters_mail_status');
   },
-  dataLettersSealCapsule(note: string, openOn: string) {
-    return call<number>('data_letters_seal_capsule', { note, openOn });
-  },
-  dataLettersOpenCapsule(id: number) {
-    return call<import('../../types/letters').DataLetter>('data_letters_open_capsule', { id });
-  },
   exportMyRecords(path: string) {
     return call<number>('export_my_records', { path });
   },
@@ -594,6 +623,10 @@ export const tauriBackend: BridgeBackend = {
   getSleepStageStrips(sleepIds: string[]) {
     return call<import('../../types/album').SleepStrip[]>('get_sleep_stage_strips', { sleepIds });
   },
+  unstrapFolder(action: 'state' | 'set' | 'clear' | 'resume' | 'check', path?: string) {
+    return call<import('../../types/imports').UnstrapFolder>('unstrap_folder', { action, path: path ?? null });
+  },
+
   exportForUnstrap(days: number | null) {
     return call<import('../../types/imports').UnstrapExportResult>('export_for_unstrap', { days });
   },
@@ -610,6 +643,10 @@ export const tauriBackend: BridgeBackend = {
 
   saveFitExport(selection: ExportSelection, directory: string) {
     return call<ExportResult>('save_fit_export', { selection, directory });
+  },
+
+  saveCsvExport(selection: ExportSelection, path: string) {
+    return call<ExportResult>('save_csv_export', { selection, path });
   },
 
   openExternalUrl(url: string) {

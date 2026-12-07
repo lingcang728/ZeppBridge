@@ -188,6 +188,50 @@ fn excluded_metrics_are_counted_but_not_exported() {
 }
 
 #[test]
+fn food_leaves_with_body_unless_this_task_turns_it_off() {
+    let db = Database::in_memory().unwrap();
+    let today = Local::now().date_naive();
+    let noon = Utc::now() - Duration::days(1);
+    insert_daily(&db, "weight", today - Duration::days(1), 70.0);
+    db.persist_fetched_record(&crate::models::RawRecord {
+        stream: "wellness".into(),
+        source_key: "wellness:food:v2_events:test".into(),
+        source_scope: SourceScope::UserFused,
+        device_id: None,
+        start_utc: noon - Duration::days(1),
+        end_utc: Some(noon + Duration::days(1)),
+        payload: serde_json::json!({ "items": [{
+            "timestamp": noon.timestamp_millis(),
+            "value": { "timeZone": "1,UTC", "samples": [{
+                "foodLogId": "f1", "foodName": "Sample soup", "mealtime": noon.timestamp_millis(),
+                "energy": 321.0, "carbohydrates": 32.0, "mealType": 1
+            }] }
+        }] }),
+        capability: crate::models::CapabilityStatus::Unverified,
+    })
+    .unwrap();
+
+    let mut t = task();
+    t.workout_ids = Vec::new();
+    t.categories = vec![range(AiTaskCategory::Body, 13, true)];
+    let mut off = t.clone();
+    off.categories[0].excluded_metrics = vec![crate::contract::FOOD_EXCLUSION.into()];
+
+    let read = |t: &AiTask, tag: &str| {
+        let result = db.ai_task_prepare(t, "", &temp_dir(tag)).unwrap();
+        std::fs::read_to_string(result.json_path.unwrap()).unwrap()
+    };
+    let with = read(&t, "food-on");
+    assert!(with.contains("Sample soup"));
+    let without = read(&off, "food-off");
+    assert!(!without.contains("Sample soup") && !without.contains("321"));
+    assert!(without.contains("weight"), "身体类其余的照交");
+
+    let preview = |t: &AiTask| db.ai_task_preview(t).unwrap().estimated_bytes;
+    assert!(preview(&off) < preview(&t), "预览按同一份数据估");
+}
+
+#[test]
 fn template_direction_and_question_are_combined() {
     let db = Database::in_memory().unwrap();
     insert_workout(&db, "w1", utc(2026, 9, 10, 10));

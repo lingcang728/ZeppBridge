@@ -11,7 +11,7 @@ import GlyphTile from '../GlyphTile.vue';
 import Icon from '../Icon.vue';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
 import { formatDistance, formatDuration, formatTime, isFiniteNumber, type HealthCategory } from '../../lib/format';
-import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutTypeKey } from '../../lib/workouts';
+import { displayableWorkouts, workoutDurationMinutes, workoutTitle, workoutTypeKey } from '../../lib/workouts';
 import type { SleepSession, Workout } from '../../types';
 import { defineMessages, useMessages } from '../../i18n';
 import { wheelPan } from '../../lib/wheelPan';
@@ -106,7 +106,7 @@ const recentItems = computed<RecentItem[]>(() => {
     const presentation = workoutPresentation(workout);
     items.push({
       key: `workout-${workout.workout_id}`, to: `/workouts/${workout.workout_id}`, ...presentation, icon: 'run',
-      time: new Date(workout.start_time).getTime(), kicker: shortDateTime(workout.start_time), title: workoutDisplayLabel(workout),
+      time: new Date(workout.start_time).getTime(), kicker: shortDateTime(workout.start_time), title: workoutTitle(workout),
       fact: isFiniteNumber(workout.distance_meters) && workout.distance_meters > 0 ? formatDistance(workout.distance_meters) : formatDuration(workoutDurationMinutes(workout), '—'),
       factLabel: isFiniteNumber(workout.avg_hr) ? t.value.avgHr(Math.round(workout.avg_hr)) : undefined,
     });

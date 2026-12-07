@@ -8,9 +8,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 mod parse;
+mod pool;
 mod splits;
 
+pub use pool::PoolLength;
+
 use parse::*;
+use pool::parse_pool_lengths;
 use splits::*;
 
 const COORD_FACTOR: f64 = 100_000_000.0;
@@ -150,6 +154,9 @@ pub struct WorkoutLap {
     pub duration_seconds: i64,
     pub avg_hr: Option<i32>,
     pub max_hr: Option<i32>,
+    /// 泳池里的一趟才有：泳姿、划水、池边休息。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool: Option<PoolLength>,
 }
 
 /// Altitude has to move by at least this much before it counts as climbing.
@@ -489,12 +496,25 @@ pub fn decode_workout_detail(
         }
     }
 
-    let strength_sets = crate::decoder::strength::parse_strength_sets(data);
+    // 泳池场次的 `lap` 列和力量训练同宽，先认泳池（条件最严），认出来就不再当组读。
+    let pool_lengths = parse_pool_lengths(data, start_time, duration_secs);
+    let pool_lengths = if laps_distance_agrees(&pool_lengths, summary_distance_m) {
+        pool_lengths
+    } else {
+        Vec::new()
+    };
+    let strength_sets = if pool_lengths.is_empty() {
+        crate::decoder::strength::parse_strength_sets(data)
+    } else {
+        Vec::new()
+    };
 
     // 手表自己记的圈。解出来之后还要和汇总对一遍账：距离加起来对不上、
     // 或者最后一圈不在运动结束的时刻，就说明列读错了，整份丢掉。
     // 力量训练的 62 列 lap 存的是逐组动作（距离与累计秒恒为 0），不进分圈分支。
-    let laps = if !strength_sets.is_empty() {
+    let laps = if !pool_lengths.is_empty() {
+        pool_lengths
+    } else if !strength_sets.is_empty() {
         Vec::new()
     } else {
         let candidate = parse_laps(data.get("lap"), start_time);
@@ -522,6 +542,39 @@ pub fn decode_workout_detail(
 
 /// 按累计距离切整公里分段，给别的来源（用户导入的 .fit，#140）复用同一套
 /// 切法——不另写一份。`distances` 是 `(Unix 秒, 累计米)`。
+/// 明细里用户写的备注：`memo` 是一段 JSON 文本（`{"groupMemos":[],"summary":"…"}`），
+/// 只取 `summary`。不是 JSON 的非空文本原样当备注；空的、只有空白的是 `None`。
+pub fn memo_summary(raw: &Value) -> Option<String> {
+    let text = detail_object(raw)?.get("memo")?.as_str()?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    // 有的备注里换行是原样的控制字符，严格的 JSON 读不进；转义之后再读一次。
+    let parsed = serde_json::from_str::<Value>(text).or_else(|_| {
+        let escaped = text
+            .replace('\r', "\\r")
+            .replace('\n', "\\n")
+            .replace('\t', "\\t");
+        serde_json::from_str::<Value>(&escaped)
+    });
+    let summary = match parsed {
+        Ok(Value::Object(memo)) => memo.get("summary")?.as_str()?.to_owned(),
+        Ok(_) => return None,
+        Err(_) => text.to_owned(),
+    };
+    let summary = summary.trim();
+    (!summary.is_empty()).then(|| summary.to_owned())
+}
+
+/// 明细里 `memo` 的原文（JSON 文本或空串）。写回备注时要在它上面只改 `summary`，
+/// 别的键（`groupMemos` 等）原样带回去。
+pub fn memo_raw(raw: &Value) -> Option<String> {
+    detail_object(raw)?
+        .get("memo")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
 pub fn splits_from_cumulative_distance(
     samples: &[WorkoutSample],
     distances: &std::collections::BTreeMap<i64, f64>,

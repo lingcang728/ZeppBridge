@@ -34,6 +34,28 @@ pub const QUICK_SYNC_DAYS: i64 = 3;
 /// 距上一次**成功的**整窗同步超过这么多小时，定时同步就照旧整窗拉一次。
 pub const FULL_WINDOW_REFRESH_HOURS: i64 = 24;
 
+/// 已有明细的运动，开始时间在最近这么多天内、云端列表显示改过的，同步时重拉那一场明细。
+pub const DETAIL_REFRESH_DAYS: i64 = 30;
+
+/// 一轮同步最多重拉几场改过的明细，剩下的留给后面几轮。
+pub const DETAIL_REFRESH_PER_SYNC: usize = 5;
+
+/// 同一天的小睡阶段片间隔不超过这么久算同一段。
+pub const NAP_GAP_SECONDS: i64 = 300;
+
+/// 交给 AI 的范围超过这么多天：近的逐条，远的按周汇总。
+pub const AI_TASK_WEEKLY_OVER_DAYS: i64 = 120;
+/// 超过这么多天：远的改按月汇总。
+pub const AI_TASK_MONTHLY_OVER_DAYS: i64 = 730;
+/// 汇总时每个窗口的最后这么多天仍然逐条。
+pub const AI_TASK_DETAIL_DAYS: i64 = 14;
+
+/// 能当成误判小睡隐藏的睡眠，最长多少分钟。再长就是一夜，不能隐藏。
+pub const NAP_HIDE_MAX_MINUTES: i64 = 240;
+
+/// 裁剪运动以后至少要剩多少秒。
+pub const TRIM_MIN_SECONDS: i64 = 60;
+
 /// 时间的表达方式。
 pub const TIME_CONVENTION: &str = "所有时间戳都是 RFC 3339，带时区偏移。云端拉取时间（synced_at / fetched_at）与健康样本发生时间（start_time / timestamp）是两件事，任何情况下都不会互相替代。";
 
@@ -322,6 +344,17 @@ pub fn health_today(
 pub fn metric_names() -> Vec<&'static str> {
     METRICS.iter().map(|item| item.metric).collect()
 }
+
+/// 任务「身体」类的 `excluded_metrics` 里写它，就是这次不交饮食：逐条记录和按天的摄入合计都不出去。
+pub const FOOD_EXCLUSION: &str = "food";
+
+/// 按天的摄入合计。
+pub const FOOD_INTAKE_METRICS: [&str; 4] = [
+    "intake_calories",
+    "intake_protein_g",
+    "intake_fat_g",
+    "intake_carbs_g",
+];
 
 #[cfg(test)]
 mod tests {

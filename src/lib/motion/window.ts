@@ -114,6 +114,52 @@ export function windowPoses(from: WindowPose, to: WindowPose): WindowPose[] {
 }
 
 /**
+ * 卡 ↔ 页的窗口：中间几帧比卡扁的，先从两边收到卡的宽高比（纯函数，方便测）。不收的话卡拷贝放得进窗口、两侧却空出两条，
+ * 看着是卡外面又套了一个框。比卡高的不动：压扁成一条会太突然，拷贝钉在窗口顶上就好。两端原样。
+ */
+export function cardPoses(from: WindowPose, to: WindowPose, card: { width: number; height: number } | null): WindowPose[] {
+  const poses = windowPoses(from, to);
+  if (!card || card.height < 1) return poses;
+  return poses.map((pose, index) => {
+    if (index === 0 || index === poses.length - 1) return pose;
+    const width = Math.min(pose.rect.width, (pose.rect.height * card.width) / card.height);
+    return { ...pose, rect: { ...pose.rect, left: pose.rect.left + (pose.rect.width - width) / 2, width } };
+  });
+}
+
+/** 窗口里的一层（页面内容、卡拷贝）某一刻相对页面左上角的位移和缩放。 */
+export interface Placement { x: number; y: number; k: number }
+
+/**
+ * 容器形变里页面内容的位置（纯函数，方便测）：整页铺满时的那一屏（`full`）整个缩进窗口——左上角钉在窗口左上角、
+ * 宽度等于窗口宽，左右两边一路都完整。缩放绕 `full` 的左上角（页面坐标，contentPin），位移补上窗口左上角的偏差，
+ * 所以画面只看窗口的矩形，和页面自己此刻挪到哪无关：开到一半掉头、收到一半又点开都接得上。
+ */
+export const contentPin = (full: WindowPose) => ({ x: full.rect.left - full.anchor.x, y: full.rect.top - full.anchor.y });
+export function contentPlacement(pose: WindowPose, full: WindowPose): Placement {
+  const pin = contentPin(full);
+  return {
+    x: pose.rect.left - pose.anchor.x - pin.x,
+    y: pose.rect.top - pose.anchor.y - pin.y,
+    k: pose.rect.width / Math.max(1, full.rect.width),
+  };
+}
+
+/**
+ * 卡拷贝的位置（纯函数，方便测）：整张卡始终放得进窗口——缩放取宽、高两边里小的那个，窗口比卡扁时左右居中。
+ * 只按宽缩放的话，窗口途中比卡扁，卡的下半截（圆环的下半圈）被裁掉，落地才露全。
+ * `scale` 为 false（来处是一枚小按钮）保持原尺寸，钉在窗口左上角。
+ */
+export function replicaPlacement(pose: WindowPose, card: { width: number; height: number }, scale = true): Placement {
+  const k = scale ? Math.min(pose.rect.width / Math.max(1, card.width), pose.rect.height / Math.max(1, card.height)) : 1;
+  return {
+    x: pose.rect.left - pose.anchor.x + (scale ? (pose.rect.width - card.width * k) / 2 : 0),
+    y: pose.rect.top - pose.anchor.y,
+    k,
+  };
+}
+
+/**
  * 垫在形变中页面底下的底：页面本身是透明的，没有它，窗口里会透出正在退后的来处页。
  *
  * 它是**页面自己的子元素**（层次 -1），和页面内容、卡拷贝吃同一道 clip-path 动画。以前底板是另一块 fixed 的板、

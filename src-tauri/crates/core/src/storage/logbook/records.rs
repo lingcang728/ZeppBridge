@@ -137,11 +137,11 @@ impl Database {
 
         let mut efforts: HashMap<&'static str, Vec<Effort>> = HashMap::new();
         let mut samples = self.conn.prepare(
-            "SELECT CAST(strftime('%s', timestamp) AS INTEGER), distance_m FROM workout_samples
+            "SELECT CAST(strftime('%s', timestamp) AS INTEGER), distance_m FROM workout_samples_shown
               WHERE workout_id = ?1 AND distance_m IS NOT NULL ORDER BY timestamp",
         )?;
         let mut splits = self.conn.prepare(
-            "SELECT split_index, distance_m, duration_seconds, partial FROM workout_splits
+            "SELECT split_index, distance_m, duration_seconds, partial FROM workout_splits_shown
               WHERE workout_id = ?1 ORDER BY split_index",
         )?;
         for (workout_id, date, distance, elapsed) in &runs {

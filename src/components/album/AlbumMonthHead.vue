@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* 月档每一组的组头（月度分析）：大数在上、标签在下，一栏一项，栏间一道细竖线。
    - 睡眠：平均时长 · 平均评分 · 平均入睡 · 记录几晚，右边分期占比环 + 四色图例；
-   - 运动：次数 · 距离 · 时长。
+   - 运动：次数 · 运动天数 · 距离 · 时长。
    「比上个月」不单占一栏：挂成小胶囊贴在被比较的那一项旁边（睡眠比平均时长，运动比距离），涨绿跌红，标签行补一句「比 十月」。
    哪一项没有数据就写「—」，上个月没有记录就不写比较（不拿 0 当上个月）。 */
 import { computed } from 'vue';
@@ -50,6 +50,7 @@ const workout = computed(() => {
   const delta = periodDelta(props.periods as WorkoutPeriod[], props.month, (x) => (x.distance_m > 0 ? x.distance_m : null));
   const facts: Fact[] = [
     { key: 'count', label: t.value.count, value: String(p.count) },
+    { key: 'days', label: t.value.activeDays, value: p.active_days === null ? '—' : String(p.active_days) },
     {
       key: 'distance', label: t.value.distance, value: formatDistance(p.distance_m, '—'),
       delta: delta === null || Math.abs(delta) < 50 ? null : { text: signed(delta, formatDistance(Math.abs(delta))), good: delta > 0 },

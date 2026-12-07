@@ -66,6 +66,46 @@ export interface Workout {
   synced_at?: string | null;
   /** 手表自己设定的心率区间分布。空数组表示这次没有心率数据。 */
   hr_zones?: HeartRateZoneBucket[];
+  /** 用户裁掉了头尾：上面的起止、距离、心率等已是裁剪后的值。 */
+  local_trim?: WorkoutTrim;
+  /** 这次运动在 Zepp App 里的标题（用户能改）。 */
+  sport_title?: string;
+  /** 用户在 Zepp App 里写的备注。只在详情里有。 */
+  memo?: string;
+  /** 泳池游泳的整场汇总。只在详情里有。 */
+  swim?: SwimSummary;
+  /** 运动结束后的心率回落：结束时的运动心率对上之后几分钟的全天心率。只在详情里有。 */
+  heart_rate_recovery?: HeartRateRecovery;
+}
+
+export interface HeartRateRecovery {
+  end_bpm: number;
+  after: { minutes: number; bpm: number; drop_bpm: number }[];
+  /** 数据从哪来：`all_day_heart_rate`。 */
+  source: string;
+}
+
+/** 泳池游泳整场汇总；云端没给的项不出现。配速是秒每 100 米。 */
+export interface SwimSummary {
+  pool_length_m?: number;
+  main_stroke?: 'freestyle' | 'breaststroke' | 'medley' | string;
+  lengths?: number;
+  strokes?: number;
+  swolf?: number;
+  stroke_rate_spm?: number;
+  distance_per_stroke_m?: number;
+  avg_pace_s_per_100m?: number;
+  best_pace_s_per_100m?: number;
+  distance_by_stroke_m?: Record<string, number>;
+}
+
+/** 写回 Zepp 之后从云端重取回来的结果。 */
+export interface WorkoutWriteBack {
+  refetch: 'updated' | 'kept';
+  rpe: number | null;
+  memo: string | null;
+  rpe_confirmed: boolean;
+  memo_confirmed: boolean;
 }
 
 /** 随包运动目录里的一个可选项，纠正下拉框用它渲染。 */
@@ -231,6 +271,22 @@ export interface WorkoutLapRow {
   max_hr: number | null;
   /** Mean of per-point cadence inside the lap (steps/min); null without samples. */
   avg_cadence_spm?: number | null;
+  /** Pool swimming only: stroke, stroke count, SWOLF and the rest at the wall after this length. */
+  pool?: WorkoutPoolLength | null;
+}
+
+/** One pool length; a field is absent when the watch did not record it. */
+export interface WorkoutPoolLength {
+  stroke?: 'breaststroke' | 'freestyle';
+  /** Zepp's raw stroke code; codes not yet matched to a stroke have no `stroke`. */
+  stroke_code?: number;
+  stroke_count?: number;
+  stroke_rate_spm?: number;
+  distance_per_stroke_m?: number;
+  swolf?: number;
+  pace_s_per_100m?: number;
+  swim_ms?: number;
+  rest_after_seconds?: number;
 }
 
 /** One kilometre of a workout, cut from the server's cumulative distance. */
@@ -363,4 +419,34 @@ export interface WorkoutFitOverride {
   /** 云端给的距离，撤销后回到这个值。 */
   originalDistanceM: number | null;
   originalMovingSeconds: number | null;
+}
+
+/** 修正文件和云端各有几组力量训练，现在显示的是哪一份。 */
+export interface WorkoutFitSets {
+  fileSets: number;
+  cloudSets: number;
+  fromFile: boolean;
+}
+
+/** 用户裁掉了头尾：读到的起止、距离、心率等都是裁剪后的值，`keptFields` 沿用整场记录。 */
+export interface WorkoutTrim {
+  workoutId: string;
+  startTime: string;
+  endTime: string;
+  trimmedAt: string;
+  originalStartTime: string;
+  originalEndTime: string;
+  originalDistanceM: number | null;
+  distanceM: number | null;
+  keptFields: string[];
+}
+
+/** 用户隐藏的误判小睡。 */
+export interface HiddenSleep {
+  sleepId: string;
+  /** 当晚名下的某一段小睡；整条记录时是 null。 */
+  napStart: string | null;
+  startTime: string;
+  endTime: string;
+  hiddenAt: string;
 }

@@ -638,7 +638,7 @@ pub(super) fn collect_daily_metrics(
     // **没收 `phyBaseline` / `mentBaseLine`**：实测它们和 `phyScore` /
     // `mentScore` 在 25 348 条记录里**逐条完全相等**，不是基线，是同一个分数
     // 换了个名字。收进来只会在库里多两列一模一样的数。
-    let sentinel_fields: [SentinelMetricSpec; 8] = [
+    let sentinel_fields: [SentinelMetricSpec; 11] = [
         ("sleep_hrv", &["sleepHRV"], "ms", (1.0, 254.0)),
         ("sleep_rhr", &["sleepRHR"], "bpm", (25.0, 120.0)),
         ("hrv_baseline", &["hrvBaseline"], "ms", (1.0, 254.0)),
@@ -651,6 +651,26 @@ pub(super) fn collect_daily_metrics(
             &["burningDurationGoal"],
             "min",
             (1.0, 1440.0),
+        ),
+        // WatchSportStatistics/SPORT_LOAD 随 7 日负荷 `wtlSum` 一起给的个人目标区间：
+        // 最佳区间的下限、上限和「过量」线，和 `wtlSum` 同一刻度。
+        (
+            "training_load_optimal_min",
+            &["wtlSumOptimalMin"],
+            "load",
+            (1.0, 10_000.0),
+        ),
+        (
+            "training_load_optimal_max",
+            &["wtlSumOptimalMax"],
+            "load",
+            (1.0, 10_000.0),
+        ),
+        (
+            "training_load_overreaching",
+            &["wtlSumOverreaching"],
+            "load",
+            (1.0, 10_000.0),
         ),
     ];
     for (metric, names, unit, range) in sentinel_fields {

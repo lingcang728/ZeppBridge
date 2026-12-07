@@ -16,7 +16,29 @@ pub struct OfficialSyncAttempt {
     pub error_code: Option<String>,
 }
 
+/// 新手引导看到第几版，见 [`Database::tour_version`]。
+const TOUR_VERSION_KEY: &str = "tour_version";
+/// 哪一版的更新来信点过「知道了」，见 [`Database::update_notice_seen`]。
+const UPDATE_NOTICE_SEEN_KEY: &str = "update_notice_seen";
+
 impl Database {
+    /// 这个库在此之前用过没有：同步成功过、存着云端报文，或信匣里已经有信。
+    /// 报文表读坏了也算用过（有内容才会坏），不让它拦住迁移。
+    pub(super) fn library_was_in_use(&self) -> Result<bool> {
+        if self.get_app_meta(LAST_CLOUD_SYNC_AT_KEY)?.is_some() {
+            return Ok(true);
+        }
+        match self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM data_letters) OR EXISTS(SELECT 1 FROM raw_records)",
+            [],
+            |row| row.get(0),
+        ) {
+            Ok(used) => Ok(used),
+            Err(error) if is_corrupt_sqlite(&error) => Ok(true),
+            Err(error) => Err(error.into()),
+        }
+    }
+
     pub(super) fn ensure_cloud_sync_metadata(&self) -> Result<()> {
         if self.get_app_meta(LAST_CLOUD_SYNC_AT_KEY)?.is_some()
             || self.get_app_meta(LAST_CLOUD_SYNC_OUTCOME_KEY)?.is_some()
@@ -41,6 +63,40 @@ impl Database {
             Err(error) => return Err(error.into()),
         }
         Ok(())
+    }
+
+    /// 新手引导看到第几版（0 = 没看过）。界面那份记在 WebView 的 localStorage 里，
+    /// WebView 数据被清掉、换了目录时会丢；库还在，就不该把引导再走一遍。
+    pub fn tour_version(&self) -> Result<i64> {
+        Ok(self
+            .get_app_meta(TOUR_VERSION_KEY)?
+            .and_then(|value| value.parse::<i64>().ok())
+            .unwrap_or(0)
+            .max(0))
+    }
+
+    /// 只进不退：旧版应用写进来的小版本号不会把新的盖掉。
+    pub fn record_tour_version(&self, version: i64) -> Result<i64> {
+        let latest = self.tour_version()?.max(version);
+        self.set_app_meta(TOUR_VERSION_KEY, &latest.to_string())?;
+        Ok(latest)
+    }
+
+    /// 哪一版的更新来信已经点过「知道了」。界面那份记在 WebView 的 localStorage 里，
+    /// 存储写不进去或被还原时，每次开机都会再弹一遍；库里这份让它认得出来。
+    pub fn update_notice_seen(&self) -> Result<Option<String>> {
+        Ok(self
+            .get_app_meta(UPDATE_NOTICE_SEEN_KEY)?
+            .filter(|value| !value.trim().is_empty()))
+    }
+
+    /// 记下点过「知道了」的版本；空串不记。
+    pub fn record_update_notice_seen(&self, version: &str) -> Result<Option<String>> {
+        let version = version.trim();
+        if !version.is_empty() {
+            self.set_app_meta(UPDATE_NOTICE_SEEN_KEY, version)?;
+        }
+        self.update_notice_seen()
     }
 
     pub(crate) fn set_app_meta(&self, key: &str, value: &str) -> Result<()> {

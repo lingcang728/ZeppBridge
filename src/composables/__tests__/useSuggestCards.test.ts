@@ -28,6 +28,14 @@ describe('首页建议卡：关过的不再出', () => {
     expect(prefs.minimized('2026-11-23')).toBe(false);
   });
 
+  it('每周卡：看过就记那一周，下一周又是没看过的', () => {
+    const prefs = useSuggestCards();
+    expect(prefs.weekSeen('week_review:2026-11-22')).toBe(false);
+    prefs.markWeekSeen('week_review:2026-11-22');
+    expect(prefs.weekSeen('week_review:2026-11-22')).toBe(true);
+    expect(prefs.weekSeen('week_review:2026-11-29')).toBe(false);
+  });
+
   it('设置里关掉：一张都不出', () => {
     const prefs = useSuggestCards();
     prefs.setEnabled(false);

@@ -3,7 +3,7 @@ import {
   BUNDLED_VERSION, acknowledgeUpdate, bundledNoteLocales, emphasis, groupRows, leadsWithWhyHalfData, loadBundledNotes, notesForLocale,
   prepareUpdateNotice, releaseRows, rememberUpdate, restoreUpdateNotice, settleUpdate, updateNotice,
 } from '../updateNotice';
-import { LOCALES } from '../../i18n';
+import { DRAFT_LOCALES, LOCALES } from '../../i18n';
 import { FALLBACK_APP_VERSION } from '../../lib/appVersion';
 
 /**
@@ -62,6 +62,25 @@ describe('release notes after a successful restart', () => {
     // a later version still shows
     rememberUpdate({ from: '3.0.1', version: '3.0.2', notes: '' });
     restoreUpdateNotice('3.0.2');
+    expect(updateNotice.receipt?.version).toBe('3.0.2');
+  });
+  it('stays closed when WebView storage reverts after a reboot but the library remembers the acknowledgement', () => {
+    rememberUpdate(receipt);
+    const before = new Map(storage);
+    restoreUpdateNotice('3.0.1');
+    acknowledgeUpdate();
+    storage = before; // the acknowledgement never reached disk: next boot sees the old receipt again
+    vi.stubGlobal('window', { localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    } });
+    restoreUpdateNotice('3.0.1', '3.0.1');
+    expect(updateNotice.receipt).toBeNull();
+    expect(storage.has('zeppbridge.update.receipt')).toBe(false);
+    // the library remembering an older version does not hide a newer letter
+    rememberUpdate({ from: '3.0.1', version: '3.0.2', notes: '' });
+    restoreUpdateNotice('3.0.2', '3.0.1');
     expect(updateNotice.receipt?.version).toBe('3.0.2');
   });
   it('does not introduce an update dialog on a fresh installation or a same-version rebuild', () => {
@@ -146,8 +165,10 @@ describe('bundled release notes for the current version', () => {
   });
   it('has one file per interface language, each with categorized lines', async () => {
     // 繁体从 3.1.1 起才有自己那份；之前的版本回落简体（下面逐语言读得到就行）。
-    expect(bundledNoteLocales().filter((l) => l !== 'zh-TW')).toEqual([...LOCALES].filter((l) => l !== 'zh-TW').sort());
-    for (const language of LOCALES) {
+    const bundled = bundledNoteLocales();
+    const published = bundled.filter((l) => l !== 'zh-TW' && !DRAFT_LOCALES.some((draft) => l === draft));
+    expect(published).toEqual(LOCALES.filter((l) => l !== 'zh-TW').sort());
+    for (const language of new Set([...LOCALES, ...bundled])) {
       const notes = await loadBundledNotes(BUNDLED_VERSION, language);
       expect(notes, language).toBeTruthy();
       const rows = releaseRows(notes!);

@@ -28,6 +28,13 @@ const day = (value: unknown): string => {
 const activity: (value: unknown) => string = (value) =>
   (messagesOf(messages).activity as Record<string, string>)[str(value)] ?? str(value);
 
+export {
+  activity as trainingPlanIssueActivity,
+  day as trainingPlanIssueDay,
+  str as trainingPlanIssueValue,
+  type Params as TrainingPlanIssueParams,
+};
+
 const messages = defineMessages(
   {
     'ui.training_plan.issue.bad_date': (p: Params) => `日期要写成 年-月-日（例如 2026-10-07），现在是「${str(p.value)}」`,

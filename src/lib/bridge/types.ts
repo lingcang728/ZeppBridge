@@ -1,5 +1,6 @@
 import type {
   HourlySteps,
+  WorkoutWriteBack,
   LifeEvent, LifeEventInput,
   PlanDocument, PlanDraftPreview, PlanPublishAction, PlanPublishResult, TrainingPlanState,
   AppStatus,
@@ -35,6 +36,7 @@ import type {
   DeviceProfilesResult,
   FeedbackSubmissionResult,
   SleepSession,
+  NightTrack,
   SleepStageSlice,
   RawPayloadCompaction,
   StorageEstimate,
@@ -43,8 +45,13 @@ import type {
   UserPrefs,
   Workout,
   WorkoutFitOverride,
+  WorkoutFitSets,
+  WorkoutTrim,
+  HiddenSleep,
   WorkoutSeries,
+  StrengthActionLocal,
   StrengthCatalogResult,
+  StrengthOverview,
 } from '../../types';
 
 export type UnlistenFn = () => void;
@@ -456,6 +463,10 @@ export interface BridgeBackend {
   getStorageEstimate(days: number): Promise<StorageEstimate>;
   setUserPrefs(retentionDays: number, historySyncDays: number, archiveEnabled?: boolean): Promise<UserPrefs>;
   getUserPrefs(): Promise<UserPrefs>;
+  /** 新手引导看到第几版（0 = 没看过）；给了 `seen` 就先记下，只进不退。 */
+  tourProgress(seen?: number): Promise<number>;
+  /** 哪一版的更新来信点过「知道了」；给了 `seen` 就先记下。 */
+  updateNoticeSeen(seen?: string): Promise<string | null>;
 
   getDailyHeartRateExtremes(days: number): Promise<DailyHeartRateExtreme[]>;
   getRecentSleep(limit?: number): Promise<SleepSession[]>;
@@ -463,23 +474,41 @@ export interface BridgeBackend {
   getSleepDetail(sleepId: string): Promise<SleepSession | null>;
   /** 同一天的小睡阶段片（只有官方授权通道给），没有就是空数组。 */
   getSleepNapStages(sleepId: string): Promise<SleepStageSlice[]>;
+  /** 这条睡眠起止之间的逐点读数（心率、HRV、血氧、呼吸率），没有的不出现。 */
+  getNightTracks(sleepId: string): Promise<NightTrack[]>;
   getRecentWorkouts(limit?: number): Promise<Workout[]>;
   getWorkoutPage(limit: number, offset: number): Promise<Page<Workout>>;
   getWorkoutDetail(workoutId: string): Promise<Workout | null>;
   getWorkoutSeries(workoutId: string): Promise<WorkoutSeries>;
   /** 力量动作目录：本机缓存优先，过期才问 Zepp；拉不到时返回旧缓存或空目录，不抛错。 */
   getStrengthCatalog(locale: string, refresh?: boolean): Promise<StrengthCatalogResult>;
+  /** 力量进步：曲线、纪录、每周肌群。`days` 为 null = 全部历史。 */
+  strengthOverview(days: number | null): Promise<StrengthOverview>;
+  /** 存一个动作的本地名 / 归并 / 肌群修正；三项都空就是去掉。 */
+  strengthActionSave(input: StrengthActionLocal): Promise<void>;
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null): Promise<Workout>;
   editWorkouts(workoutIds: string[], changeType: boolean, workoutType: string | null, hidden: boolean | null): Promise<{ id: string; changed: number }>;
   undoWorkoutEdit(id: string): Promise<number>;
   getHiddenWorkoutPage(limit: number, offset: number): Promise<Page<Workout>>;
   getWorkoutDetailCoverage(channel?: WorkoutDetailChannel): Promise<WorkoutDetailCoverage>;
+  /** 从云端重取这一场；kept = 云端给的不如手里的全，明细没换。 */
+  refetchWorkout(workoutId: string): Promise<'updated' | 'kept'>;
+  writeBackWorkout(workoutId: string, rpe: number | null, memo: string | null): Promise<WorkoutWriteBack>;
   startWorkoutDetailBackfill(maxRecords: number, retryFailed: boolean, channel?: WorkoutDetailChannel): Promise<WorkoutDetailCoverage>;
   /** #140：本机用修正过的 .fit 顶替这条运动；`path` 是用户在对话框里选的文件。 */
   getWorkoutFitOverride(workoutId: string): Promise<WorkoutFitOverride | null>;
   importWorkoutFit(workoutId: string, path: string): Promise<WorkoutFitOverride>;
   /** 返回 false 表示本来就没有修正。 */
   removeWorkoutFit(workoutId: string): Promise<boolean>;
+  /** 文件和云端各有几组、现在用哪一份；没有修正时是 null。 */
+  getWorkoutFitSets(workoutId: string): Promise<WorkoutFitSets | null>;
+  setWorkoutFitSets(workoutId: string, fromFile: boolean): Promise<WorkoutFitSets | null>;
+  /** 裁掉头尾：只在本机，原始记录不动。 */
+  trimWorkout(workoutId: string, start: string, end: string): Promise<WorkoutTrim>;
+  removeWorkoutTrim(workoutId: string): Promise<boolean>;
+  /** 隐藏误判的小睡。`napStart` 给了只管当晚名下那一段，null 是整条记录。 */
+  setSleepHidden(sleepId: string, napStart: string | null, hidden: boolean): Promise<void>;
+  listHiddenSleep(): Promise<HiddenSleep[]>;
   getWorkoutTypeOptions(): Promise<SportOption[]>;
   getUnknownWorkoutCodes(): Promise<WorkoutCodeLabel[]>;
   setWorkoutCodeLabel(zeppType: number, label: string | null): Promise<WorkoutCodeLabel[]>;
@@ -530,14 +559,10 @@ export interface BridgeBackend {
   lettersSync(): Promise<import('../../types/letters').LetterBoxView>;
   /** 一次运动的结构样本（不给编号取最近一次）；这次运动没存原始报文时为 null。 */
   workoutStructureSample(workoutId?: string | null): Promise<import('../../types/letters').StructureSample | null>;
-  /** 信匣的数据来信：顺手寄出上一周的来信，再读出全部来信和那年今天。 */
+  /** 信匣里由应用自己写的信：第一封来信该寄就先寄，再读出来。 */
   dataLettersState(): Promise<import('../../types/letters').DataLettersView>;
-  /** 来信提醒要看的状态：最新一封每周来信的 id、到了日子还封着的胶囊（顺手寄出上一周的来信）。 */
+  /** 来信提醒要看的状态：第一封来信的 id（该寄就顺手寄出）。 */
   dataLettersMailStatus(): Promise<import('../../types/letters').DataLetterMailStatus>;
-  /** 封一个时间胶囊，`openOn` 是本地日 YYYY-MM-DD。 */
-  dataLettersSealCapsule(note: string, openOn: string): Promise<number>;
-  /** 开封一个到期的胶囊。 */
-  dataLettersOpenCapsule(id: number): Promise<import('../../types/letters').DataLetter>;
   /** 带走我的一切：自己写下、整理的记录导出成一份 JSON，返回条数。 */
   exportMyRecords(path: string): Promise<number>;
   /** 导入一种来源的一个或多个文件，合成一批。 */
@@ -555,10 +580,13 @@ export interface BridgeBackend {
   getWorkoutRouteShapes(workoutIds: string[]): Promise<import('../../types/album').RouteShape[]>;
   getSleepStageStrips(sleepIds: string[]): Promise<import('../../types/album').SleepStrip[]>;
   /** Beta 实验室：最近 days 天（null = 全部）的运动写成 unstrap 能导入的 zip，存到 exports\。 */
+  unstrapFolder(action: 'state' | 'set' | 'clear' | 'resume' | 'check', path?: string): Promise<import('../../types/imports').UnstrapFolder>;
   exportForUnstrap(days: number | null): Promise<import('../../types/imports').UnstrapExportResult>;
   copyWorkoutGpx(workoutId: string): Promise<void>;
   /** FIT 一次运动一个文件，所以收的是目录而不是文件路径。 */
   saveFitExport(selection: ExportSelection, directory: string): Promise<ExportResult>;
+  /** 按时段导出 CSV（设置页「导出表格」），`path` 是保存对话框给的 .csv 文件。 */
+  saveCsvExport(selection: ExportSelection, path: string): Promise<ExportResult>;
   prepareAiHandoff(
     selection: ExportSelection,
     prompt: string,

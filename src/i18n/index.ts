@@ -28,12 +28,18 @@ import { computed, ref, type ComputedRef } from 'vue';
  */
 export type Locale =
   | 'zh' | 'en' | 'es'
-  | 'nl' | 'pt-BR' | 'pt-PT' | 'de' | 'ru' | 'hi-IN' | 'fr' | 'it' | 'pl' | 'ko' | 'zh-TW';
+  | 'nl' | 'pt-BR' | 'pt-PT' | 'de' | 'ru' | 'hi-IN' | 'fr' | 'it' | 'pl' | 'ko' | 'zh-TW' | 'ca' | 'ja';
 
 /** 语言选择器按这个顺序排：先内联三语，再语言包语言。 */
 export const LOCALES: readonly Locale[] = [
-  'zh', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'zh-TW',
+  'zh', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'zh-TW',
 ];
+
+/**
+ * 还在翻译的语言：语言包和各张表都备好了，但不进语言菜单、也不按系统语言自动选中——
+ * 没翻完就露出来是半屏英文。pending 清零后挪进 `LOCALES` 和 `PACK_LOCALES` 即启用。
+ */
+export const DRAFT_LOCALES: readonly Locale[] = ['ja'];
 
 /**
  * 每种语言在界面上的自称——不翻译，「English」在中文界面里也写 English。
@@ -53,16 +59,18 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   it: 'Italiano',
   pl: 'Polski',
   ko: '한국어',
+  ca: 'Català',
+  ja: '日本語',
   'zh-TW': '繁',
 };
 
 /** 靠语言包覆盖的语言；zh/en/es 的文案就地定义，没有语言包。 */
 export const PACK_LOCALES: readonly Locale[] = [
-  'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'zh-TW',
+  'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'zh-TW',
 ];
 
 const isPackLocale = (value: Locale): boolean =>
-  (PACK_LOCALES as readonly string[]).includes(value);
+  (PACK_LOCALES as readonly string[]).includes(value) || (DRAFT_LOCALES as readonly string[]).includes(value);
 
 const STORAGE_KEY = 'zeppbridge-locale';
 
@@ -87,6 +95,8 @@ export const HTML_LANG: Record<Locale, string> = {
   it: 'it',
   pl: 'pl',
   ko: 'ko',
+  ca: 'ca',
+  ja: 'ja',
   'zh-TW': 'zh-Hant',
 };
 
@@ -109,6 +119,8 @@ export const INTL_LOCALE: Record<Locale, string> = {
   it: 'it-IT',
   pl: 'pl-PL',
   ko: 'ko-KR',
+  ca: 'ca-ES',
+  ja: 'ja-JP',
   'zh-TW': 'zh-TW',
 };
 
@@ -137,6 +149,8 @@ const BASE_LANGUAGE: Record<string, Locale> = {
   it: 'it',
   pl: 'pl',
   ko: 'ko',
+  ca: 'ca',
+  ja: 'ja',
 };
 
 const EXACT_LOCALE = new Map<string, Locale>([
@@ -163,11 +177,17 @@ const matchLanguageTag = (raw: string | undefined): Locale | null => {
 /**
  * 按一组偏好语言标记挑界面语言：`navigator.languages` 依序喂进来，
  * 第一条能匹配的算数；一条都配不上就英文。抽成纯函数是为了测试。
+ *
+ * **中文只认排在第一位的**（系统界面语言）。系统语言我们没有译文、而列表后面挂着一条
+ * 中文输入法带来的 `zh-CN` 时，读者多半不看中文，给英文。
  */
 export const pickLocale = (tags: readonly string[]): Locale => {
-  for (const tag of tags) {
+  const listed = tags.filter((tag) => tag.trim());
+  for (const [index, tag] of listed.entries()) {
     const hit = matchLanguageTag(tag);
-    if (hit) return hit;
+    // 还在翻译的语言不按系统语言自动选中：落到列表里的下一种，都没有就英文。
+    if (hit && DRAFT_LOCALES.includes(hit)) continue;
+    if (hit && (index === 0 || !isChineseLocale(hit))) return hit;
   }
   return 'en';
 };
@@ -341,19 +361,22 @@ const syncBackendLocale = (value: Locale) => {
     .catch(() => {});
 };
 
-export const setLocale = (value: Locale) => {
-  if (!isLocale(value) || value === current.value) return;
+export const setLocale = (value: Locale, { allowDraft = false } = {}) => {
+  const published = isLocale(value);
+  if ((!published && !(allowDraft && DRAFT_LOCALES.includes(value))) || value === current.value) return;
   current.value = value;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    // 存不下就只在本次会话里生效，比整个切换动作失败要好。
+  if (published) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, value);
+    } catch {
+      // 存不下就只在本次会话里生效，比整个切换动作失败要好。
+    }
   }
   applyDocumentLanguage(value);
   // 用户主动切过来：之前失败过的包再试一次。
   packFailed.delete(value);
   void ensureLocalePack(value);
-  syncBackendLocale(value);
+  if (published) syncBackendLocale(value);
 };
 
 /**

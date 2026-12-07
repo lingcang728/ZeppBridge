@@ -79,6 +79,12 @@ export const compactionPending = ref(0);
 export const compactingEvent = ref(false);
 export const compacting = computed(() => compactingEvent.value || appStatus.value?.compacting === true);
 export const compactionSaved = ref<number | null>(null);
+/* 更新后用本地原始报文重算历史（重放），大库要十几分钟。状态带第一眼，之后的进度走
+   replay://progress，做完由 replay://finished 收走：不为了进度反复重读整份状态。 */
+export const replayEvent = ref<{ running: boolean; percent: number | null } | null>(null);
+export const replaying = computed(() => replayEvent.value ? replayEvent.value.running : appStatus.value?.replaying === true);
+export const replayPercent = computed(() =>
+  (replayEvent.value ? replayEvent.value.percent : appStatus.value?.replay_percent) ?? null);
 /* 用户在等的那次同步有没有结果（「奶茶好了」）。转换规则在 lib/dataReady.ts。 */
 export const dataReady = ref<DataReady>(IDLE);
 export const autoSyncEnabled = ref(readAutoSyncSettings().enabled);

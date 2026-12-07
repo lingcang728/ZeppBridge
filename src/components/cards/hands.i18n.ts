@@ -16,6 +16,8 @@ const messages = defineMessages(
       comeback: '排个轻松的回归',
       plan_tomorrow: '帮我排明天',
       session_review: '最近几次同类训练',
+      strength_exercise: '力量同动作',
+      week_review: '上一周',
     },
     kindSub: {
       distance_best: '同一距离段的历次 PR 和最近几次',
@@ -36,6 +38,7 @@ const messages = defineMessages(
     drawOutAria: (label: string) => `${label}，按一下抽到候补`,
     swapInAria: (label: string) => `${label}，按一下换进这手牌`,
     question: {
+      week_review: (from: string, to: string) => `这是我上一周（${from} – ${to}）的运动，附上了这七天的睡眠、恢复和训练负荷。请先用两三句话说说这一周过得怎么样，再指出最值得留意的一两处，说清是从哪几天的数据看出来的；最后给这一周一条能马上用上的建议。只根据我交给你的数据，没有的不要猜。`,
       distance_best: (bucket: string) => `这是我 ${bucket} 距离段的历次 PR 和最近几次跑步。请对比配速、心率和训练负荷的变化：进步主要来自哪里、离下一个 PR 还差什么，再给我接下来 4 周针对这个距离的训练重点。`,
       same_route: (km: string) => `这是我在同一条路线（约 ${km}）上跑的几次。请对比每次的配速、心率和后半程的心率漂移：同样的路线我是更快了、更省力了，还是退步了？说说可能的原因。`,
       race_review: (date: string) => `${date} 这次是比赛（或明显全力的一次），附上了赛前四周的训练和睡眠恢复。请复盘：配速分配和心率是否合理、赛前的训练量和减量是否合适、睡眠恢复有没有拖后腿，下次比赛前该怎么调整。`,
@@ -51,6 +54,7 @@ const messages = defineMessages(
       sameRouteHike: (km: string) => `这是我在同一条路线（约 ${km}）上走的几次。请对比每次的总用时、心率和后半程的心率漂移：同样的路线我是更快了、更省力了，还是退步了？说说可能的原因。`,
       raceReviewAny: (date: string, what: string) => `${date} 这次${what}是比赛（或明显全力的一次），附上了赛前四周的训练和睡眠恢复。请复盘：节奏分配和心率是否合理、赛前的训练量和减量是否合适、睡眠恢复有没有拖后腿，下次比赛前该怎么调整。`,
       sessionReview: (what: string, count: number) => `这是我最近 ${count} 次${what}，附上了这段时间的睡眠恢复。请对比每次的时长、平均心率和训练负荷：强度是在往上走、原地踏步还是在往下掉？恢复跟得上吗？告诉我接下来两周怎么调整。`,
+      strength_exercise: (what: string, count: number) => `这是我最近 ${count} 场练「${what}」的力量训练，逐组的重量、次数、用时都在里面，也附上了这段时间的睡眠恢复。请只比这个动作：最高重量、同重量能做的次数、单次总容量各自是在往上走、持平还是在往下掉，哪一场是转折点；再说说和其他动作的顺序、组间休息、恢复有没有关系；最后给我接下来四周这个动作的加重办法（重量 × 组 × 次）。没有逐组记录的场次不要猜。`,
       sessionStrength: (what: string, count: number) => `这是我最近 ${count} 次${what}，附上了这段时间的睡眠恢复。请对比每次的时长、平均心率和训练负荷：强度是在往上走、原地踏步还是在往下掉？两次之间恢复得过来吗？告诉我接下来两周怎么加量；需要具体的重量、组数、次数的话，先问我。`,
     },
   },
@@ -65,6 +69,8 @@ const messages = defineMessages(
       comeback: 'Ease back in',
       plan_tomorrow: 'Plan tomorrow',
       session_review: 'Recent sessions',
+      strength_exercise: 'Same exercise',
+      week_review: 'Last week',
     },
     kindSub: {
       distance_best: 'Past PRs and recent runs at one distance',
@@ -85,6 +91,7 @@ const messages = defineMessages(
     drawOutAria: (label: string) => `${label}. Press to move it to the bench`,
     swapInAria: (label: string) => `${label}. Press to swap it into the hand`,
     question: {
+      week_review: (from: string, to: string) => `These are my workouts from last week (${from} – ${to}), with sleep, recovery and training load for all seven days. First tell me in two or three sentences how the week went. Then point out the one or two things most worth noticing and which days show them. Finish with one suggestion I can use this week. Use only the data I gave you; do not guess what is missing.`,
       distance_best: (bucket: string) => `These are my past PRs and most recent runs at ${bucket}. Compare pace, heart rate and training load across them: where did the progress come from, what is missing for the next PR, and what should the next 4 weeks focus on for this distance?`,
       same_route: (km: string) => `These are my runs on the same route (about ${km}). Compare pace, heart rate and second-half heart-rate drift: on the same route, am I faster, more efficient, or slipping? Tell me the likely reasons.`,
       race_review: (date: string) => `The run on ${date} was a race (or a clear all-out effort). Four weeks of training and sleep before it are attached. Review it: were pacing and heart rate sensible, was the training volume and taper right, did sleep or recovery hold me back, and what should I change before the next race?`,
@@ -100,6 +107,7 @@ const messages = defineMessages(
       sameRouteHike: (km: string) => `These are my hikes on the same route (about ${km}). Compare total time, heart rate and second-half heart-rate drift: on the same route, am I faster, more efficient, or slipping? Tell me the likely reasons.`,
       raceReviewAny: (date: string, what: string) => `My ${what} on ${date} was a race (or a clear all-out effort). Four weeks of training and sleep before it are attached. Review it: were pacing and heart rate sensible, was the training volume and taper right, did sleep or recovery hold me back, and what should I change before the next race?`,
       sessionReview: (what: string, count: number) => `These are my last ${count} ${what} sessions, with sleep and recovery over the same days. Compare duration, average heart rate and training load across them: is the intensity going up, flat or down, and is recovery keeping up? Tell me how to adjust the next two weeks.`,
+      strength_exercise: (what: string, count: number) => `These are my last ${count} strength sessions with ${what}; every set’s weight, reps and time is included, along with sleep and recovery over the same days. Look at this exercise only: are top weight, reps at the same weight and session volume each going up, flat or down, and which session is the turning point? Then say whether exercise order, rest between sets or recovery plays a part. Finish with a four-week progression for this exercise (weight × sets × reps). Do not guess for sessions without set details.`,
       sessionStrength: (what: string, count: number) => `These are my last ${count} ${what} sessions, with sleep and recovery over the same days. Compare duration, average heart rate and training load across them: is the intensity going up, flat or down, and am I recovering between sessions? Tell me how to progress over the next two weeks; if you need my weights, sets or reps, ask me first.`,
     },
   },
@@ -107,6 +115,7 @@ const messages = defineMessages(
     kind: {
       distance_best: 'Misma distancia · marcas',
       same_route: 'Misma ruta',
+      strength_exercise: 'Mismo ejercicio',
       race_review: 'Revisar carrera',
       recovery_nights: 'Noches con recuperación anómala',
       review_workout: 'Revisar este entrenamiento',
@@ -114,6 +123,7 @@ const messages = defineMessages(
       comeback: 'Volver poco a poco',
       plan_tomorrow: 'Planear mañana',
       session_review: 'Sesiones recientes',
+      week_review: 'La semana pasada',
     },
     kindSub: {
       distance_best: 'Marcas anteriores y carreras recientes en la misma distancia',
@@ -134,6 +144,7 @@ const messages = defineMessages(
     drawOutAria: (label: string) => `${label}. Pulsa para mover a la reserva`,
     swapInAria: (label: string) => `${label}. Pulsa para intercambiarla por una de la mano`,
     question: {
+      week_review: (from: string, to: string) => `Estos son mis entrenamientos de la semana pasada (${from} – ${to}), con el sueño, la recuperación y la carga de los siete días. Primero dime en dos o tres frases cómo fue la semana. Después señala una o dos cosas que merezcan atención y en qué días se ven. Termina con una sugerencia que pueda aplicar esta semana. Usa solo los datos que te doy; no adivines lo que falta.`,
       distance_best: (bucket: string) => `Estas son mis marcas personales y mis carreras recientes en la distancia de ${bucket}. Compara los cambios en el ritmo, la frecuencia cardíaca y la carga de entrenamiento: ¿de dónde viene mi progreso, qué me falta para el próximo récord personal y en qué debería enfocarme durante las próximas 4 semanas para esta distancia?`,
       same_route: (km: string) => `Estas son varias carreras por la misma ruta (aprox. ${km}). Compara el ritmo, la frecuencia cardíaca y cuánto se eleva esta en la segunda mitad: ¿cada vez voy más rápido, hago menos esfuerzo o estoy perdiendo rendimiento? Explícame las posibles causas.`,
       race_review: (date: string) => `La sesión del ${date} fue una carrera (o un esfuerzo casi máximo). Adjunto las cuatro semanas previas de entrenamiento y sueño. Revísala: ¿fueron adecuados el ritmo y la frecuencia cardíaca, el volumen y la reducción de carga antes de la carrera, y el sueño y la recuperación? ¿Qué debería ajustar antes de la próxima carrera?`,
@@ -142,6 +153,7 @@ const messages = defineMessages(
       recovery_day: 'Anoche dormí mal. Adjunto los datos de sueño y recuperación de las últimas noches y los entrenamientos de los últimos días. Ayúdame a planear hoy como día de recuperación: ¿qué actividad me conviene, cuál debería ser el límite de intensidad y a qué hora debería acostarme?',
       comeback: (days: number) => `Llevo ${days} días sin entrenar. Adjunto los últimos entrenamientos antes de la pausa y dos semanas de sueño y recuperación. Ayúdame a planear una vuelta suave, sin excederme, y dime cómo retomar poco a poco la semana siguiente.`,
       plan_tomorrow: (date: string) => `Planifica solo el entrenamiento de mañana (${date}). Adjunto los entrenamientos, el sueño, la recuperación y la carga de entrenamiento de los últimos 7 días. Primero consulta por tu cuenta el clima de mañana en mi ubicación. Después decide si conviene entrenar en interiores o al aire libre y a qué hora. Devuélvelo en el formato de plan de entrenamiento, con from y to configurados como ${date}. No modifiques ningún otro día.`,
+      strength_exercise: (what: string, count: number) => `Estas son mis últimas ${count} sesiones de fuerza con ${what}; están el peso, las repeticiones y el tiempo de cada serie, además del sueño y la recuperación de esos días. Fíjate solo en este ejercicio: ¿el peso máximo, las repeticiones con el mismo peso y el volumen por sesión suben, se mantienen o bajan, y qué sesión marca el cambio? Dime también si influyen el orden de los ejercicios, el descanso entre series o la recuperación. Termina con una progresión de cuatro semanas para este ejercicio (peso × series × repeticiones). No adivines en las sesiones sin series registradas.`,
       // 和运动项目有关的几问按用户常练的大类说（lib/cards/hands/sport.ts），不默认是跑步。
       distanceBestRide: (bucket: string) => `Estos son mis récords y mis últimas salidas en bici de unos ${bucket}. Compara la velocidad media, la frecuencia cardíaca y la carga de entrenamiento: ¿de dónde viene la mejora, qué me falta para el próximo récord y en qué debería centrarme las próximas 4 semanas para esta distancia?`,
       distanceBestSwim: (bucket: string) => `Estos son mis récords y mis últimas sesiones de natación de unos ${bucket}. Compara el ritmo por 100 m, la frecuencia cardíaca y la carga de entrenamiento: ¿de dónde viene la mejora, qué me falta para el próximo récord y en qué debería centrarme las próximas 4 semanas para esta distancia?`,

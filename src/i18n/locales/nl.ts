@@ -43,6 +43,7 @@ export default {
       worstMonth: 'Slechtste maand',
       scoreOf: (score: number) => `${score} punten`,
       scoreLabel: (score: number) => `Score ${score}`,
+      activeDays: 'Actieve dagen',
     },
     'components/anatomy/anatomy': {
       front: 'Voorzijde',
@@ -231,8 +232,6 @@ export default {
       raceHalf: 'Halve marathon van de stad',
       race10k: '10 km-wegwedstrijd in de herfst',
       injury: 'Pijn buitenkant rechterknie (IT-band)',
-      capsuleNote:
-        'Van een jaar geleden: ik was net begonnen met drie keer per week hardlopen en mijn knie deed nog een beetje pijn. Ik hoop dat je nog steeds hardloopt, en niet vergeet te rekken.',
       codeLabel: 'Pickleball',
       lifeTrip: 'Zakenreis (Shanghai)',
       lifeCold: 'Verkoudheid',
@@ -269,12 +268,15 @@ export default {
       lead: 'ZeppBridge heeft twee verbindingen, en ze leveren niet dezelfde gegevens op.',
       officialName: 'Officiële autorisatie',
       officialHas: 'Hartslag|Slaap|Stappen|Hardlopen en wandelen|PAI|Gewicht',
+      officialLogin: 'Verleen toestemming in je browser; dat werkt ook met Google, Apple, Xiaomi en andere accounts.',
       officialLacks: 'Kan geen eerdere historie ophalen',
       advancedName: 'Geavanceerde gegevens',
       advancedHas:
         'HRV|Zuurstofsaturatie|Stress gedurende de dag|Gereedheid|Charge|Trainingsbelasting|Fietsen en overige trainingen|Voedingslogboeken|Apparaatidentificatie|Oudere geschiedenis',
       advancedLogin: 'Alleen inloggen met Zepp-e-mail of -telefoonnummer + wachtwoord',
       advancedNoThirdParty: 'Inloggen via Google, Apple, WeChat, Xiaomi en andere derden werkt niet',
+      advancedBind: 'Heb je je Zepp-account via zo’n dienst aangemaakt? Koppel dan eerst een e-mailadres aan je account in de Zepp-app.',
+      advancedKeep: 'Je voert je wachtwoord in op de inlogpagina van Zepp; je inloggegevens blijven op deze computer en gaan nooit via de server van ZeppBridge.',
       footer: 'Met alleen de officiële autorisatie komt er niets binnen uit de kolom Geavanceerde gegevens. Dat is een beperking van wat het officiële kanaal biedt, geen fout in ZeppBridge. We hebben dit bij Zepp (Huami) aangekaart, maar nog geen reactie ontvangen.',
       close: 'Begrepen',
     },
@@ -293,9 +295,12 @@ export default {
     'components/OfficialOnlyNote': {
       text:
         'Alleen de officiële Zepp-autorisatie is verbonden: hartslag, slaap, stappen, hardlopen en wandelen, PAI en gewicht worden gesynchroniseerd. De officiële API biedt geen HRV, bloedzuurstof, stress, gereedheid, trainingsbelasting, fietsen en overige trainingen of apparaatidentificatie — verbind ‘Geavanceerde gegevens’ om deze te zien.',
+      short:
+        'Alleen de officiële autorisatie is verbonden. Voor fietsen en andere trainingen en voor apparaatidentificatie heb je ook Geavanceerde gegevens nodig.',
       workouts:
         'Alleen de officiële autorisatie is verbonden. De officiële API levert alleen hardlopen, wandelen en enkele andere trainingen; voor fietsen, krachttraining, racketsporten en de rest zijn ‘Geavanceerde gegevens’ nodig.',
       action: 'Verbinden',
+      empty: 'Alleen de officiële Zepp-autorisatie is verbonden en de officiële API heeft deze keer alleen PAI teruggegeven: slaap, hartslag, stappen en trainingen ontbreken. Als deze gegevens wel in de Zepp-app staan, levert de officiële API ze niet aan voor dit account. Met ‘Geavanceerde gegevens’ kun je ze meestal wel ophalen. Werkt het nog steeds niet, voeg dan een diagnose toe via ‘Schrijf aan de auteur’.',
     },
     App: {
       quickReturn: (page: string) => `Terug naar ${page}`,
@@ -312,6 +317,7 @@ export default {
         `Payloads comprimeren (nog ${pending} over)… de melding verdwijnt vanzelf zodra het klaar is; synchronisatie wacht even.`,
       compacted: (saved: string) =>
         `Payloads gecomprimeerd; ca. ${saved} schijfruimte vrijgemaakt.`,
+      replaying: 'Je geschiedenis wordt bijgewerkt — eenmalig; je kunt de app blijven gebruiken.',
       trayHint:
         'ZeppBridge blijft actief in het systeemvak; automatisch synchroniseren loopt door.',
       browserPreview:
@@ -424,7 +430,7 @@ export default {
       emptyAfterSync:
         'Synchronisatie geslaagd, maar er is niets ontvangen. Misschien heeft dit account voor die periode niets in Zepp, of het horloge heeft nog niet naar de Zepp-app geüpload. Controleer eerst in de Zepp-app op je telefoon of er gegevens zijn en synchroniseer dan opnieuw.',
       wrongAccount:
-        'Je hebt mogelijk met een ander account ingelogd dan het account dat aan je horloge is gekoppeld. Heb je dat account met Google of Apple aangemaakt, tik dan in de Zepp App op je profielfoto rechtsboven op het startscherm en ga onderaan de pagina naar Instellingen → Account en beveiliging → E-mailadres wijzigen. Meld je daarna weer bij ZeppBridge aan met dat e-mailadres.',
+        'Je bent mogelijk ingelogd met een ander account dan het account dat aan je horloge is gekoppeld. Heb je dit account aangemaakt met Google of Apple? Koppel dan eerst een e-mailadres aan je account in de Zepp-app. Meld je daarna bij ZeppBridge aan met dat e-mailadres.',
       emptyUnconfirmedRegion:
         'Synchronisatie geslaagd, maar er is niets ontvangen. Bij het inloggen kon je Zepp-regio niet worden vastgesteld en wordt er nu gegokt — zo ziet een sync naar de verkeerde regio eruit: alles lukt, niets komt terug. Koppel het account opnieuw.',
       reconnect: 'Account opnieuw koppelen',
@@ -901,6 +907,7 @@ export default {
       sameRouteRide: 'Hoe fiets ik op mijn vaste route?',
       sameRouteHike: 'Hoe wandel ik op mijn vaste route?',
       sessionTitle: (what: string) => `Hoe gaan mijn recente ${what}-sessies?`,
+      liftTitle: (what: string) => `Word ik sterker in ${what}?`,
       sportSub: {
         bestRide: 'Alle ritten op deze afstand + PR-reeks',
         bestSwim: 'Alle zwemsessies op deze afstand + PR-reeks',
@@ -917,6 +924,25 @@ export default {
         recovery_nights: 'Afwijkende nachten + trainingen van de dag ervoor',
         comeback: 'Laatste trainingen vóór de pauze + twee weken herstel',
         session_review: 'Recente sessies van hetzelfde type + herstel',
+        strength_exercise: 'Recente sessies met deze oefening + persoonlijke records',
+      },
+      week: {
+        aria: 'Vorige week',
+        cardCount: (range: string, count: number) =>
+          `${range} · ${count === 1 ? '1 kaart' : `${count} kaarten`}`,
+        fewer: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} minder dan in de vier voorgaande weken`,
+        higher: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} hoger dan in de vier voorgaande weken`,
+        lower: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} lager dan in de vier voorgaande weken`,
+        minimize: 'Inklappen naast Mijn metrieken',
+        more: (what: string, value: string, percent: string) =>
+          `${what} ${value}, ${percent} meer dan in de vier voorgaande weken`,
+        plain: (what: string, value: string) => `${what} ${value}`,
+        restore: 'Vorige week openen',
+        same: (what: string, value: string) =>
+          `${what} ${value}, ongeveer gelijk aan de vier voorgaande weken`,
       },
       swap: 'Wissel enkele kaarten',
       swapDone: 'Klaar met wisselen',
@@ -931,12 +957,17 @@ export default {
       desktopOnly: 'Gegevens aan een AI doorgeven kan alleen in de desktopapp',
       sleepReviewQuestion: 'Bijgevoegd zijn mijn slaap- en herstelmetingen van afgelopen nacht en de paar nachten ervoor, plus mijn trainingen van de afgelopen dagen. Vertel me hoe ik afgelopen nacht heb geslapen, wat er verschilde van de nachten ervoor, wat dat mogelijk verklaart en of ik mijn training van vandaag daarom moet aanpassen.',
     },
+    'components/overview/advancedLock': {
+      lock: 'Verschijnt zodra Geavanceerde gegevens zijn gekoppeld',
+      aria: (label: string) =>
+        `${label}: zichtbaar zodra Geavanceerde gegevens zijn gekoppeld. Nu verbinden.`,
+    },
     'components/shell/AppTopBar': {
       today: 'Vandaag',
       readyPill: 'Gegevens klaar · naar de AI',
       readyTitle:
         'Synchronisatie voltooid en je lokale gegevens zijn bijgewerkt. Klik om ze naar de AI te sturen.',
-      readyFirstPill: "Eerste gegevens binnen · bekijk deze week",
+      readyFirstPill: "Eerste gegevens · bekijk de week",
       readyFirstTitle: "Eerste synchronisatie klaar. Klik om in het overzicht te zien hoe deze week zich verhoudt tot normaal.",
       mainNav: 'Hoofdnavigatie',
       brandHome: 'ZeppBridge 3 · Overzicht',
@@ -995,7 +1026,7 @@ export default {
     },
     'composables/useAiTaskHandoff': {
       prepareFailed: 'De bestanden konden niet worden voorbereid',
-      saveFailed: "De taak is niet opgeslagen: het bestand wordt toch voorbereid, maar deze keuzes worden de volgende keer niet onthouden en de MCP-toegang van de taak blijft zoals hij was.",
+      saveFailed: 'De taak is niet opgeslagen: het bestand wordt wel voorbereid, maar deze keuzes worden de volgende keer niet onthouden en wat AI-tools op deze computer kunnen lezen blijft ongewijzigd.',
       copyFailed: "Openingsbericht kopiëren mislukt",
       openFailed: 'De AI-site kon niet worden geopend',
       kickoff: "Lees het bijgevoegde bestand en begin meteen met de analyse volgens de instructies bovenaan het bestand.",
@@ -1020,6 +1051,7 @@ export default {
         'Je keuze is opgeslagen. Hij verschijnt als ‘Door jou gekozen model’ — nooit als automatische match voorgedaan.',
       assignmentFailed: 'De modelkeuze kon niet worden opgeslagen',
       hideFailed: 'Dit apparaat kon niet worden verborgen of hersteld',
+      stateLegacy: 'Eerder gebruikt',
     },
     'composables/useSyncController': {
       cleanupFailed: 'Het opruimen van oude gegevens is niet voltooid; de database blijft groeien',
@@ -1040,6 +1072,7 @@ export default {
         `De nieuwe gegevens van je horloge hebben de cloud nog niet bereikt (laatste daar: ${clock}). Open Zepp op je telefoon, veeg omlaag om te synchroniseren en klik daarna op ‘Opnieuw proberen’.`,
       cloudStaleNoTime:
         'De nieuwe gegevens van je horloge hebben de cloud nog niet bereikt. Open Zepp op je telefoon, veeg omlaag om te synchroniseren en klik daarna op ‘Opnieuw proberen’.',
+      cloudStaleEdited: 'Iets op je telefoon aangepast? Klik op ‘Opnieuw proberen’.',
       cloudStaleRetry: 'Opnieuw proberen',
       cloudStaleDismiss: 'Inklappen',
       failed: 'Synchroniseren mislukt — controleer de verbinding en probeer opnieuw',
@@ -1103,6 +1136,10 @@ export default {
     'lib/aiTask/copy': {
       'ui.ai_template.next_week.name': 'Plan volgende week',
       'ui.ai_template.next_week.prompt': 'Bespreek de planning voor volgende week aan de hand van recente trainingen, slaap, herstel en voeding. Sta meerdere aanpassingsrondes toe; geef het definitieve plan pas in het formaat onderaan het bestand wanneer ik zeg dat het plan definitief is.',
+      'ui.ai_template.food_recovery.name': 'Voeding en herstel',
+      'ui.ai_template.food_recovery.prompt':
+        'Zie je in de afgelopen 30 dagen verbanden tussen mijn voedingslog, gewicht, slaap, herstel en training? Vergelijk mijn slaap, rusthartslag en HRV na dagen waarop ik meer of minder at. Vertel welke kant mijn gewicht op gaat en of dat past bij mijn inname en trainingsbelasting, en of ik genoeg eet op dagen met zware trainingen. ' +
+        'Ik houd mijn voeding handmatig bij: zeg eerst hoeveel dagen er zijn geregistreerd en of dat genoeg is om een conclusie te trekken. Beschouw dagen zonder registratie niet als dagen waarop ik niets heb gegeten, raad ontbrekende gegevens niet, stel geen diagnose en bepaal geen caloriedoel voor mij.',
       'ui.ai_task.cat.workout': 'Trainingen',
       'ui.ai_task.cat.sleep': 'Slaap',
       'ui.ai_task.cat.recovery': 'Gereedheid',
@@ -2641,7 +2678,18 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       pageFootNoRoute: 'Gedecodeerd op deze machine en nooit ergens anders naartoe gestuurd.',
       evidenceSummary: "Onderbouwing en bron van het type",
       missingMetrics: (list: string) => `Niet beschikbaar in deze registratie: ${list}`,
-      routeMissing: "Geen route: deze registratie bevat niet genoeg GPS-punten om een route te tekenen.",
+      axisFixed: 'Vaste verticale as',
+      axisFit: 'Verticale as volgt de gegevens; klik om hem vast te zetten',
+      refetch: 'Opnieuw uit de cloud halen',
+      refetchHint: 'Als je deze training op je telefoon hebt aangepast',
+      refetchDone: 'Vervangen door de huidige cloudversie',
+      refetchKept: 'Het detail uit de cloud was minder volledig dan dat op deze computer, dus het lokale blijft',
+      refetchFailed: 'Niet opgehaald',
+      fitSets: 'Setbron',
+      fitSetsCloud: 'Clouddata',
+      fitSetsFile: 'Bestand',
+      fitSetsFailed: 'Sets niet gewisseld',
+      routeMissing: 'Geen route: de Zepp-cloud bevat geen GPS-punten voor deze training. In sommige regio’s blijft de route alleen op de telefoon en wordt die niet naar de cloud geüpload. Daardoor kan ZeppBridge die niet ophalen, ook als het horloge de route heeft opgenomen.',
     },
     'components/workout/ElevationFacts': {
       aria: 'Hoogteoverzicht',
@@ -2708,13 +2756,16 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       colExercise: 'Oefening',
       colLoad: 'Belasting × herh.',
       colDuration: 'Settijd',
-      colHr: 'Gem. hartslag',
+      colHr: 'Gem. HF',
       colElapsed: 'Verstreken',
       colCalories: 'Calorieën',
       caloriesValue: (kcal: string) => `${kcal} kcal`,
       secondaryMuscles: 'Secundaire spieren',
       colSets: 'Sets',
       colTotalReps: 'Totaal herh.',
+      colWeight: 'Gewicht',
+      bodyweight: 'Lichaamsgewicht',
+      weightMissing: 'Niet vastgelegd',
       bodyweightLoad: (reps: number) => `Lichaamsgewicht × ${reps}`,
       weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
       durationSec: (sec: string) => `${sec} s`,
@@ -2723,6 +2774,72 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       mapTitle: 'Getrainde spieren',
       summaryOnlyNote:
         'Details per set zijn voor deze training nog niet opgehaald. Hier zie je de samenvatting per oefening uit het overzicht; gebruik ‘Trainingsdetails aanvullen’ op de pagina Trainingen om gewichten en settijden op te halen.',
+    },
+    'components/strength/strength': {
+      title: 'Krachtvoortgang',
+      weeksTitle: 'Spieren per week',
+      rangeAria: 'Hoe ver terug',
+      range: { d28: '4 weken', d84: '12 weken', d182: '6 mnd', d365: '1 jaar', d0: 'Alles' },
+      exerciseAria: 'Welke oefening',
+      curveAria: 'Wat tonen',
+      curve: { top_weight: 'Hoogste gewicht', reps_at_weight: 'Herh. bij gewicht', volume: 'Omvang', one_rep_max: 'Geschatte 1RM', max_reps: 'Meeste herh.' },
+      weightAria: 'Gewicht',
+      chartAria: (exercise: string, what: string) => `${exercise}: verloop van ${what.replace(/^./, (ch) => ch.toLocaleLowerCase('nl'))}`,
+      reps: (count: number) => plural(count, { one: `${count} herhaling`, other: `${count} herhalingen` }),
+      sets: (count: number) => plural(count, { one: `${count} set`, other: `${count} sets` }),
+      weightReps: (weight: string, count: number) => `${weight} × ${count}`,
+      setsWithoutWeight: (count: number) => plural(count, { one: `${count} set zonder gewicht telt niet mee in de omvang`, other: `${count} sets zonder gewicht tellen niet mee in de omvang` }),
+      newRecord: 'Nieuw record',
+      records: 'Mijn records',
+      record: { maxWeight: 'Hoogste gewicht', bestSetVolume: 'Setomvang', bestSessionVolume: 'Sessieomvang', bestOneRepMax: 'Geschatte 1RM', maxReps: 'Meeste herh.' },
+      recordAt: (weight: string) => `Meeste bij ${weight}`,
+      openSession: (date: string) => `Sessie van ${date} openen`,
+      emptyRange: 'Geen setdetails in deze periode',
+      missing: (count: number) => plural(count, { one: `${count} sessie zonder setdetails, niet meegeteld:`, other: `${count} sessies zonder setdetails, niet meegeteld:` }),
+      missingMore: (count: number) => `en nog ${count}`,
+      weekKindAria: 'Aantal sets, omvang of trainingsbelasting',
+      weekKind: { sets: 'Aantal sets', volume: 'Omvang', load: 'Belasting' },
+      weeksAria: (what: string) => `${what} per week`,
+      chipsAria: 'Spiergroepen in deze periode',
+      secondary: 'Secundair',
+      weekPartial: 'Slechts een deel van deze week valt in de periode',
+      weekMissing: (count: number) => plural(count, { one: `${count} sessie zonder setdetails`, other: `${count} sessies zonder setdetails` }),
+      loadSessions: (load: string, count: number) => `Belasting ${load} (${plural(count, { one: `${count} sessie`, other: `${count} sessies` })})`,
+      unknownMuscle: (count: number) => plural(count, { one: `${count} set zonder bekende spier, niet meegeteld`, other: `${count} sets zonder bekende spier, niet meegeteld` }),
+      edit: 'Deze oefening aanpassen',
+      editTitle: 'Naam en correcties van de oefening',
+      zeppName: (name: string, code: string) => `In Zepp heet het ‘${name}’, code ${code}`,
+      alias: 'Zo noem ik het',
+      merge: 'Samenvoegen met',
+      mergeNone: 'Geen',
+      merged: 'Samengevoegde oefeningen',
+      unmerge: 'Losmaken',
+      muscle: 'Primaire spier',
+      muscleZepp: 'Volgens Zepp',
+      local: 'Dit verandert alleen deze weergave; de oorspronkelijke oefencodes van Zepp blijven staan.',
+      reset: 'Origineel herstellen',
+      cancel: 'Annuleren',
+      save: 'Opslaan',
+      saveFailed: 'Niet opgeslagen — probeer het opnieuw',
+      loadFailed: 'Krachtvoortgang kon niet worden gelezen',
+      retry: 'Opnieuw proberen',
+    },
+    'components/workout/trim': {
+      action: 'Einden inkorten',
+      undo: 'Ongedaan maken',
+      badge: 'Ingekort',
+      original: 'Voor het inkorten',
+      title: 'Einden inkorten',
+      hint: 'Alleen op deze computer, en je kunt het altijd ongedaan maken. Calorieën, trainingsbelasting en trainingseffect blijven voor de hele opname gelden.',
+      startHandle: 'Begin',
+      endHandle: 'Einde',
+      kept: 'Behouden',
+      cancel: 'Annuleren',
+      confirm: 'Inkorten',
+      failed: 'Deze training kon niet worden ingekort',
+      undoFailed: 'De inkorting kon niet ongedaan worden gemaakt',
+      done: 'Ingekort',
+      undone: 'Hele opname hersteld',
     },
     'components/workout/stage/stage': {
       region: 'Werkvlak met trainingskaarten',
@@ -2765,6 +2882,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         export: 'Exporteren',
         feel: 'Gevoel',
         provenance: 'Herkomst',
+        swim: 'Zwembad',
       },
     },
     'views/WorkoutList': {
@@ -2871,7 +2989,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       preciseGps: 'Nauwkeurige route (GPS-coördinaten)',
       preciseGpsHint:
         'Standaard uit; aan behoudt de geëxporteerde track de ruwe coördinaten.',
-      mcp: 'Lokale MCP-tools deze taak laten bevragen',
+      mcp: 'AI-tools op deze computer ook deze taak laten lezen',
       attachTitle: 'Originele bestanden (PDF / afbeeldingen)',
       add: 'Bestanden toevoegen',
       pickerTitle: 'Kies bestanden om met de taak mee te geven',
@@ -3028,7 +3146,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       sumSyncOff: 'Automatisch synchroniseren staat uit',
       sumArchiveOn: "Langdurig bewaren · niet automatisch opruimen",
       sumArchiveOff: (days: number) => plural(days, { one: `Laatste ${days} dag bewaren · oudere gegevens automatisch verwijderen`, other: `Laatste ${days} dagen bewaren · oudere gegevens automatisch verwijderen` }),
-      sumAi: (format: string) => `MCP-toegang · standaardexport ${format}`,
+      sumAi: (format: string) => `Directe toegang voor AI-tools · standaardexport ${format}`,
       sumAdvanced: "Back-up en herstel · lokale API · gegevenskwaliteit",
       sumFeedback: 'Apparaat niet herkend of gegevens kloppen niet? Stuur ons een geanonimiseerd rapport',
       secAccount: 'Zepp-account',
@@ -3333,6 +3451,15 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       monthAria: (month: string, label: string, days: number) => `${label}, ${days} dagen gekozen in ${month}. Tik om per week uit te vouwen`,
       boxPour: 'Toevoegen aan deze taak',
     },
+    'components/sleep/hiddenNaps': {
+      hide: 'Geen dutje',
+      hideHint: 'Verberg dit stuk: het telt niet mee in statistieken, AI-overdracht en exports. Je kunt het altijd terugzetten',
+      restore: 'Terugzetten',
+      hidden: 'Verborgen',
+      listTitle: 'Verborgen dutjes',
+      close: 'Sluiten',
+      failed: 'Wijzigen mislukt',
+    },
     'components/sleepJournal/sleepJournal': {
       aria: 'Slaapdagboek',
       askTitle: (duration: string) => `Je hebt ${duration} geslapen. Hoe voel je je?`,
@@ -3381,6 +3508,8 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         comeback: 'Rustig herstarten',
         plan_tomorrow: 'Training voor morgen',
         session_review: 'Recente sessies',
+        strength_exercise: 'Zelfde oefening',
+        week_review: 'Vorige week',
       },
       kindSub: {
         distance_best: 'Eerdere PR’s en recente runs in dezelfde afstandsklasse',
@@ -3401,6 +3530,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       drawOutAria: (label: string) => `${label}. Tik om naar de reserve te verplaatsen`,
       swapInAria: (label: string) => `${label}. Tik om die in deze hand te wisselen`,
       question: {
+        week_review: (from: string, to: string) => `Dit zijn mijn trainingen van vorige week (${from} – ${to}), met de slaap, het herstel en de trainingsbelasting van alle zeven dagen. Vertel eerst in twee of drie zinnen hoe de week is verlopen. Wijs daarna op de een of twee opvallendste punten en benoem op welke dagen die in de gegevens te zien zijn. Sluit af met één tip die ik deze week meteen kan toepassen. Gebruik alleen de gegevens die ik heb aangeleverd. Raad ontbrekende gegevens niet.`,
         distance_best: (bucket: string) => `Dit zijn mijn eerdere PR’s en recente runs in de afstandsklasse ${bucket}. Vergelijk de veranderingen in tempo, hartslag en trainingsbelasting: waar komt de vooruitgang vooral vandaan, wat ontbreekt er nog voor een nieuw PR en waarop moet ik me de komende vier weken voor deze afstand richten?`,
         same_route: (km: string) => `Dit zijn enkele runs die ik op dezelfde route (ongeveer ${km}) heb gedaan. Vergelijk tempo, hartslag en hartslagdrift in de tweede helft: ben ik op dezelfde route sneller geworden, kost het me minder moeite of ga ik achteruit? Noem mogelijke oorzaken.`,
         race_review: (date: string) => `De run van ${date} was een wedstrijd (of een duidelijk maximale inspanning). De training en het slaapherstel van de vier weken ervoor zijn toegevoegd. Evalueer de wedstrijd: waren tempoverdeling en hartslag passend, waren trainingsomvang en afbouw vóór de wedstrijd goed, hebben slaap of herstel me afgeremd en wat kan ik voor de volgende wedstrijd aanpassen?`,
@@ -3416,6 +3546,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         raceReviewAny: (date: string, what: string) => `De ${what} van ${date} was een wedstrijd (of een duidelijk maximale inspanning). De training en het slaapherstel van de vier weken ervoor zijn toegevoegd. Evalueer: waren de verdeling van de inspanning en hartslag passend, waren trainingsomvang en afbouw vóór de wedstrijd goed, en hebben slaap of herstel me afgeremd? Wat kan ik voor de volgende wedstrijd aanpassen?`,
         sessionReview: (what: string, count: number) => `Dit zijn mijn ${count} meest recente sessies voor ${what}, met slaap en herstel in dezelfde periode. Vergelijk de duur, gemiddelde hartslag en trainingsbelasting: neemt de intensiteit toe, blijft die gelijk of neemt die af? Kan ik voldoende herstellen? Vertel me hoe ik de komende twee weken kan bijsturen.`,
         sessionStrength: (what: string, count: number) => `Dit zijn mijn ${count} meest recente sessies voor ${what}, met slaap en herstel in dezelfde periode. Vergelijk de duur, gemiddelde hartslag en trainingsbelasting: neemt de intensiteit toe, blijft die gelijk of neemt die af? Herstel ik voldoende tussen de sessies? Vertel me hoe ik de komende twee weken de belasting kan opbouwen; als je mijn gewichten, sets of herhalingen nodig hebt, vraag het me eerst.`,
+        strength_exercise: (what: string, count: number) => `Dit zijn mijn laatste ${plural(count, { one: `${count} krachttraining`, other: `${count} krachttrainingen` })} waarin ik ‘${what}’ deed. Van elke set zitten gewicht, herhalingen en tijd erbij, plus de slaap en het herstel van die dagen. Kijk alleen naar deze oefening: gaan het hoogste gewicht, de herhalingen bij hetzelfde gewicht en de omvang per sessie elk omhoog, blijven ze gelijk of gaan ze omlaag, en welke sessie is het keerpunt? Zeg daarna of de volgorde ten opzichte van de andere oefeningen, de rust tussen de sets of het herstel een rol speelt. Sluit af met een manier om deze oefening de komende vier weken zwaarder te maken (gewicht × sets × herhalingen). Raad niets voor sessies zonder setdetails.`,
       },
     },
     'components/ai/stage/stage': {
@@ -3440,6 +3571,8 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       rangeTitle: 'Hoe ver terug',
       pickDays: 'Specifieke dagen kiezen',
       pickWorkouts: 'Specifieke trainingen kiezen',
+      food: 'Voedingslog meesturen',
+      foodOff: 'Zonder voeding',
       drop: 'Niet meesturen',
       flickHint: 'Veeg omhoog om dit type weg te laten',
       nothing: 'Nog geen gegevens om te delen. Tik op „Type toevoegen”.',
@@ -3448,6 +3581,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       freeIntent: 'Vrije vraag',
       sleepShort: 'Slaap',
       weekShort: 'Deze week',
+      foodShort: 'Voeding',
       workoutShort: 'Een training',
       nextShort: 'Volgende week',
       receiptTitle: (provider: string) => `Verstuurd naar ${provider}`,
@@ -3465,7 +3599,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       exchanges: (count: number) => plural(count, { one: '1 interactie', other: `${count} interacties` }),
       mcpPill: 'Verbind Claude, Codex en meer',
       mcpPillHint: 'Laat AI-tools je lokale gegevens rechtstreeks via MCP lezen, zonder kopiëren en plakken',
-      mcpStalePill: 'Verbind MCP opnieuw voor alle gegevens',
+      mcpStalePill: 'Verbind je AI-tool opnieuw',
       mcpStaleHint: (clients: string) =>
         `Voor ${clients} wordt nog een verouderde of tot gedeelde taken beperkte MCP-configuratie gebruikt (waardoor tools mogelijk maar één categorie kunnen lezen). Klik hier om opnieuw op te slaan in ‘AI-tools’ (‘Lokale AI verbinden’) en herstart je client.`,
       guidePill: 'Hoe het werkt',
@@ -3514,7 +3648,8 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       included: 'Wordt gedeeld met AI',
       inspect: 'Ontvangen en controleren',
       lookback: 'Terugkijkperiode',
-      mcp: 'Een plan ontvangen via MCP',
+      mcp: 'Een plan ontvangen van je AI-tool',
+      aiTool: 'Je AI-tool',
       mean: 'Gemiddelde van dagen met gegevens',
       missed: 'Geen overeenkomende training',
       missing: 'Geen gegevens',
@@ -3548,9 +3683,11 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       undone: 'Ongedaan gemaakt',
       unknown: 'Niet bevestigd',
       weekQuestion: 'Was mijn trainingsvolume deze week passend? Gaat mijn herstel vooruit of achteruit?',
+      foodQuestion: 'Hoe hangen mijn voeding, gewicht, slaap, herstel en training samen? Geef eerst aan hoeveel dagen er zijn bijgehouden en of dat genoeg is om conclusies te trekken.',
       workoutQuestion: 'Analyseer mijn geselecteerde trainingen. Zijn de intensiteit en het herstel goed gepland?',
       sleepIntentHint: 'Voeg de afgelopen 14 dagen slaap toe en vraag hoe je hebt geslapen en wat beter kan',
       weekIntentHint: 'Voeg de afgelopen 7 dagen toe en vraag of de trainingsbelasting passend is en hoe je herstel verloopt',
+      foodIntentHint: 'Stuurt gegevens over voeding, gewicht, slaap, herstel en training van de afgelopen 30 dagen mee, en vraagt welk effect je eetpatroon heeft.',
       workoutIntentHint: 'Kies trainingen bij ‘Je verleden’ en vraag of de intensiteit en het herstel goed waren',
       nextIntentHint: 'Voeg de afgelopen 30 dagen toe om samen de volgende week te plannen; de AI maakt pas een plan wanneer je ‘definitief’ zegt',
       pickDays: (label: string) => `Kies dagen met ${label} voor de AI`,
@@ -3738,6 +3875,13 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       takeButton: 'Exporteren',
       takeDone: (n: number) => (n === 1 ? '1 record geëxporteerd' : `${n} records geëxporteerd`),
       takeFailed: 'Exporteren mislukt. Probeer het opnieuw.',
+      csvDaily: 'Dagoverzicht',
+      csvDone: (n: number) => `${n} rijen geëxporteerd`,
+      csvHeart: 'Hartslag',
+      csvSleep: 'Slaap',
+      csvSub: 'Opent direct in Excel',
+      csvTitle: 'Tabel exporteren (CSV)',
+      csvWorkouts: 'Trainingen',
     },
     'views/settings/sections/maintenance': {
       secMaintenance: 'Onderhoud',
@@ -4003,6 +4147,10 @@ Regels:
       high: 'hoog',
       veryHigh: 'zeer hoog',
       reference: (band: string) => `${band} (referentie)`,
+      aboveOptimal: 'Boven de optimale zone',
+      belowOptimal: 'Onder de optimale zone',
+      optimal: 'Optimale zone',
+      overreaching: 'Overbelasting',
     },
     'components/MetricInfo': {
       about: (label: string) => `Over ${label}`,
@@ -4014,7 +4162,7 @@ Regels:
       excludedChipTitle: 'Je hebt dit uitgesloten van de analyse',
       useInAnalysis: 'Meenemen in analyse',
       useInAnalysisHint:
-        'Indien uitgeschakeld blijft dit gewoon zichtbaar en worden er geen gegevens verwijderd; het wordt alleen buiten vergelijkingen met je norm gelaten en niet naar AI of MCP verzonden.',
+        'Als je dit uitschakelt, blijft de metriek zichtbaar en worden er geen gegevens verwijderd; de metriek wordt alleen niet meer met je norm vergeleken of aan een AI doorgegeven.',
       trustMeasured: 'Rechtstreeks gemeten door de sensor op het horloge of apparaat.',
       trustComputed:
         'Omgerekend uit metingen of je eigen registraties met een openbare, vaste formule.',
@@ -4107,6 +4255,14 @@ Regels:
       training_balanceChart: 'Drie lijnen: belasting over 7 dagen, weekgemiddelde over 28 dagen en de verhouding; waar een lijn onderbreekt, was dat venster onvolledig — niet berekend, geen 0.',
       training_balanceHow: 'Hier berekend uit de belasting van elke training, opgeteld op de lokale startdatum (niet de voortschrijdende 7-daagse belasting van Zepp, anders telt elke training dubbel); acuut:chronisch = som over 7 dagen ÷ (som over 28 dagen ÷ 4). Een dag is alleen volledig als de trainingslijst helemaal via geavanceerde gegevens is gesynchroniseerd en elke training een geldige belasting heeft; alleen bevestigde dagen zonder training tellen als 0, en onvolledige vensters van 7 of 28 dagen blijven leeg. Trainingen van de officiële API hebben geen belasting, dus dagen die alleen via de officiële API zijn gesynchroniseerd tellen niet mee.',
     },
+    'lib/metricInfo/strength': {
+      strength_progressWhat: 'Gewicht, herhalingen en omvang van één en dezelfde oefening, sessie na sessie, plus de records ervan.',
+      strength_progressChart: 'Eén punt per sessie. Een groot punt is een sessie die een record heeft gezet, vergeleken met alles ervoor; de eerste sessie telt nooit. Sessies zonder setdetails krijgen geen punt en er wordt niets ingevuld.',
+      strength_progressHow: 'ZeppBridge berekent dit lokaal uit de vastgelegde sets. Omvang = gewicht × herhalingen; sets zonder gewicht tellen niet mee voor de omvang. De geschatte 1RM gebruikt de formule van Epley: geschatte 1RM = gewicht × (1 + herhalingen ÷ 30). Alleen sets van 1 tot 10 herhalingen tellen mee, en bij 1 herhaling is de schatting dat gewicht zelf. Bij oefeningen met lichaamsgewicht wordt het extra gewicht vastgelegd, dus daar is geen schatting. Het is een schatting, geen gemeten maximum. Namen die je zelf geeft, samenvoegingen en correcties van spieren veranderen alleen deze weergave; de oorspronkelijke oefencodes van Zepp blijven staan.',
+      strength_weeksWhat: 'Per week de sets en de omvang van elke spiergroep. De fysiologische belasting is iets anders en staat apart.',
+      strength_weeksChart: 'Sets en omvang tellen alleen de primaire spier. Sets waarin een spier secundair meedoet, verschijnen als holle capsules en als arcering op de figuur, nooit in de staven. De tint van de figuur is relatief aan de spier die in deze periode het meest is getraind.',
+      strength_weeksHow: 'ZeppBridge berekent dit lokaal: een set telt voor de primaire spier en de week begint op maandag. De fysiologische belasting is de trainingsbelasting die het horloge per sessie geeft, geschat uit de hartslag, en heeft geen omrekening naar gewicht of sets.',
+    },
     'lib/metricInfo/activity': {
       stepsWhat: 'Stappen: het daggewijze stappentotaal zoals het horloge dat samenvat.',
       stepsChart: 'Eén punt per dag; dagen zonder meting onderbreken de lijn in plaats van aan te vullen met 0. De verdeling per uur is te zien in de uurkaart hierboven.',
@@ -4186,7 +4342,7 @@ Regels:
           s2: 'Schrijf je vraag rechts; het wordt verpakt in één .md-bestand voor de AI.',
           s3: 'Houd het slotje in het midden ingedrukt om over te dragen: het bestand landt op je klembord, met Ctrl+V voeg je het toe in de AI-chat.',
           s3Auto: 'Plakken en verzenden ook automatiseren? Schakel ‘Automatisch overdragen naar AI’ in op de AI-toolskaart in Instellingen.',
-          s4: 'Tools zoals Claude Code en Codex kunnen ook rechtstreeks via MCP lezen, zonder kopiëren en plakken.',
+          s4: 'AI-tools zoals Claude Code en Codex kunnen de gegevens op deze computer ook rechtstreeks lezen, zonder kopiëren en plakken.',
         },
         devices: {
           s1: 'Eén regel per apparaat; open om het model te corrigeren of te verbergen. De gegevens blijven behouden.',
@@ -4201,7 +4357,8 @@ Regels:
         intro: {
           s1: 'Donker, licht of volg het systeem. Tik om te proberen.',
           s2: 'Wissel op elk moment van taal; geef een draai aan het wiel.',
-          s3: 'Koppel je Zepp-account op twee manieren: eerst officiële autorisatie, en geavanceerde gegevens voor wat ontbreekt (zoals HRV, SpO₂ en stress).',
+          s3: 'Koppel je Zepp-account op twee manieren: eerst via de officiële autorisatie en voor ontbrekende gegevens, zoals HRV, SpO₂ en stress, via Geavanceerde gegevens. ' +
+            'Voor Geavanceerde gegevens heb je een Zepp-e-mailadres of telefoonnummer en wachtwoord nodig. Heb je je account aangemaakt met Google, Apple, Xiaomi of een andere dienst? Koppel dan eerst een e-mailadres aan je account.',
           s4: 'Je favoriete statistieken staan hier vastgezet; de regel eronder is je eigen gebruikelijke bereik, niet dat van anderen.',
           s5: 'Drie tabbladen bovenaan. Slaap en Workouts open je via de kaarten op het Overzicht; je Logboek vind je in de Jaarweergave van Workouts.',
           s6: 'Synchronisatiestatus vind je hier; klik om te synchroniseren. Een groene ring op het pictogram linksboven betekent een update.',
@@ -4218,7 +4375,7 @@ Regels:
         letters: {
           s1: 'Het brievenpictogram rechtsboven: tik om naar de auteur te schrijven (met de knop ‘Brievenbus’ onder de brief schakel je over), of houd ingedrukt om de brievenbus te openen; een rode stip meldt nieuwe post of reacties.',
           s2: 'Brieven van de auteur bij elke update liggen hier; open er een om te lezen.',
-          s3: '‘Jouw brieven’ bevat wekelijkse gegevensbrieven en brieven aan je toekomstige zelf; antwoorden en postzegels in de laatste twee.',
+          s3: '‘Mijn reacties’ bevat wat je aan de auteur hebt geschreven en de antwoorden. ‘Postzegels’ bevat één postzegel van elke versie.',
         },
         metric: {
           s1: 'Kies het tijdsbereik één keer en elke pagina onthoudt het.',
@@ -4336,16 +4493,59 @@ Regels:
       reportFailedPlain:
         'Diagnoserapport kon niet worden verzonden en is ontkoppeld. Klik opnieuw op ‘Verzenden’ om alleen de brief te sturen.',
     },
+    'components/letters/firstLetter': {
+      title: 'Je eerste brief',
+      read: 'Lees je eerste brief',
+      opening: 'Je gegevens zijn binnen.',
+      span: (days: number, date: string) =>
+        days <= 1
+          ? 'Op deze computer staat nu 1 dag aan gegevens.'
+          : `Op deze computer staat nu ${days} dagen aan gegevens, vanaf ${date}.`,
+      sports: (count: number, amount: string) =>
+        `${count === 1 ? 'Er is 1 training vastgelegd' : `Er zijn ${count} trainingen vastgelegd`}${amount ? `, samen ${amount}` : ''}.`,
+      topSport: (name: string, count: number) => `Je deed het vaakst aan ${name} (${count} keer).`,
+      and: ' en ',
+      gap: ' ',
+      group: {
+        run: 'hardlopen',
+        ride: 'fietsen',
+        swim: 'zwemmen',
+        hike: 'hiken en wandelen',
+        strength: 'krachttraining',
+        mobility: 'yoga en rekoefeningen',
+      },
+      sleep: (duration: string, nights: number) =>
+        nights <= 1
+          ? `De enige vastgelegde nacht: je sliep ${duration}.`
+          : `De afgelopen 28 dagen sliep je gemiddeld ${duration} per nacht, op basis van ${nights} vastgelegde nachten.`,
+      changesHead: 'Gemiddelde over de afgelopen 28 dagen vergeleken met daarvoor',
+      earlier: (value: string) => `Daarvoor: ${value}`,
+      last: (date: string, what: string, amount: string) =>
+        `Je laatste training was ${what} op ${date}${amount ? `, ${amount}` : ''}.`,
+      officialOnly:
+        'Toen deze brief werd geschreven, was alleen de officiële autorisatie verbonden. HRV, bloedzuurstof, stress gedurende de hele dag, trainingsbelasting, fietsen en andere trainingen en oudere gegevens zijn pas beschikbaar met Geavanceerde gegevens.',
+      compare: 'Wat elke verbinding oplevert',
+      askHead: 'Vraag een AI ernaar',
+      askSleep: 'Hoe heb ik de laatste tijd geslapen?',
+      askWorkout: (what: string) => `Evalueer mijn laatste training: ${what}`,
+      askPlan: 'Plan morgen voor me',
+      askSleepQuestion:
+        'Bijgevoegd zijn de slaap- en herstelgegevens van de afgelopen nachten en mijn trainingen van die dagen. Vertel me hoe ik de laatste tijd heb geslapen: welke nacht valt op, wat kan dat verklaren en moet ik mijn planning vandaag daardoor aanpassen?',
+      askWorkoutQuestion: (date: string, what: string) =>
+        `Bijgevoegd zijn mijn training van ${date} (${what}), de meest recente vergelijkbare trainingen en de slaap- en herstelgegevens van die week. Evalueer deze training: hoe verhoudt die zich tot de eerdere trainingen, was de intensiteit goed en hoe kan ik de volgende training het beste aanpakken?`,
+    },
     'components/letters/sample': {
       short: 'Voorbeeld',
       attached: '1 structuurvoorbeeld bijgevoegd',
-      attachedMany: (count: number) => `${count} ${count === 1 ? 'structuurvoorbeeld' : 'structuurvoorbeelden'} bijgevoegd`,
+      attachedMany: (count: number) =>
+        plural(count, { one: '1 structuurvoorbeeld bijgevoegd', other: `${count} structuurvoorbeelden bijgevoegd` }),
       attach: 'Structuurvoorbeeld van deze training bijvoegen',
       remove: 'Structuurvoorbeeld verwijderen',
       hint: 'Ruwe gegevens van één training met alleen veldnamen, structuur en codes zoals zwemslag, afstand en duur. Hartslag en andere gezondheidswaarden worden vervangen door plaatsaanduidingen; coördinaten, apparaat- en account-ID\'s worden verwijderd',
       title: 'Structuurvoorbeeld van een training',
       pick: 'Welke training',
-      pickSome: (max: number) => `Welke trainingen (maximaal ${max})`,
+      pickSome: (max: number) =>
+        plural(max, { one: `Welke training (maximaal ${max})`, other: `Welke trainingen (maximaal ${max})` }),
       dropped: (count: number) => `${count} ${count === 1 ? 'veld' : 'velden'} verwijderd`,
       masked: (count: number) => `${count} ${count === 1 ? 'waarde' : 'waarden'} vervangen`,
       size: (kb: string) => `${kb} KB`,
@@ -4354,7 +4554,8 @@ Regels:
       missing: 'Voor deze training zijn geen ruwe gegevens opgeslagen — probeer een andere training',
       none: 'Er staan nog geen trainingen in je bibliotheek',
       keep: 'Deze bijvoegen',
-      keepMany: (count: number) => `Deze ${count} bijvoegen`,
+      keepMany: (count: number) =>
+        plural(count, { one: 'Dit structuurvoorbeeld bijvoegen', other: `Deze ${count} structuurvoorbeelden bijvoegen` }),
       cancel: 'Niet bijvoegen',
       close: 'Sluiten',
       writeAuthor: 'Schrijf naar de auteur',
@@ -4378,9 +4579,9 @@ Regels:
       remember: 'Onthouden',
       reject: 'Nee',
       inbox: 'Wacht op jou',
-      inboxHint: 'Voorgesteld door een AI via MCP. Er gaat niets naar een AI totdat je op Onthouden tikt, en een afgewezen zin kan niet opnieuw worden voorgesteld.',
+      inboxHint: 'Voorgesteld door je AI-tool. Er gaat niets naar een AI totdat je op Onthouden tikt; een afgewezen zin kan niet opnieuw worden voorgesteld.',
       kept: 'Onthouden',
-      keptEmpty: 'Nog niets. Schrijf er hieronder een, of laat een via MCP verbonden AI een voorstel doen.',
+      keptEmpty: 'Nog niets. Schrijf hieronder een notitie of laat een gekoppelde AI-tool er een voorstellen.',
       byUser: 'Geschreven door jou',
       byAi: (name: string | null) => (name ? `Voorgesteld door ${name}` : 'Voorgesteld door een AI'),
       since: (date: string) => `Sinds ${date}`,
@@ -4438,7 +4639,7 @@ Regels:
       kindRevoked: 'Officiële koppeling verbroken',
       originUser: 'Door jou geschreven',
       originAi: 'AI-antwoord',
-      originMcp: 'Via MCP',
+      originMcp: 'Van je AI-tool',
       statePending: 'Verzenden',
       stateUnknown: 'Aflevering niet bevestigd',
       stateRejected: 'Niet afgeleverd',
@@ -4751,43 +4952,6 @@ Regels:
       imported: (title: string) => `“${title}” geïmporteerd. Kies trainingen en je kunt aan de slag.`,
       fileFilter: 'ZeppBridge-prompt',
     },
-    'components/letters/dataLetters': {
-      tab: 'Je brieven',
-      empty:
-        'Nog geen brieven. Na elke volledige week ontvang je hier een gegevensbrief; je kunt ook een tijdcapsule verzegelen voor je toekomstige zelf.',
-      loadFailed: 'Kon je brieven niet laden',
-      onThisDay: 'Op deze dag',
-      yearsAgo: (years: number) =>
-        years === 1 ? 'Vandaag een jaar geleden' : `Vandaag ${years} jaar geleden`,
-      stepsLabel: 'Stappen',
-      steps: (count: string) => `${count} stappen`,
-      workout: (type: string, km: string | null, minutes: number | null) =>
-        [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-      capsules: 'Tijdcapsules',
-      toFuture: 'Aan: mijn toekomstige zelf',
-      writeFuture: 'Schrijf aan je toekomstige zelf',
-      capsulePlaceholder:
-        'Schrijf aan je toekomstige zelf. Eenmaal verzegeld kan niemand het vóór de datum lezen — zelfs jij nu niet.',
-      openAfter: 'Openen',
-      spanHalfYear: 'over zes maanden',
-      spanOneYear: 'over een jaar',
-      spanThreeYears: 'over drie jaar',
-      seal: 'Verzegelen',
-      sealing: 'Verzegelen…',
-      sealFailed: 'Kon niet worden verzegeld. Probeer het later opnieuw.',
-      sealedUntil: (date: string) => `Verzegeld · opent op ${date}`,
-      sealedOn: (date: string) => `Geschreven op ${date}`,
-      due: 'Het is zover',
-      open: 'Openen',
-      openFailed: 'Kon niet worden geopend. Probeer het later opnieuw.',
-      openedOn: (date: string) => `Geopend op ${date}`,
-      then: 'Bij het schrijven',
-      now: 'Bij het openen',
-      windowNote: 'Telkens het gemiddelde van de voorgaande 28 dagen',
-      weekly: 'Wekelijkse brieven',
-      weekRange: (from: string, to: string) => `${from} – ${to}`,
-      vsBefore: (value: string, percent: string) => `vorige 4 weken ${value} · ${percent}`,
-    },
     'components/workout/workoutImport': {
       open: 'Trainingen importeren',
       close: 'Import sluiten',
@@ -4840,13 +5004,24 @@ Regels:
       lead:
         'Alles hier is experimenteel: het kan veranderen of verdwijnen. Als er iets misgaat, schrijf de auteur vanuit de brievenbus.',
       badge: 'Experimenteel',
-      unstrapImportTitle: 'Trainingen importeren uit unstrap',
+      unstrapImportTitle: 'Een unstrap-back-up importeren',
       unstrapImportSub:
         'Kies een unstrap-back-up-zip: de trainingen die de band en de telefoon hebben vastgelegd (hartslag, route, pauzes) worden geïmporteerd, één per sessie, plus eventuele hartslag, SpO₂, HRV, stappen, rusthartslag en slaap die nog niet op deze computer staan. Aan gegevens gesynchroniseerd vanuit Zepp verandert niets. Scores die unstrap zelf berekent worden overgeslagen. Geïmporteerde sessies staan op de pagina Trainingen, waar ze per stuk ongedaan kunnen worden gemaakt.',
       unstrapImportButton: 'Kies back-up',
+      unstrapFolderTitle: 'Back-upmap koppelen',
+      unstrapFolderSub:
+        'Kies de map waarin de back-ups van je telefoon worden gesynchroniseerd. Elke nieuwe unstrap-back-up wordt automatisch geïmporteerd volgens dezelfde regels als een handmatige import.',
+      unstrapFolderButton: 'Map kiezen',
+      unstrapFolderPick: 'Kies de map met je unstrap-back-ups',
+      unstrapFolderCheck: 'Nu controleren',
+      unstrapFolderResume: 'Automatisch importeren hervatten',
+      unstrapFolderClear: 'Map ontkoppelen',
+      unstrapFolderWaiting: 'Nog geen back-up gevonden',
+      unstrapFolderPaused: 'Automatisch importeren is gestopt omdat je geïmporteerde gegevens ongedaan hebt gemaakt',
+      unstrapFolderFailed: (when: string) => `${when} · de nieuwste back-up kon niet worden gelezen`,
       unstrapExportTitle: 'Exporteren voor unstrap',
       unstrapExportSub:
-        'Schrijft de trainingen op deze computer weg als een zip die unstrap kan importeren (samenvatting en hartslag per training); kies deze onder „Herstellen uit back-up” in unstrap. Ontbrekende waarden blijven leeg, nooit 0. Trainingsbelasting en VO₂max van Zepp worden niet meegenomen.',
+        'Zet de trainingen, hartslag, HRV, stress, SpO₂, stappen en slaap op deze computer in een zip die unstrap kan importeren. Kies die in unstrap bij ‘Herstellen vanaf back-up’. Ontbrekende waarden blijven leeg, nooit 0. De trainingsbelasting en VO₂max van Zepp worden niet meegenomen.',
       unstrapExportButton: 'Exporteren',
       unstrapRange: 'Bereik',
       unstrapRangeDays: (n: number) =>
@@ -4858,6 +5033,62 @@ Regels:
           other: `${workouts} trainingen weggeschreven`,
         }),
       unstrapShow: 'Weergeven in map',
+    },
+    'components/workout/hrRecovery': {
+      after: (minutes: number) => `na ${minutes} min`,
+      atEnd: (bpm: string) => `${bpm} bij afloop`,
+      source: 'Op basis van de hartslag over de hele dag, één meting per minuut',
+      title: 'Hartslag na de training',
+    },
+    'components/workout/swimCard': {
+      avgPace: 'Gem. tempo',
+      bestPace: 'Beste tempo',
+      byStroke: 'Afstand per zwemslag',
+      colIndex: '#',
+      colRest: 'Rust',
+      colStroke: 'Slag',
+      colStrokes: 'Slagen',
+      colSwolf: 'SWOLF',
+      colTime: 'Tijd',
+      eyebrow: 'ZWEMBAD',
+      lengths: 'Baanlengtes',
+      mainStroke: 'Meest gezwommen slag',
+      meters: 'm',
+      per100: '/100 m',
+      perLength: 'Per baan',
+      perStroke: 'Afstand per slag',
+      pool: (meters: string) => `Zwembad van ${meters} m`,
+      spm: 'slagen/min',
+      stroke: {
+        backstroke: 'Rugslag',
+        breaststroke: 'Schoolslag',
+        butterfly: 'Vlinderslag',
+        freestyle: 'Vrije slag',
+        medley: 'Wisselslag',
+        other: 'Overig',
+      },
+      strokeRate: 'Slagfrequentie',
+      strokes: 'Slagen',
+      swolf: 'Gem. SWOLF',
+      title: 'Zwembad',
+    },
+    'components/workout/zeppNote': {
+      cancel: 'Annuleren',
+      done: 'Opgeslagen in Zepp',
+      edit: 'Bewerken',
+      empty: 'Nog geen notitie',
+      heading: 'Notitie in Zepp',
+      notTaken: (what: string) => `Verstuurd naar Zepp, maar de opgehaalde gegevens (${what}) zijn nog niet bijgewerkt. Probeer het over een tijdje opnieuw via ‘Opnieuw ophalen uit de cloud’.`,
+      placeholder: 'Hoe ging de training?',
+      whatBoth: 'RPE en notitie',
+      whatNote: 'notitie',
+      whatRpe: 'RPE',
+      writeBack: 'Opslaan in Zepp',
+      writeHint: (rpe: number | null) =>
+        rpe === null
+          ? 'Na het opslaan haalt ZeppBridge de training opnieuw op uit de cloud om te controleren of Zepp de notitie heeft bewaard.'
+          : `De bovenstaande RPE-score ${rpe} wordt samen met de notitie in Zepp opgeslagen. Daarna haalt ZeppBridge de training opnieuw op om dit te controleren.`,
+      writing: 'Opslaan in Zepp…',
     },
   },
   errors: {
@@ -5178,7 +5409,6 @@ Regels:
     'err.workout_fit.too_large': 'Dit bestand is te groot om een .fit van één training te zijn',
     'err.auth.fresh_start_failed':
       'Kon geen nieuwe gegevensmap voorbereiden; je huidige gegevens zijn ongewijzigd gebleven',
-    'err.letters.capsule_date': 'Die openingsdatum is niet geldig. Kies opnieuw.',
     'err.feedback.toast_failed': 'De systeemmelding kon niet worden getoond.',
     'err.export.my_records':
       'Kon dat bestand niet schrijven. Probeer een andere locatie.',
@@ -5189,6 +5419,8 @@ Regels:
       'Dat bestand is te groot (meer dan 64 MB). Kies voor Strava en Apple Health het volledige exportarchief.',
     'err.import.not_recognized':
       'Dat bestand is geen export van de gekozen bron. Probeer een andere bron.',
+    'err.import.folder':
+      'Deze map kan niet worden gelezen. Controleer of de map nog bestaat.',
     'err.import.read':
       'Kon dat bestand niet lezen. Zorg dat geen ander programma het geopend heeft.',
     'err.ai_task.bad_prompt_file':
@@ -5197,6 +5429,13 @@ Regels:
       'Kon het .zbprompt-bestand niet exporteren. Controleer of het bureaublad beschrijfbaar is.',
     'err.ai_task.prompt_import':
       'Kon dat bestand niet lezen (te groot of kan niet worden geopend).',
+    'err.sleep.not_found': 'Deze slaapregistratie bestaat niet. Mogelijk is die bij een synchronisatie al bijgewerkt',
+    'err.sleep.not_nap': 'Alleen een dutje kan worden verborgen. Dit stuk duurt te lang',
+    'err.strength.invalid': 'Deze oefening kan niet zo worden gewijzigd. Controleer de naam en met welke oefening die wordt samengevoegd',
+    'err.trim.invalid_range': 'Knip minstens 1 seconde weg en houd minstens 1 minuut over',
+    'err.trim.no_series': 'Deze training heeft geen gegevens per seconde, dus afstand en tempo na het inkorten zijn niet te berekenen',
+    'err.ai_task.note_too_long': 'Je notitie bij ‘Over jou’ is te lang (maximaal 4.000 tekens). Maak de notitie korter en probeer het opnieuw.',
+    'err.ai_task.prompt_too_long': 'Je vraag is te lang (maximaal 16.000 tekens). Maak de vraag korter en probeer het opnieuw.',
   },
   backendText: {
     'ui.backup.file_missing': 'Het back-upbestand is niet gevonden',

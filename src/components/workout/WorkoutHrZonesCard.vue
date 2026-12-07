@@ -4,12 +4,16 @@ import GlyphTile from '../GlyphTile.vue';
 import { hrZoneColor } from '../../lib/metricTone';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
+import WorkoutHrRecovery from './WorkoutHrRecovery.vue';
+import type { HeartRateRecovery } from '../../types';
 
 defineProps<{
   zones: {
     totalLabel: string;
     rows: { index: number; range: string; duration: string; percent: number; percentLabel: string }[];
   };
+  /** 结束后心率回落（运动详情才有）。 */
+  recovery?: HeartRateRecovery | null;
 }>();
 const t = useMessages(workoutDetailMessages);
 </script>
@@ -32,6 +36,7 @@ const t = useMessages(workoutDetailMessages);
         <em>{{ row.percentLabel }}</em>
       </li>
     </ul>
+    <WorkoutHrRecovery v-if="recovery && recovery.after.length" :recovery="recovery" />
     <p class="mapping-note"><GlyphTile name="verified" :size="18" />{{ t.hrZonesNote }}</p>
   </section>
 </template>

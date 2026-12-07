@@ -25,7 +25,7 @@ import { onMotionEscape } from './interrupt';
 import { easeAt, OPEN_EASE as WINDOW_EASE, OPEN_MS, timeAt, turnedEase } from './timing';
 import { lessMotion } from './lessMotion';
 import { settleCssAnimations } from './settle';
-import { belowLine, cardReplica, visibleWindow, windowInset, windowPoses, WINDOW_OFFSETS, type WindowRect } from './window';
+import { belowLine, bleedRect, cardReplica, visibleWindow, windowInset, windowPoses, WINDOW_OFFSETS, type WindowPose, type WindowRect } from './window';
 
 export { visibleWindow };
 
@@ -71,6 +71,24 @@ const LAND_HOLD = 0.14;
 const CLOSE_FADE = 0.12;
 /** 真按钮在面板底下亮起来的那一段：遮罩散完（形状走完九成七）以后、面板淡掉以前。 */
 export const SOURCE_IN: readonly [number, number] = [CLOSE_FADE + 0.06, 0.42];
+/** 来处不在面板盖着的范围里（顶栏那枚信件圆钮）：窗口落定以前来处露在外面，提前亮就是圆钮边上多一道弧。等落定再亮。 */
+const SOURCE_IN_OUTSIDE: readonly [number, number] = [CLOSE_FADE, LAND_HOLD];
+/** 没有底板的纸（信纸）飞回来时只剩那枚按钮的半透明拷贝，底下没有实底盖着：真按钮在拷贝淡掉的同一段里接上，不叠成两枚。 */
+const SOURCE_IN_BARE: readonly [number, number] = [0.01, CLOSE_FADE];
+/** 面板打开时的框把来处整个盖住：形变途中窗口才一直包着来处。 */
+export const coversRect = (panel: WindowRect, source: WindowRect, slack = 1): boolean =>
+  source.left >= panel.left - slack && source.top >= panel.top - slack
+  && source.left + source.width <= panel.left + panel.width + slack && source.top + source.height <= panel.top + panel.height + slack;
+/** 关的时候真按钮亮起来的那一段（「开」的时间轴上）。 */
+export const sourceInFor = (bare: boolean, covered: boolean): readonly [number, number] =>
+  bare ? SOURCE_IN_BARE : covered ? SOURCE_IN : SOURCE_IN_OUTSIDE;
+/*
+ * 没有底板的纸的换手（整段时间轴上的进度，不经 onShape）：纸一路缩到和按钮一样大，落定那一刻按钮的拷贝盖上来，
+ * 纸再从它底下淡掉。普通弹窗是内容先淡、拷贝后亮，中间有面板的实底接着；纸自己就是底，先淡掉中间就空了。
+ * 拷贝不能早亮：窗口还比按钮大的时候，它只占左上角那一小块，看着是纸上贴了一枚按钮。
+ */
+const BARE_REPLICA_IN: readonly [number, number] = [LAND_HOLD - 0.01, LAND_HOLD + 0.06];
+const BARE_PAPER_OUT: readonly [number, number] = [0.04, LAND_HOLD];
 /** 关这一组里跟着形状走的那几段（换手）：形状只占停留段以后的时间，按它的进度换算。 */
 const onShape = (offset: number) => LAND_HOLD + (1 - LAND_HOLD) * offset;
 /** 背后的暗色和模糊：关一开始就散，形状走完九成七（倒着放到 0.42）时散完——不再等面板落定以后才散。 */
@@ -157,6 +175,14 @@ const tiltOf = (el: HTMLElement | null | undefined): number => {
 /** 来处比面板宽 / 高时，飞行期间面板的底（.dialog-glass、::after）在哪个方向上撑大了（见 build 里的 --flight-w / --flight-h）。 */
 export interface FlightGrow { width: boolean; height: boolean }
 
+const mixPose = (a: WindowPose, b: WindowPose, t: number): WindowPose => {
+  const at = (x: number, y: number) => x + (y - x) * t;
+  return {
+    rect: { left: at(a.rect.left, b.rect.left), top: at(a.rect.top, b.rect.top), width: at(a.rect.width, b.rect.width), height: at(a.rect.height, b.rect.height) },
+    anchor: { x: at(a.anchor.x, b.anchor.x), y: at(a.anchor.y, b.anchor.y) },
+  };
+};
+
 const posesOf = (from: WindowRect, to: WindowRect) =>
   windowPoses({ rect: from, anchor: { x: from.left, y: from.top } }, { rect: to, anchor: { x: to.left, y: to.top } });
 
@@ -180,14 +206,31 @@ export function edgeBleed(c0: number, b0: number, end: number, full: number): nu
   return c0 <= b0 ? Math.min(full, Math.max(0, c0 - end)) : full;
 }
 
+/**
+ * 没有底板的纸（信纸）：裁切的四条边一路贴着窗口，走到这一步才往外放（露出投影）。
+ * 从 0.9 就开始放的话，左、上两边先放到纸外面，右边还没追上纸的右缘——右边那两个角既没有裁切的圆弧、也还没轮到纸自己的圆角，
+ * 快落定时成了两个直角。到这一步窗口和纸的四边已经重合，四个角一起放开，从头到尾都是纸的那个圆角。
+ */
+const PAPER_OPEN_AT = 0.995;
+
 /** Shared by dialogs and the stage-local star card. Content stays at 1:1 throughout. */
-export function dialogWindowFrames(from: WindowRect, to: WindowRect, panel: WindowRect, radius: number, bleedEnd = false, grow?: FlightGrow): Keyframe[] {
+export function dialogWindowFrames(from: WindowRect, to: WindowRect, panel: WindowRect, radius: number, bleedEnd = false, grow?: FlightGrow, paper = false): Keyframe[] {
   const poses = posesOf(from, to);
   const last = poses.length - 1;
+  const offsets: number[] = [...WINDOW_OFFSETS];
+  if (paper) {
+    const part = (PAPER_OPEN_AT - offsets[last - 1]!) / (1 - offsets[last - 1]!);
+    poses.splice(last, 0, mixPose(poses[last - 1]!, poses[last]!, part));
+    offsets.splice(last, 0, PAPER_OPEN_AT);
+  }
   return poses.map((pose, i) => {
     const dx = pose.anchor.x - panel.left, dy = pose.anchor.y - panel.top;
+    if (paper && i === last + 1) {
+      const frame = { left: panel.left + dx, top: panel.top + dy, width: panel.width, height: panel.height };
+      return { offset: 1, transform: `translate(${dx}px, ${dy}px)`, clipPath: windowInset(bleedRect(pose.rect, Math.max(radius, 36)), frame, radius, true) };
+    }
     let clipRect: WindowRect = pose.rect;
-    if (bleedEnd && i === last) {
+    if (bleedEnd && !paper && i === last) {
       // 左 / 上：面板跟着窗口左上角走，画着的东西的左 / 上边就是窗口的左 / 上边，往外放只露出投影，怎么放都不跳。
       // 右 / 下：见 edgeBleed（画着的东西包括撑大了的底，所以来处比面板宽的跑鞋不会在落地前露出那截宽底）。
       const full = Math.max(radius, 36);
@@ -197,7 +240,7 @@ export function dialogWindowFrames(from: WindowRect, to: WindowRect, panel: Wind
       const bottom = edgeBleed(prev.rect.top + prev.rect.height, prev.anchor.y + paint.height, pose.rect.top + pose.rect.height, full);
       clipRect = { left: pose.rect.left - full, top: pose.rect.top - full, width: pose.rect.width + full + right, height: pose.rect.height + full + bottom };
     }
-    return { offset: WINDOW_OFFSETS[i], transform: `translate(${dx}px, ${dy}px)`,
+    return { offset: offsets[i], transform: `translate(${dx}px, ${dy}px)`,
       // DOMRect dimensions are prototype getters, so spreading the object loses them.
       clipPath: windowInset(clipRect, { left: panel.left + dx, top: panel.top + dy, width: panel.width, height: panel.height }, radius, true) };
   });
@@ -245,6 +288,8 @@ interface Live {
   origin: FlightOrigin | null;
   /** 关着（已经从 Vue 那里摘下来、挂回 body 当一段画面）。 */
   closing: boolean;
+  /** 裁切的圆角（一整段飞行里是同一个值）。 */
+  radius?: number;
 }
 
 const lives = new WeakMap<HTMLElement, Live>();
@@ -341,10 +386,20 @@ const radiusFor = (origin: FlightOrigin | null, panel: HTMLElement) => {
 };
 
 /**
+ * 这段飞行的裁切圆角。没有底板的纸打开时用纸自己的圆角：第一帧窗口里只有来处的拷贝（它自己带圆角），纸从露面到落定是同一个角。
+ * 收回时用来处的圆角，落在那颗圆钮上严丝合缝；开到一半掉头接着用这段开的圆角（`corner`），不在半路换一个。
+ */
+const cornerFor = (origin: FlightOrigin | null, windowEl: HTMLElement | null, panel: HTMLElement, closing: boolean, corner?: number) => {
+  if (corner !== undefined) return corner;
+  if (windowEl && !closing) return parseFloat(getComputedStyle(windowEl).borderTopLeftRadius) || 0;
+  return radiusFor(origin, windowEl ?? panel);
+};
+
+/**
  * 建「开」的那一段（往终点放的方向）。`closing` 时建好以后摆到终点、倒着放——关就是开的原路倒回。
  * 返回飞行；落地时：往终点落 = 开好了，往起点落 = 收回去了（撤掉这段画面）。
  */
-function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin | null, closing: boolean, veilFrom = NEARLY_HIDDEN): Live | null {
+function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin | null, closing: boolean, veilFrom = NEARLY_HIDDEN, corner?: number): Live | null {
   const bare = panel.classList.contains('is-bare');
   const windowEl = panel.querySelector<HTMLElement>('[data-dialog-window]');
   const objectMode = bare && !windowEl;
@@ -397,7 +452,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     const grow: FlightGrow | undefined = source && from && (from.width > final.width + 0.5 || from.height > final.height + 0.5)
       ? { width: from.width > final.width + 0.5, height: from.height > final.height + 0.5 } : undefined;
     const shape = { easing: shapeEase, hold: closing ? LAND_HOLD : 0 };
-    flight.add(panel, dialogWindowFrames(start, target, final, radiusFor(origin, windowEl ?? panel), true, grow), shape);
+    live.radius = cornerFor(origin, windowEl, panel, closing, corner);
+    flight.add(panel, dialogWindowFrames(start, target, final, live.radius, true, grow, !!windowEl), shape);
     const content = windowEl
       ? (windowEl.querySelector<HTMLElement>('[data-dialog-content]') ?? windowEl)
       : panel.querySelector<HTMLElement>(':scope > .dialog-scroll');
@@ -414,7 +470,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       // 来处的底铺满整个飞行窗口（替身底下一层，和替身同进同出）：窗口比来处大的那几帧露出的也是来处所在的那块底（信纸），
       // 不是面板自己的实底——来处是信纸上一枚小标签时，以前飞着的是一块深色（浅色下是白色）的方块，落地前在标签上压成一颗深色药丸。
       // 替身自己的样式（类名带的淡底色、圆角）不动，画在这层上面。
-      const fill = source ? fillBehind(source) : null;
+      // 没有底板的纸不铺：纸自己就是底。顶栏里的按钮也不铺：它身后没有卡，找到的是页面的深色画布，铺上去就是一块没边的黑板。
+      const fill = source && !bare && !source.closest('.shell-head') ? fillBehind(source) : null;
       if (fill) {
         const backing = document.createElement('div');
         Object.assign(backing.style, { position: 'absolute', left: '0', top: '0', width: 'var(--flight-w, 100%)', height: 'var(--flight-h, 100%)', zIndex: '3', borderRadius: 'inherit', background: fill, pointerEvents: 'none' });
@@ -450,7 +507,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     if (closing && source) {
       // 真按钮在面板底下提前亮起来（[data-dialog-source="fading"] 不再被样式表压成透明，透明度交给这一段）。
       source.setAttribute('data-dialog-source', 'fading');
-      flight.add(source, [{ opacity: 1 }, { opacity: 1, offset: SOURCE_IN[0] }, { opacity: 0, offset: SOURCE_IN[1] }, { opacity: 0 }]);
+      const [at, until] = sourceInFor(bare, coversRect(target, from ?? start));
+      flight.add(source, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
     }
     // 开：窗口一开始长就换手（正文画好了就接，最早 4%）。
     // 以前只有小来处（一颗按钮，「动笔写信」的绿色块一直跟着走）这样，卡片这类大来处要等到
@@ -460,11 +518,14 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     const earliest = 0.04;
     if (closing) {
       // 关：倒着放。内容在回程前段淡掉，替身接着亮起来（CLOSE_CONTENT_OUT / CLOSE_REPLICA_IN 上面的说明）。
-      if (content) flight.add(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: onShape(CLOSE_CONTENT_OUT[0]) }, { opacity: 1, offset: onShape(CLOSE_CONTENT_OUT[1]) }, { opacity: 1 }]);
+      const landed = (span: readonly [number, number]): readonly [number, number] => [onShape(span[0]), onShape(span[1])];
+      const contentOut = bare ? BARE_PAPER_OUT : landed(CLOSE_CONTENT_OUT);
+      const replicaIn = bare ? BARE_REPLICA_IN : landed(CLOSE_REPLICA_IN);
+      if (content) flight.add(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: contentOut[0] }, { opacity: 1, offset: contentOut[1] }, { opacity: 1 }]);
       // 底层比替身早亮：内容一开始淡就铺上来源那块底（盖在淡掉的内容上），不留面板自己的深色实底在中间露一下。
       for (const layer of replicaLayers) {
-        const [at, until] = layer === replica ? CLOSE_REPLICA_IN : [CLOSE_CONTENT_OUT[0] + 0.06, CLOSE_CONTENT_OUT[1]];
-        flight.add(layer, [{ opacity: 1 }, { opacity: 1, offset: onShape(at) }, { opacity: 0, offset: onShape(until) }, { opacity: 0 }]);
+        const [at, until] = layer === replica ? replicaIn : landed([CLOSE_CONTENT_OUT[0] + 0.06, CLOSE_CONTENT_OUT[1]]);
+        flight.add(layer, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
       }
     } else {
       // 开：内容画好了（下一帧以后）才和替身换手，最早在 earliest。
@@ -549,7 +610,8 @@ const close = (backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
   const current = lives.get(backdrop);
   const interruptedAt = current && current.flight.running() ? current.flight.progress() : null;
   current?.flight.dispose();
-  const live = build(backdrop, panel, origin, true);
+  const corner = interruptedAt !== null && interruptedAt < 1 ? current?.radius : undefined;
+  const live = build(backdrop, panel, origin, true, NEARLY_HIDDEN, corner);
   if (live) {
     if (interruptedAt !== null && interruptedAt < 1) {
       const pos = Math.max(16, onShape(closeTimeFor(interruptedAt)) * live.flight.duration);

@@ -10,16 +10,21 @@
 |---|---|---|---|---|---|---|
 | 高级数据同步 / 历史补拉 | ✓ | ✓ 手动、自动、首连后补 180 天 | ✓ `sync` | ✓ `sync_now`（调用 CLI 同步） | — | 拒绝 |
 | 官方开放平台授权与拉取 | ✓ | ✓ 授权经 Cloudflare 中转 | ✓ 使用桌面授权同步和续期：`sync`、`sleep-history`、`workout-details` | `sync_now` 走 CLI | — | 不适用 |
-| 导入（保留轨迹分段的 GPX、包含多场运动或力量组的 FIT、Strava 导出包、Apple 健康；Beta 实验室里的 unstrap 备份） | ✓ | ✓ | ✗ | — | — | 不适用 |
+| 导入（保留轨迹分段的 GPX、包含多场运动或力量组的 FIT、Strava 导出包、Apple 健康；Beta 实验室里的 unstrap 备份，手动或从关联的文件夹自动导入） | ✓ | ✓ | ✗ | — | — | 不适用 |
 | 本地重解析 | ✓ | ✓ 启动时按修订号自动、设置里手动 | ✓ `reprocess` | — | — | 不适用 |
-| 数据导出（JSON / CSV / 带分段的 GPX / 含力量组的 FIT；「带走我的一切」；Beta 实验室里的 unstrap zip） | ✓ | ✓ | ✓ `export`（JSON / CSV / GPX / FIT） | ✓ `export_data`（JSON，最多 366 天） | — | 拒绝 |
-| 交给 AI（单个 `.md` 任务包） | ✓ | ✓ | ✗ | 和任务范围共享任务定义 | — | 是它的来源 |
+| 数据导出（JSON / CSV / 带分段的 GPX / 含力量组的 FIT；设置页按时段导出 CSV；「带走我的一切」；Beta 实验室里的 unstrap zip） | ✓ | ✓ | ✓ `export`（JSON / CSV / GPX / FIT） | ✓ `export_data`（JSON，最多 366 天） | — | 拒绝 |
+| 本地修正：用改好的 FIT 替换一场运动（逐组可选用文件或云端的）、裁掉运动的头尾、隐藏误判的小睡；都能撤销，入库的记录不动 | ✓ | ✓ | ✓ `fit-override`（整份文件）；`export --include-hidden` | 读到的就是修正后的 | 读到的就是修正后的 | 不适用 |
+| 交给 AI（单个 `.md` 任务包；范围超过 120 天按周汇总、超过 730 天按月，最后 14 天仍逐条） | ✓ | ✓ | ✗ | 和任务范围共享任务定义 | — | 是它的来源 |
 | 只读查询：运动 / 指标 / 睡眠 / 饮食 / 生活事件 / 数据健康 / 基线 | ✓ | ✓ 各页面 | `status` 只给概况 | ✓ 16 个工具 | 部分：`/health`、`/workouts/{id}/series` | 只管 MCP |
 | 履历写入：伤病、生活事件、比赛、跑鞋、运动感受、运动类型 | ✓ | ✓ 读写 | ✓ `shoes`、`races`、`set-type`、`hide`、`restore` | ✓ 六个写工具，每一次都记进「AI 最近的改动」、可撤销 | — | 拒绝 |
+| 写回 Zepp：运动的 RPE 和备注（只限高级通道同步来的运动；写完从云端重取这一场确认）；Zepp 里改过的运动名和备注会读回来 | ✓ | ✓ 运动详情「你的感受」 | ✗ | — | — | 不适用 |
 | 备份、校验、排队恢复 | ✓ | ✓ | ✗ | — | — | 不适用 |
 | 训练计划起草 / 发到手表 | ✓ | ✓ 粘贴 AI 回复、周视图、单天精调 | ✗ | ✓ 起草；发布要打开「允许 AI 直接发布训练计划」 | — | 拒绝 |
 | 跑后打分 | ✓ | ✓ 概览小卡、计划留档 | ✗ | ✓ `get_training_plan` 里读（`recentFeedback`），`annotate_workout` 写 | — | 拒绝 |
+| 力量进步：单动作曲线、个人纪录、每周肌群组数与容量、动作本地名 / 归并 / 肌群修正 | ✓ 只算有逐组记录的场次，缺的列出来 | ✓ 训练页「力量进步」卡，今日一问「力量同动作」 | ✓ `analyze strength` | ✓ `get_strength_progress`（只读） | — | 拒绝 |
+| 分析：同路线对比、心率区间周分布、两段时间对比 | ✓ 每项带来源、单位、时间窗、覆盖 | 部分：训练页的周区间、今日一问「同一路线」 | ✓ `analyze route` / `zones` / `compare` | ✓ `get_route_comparison`、`get_heart_rate_zone_weeks`、`get_period_comparison` | — | 拒绝 |
 | 睡前日志与睡醒心情（Zepp App 同一份） | ✓ 同步时拉回全部；在这里记的只存本机 | ✓ 首页早安打卡、今日一问「昨晚」、睡眠页睡前因素、睡眠列表上改一晚 | ✗ | ✓ `get_sleep_detail` 里读（`bedtimeJournal`） | — | 不带 |
+| 交给 AI 的提问模板（MCP prompts） | ✓ | 同题的「今日一问」 | — | ✓ 十个，数据按发牌规则挑好，经现有工具取 | — | 只列复盘这次和近几次对比，只看授权的运动 |
 | 教练笔记（AI 记忆） | ✓ | ✓ 改 / 删 / 导出 Markdown；交给 AI 的 `.md` 自动带上 | ✗ | ✓ `propose_coach_note`（立即生效，可在「AI 最近的改动」里撤销） | — | 拒绝 |
 | 账号归属（一个库一个账号） | ✓ | ✓ | ✓ 同步前核对 | — | — | 不适用 |
 
@@ -34,8 +39,9 @@
 | `list_workouts`、`get_workout_insight`、`get_workout_detail` | 只看授权的运动；排除的字段不出去（`get_workout_detail` 连心率区间、步幅这类能算回来的也去掉）；洞察基线按授权集重算 |
 | `get_workout_series` | 精确轨迹一律不给；任务排除了任一字段的运动，逐点序列整个拒绝 |
 | `get_metric_series`、`get_metric_records`、`list_sleep_sessions`、`get_sleep_detail` | 裁到授权日期窗；排除的指标拒绝、排除的字段不出现；归不进任何类别的指标拒绝 |
-| `get_food_data` | 只给按天摄入合计（归身体类），不给逐条饮食 |
+| `get_food_data` | 只给按天摄入合计（归身体类），不给逐条饮食；任务关掉饮食就都不给 |
 | `list_available_metrics`、`list_life_events`、`get_data_health`、`get_baselines` | 整库视角，整体拒绝 |
+| `get_strength_progress`、`get_route_comparison`、`get_heart_rate_zone_weeks`、`get_period_comparison` | 跨日聚合，裁到授权日期就不是同一个结论，整体拒绝 |
 | `get_training_context`、`get_athlete_profile`、`get_training_plan`、`draft_training_plan`、`publish_training_plan`、`propose_coach_note` | 跨类别、跨日期或训练计划账本，整体拒绝 |
 | 写入和动作工具（`save_*`、`annotate_workout`、`set_workout_type`、`sync_now`、`export_data`） | 整体拒绝 |
 
@@ -56,5 +62,7 @@
 - **官方开放平台**：压力、血氧、经期、体重秤、房颤要另外向 Zepp 申请；长日期范围会被静默截断，所以按 ≤90 天分块拉；官方的每小时步数不全，以高级数据的逐分钟数据为主。详见[官方接口事实](official-api-facts.zh-CN.md)。
 - **换账号**：一个 `data` 只装一个账号。设置里的「换个账号从头开始」会把当前 `data` 挪到 `data-before-时间`。两条渠道配置成不同账号时，桌面端将官方补充同步错误写入日志，CLI 在官方渠道结果中报告。
 - **官方运动明细**：某条永久拿不到时会先放下，隔段时间再试。
+- **在 Zepp App 里改过的运动**：高级数据的明细存过一次后不再拉；最近 30 天的运动，列表里的修改时间变了就重拉那一场（每轮同步最多 5 场，拉不到或不完整就留着原来的）。记账之前就存下的明细，修改时间晚于拉取时间的也重拉一次。更早的、隐藏的、导入的不自动重拉；运动详情的「来源信息」里有「从云端重取」，点一下只重拉这一场，早于 30 天的也行。官方通道的明细不重拉。
+- **运动负荷平衡**：7 天、28 天和急慢比只在那几天的运动列表都拉全、每场都有负荷值时才出；今天还没过完，不算。旧库在一次本地重解析时从留存的运动列表补出这份记录，列表已经清掉的日子补不出。
 - **自更新**：静默——打开就查，有新版本就在后台下载（验签），左上角标志外圈画进度、下好后亮一圈；用户点「更新」才替换，替换前先等同步 / 补拉结束。安装版走 NSIS（passive），便携版原地换 exe，Apple 芯片的 macOS 换 `.app`；Linux 交给包管理器或手动下载。便携版要求每次发版都带 `windows-x86_64-portable` 包（`scripts/release/package-portable.ps1`）。
 - **升级**：单向，升上去回不去；回 2.x 只能用升级前快照，而快照在库确认完好后会自动删掉。

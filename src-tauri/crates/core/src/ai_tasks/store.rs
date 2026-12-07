@@ -17,8 +17,10 @@ use std::path::Path;
 // 64 个运动 × 365 天的窗口已经覆盖任何真实任务。
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_NAME_CHARS: usize = 200;
-const MAX_PROMPT_CHARS: usize = 16_000;
-const MAX_NOTE_CHARS: usize = 4_000;
+pub(crate) const MAX_PROMPT_CHARS: usize = 16_000;
+/// 「关于你」的备注上限。设置里保存时就按它挡，任务校验也用它——两处曾经不一致：
+/// 备注能存得比任务允许的长，之后每次交给 AI 都报「任务内容不符合要求」。
+pub(crate) const MAX_NOTE_CHARS: usize = 4_000;
 const MAX_WORKOUT_IDS: usize = 64;
 const MAX_ID_CHARS: usize = 200;
 const MAX_ATTACHMENTS: usize = 16;
@@ -70,10 +72,10 @@ fn normalize_task_impl(task: &AiTask, require_title: bool) -> Result<AiTask> {
         return Err(invalid("任务标题过长"));
     }
     if task.prompt.chars().count() > MAX_PROMPT_CHARS {
-        return Err(invalid("提示词过长"));
+        return Err(AiTaskError::prompt_too_long());
     }
     if task.personal_note.chars().count() > MAX_NOTE_CHARS {
-        return Err(invalid("个人备注过长"));
+        return Err(AiTaskError::note_too_long());
     }
     if task.workout_ids.len() > MAX_WORKOUT_IDS {
         return Err(invalid("一次任务最多关联 64 条运动"));

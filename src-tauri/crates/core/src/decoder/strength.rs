@@ -11,6 +11,32 @@ use serde_json::Value;
 /// 国际磅转千克精确系数。
 pub const LB_TO_KG: f64 = 0.45359237;
 
+/// `lap` 第 23 列：这一行的重量格（`col[21]`）按什么记。
+///
+/// 已核实的只有四个码。`-1` 和表外码没有含义依据，按千克原样读（见 #170：整场都不是
+/// 0 / 1 的表款，重量格就是千克），表外码另记一行日志。
+///
+/// `11` 是 Zepp 训练模板的重量写法：数值是千克的十倍（16 kg 记 `160.0`，Zepp App 显示
+/// 16 kg），和模板字段 `strengthWeight` 的 `"425-1"` = 42.5 kg 同一套单位。在 Zepp App 里
+/// 改过的组重量也是十倍，同一场里没改过的行仍是千克，所以只能逐行看这一列，不能整场除，
+/// 更不能看数值大小。十倍写法有没有另外的 lb 码，没有样本；`1`（lb）只按手表的原样读法处理。
+const LAP_WEIGHT_KG: i64 = 0;
+const LAP_WEIGHT_LB: i64 = 1;
+const LAP_WEIGHT_TENTH_KG: i64 = 11;
+const LAP_WEIGHT_BODYWEIGHT: i64 = 15;
+
+/// 一行的重量：原单位下的数值、单位、换算后的千克。没有重量（自重、`-1`、超范围）为 `None`。
+fn lap_weight(cell: Option<f64>, code: Option<i64>) -> Option<(f64, &'static str, f64)> {
+    let cell = cell.filter(|w| *w > 0.0)?;
+    let (value, unit, kg) = match code {
+        Some(LAP_WEIGHT_BODYWEIGHT) => return None,
+        Some(LAP_WEIGHT_TENTH_KG) => (cell / 10.0, "kg", cell / 10.0),
+        Some(LAP_WEIGHT_LB) => (cell, "lb", cell * LB_TO_KG),
+        _ => (cell, "kg", cell),
+    };
+    (value <= 2_000.0).then(|| (round2(value), unit, round3(kg)))
+}
+
 /// 九大肌群稳定键白名单（测试据此守住字典与前端多语言表一一对齐）。
 pub const STRENGTH_MUSCLE_GROUPS: [&str; 9] = [
     "chest",
@@ -197,7 +223,7 @@ pub struct HistoryStrengthSummary {
 ///
 /// 跑步/骑行等计圈在 `col[2]` 填距离、`col[5]` 填递增累计秒数；
 /// 力量训练每行 62 列（至少要读到 `col[28]`），`col[2] == 0`、`col[5] == 0`、
-/// `col[21]` 重量、`col[22]` 次数、`col[23]` 单位（0 = kg、1 = lb）、`col[28]` 动作编号、
+/// `col[21]` 重量、`col[22]` 次数、`col[23]` 重量的记法（见 [`lap_weight`]）、`col[28]` 动作编号、
 /// `col[43]` 毫秒时长（列含义见 #163）。
 ///
 /// 结构判断（列数、距离与累计秒为 0）是整份的：有一行不像力量训练，就当它是跑步分圈，整份不要。
@@ -265,16 +291,20 @@ pub fn parse_strength_sets(data: &serde_json::Map<String, Value>) -> Vec<Strengt
             .filter(|reps| (0..=10_000).contains(reps))
             .map(|reps| reps as i32);
         let raw_unit = int(&cols, 23);
-        let unit_code = raw_unit.filter(|unit| matches!(unit, 0 | 1));
-        // 重量只看 col[21] 本身：自重动作写 -1 自然为空。单位格不是 0 / 1 时
-        // （有的表款写 -1）按 kg 记，不再连重量一起丢掉——以前这样整场每组都没有重量。
+        // 自重动作的重量格写 -1 或 0，自然为空。
         let weight_cell = float(&cols, 21);
-        let weight_raw = weight_cell.filter(|w| *w > 0.0 && *w <= 2_000.0);
-        if weight_cell.is_some_and(|w| w > 2_000.0) {
+        let weight = lap_weight(weight_cell, raw_unit);
+        if weight.is_none()
+            && raw_unit != Some(LAP_WEIGHT_BODYWEIGHT)
+            && weight_cell.is_some_and(|w| w > 0.0)
+        {
             weight_out_of_range += 1;
         }
         if let Some(unit) = raw_unit {
             unit_codes.insert(unit);
+            if weight.is_some() {
+                log_unknown_weight_code(unit);
+            }
         }
         let ms_raw = int(&cols, 43).unwrap_or(-1);
         let sec_int = int(&cols, 1).unwrap_or(-1);
@@ -282,28 +312,28 @@ pub fn parse_strength_sets(data: &serde_json::Map<String, Value>) -> Vec<Strengt
         // 组间休息：没有动作（或动作是 0「未选动作」）、没有次数、没有重量。不算一组。
         // 有的表款把组间休息记成动作 0 的一行（时长就是休息计时），以前会被当成一组
         // 「未选动作 × 0」，总组数也跟着多出来。
-        if matches!(action_code, None | Some(0)) && reps.unwrap_or(0) == 0 && weight_raw.is_none() {
+        if matches!(action_code, None | Some(0)) && reps.unwrap_or(0) == 0 && weight.is_none() {
             continue;
         }
         let action_code = action_code.unwrap_or(-1);
         let reps = reps.unwrap_or(0);
-        if action_code > 0 || reps > 0 || weight_raw.is_some() || unit_code == Some(1) || ms_raw > 0
+        if action_code > 0
+            || reps > 0
+            || weight.is_some()
+            || raw_unit == Some(LAP_WEIGHT_LB)
+            || ms_raw > 0
         {
             saw_positive_signal = true;
         }
 
-        let weight_unit = if unit_code == Some(1) { "lb" } else { "kg" }.to_string();
-        let (weight_value, weight_kg) = match weight_raw {
-            Some(raw) => {
-                let kg = if unit_code == Some(1) {
-                    round3(raw * LB_TO_KG)
-                } else {
-                    round3(raw)
-                };
-                (Some(round2(raw)), Some(kg))
-            }
-            None => (None, None),
-        };
+        let weight_value = weight.map(|(value, _, _)| value);
+        let weight_kg = weight.map(|(_, _, kg)| kg);
+        let weight_unit = match weight {
+            Some((_, unit, _)) => unit,
+            None if raw_unit == Some(LAP_WEIGHT_LB) => "lb",
+            None => "kg",
+        }
+        .to_string();
 
         let duration_ms = if ms_raw > 0 && ms_raw <= 3_600_000 {
             Some(ms_raw)
@@ -460,6 +490,25 @@ fn log_unrecognised_shape(source: &str, value: Option<&Value>, known: &[&str]) {
             "力量训练条目带未读取的字段（{} 条）：{signature}",
             items.len()
         );
+    }
+}
+
+/// 带重量的行出现不认识的重量记法码时，每个码每次进程记一次（只记码，不记重量）。
+fn log_unknown_weight_code(code: i64) {
+    use std::collections::BTreeSet;
+    use std::sync::{Mutex, OnceLock};
+    static SEEN: OnceLock<Mutex<BTreeSet<i64>>> = OnceLock::new();
+
+    if matches!(
+        code,
+        -1 | LAP_WEIGHT_KG | LAP_WEIGHT_LB | LAP_WEIGHT_TENTH_KG | LAP_WEIGHT_BODYWEIGHT
+    ) {
+        return;
+    }
+    let seen = SEEN.get_or_init(|| Mutex::new(BTreeSet::new()));
+    let mut seen = seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if seen.len() < 64 && seen.insert(code) {
+        tracing::info!("力量训练逐组重量带不认识的记法码 {code}，按千克原样读取");
     }
 }
 

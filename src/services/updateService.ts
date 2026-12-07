@@ -12,7 +12,7 @@
 import { reactive, ref } from 'vue';
 import { demoIpcActive, invoke, listen } from '../lib/bridge/ipc';
 import { toUserMessage } from '../lib/bridge';
-import { rememberUpdate, restoreUpdateNotice } from './updateNotice';
+import { pendingUpdateNotice, rememberUpdate, restoreUpdateNotice } from './updateNotice';
 
 export type UpdatePhase =
   | 'idle' | 'checking' | 'downloading' | 'ready' | 'applying' | 'up_to_date' | 'failed' | 'unsupported';
@@ -57,6 +57,12 @@ const listenOnce = () => {
   return listening;
 };
 
+/** 库里记着点过「知道了」的版本（updateNotice.ts 的 restoreUpdateNotice）；读不到或太慢就当没有，不拖住来信。 */
+const librarySeen = (): Promise<string | null> => Promise.race([
+  invoke<string | null>('update_notice_seen', { seen: null }).catch(() => null),
+  new Promise<null>((resolve) => { setTimeout(() => resolve(null), 3000); }),
+]);
+
 let versionLoading: Promise<void> | null = null;
 const loadCurrentVersion = (): Promise<void> => {
   if (updateState.currentVersion) return Promise.resolve();
@@ -64,7 +70,7 @@ const loadCurrentVersion = (): Promise<void> => {
     try {
       const { getVersion } = await import('@tauri-apps/api/app');
       updateState.currentVersion = await getVersion();
-      restoreUpdateNotice(updateState.currentVersion);
+      restoreUpdateNotice(updateState.currentVersion, pendingUpdateNotice() ? await librarySeen() : null);
     } catch {
       // Reading the version must not prevent an update; allow a later retry.
     } finally { versionLoading = null; }

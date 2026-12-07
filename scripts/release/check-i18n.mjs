@@ -37,6 +37,9 @@ const SKIP_FILES = [
   'views/landing/zh-TW.ts', // 繁体中文落地页语言包
   'views/landing/p4/zh-TW.ts', // 繁体中文 P4 章节语言包
   'views/landing/film/locales/zh-TW.ts', // 繁体中文演示片字幕语言包
+  'views/landing/ja.ts', // 日语落地页语言包
+  'views/landing/p4/ja.ts', // 日语 P4 章节语言包
+  'views/landing/film/locales/ja.ts', // 日语演示片字幕语言包
   'demo/dialogueCopy.ts', // Typed ten-language demo dialogue strings.
 ];
 
@@ -104,6 +107,11 @@ const ALLOWED = [
     file: 'demo/dataset.ts',
     text: "lactate_threshold_pace: '秒/公里'",
     why: '后端配速的稳定单位键，由 lib/aiTask/metrics.ts 的 unitLabel 本地化。',
+  },
+  {
+    file: 'demo/hands.ts',
+    text: "['workout_count', '次', 35]",
+    why: 'Demo backend fact unit; the interface localizes it through the metric unit table.',
   },
   {
     file: 'demo/facts.ts',
@@ -363,8 +371,12 @@ const ALLOWED_PROSE = [
   { file: 'components/BackfillOffer.vue', text: 'offer.error', why: '补拉循环里已经过 toUserMessage（先查码）的错误句。' },
   { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'fit.note', why: '#140 前端自己的提示（workoutDetailMessages），不是后端散文。' },
   { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'fit.error', why: '#140 已经过 toUserMessage（先查 err.workout_fit.* 码）的错误句。' },
-  { file: 'components/weeklyFactText.ts', text: 'fact.reason', why: 'reason_code 优先，未知码才显示后端原文（周报卡和每周来信共用）。' },
-  { file: 'components/letters/DataLetterSheet.vue', text: 'letter.note', why: '时间胶囊里用户自己写给将来的话，原样显示。' },
+  { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'trim.note', why: '前端自己的提示（trimMessages），不是后端散文。' },
+  { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'trim.error', why: '已经过 toUserMessage（先查 err.trim.* 码）的错误句。' },
+  { file: 'views/WorkoutDetail.vue', text: 'trim.error', why: '同上，传给裁剪弹窗。' },
+  { file: 'views/SleepDetail.vue', text: 'hiddenNaps.error', why: '已经过 toUserMessage 的错误句。' },
+  { file: 'views/SleepList.vue', text: 'hiddenNaps.error', why: 'useHiddenNaps 已经过 toUserMessage（先查 err.sleep.* 码）的错误句。' },
+  { file: 'components/weeklyFactText.ts', text: 'fact.reason', why: 'reason_code 优先，未知码才显示后端原文（周报卡、每周卡和第一封来信共用）。' },
   { file: 'composables/useBackups.ts', text: 'verification.problem', why: 'verifyProblemText 按 problem_code 分支，未知码才回落。' },
   { file: 'components/BackupPanel.vue', text: "verifications[item.id].problem", why: '只用来判断有没有失败，显示走 verifyProblemText。' },
   {
@@ -501,9 +513,9 @@ if (missingCodes.length || unusedCodes.length) {
  */
 
 const LOCALES_DIR = join(srcDir, 'i18n', 'locales');
-const EXPECTED_PACK_LOCALES = ['nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'zh-TW'];
+const EXPECTED_PACK_LOCALES = ['nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'zh-TW', 'ca', 'ja'];
 /** 本身就写汉字的语言包：不查「非中文包里出现 CJK」。 */
-const CJK_PACK_LOCALES = new Set(['zh-TW']);
+const CJK_PACK_LOCALES = new Set(['zh-TW', 'ja']);
 
 /* —— 极简文案表扫描器 ——
  * 不是真 parser：只对付 `key: '…'`、`key: {…}`、`key: (a,b)=>…`、

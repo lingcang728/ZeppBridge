@@ -11,6 +11,7 @@
  * 牌在 `box` 里竖直居中，思维树的线（AiComposer 的 threadTree）一直接在牌的中线上。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { RouterLink } from 'vue-router';
 import CapsuleWheel from '../../CapsuleWheel.vue';
 import SegmentTrack from '../../SegmentTrack.vue';
 import Icon from '../../Icon.vue';
@@ -27,6 +28,10 @@ import type { FutureFace } from '../../../composables/ai/useStageSend';
 import { useAiTaskDraft } from '../../../composables/useAiTaskDraft';
 import { aiTaskIssueText } from '../../../lib/aiTask/copy';
 import type { Box } from '../../../lib/aiTask/stageLayout';
+import { useSyncController } from '../../../composables/useSyncController';
+import { useMessages } from '../../../i18n';
+import { bodyStatusMessages } from '../../../views/BodyStatus.i18n';
+import { officialOnlyNoteMessages } from '../../OfficialOnlyNote.i18n';
 import { useBridgeText } from '../bridge/bridge.i18n';
 import { useStageText } from './stage.i18n';
 
@@ -48,20 +53,21 @@ const front = ref<HTMLElement | null>(null);
 const input = ref<HTMLTextAreaElement | null>(null);
 const body = ref<HTMLElement | null>(null);
 
-/* ---------- 模板：五档玻璃分段（自由问 + 四个模板），同旧的模板胶囊 ---------- */
-type Intent = 'free' | 'sleep' | 'week' | 'workout' | 'next';
+/* ---------- 模板：六档玻璃分段（自由问 + 五个模板），同旧的模板胶囊 ---------- */
+type Intent = 'free' | 'sleep' | 'week' | 'food' | 'workout' | 'next';
 const TEMPLATE_OF: Record<Exclude<Intent, 'free'>, { id: string; days: number }> = {
-  sleep: { id: 'sleep_review', days: 14 }, week: { id: 'week_review', days: 7 }, workout: { id: 'recovery_run', days: 14 }, next: { id: 'next_week', days: 30 },
+  sleep: { id: 'sleep_review', days: 14 }, week: { id: 'week_review', days: 7 }, food: { id: 'food_recovery', days: 30 }, workout: { id: 'recovery_run', days: 14 }, next: { id: 'next_week', days: 30 },
 };
 const intents = computed(() => [
   { value: 'free' as Intent, label: s.value.freeIntent },
   { value: 'sleep' as Intent, label: s.value.sleepShort, title: t.value.sleepIntentHint },
   { value: 'week' as Intent, label: s.value.weekShort, title: t.value.weekIntentHint },
+  { value: 'food' as Intent, label: s.value.foodShort, title: t.value.foodIntentHint },
   { value: 'workout' as Intent, label: s.value.workoutShort, title: t.value.workoutIntentHint },
   { value: 'next' as Intent, label: s.value.nextShort, title: t.value.nextIntentHint },
 ]);
 const intent = computed<Intent>(() => (Object.entries(TEMPLATE_OF).find(([, v]) => v.id === ctl.draft.value.template_id)?.[0] as Intent | undefined) ?? 'free');
-const questionsOf = (text: typeof t.value) => ({ sleep: text.sleepQuestion, week: text.weekQuestion, workout: text.workoutQuestion, next: text.nextQuestion });
+const questionsOf = (text: typeof t.value) => ({ sleep: text.sleepQuestion, week: text.weekQuestion, food: text.foodQuestion, workout: text.workoutQuestion, next: text.nextQuestion });
 const pick = async (next: Intent) => {
   if (props.disabled || next === intent.value) return;
   if (next === 'free') {
@@ -97,6 +103,11 @@ watch(t, (now, before) => {
  */
 const wheelItems = computed(() => intents.value.map(({ value, label }) => ({ value, label })));
 const wheelSpan = computed(() => Math.max(160, Math.round(props.box.width - 36)));
+/** 饮食只走「高级数据」：只连了官方授权时，说明那一行换成「去哪里连」。 */
+const bodyText = useMessages(bodyStatusMessages);
+const officialText = useMessages(officialOnlyNoteMessages);
+const { appStatus } = useSyncController();
+const foodMissing = computed(() => intent.value === 'food' && appStatus.value?.data_source === 'official');
 const intentHint = computed(() => intents.value.find((one) => one.value === intent.value)?.title ?? null);
 
 /* ---------- 换面 ---------- */
@@ -175,11 +186,12 @@ defineExpose({ front, body, turn });
         <template v-if="face === 'question'">
           <label class="question">
             <span>{{ t.composer }}</span>
-            <textarea ref="input" :value="ctl.draft.value.prompt" :placeholder="t.placeholder" :disabled="disabled" @input="ctl.setPrompt(($event.target as HTMLTextAreaElement).value)"></textarea>
+            <textarea ref="input" maxlength="16000" :value="ctl.draft.value.prompt" :placeholder="t.placeholder" :disabled="disabled" @input="ctl.setPrompt(($event.target as HTMLTextAreaElement).value)"></textarea>
           </label>
           <div class="templates">
             <CapsuleWheel class="intent-wheel" loop :span="wheelSpan" :items="wheelItems" :model-value="intent" :disabled="disabled" :aria-label="t.composer" @update:model-value="pick" />
-            <Transition name="hint-swap" mode="out-in"><small v-if="intentHint" :key="intent" class="intent-hint">{{ intentHint }}</small></Transition>
+            <Transition name="hint-swap" mode="out-in"><small v-if="foodMissing" key="food-missing" class="intent-hint">{{ bodyText.intakeNeedsAdvanced }} <RouterLink to="/settings/account">{{ officialText.action }}</RouterLink></small>
+              <small v-else-if="intentHint" :key="intent" class="intent-hint">{{ intentHint }}</small></Transition>
           </div>
           <ul v-if="blocked.length || (steps.prepare.state === 'failed' && steps.prepare.errorText)" class="issues" role="alert">
             <li v-for="(issue, i) in blocked" :key="i"><Icon name="warning" :size="13" />{{ aiTaskIssueText(issue) }}</li>
@@ -212,6 +224,7 @@ defineExpose({ front, body, turn });
 .intent-wheel { max-width: 100%; }
 .intent-wheel :deep(.wheel-item) { font-size: var(--fs-sm); }
 .intent-hint { max-width: 100%; color: var(--subtle); font-size: var(--fs-2xs); line-height: 1.5; text-align: center; }
+.intent-hint a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }
 .hint-swap-enter-active, .hint-swap-leave-active { transition: opacity 160ms ease, translate 200ms ease; }
 .hint-swap-enter-from { opacity: 0; translate: 0 4px; }
 .hint-swap-leave-to { opacity: 0; translate: 0 -4px; }

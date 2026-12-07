@@ -55,12 +55,15 @@ fn night(db: &Database, days_ago: i64, minutes: i64, deep: i64) {
         .unwrap();
 }
 
+/// 当天触发的几张（每周卡只要上周有数据就在，另有一组用例）。
 fn codes(list: &[Suggestion]) -> Vec<&'static str> {
     list.iter()
+        .filter(|card| !matches!(card, Suggestion::WeekReview { .. }))
         .map(|card| match card {
             Suggestion::WorkoutDone { .. } => "workout_done",
             Suggestion::SleepPoor { .. } => "sleep_poor",
             Suggestion::LongIdle { .. } => "long_idle",
+            Suggestion::WeekReview { .. } => "week_review",
         })
         .collect()
 }
@@ -243,4 +246,144 @@ fn hand_facts_carry_route_ends_races_and_nightly_recovery() {
     assert!(lines[0].route.len() >= 20 && lines[0].route.len() <= 30);
     assert_eq!(lines[0].hr.len() as i64, facts::HR_POINTS);
     assert!(lines[1].route.is_empty() && lines[1].hr.is_empty());
+}
+
+/// 力量训练的牌带上每个动作的最高重量；没有逐组记录的那次是空的，不编一个。
+#[test]
+fn hand_facts_carry_the_lifts_of_a_strength_session() {
+    let db = Database::in_memory().unwrap();
+    for (id, days_ago, kg) in [("first", 9, 50.0), ("second", 2, 55.0)] {
+        workout(&db, id, "strength", days_ago, 40);
+        db.conn
+            .execute(
+                "INSERT INTO workout_strength_sets(workout_id, set_index, action_code, reps,
+                    weight_value, weight_unit, weight_kg)
+                 VALUES(?1, 1, 2999, 8, ?2, 'kg', ?2)",
+                params![id, kg],
+            )
+            .unwrap();
+    }
+    workout(&db, "blank", "strength", 1, 40);
+    let facts = db.hand_facts(today(), 30).unwrap();
+    let lifts = |id: &str| {
+        let found = facts.workouts.iter().find(|w| w.workout_id == id).unwrap();
+        found.lifts.clone()
+    };
+    assert!(!lifts("first")[0].record, "第一场没有可比的");
+    let second = &lifts("second")[0];
+    assert_eq!(
+        (second.action_code, second.top_weight_kg, second.record),
+        (2999, Some(55.0), true)
+    );
+    assert!(lifts("blank").is_empty());
+}
+
+fn metric(db: &Database, date: &str, metric: &str, value: f64) {
+    db.insert_daily_metric(&crate::models::DailyMetric {
+        date: date.into(),
+        metric: metric.into(),
+        value,
+        unit: "bpm".into(),
+        source_scope: crate::models::SourceScope::Device,
+        device_id: None,
+    })
+    .unwrap();
+}
+
+fn week(db: &Database, day: &str) -> Option<(String, String, WeekHeadline)> {
+    let day = NaiveDate::parse_from_str(day, "%Y-%m-%d").unwrap();
+    db.suggestions(day)
+        .unwrap()
+        .into_iter()
+        .find_map(|card| match card {
+            Suggestion::WeekReview {
+                week_start,
+                week_end,
+                headline,
+                ..
+            } => Some((week_start, week_end, headline)),
+            _ => None,
+        })
+}
+
+/// 2026-11-16（周一）之前 28 天每天一个读数，那一周（11-09 ~ 11-15）另给。
+fn weeks(db: &Database, name: &str, before: f64, during: f64) {
+    let monday = NaiveDate::from_ymd_opt(2026, 11, 9).unwrap();
+    for back in 1..=28 {
+        metric(
+            db,
+            &(monday - Duration::days(back)).to_string(),
+            name,
+            before,
+        );
+    }
+    for ahead in 0..7 {
+        metric(
+            db,
+            &(monday + Duration::days(ahead)).to_string(),
+            name,
+            during,
+        );
+    }
+}
+
+#[test]
+fn the_week_is_over_only_after_sunday() {
+    let end = |text: &str| {
+        week_review::last_completed_week_end(NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap())
+            .to_string()
+    };
+    // 2026-11-16 是周一：上周日刚过完。
+    assert_eq!(end("2026-11-16"), "2026-11-15");
+    // 周日当天那周还没完，取上一个周日。
+    assert_eq!(end("2026-11-15"), "2026-11-08");
+    assert_eq!(end("2026-11-14"), "2026-11-08");
+}
+
+#[test]
+fn the_weekly_card_names_the_biggest_change_against_the_previous_four_weeks() {
+    let db = Database::in_memory().unwrap();
+    // 压力变 12%（一步 10%），静息心率变 8%（一步 4%）：静息心率变得更不寻常。
+    weeks(&db, "stress", 50.0, 56.0);
+    weeks(&db, "resting_hr", 50.0, 54.0);
+    let (start, end, headline) = week(&db, "2026-11-18").unwrap();
+    assert_eq!((start.as_str(), end.as_str()), ("2026-11-09", "2026-11-15"));
+    assert_eq!(headline.metric, "resting_hr");
+    assert_eq!(headline.value, 54.0);
+    assert_eq!(headline.baseline, Some(50.0));
+    assert_eq!(headline.delta_percent, Some(8.0));
+    assert_eq!(headline.direction.as_deref(), Some("higher"));
+    assert_eq!(headline.days, 7);
+
+    // 用户排除的指标不上标题，恢复后回来。
+    db.set_metric_excluded("resting_hr", true).unwrap();
+    assert_eq!(week(&db, "2026-11-18").unwrap().2.metric, "stress");
+    db.set_metric_excluded("resting_hr", false).unwrap();
+    assert_eq!(week(&db, "2026-11-18").unwrap().2.metric, "resting_hr");
+}
+
+#[test]
+fn the_weekly_card_stays_the_same_all_week_and_changes_on_monday() {
+    let db = Database::in_memory().unwrap();
+    weeks(&db, "resting_hr", 50.0, 54.0);
+    let monday = week(&db, "2026-11-16").unwrap();
+    assert_eq!(week(&db, "2026-11-22").unwrap(), monday, "周日还是这一张");
+    // 下一周一天数据都没有：不出，不拿上上周的顶。
+    assert!(week(&db, "2026-11-23").is_none());
+}
+
+#[test]
+fn without_a_baseline_the_weekly_card_only_states_the_week() {
+    let db = Database::in_memory().unwrap();
+    assert!(week(&db, "2026-11-18").is_none(), "空库不出");
+    for date in ["2026-11-10", "2026-11-11", "2026-11-12"] {
+        metric(&db, date, "resting_hr", 52.0);
+    }
+    metric(&db, "2026-11-12", "stress", 40.0);
+    let (_, _, headline) = week(&db, "2026-11-18").unwrap();
+    assert_eq!(headline.metric, "resting_hr", "说有数的天数最多的那一项");
+    assert_eq!(headline.value, 52.0);
+    assert_eq!(headline.baseline, None);
+    assert_eq!(headline.delta_percent, None);
+    assert_eq!(headline.direction, None);
 }

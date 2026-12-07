@@ -32,13 +32,27 @@ const REST_SECONDS = 90;
 
 const routineOf = (workout: Workout): Move[] => (Math.floor(Date.parse(workout.start_time) / 604_800_000) % 2 === 0 ? PUSH : PULL_LEGS);
 
+/** 越早的一场重量越轻（每八周一档，杠铃 2.5 kg、哑铃 1 kg），力量进步才看得出在往上走；最近八周就是上面写的重量。 */
+const lighter = (workout: Workout, kg: number): number => {
+  const steps = Math.max(0, Math.floor((Date.now() - Date.parse(workout.start_time)) / (56 * 86_400_000)));
+  return Math.max(kg * 0.6, kg - steps * (kg >= 20 ? 2.5 : 1));
+};
+/** 偶尔一场只有汇总、没有逐组记录（真实数据里也有）：界面如实说没有。 */
+const withoutSets = (workout: Workout): boolean => Math.floor(Date.parse(workout.start_time) / 604_800_000) % 11 === 5;
+
 /** 某一场演示力量训练的逐组明细（和 WorkoutSeries.strength 同形）。 */
 export const demoStrengthDetail = (workout: Workout): StrengthWorkoutDetail => {
+  const detail = wholeDetail(workout);
+  return withoutSets(workout) ? { ...detail, sets: [], total_volume_kg: null } : detail;
+};
+
+const wholeDetail = (workout: Workout): StrengthWorkoutDetail => {
   const moves = routineOf(workout);
   const base = workout.avg_hr ?? 118;
   const sets: StrengthSetRow[] = [];
   for (const move of moves) {
-    for (const [reps, kg, sec, lb] of move.sets) {
+    for (const [reps, full, sec, lb] of move.sets) {
+      const kg = full === null || lb ? full : lighter(workout, full);
       const index = sets.length + 1;
       const zepp = CATALOG.get(move.code);
       sets.push({
@@ -99,7 +113,7 @@ export const buildStrengthWorkouts = (now: Date, days: number, deviceId: string)
     if (day.getDay() !== 2 || Math.floor(back / 7) % 4 === 3) continue;
     const start = at(now, -back, 19, 10);
     const draft = { start_time: iso(start), avg_hr: 112 + (back % 5) * 2 } as Workout;
-    const detail = demoStrengthDetail(draft);
+    const detail = wholeDetail(draft);
     const work = detail.sets.reduce((sum, s) => sum + (s.duration_ms ?? 0) / 1000, 0);
     const seconds = Math.round(work + (detail.rest_seconds ?? 0));
     const end = new Date(start.getTime() + seconds * 1000);

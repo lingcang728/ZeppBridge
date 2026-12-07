@@ -53,6 +53,11 @@ impl Default for Workout {
             sample_count: 0,
             zepp_source: None,
             zepp_type: None,
+            local_trim: None,
+            sport_title: None,
+            memo: None,
+            swim: None,
+            heart_rate_recovery: None,
         }
     }
 }
@@ -165,6 +170,41 @@ pub struct Workout {
     /// Zepp history `type` integer. Running is `1`.
     #[serde(default)]
     pub zepp_type: Option<i32>,
+    /// 用户裁掉了头尾：起止、距离、心率等已是裁剪后的值。没裁剪就没有这个字段。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_trim: Option<crate::storage::WorkoutTrim>,
+    /// 这次运动在 Zepp App 列表里的标题（用户能改，比如「下肢力量训练」）。云端没给是空。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sport_title: Option<String>,
+    /// 用户在 Zepp App 里给这次运动写的备注（明细 `memo` 的 `summary`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memo: Option<String>,
+    /// 泳池游泳的整场汇总。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swim: Option<crate::decoder::swim_summary::SwimSummary>,
+    /// 运动结束后的心率回落。云端的运动记录没有这一项，是拿结束时的运动心率和
+    /// 之后几分钟的全天心率（每分钟一个点）算的，只在运动详情里给。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heart_rate_recovery: Option<HeartRateRecovery>,
+}
+
+/// 运动结束后的心率回落（见 [`Workout::heart_rate_recovery`]）。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HeartRateRecovery {
+    /// 结束那一刻的运动心率（运动逐点数据的最后一个心率）。
+    pub end_bpm: i32,
+    /// 结束后第 1、2、3 分钟附近的全天心率点；哪一分钟没有点就没有那一行。
+    pub after: Vec<HeartRateRecoveryPoint>,
+    /// 数据从哪来：`all_day_heart_rate`。
+    pub source: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HeartRateRecoveryPoint {
+    pub minutes: i32,
+    pub bpm: i32,
+    /// `end_bpm - bpm`，回落了多少；心率反而升高时是负数。
+    pub drop_bpm: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -271,6 +311,9 @@ pub struct WorkoutLapRow {
     /// 同 [`WorkoutSplitRow::avg_cadence_spm`]。间歇课每一段的步频靠它。
     #[serde(default)]
     pub avg_cadence_spm: Option<f64>,
+    /// 泳池里的一趟才有：泳姿、划水次数、SWOLF、每划距离、这一趟之后的池边休息。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool: Option<crate::decoder::PoolLength>,
 }
 
 /// 力量训练的一组明细（来自云端 detail `lap` 62 列）。

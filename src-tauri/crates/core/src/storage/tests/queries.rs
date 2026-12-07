@@ -779,3 +779,66 @@ fn workout_gear_id_survives_persist_and_reads_back_in_list_and_detail() {
         Some("c89d4256-cd4a-4b51-9c55-3f1d2a6e7b10")
     );
 }
+
+/// 运动后心率回落：结束时的运动心率对上之后第 1、2、3 分钟附近的全天心率；同一分钟两台设备各一条取平均，
+/// 隔得太远的点不算，结束时没有运动心率就不给。
+#[test]
+fn heart_rate_recovery_pairs_the_last_workout_beat_with_all_day_minutes_after() {
+    let db = Database::in_memory().unwrap();
+    let end = ts() + chrono::Duration::minutes(30);
+    db.insert_workout(&Workout {
+        workout_id: "hrr".into(),
+        workout_type: "run".into(),
+        normalized_type: "run".into(),
+        effective_type: "run".into(),
+        start_time: ts(),
+        end_time: end,
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(
+        db.get_workout_detail("hrr")
+            .unwrap()
+            .unwrap()
+            .heart_rate_recovery,
+        None
+    );
+    for (offset, bpm) in [(-20_i64, 170), (-5, 176), (0, 178)] {
+        db.conn
+            .execute(
+                "INSERT INTO workout_samples(workout_id, timestamp, heart_rate) VALUES('hrr', ?1, ?2)",
+                params![(end + chrono::Duration::seconds(offset)).to_rfc3339(), bpm],
+            )
+            .unwrap();
+    }
+    for (offset, bpm, device) in [
+        (-60_i64, 175.0, "watch"),
+        (58, 150.0, "watch"),
+        (58, 152.0, "strap"),
+        (125, 131.0, "watch"),
+        (300, 100.0, "watch"),
+    ] {
+        db.conn
+            .execute(
+                "INSERT INTO metric_samples(metric, timestamp, value, unit, source_scope, device_id)
+                 VALUES ('heart_rate', ?1, ?2, 'bpm', 'device', ?3)",
+                params![(end + chrono::Duration::seconds(offset)).to_rfc3339(), bpm, device],
+            )
+            .unwrap();
+    }
+    let recovery = db
+        .get_workout_detail("hrr")
+        .unwrap()
+        .unwrap()
+        .heart_rate_recovery
+        .expect("结束后有全天心率点");
+    assert_eq!(recovery.end_bpm, 178);
+    assert_eq!(recovery.source, "all_day_heart_rate");
+    let after = recovery
+        .after
+        .iter()
+        .map(|point| (point.minutes, point.bpm, point.drop_bpm))
+        .collect::<Vec<_>>();
+    // 第 1 分钟两条取平均 151；第 2 分钟 125 秒那条；第 3 分钟没有 45 秒内的点。
+    assert_eq!(after, vec![(1, 151, 27), (2, 131, 47)]);
+}

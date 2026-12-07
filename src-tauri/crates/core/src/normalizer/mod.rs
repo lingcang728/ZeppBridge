@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 mod band;
 mod band_items;
 mod blood_pressure;
+mod change_marks;
 mod device;
 mod food;
 mod metrics;
@@ -22,11 +23,14 @@ mod wellness;
 
 use band_items::*;
 use blood_pressure::*;
+pub use change_marks::WorkoutChangeMark;
 use device::*;
 use food::*;
+pub use food::{FoodBucket, FoodRecord, FOOD_INTAKE_METRICS};
 use metrics::*;
 pub use official::{official_stage_anchor, official_workout_type, OfficialSleep};
 pub use parse::payload_is_explicitly_empty;
+pub(crate) use parse::DATA_ARRAY_KEYS;
 use parse::*;
 pub use wellness::*;
 
@@ -69,6 +73,13 @@ impl<T> NormalizedBatch<T> {
         }
         Ok(records)
     }
+}
+
+/// 运动历史摘要里除了常规字段之外的两样：运动自己的标题、泳池游泳的整场汇总（JSON）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WorkoutHistoryExtras {
+    pub title: Option<String>,
+    pub swim_json: Option<String>,
 }
 
 pub struct Normalizer;

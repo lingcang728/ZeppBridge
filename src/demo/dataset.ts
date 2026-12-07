@@ -8,7 +8,7 @@
 import { at, clamp, dayKey, iso, makeRng, round, type Rng } from './rng';
 import { buildStrengthWorkouts } from './strength';
 import { metricExtrema } from '../lib/metricSeries';
-import type { MetricSeries, MetricSeriesPoint, SleepSession, SleepStageSlice, Workout } from '../types';
+import type { MetricSeries, MetricSeriesPoint, NightTrack, SleepSession, SleepStageSlice, Workout } from '../types';
 
 export const DEMO_DEVICE_ID = 'DEMO0000BAND01';
 export const DAYS = 365;
@@ -104,6 +104,31 @@ export const sleepStageSlices = (session: SleepSession): SleepStageSlice[] => {
     cursor += length;
   }
   return slices;
+};
+
+/** 一晚的逐点读数：深睡时心率压低、HRV 抬高，后半夜慢慢回升。心率最多断一段（手腕松了），看得到缺口怎么画。 */
+export const nightTracks = (session: SleepSession): NightTrack[] => {
+  const slices = sleepStageSlices(session);
+  const from = new Date(session.start_time).getTime();
+  const span = new Date(session.end_time).getTime() - from;
+  const rng = makeRng((Number(session.sleep_id.split(':')[2]) % 100_000) + 7);
+  const stageAt = (at: number) => slices.find((slice) => at < new Date(slice.end_time).getTime())?.stage ?? 'light';
+  const lift: Record<string, number> = { deep: -5, light: 0, rem: 5, awake: 13 };
+  const line = (metric: string, unit: string, step: number, value: (at: number, part: number) => number): NightTrack => {
+    const points: Array<[number, number]> = [];
+    for (let at = from; at <= from + span; at += step * 60_000) points.push([at, round(value(at, (at - from) / span), 0)]);
+    return { metric, unit, points };
+  };
+  let drift = 0;
+  const wander = (size: number) => (drift = clamp(drift * 0.9 + rng.between(-size, size), -size * 4, size * 4));
+  const heart = line('heart_rate', 'bpm', 1, (at, part) => 57 - 6 * Math.sin(part * Math.PI) + lift[stageAt(at)] + wander(0.9));
+  heart.points = heart.points.filter(([at]) => at < from + span * 0.56 || at > from + span * 0.62);
+  return [
+    heart,
+    line('hrv_rmssd', 'ms', 2, (at) => 46 - lift[stageAt(at)] * 1.5 + wander(2.4)),
+    line('spo2', '%', 5, (_, part) => clamp(96.6 + Math.sin(part * 9) * 0.8 + rng.between(-0.8, 0.8), 92, 100)),
+    line('respiratory_rate', 'brpm', 1, (at) => 14 + lift[stageAt(at)] * 0.16 + rng.between(-0.9, 0.9)),
+  ];
 };
 
 /* —— 运动 —— */

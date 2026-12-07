@@ -1,6 +1,6 @@
-//! 导出命令：运动详情的 FIT 写盘、交给 AI 的打包、导出目录校验。
+//! 导出命令：运动详情的 FIT 写盘、设置页按时段导出 CSV、交给 AI 的打包、导出目录校验。
 //!
-//! JSON / CSV / GPX 的写盘命令只有旧 Explore 页在用，随它一起删了；CLI 的
+//! JSON / GPX 的写盘命令只有旧 Explore 页在用，随它一起删了；CLI 的
 //! `export` 直接调 core，不经过这里。
 
 use super::*;
@@ -20,6 +20,7 @@ pub async fn copy_workout_gpx(
             end_date: None,
             data_types: vec!["workouts".to_owned()],
             detail: ExportDetail::Full,
+            include_hidden: false,
         })
     })
     .await?;
@@ -98,6 +99,76 @@ pub async fn save_fit_export(
         generated_at: Utc::now().to_rfc3339(),
         file_count: Some(files.len()),
     })
+}
+
+/// 设置页「导出表格」：选一段日期和几类数据，写成一个 CSV（和 CLI `export --format csv`
+/// 是同一个转换器，长表、带 BOM，Excel 直接打开不乱码）。
+///
+/// 自己的导出不套用「不交给 AI」的指标排除，和 FIT / CLI 一致。
+#[tauri::command]
+pub async fn save_csv_export(
+    state: tauri::State<'_, AppState>,
+    selection: ExportSelection,
+    path: String,
+) -> std::result::Result<ExportResult, AppError> {
+    let path = validate_csv_path(&path)?;
+    let mut selection = selection;
+    // CSV 只放逐条值，摘要模式会把逐分钟心率合并掉，所以总是读完整载荷。
+    selection.detail = ExportDetail::Full;
+    let (export, record_count) = spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.build_ai_export_value(&selection)
+    })
+    .await?;
+    if record_count == 0 {
+        return Err(AppError::new(
+            "err.export.empty_range",
+            "这段时间没有可导出的记录",
+        ));
+    }
+    let (text, rows) = zeppbridge_core::export_formats::to_csv(&export)
+        .map_err(|_| AppError::new("err.export.empty_range", "这段时间没有可导出的记录"))?;
+    let bytes = text.len();
+    let target = path.clone();
+    crate::commands::join_blocking(
+        tokio::task::spawn_blocking(move || write_file_atomically(&target, text.as_bytes())).await,
+    )?
+    .map_err(|error| {
+        AppError::new(
+            "err.export.write_failed",
+            format!("写入 CSV 导出失败: {error}"),
+        )
+        .with_params(serde_json::json!({ "format": "CSV" }))
+    })?;
+    Ok(ExportResult {
+        path: path.to_string_lossy().into_owned(),
+        record_count: rows,
+        bytes,
+        generated_at: Utc::now().to_rfc3339(),
+        file_count: None,
+    })
+}
+
+/// CSV 的保存位置：保存对话框给的绝对路径，扩展名必须是 `.csv`，不能是已有目录。
+pub(super) fn validate_csv_path(value: &str) -> std::result::Result<PathBuf, AppError> {
+    let trimmed = value.trim();
+    let path = PathBuf::from(trimmed);
+    if trimmed.is_empty() || !path.is_absolute() {
+        return Err(AppError::new(
+            "err.export.path_not_absolute",
+            "保存位置必须是绝对路径",
+        ));
+    }
+    if path.is_dir()
+        || !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("csv"))
+    {
+        return Err(
+            AppError::new("err.export.write_failed", "CSV 要保存成 .csv 文件")
+                .with_params(serde_json::json!({ "format": "CSV" })),
+        );
+    }
+    Ok(path)
 }
 
 /// Prepare a privacy-preserving payload for an external AI provider.

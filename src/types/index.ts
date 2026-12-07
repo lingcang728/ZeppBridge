@@ -11,4 +11,5 @@ export * from './export';
 export * from './lifeEvents';
 export * from './logbook';
 export * from './rings';
+export * from './strength';
 export * from './trainingPlan';

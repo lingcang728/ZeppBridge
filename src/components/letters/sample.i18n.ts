@@ -50,7 +50,7 @@ const messages = defineMessages({
 }, {
   short: 'Muestra',
   attached: '1 muestra de estructura adjunta',
-  attachedMany: (count: number) => `${count} muestras de estructura adjuntas`,
+  attachedMany: (count: number) => count === 1 ? '1 muestra de estructura adjunta' : `${count} muestras de estructura adjuntas`,
   attach: 'Adjuntar la muestra de estructura de este entreno',
   remove: 'Quitar la muestra de estructura',
   hint: 'Los datos brutos de un entreno con solo nombres de campo, estructura y códigos como estilo, distancia y duración. La frecuencia cardiaca y demás datos de salud se sustituyen; se eliminan coordenadas, dispositivo y cuenta',
@@ -65,7 +65,7 @@ const messages = defineMessages({
   missing: 'Este entreno no tiene datos brutos guardados; prueba con otro',
   none: 'Aún no hay entrenos en tu biblioteca',
   keep: 'Adjuntar esta',
-  keepMany: (count: number) => `Adjuntar estas ${count}`,
+  keepMany: (count: number) => count === 1 ? 'Adjuntar esta' : `Adjuntar estas ${count}`,
   cancel: 'No adjuntar',
   close: 'Cerrar',
   writeAuthor: 'Escribir al autor',

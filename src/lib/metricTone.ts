@@ -38,6 +38,11 @@ const TONES: Record<string, MetricTone> = {
   active_calories: 'calories',
   active_minutes: 'altitude',
   training_load: 'training',
+  // 力量进步
+  strength_top_weight: 'power',
+  strength_reps: 'pace',
+  strength_volume: 'stride',
+  strength_one_rep_max: 'altitude',
   vo2max: 'vo2',
   // 乳酸阈值：阈值心率红、阈值配速蓝（牌面对角斜切双色，1A·A8）
   lactate_threshold_hr: 'heart',
@@ -73,6 +78,24 @@ export const toneColor = (tone: MetricTone, colors: ZeppSemanticColors): string 
 /** 这项指标在当前主题下的颜色。 */
 export const metricColor = (metric: string): string =>
   toneColor(metricTone(metric), chartPalettes[resolvedTheme.value].series);
+
+/** `a` 占 `ratio`，其余是 `b`（canvas 要真颜色，用不了 color-mix）。 */
+const mixHex = (a: string, b: string, ratio: number): string => {
+  const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  return `#${[1, 3, 5].map((at) => Math.round(channel(a, at) * ratio + channel(b, at) * (1 - ratio)).toString(16).padStart(2, '0')).join('')}`;
+};
+
+/** 九大肌群的颜色：运动详情的肌群胶囊、训练页每周肌群图同一份。 */
+const MUSCLE_TONES: Record<string, MetricTone> = {
+  chest: 'heart', back: 'brand', shoulders: 'training', biceps: 'pace', triceps: 'stride',
+  forearms: 'altitude', core: 'calories', glutes: 'sleepLight',
+};
+export const muscleColor = (group: string): string => {
+  const colors = chartPalettes[resolvedTheme.value].series;
+  // 腿和肩同是绿色系：腿往品牌色靠一截。
+  if (group === 'legs') return mixHex(colors.training, colors.brand, 0.65);
+  return toneColor(MUSCLE_TONES[group] ?? 'brand', colors);
+};
 
 /**
  * 心率区间色：Z0 → Z5 由凉到热（蓝、薄荷绿、黄绿、黄、橙、红）。运动详情的心率图和区间卡、运动列表每行的细条、

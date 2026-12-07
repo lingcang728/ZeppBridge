@@ -13,6 +13,7 @@ import GlyphTile from '../GlyphTile.vue';
 import SegmentTrack, { type SegmentItem } from '../SegmentTrack.vue';
 import { trackPointAt, type RouteCanvas } from '../../lib/workoutRoute';
 import { routeCursor, setRouteCursor } from '../../composables/useRouteCursor';
+import { afterMotion } from '../../lib/motion/budget';
 import { allowMapAlways, initialRouteMode, mapAlwaysAllowed, rememberRouteMode, type RouteViewMode } from '../../lib/mapTiles';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
@@ -30,6 +31,9 @@ let allowedThisPage = false;
 
 /** 图表悬停那一刻在路线上的位置；没在指图表、或那一刻没有轨迹（暂停、丢信号）时为 null。 */
 const cursorPoint = computed(() => (props.canvas ? trackPointAt(props.canvas.track, routeCursor.value) : null));
+/* 地图等切页的形变落地再建：建图、量尺寸、画轨迹、解码瓦片都压在主线程上，飞到一半画面会停住。 */
+const settled = ref(false);
+afterMotion(() => { settled.value = true; });
 onBeforeUnmount(() => setRouteCursor(null));
 
 const fallBack = () => {
@@ -101,8 +105,8 @@ const onConsentKey = (event: KeyboardEvent) => {
       <SegmentTrack class="route-mode" :items="modeItems" :model-value="shownMode" :aria-label="t.routeModeAria" compact no-wrap @update:model-value="pick" />
     </div>
     <div class="route-wrap" :class="{ 'has-notice': failed && mode === 'local' }">
-      <WorkoutRouteMap v-if="mode === 'map'" :key="attempt" :canvas="canvas" :cursor="cursorPoint" :label="t.routeMapAria" @failed="fallBack" />
-      <div v-if="mode === 'local'" class="route-canvas-texture" aria-hidden="true"></div>
+      <WorkoutRouteMap v-if="mode === 'map' && settled" :key="attempt" :canvas="canvas" :cursor="cursorPoint" :label="t.routeMapAria" @failed="fallBack" />
+      <div v-if="mode === 'local' || !settled" class="route-canvas-texture" aria-hidden="true"></div>
       <svg v-if="mode === 'local'" class="route-svg" :viewBox="canvas.viewBox" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="t.routeSvgAria">
         <path v-for="(road, index) in canvas.ghosts" :key="`ghost-${index}`" class="ghost-road" :d="road.d" fill="none" :stroke-opacity="road.opacity" />
         <path class="route-glow" :d="canvas.glow" fill="none" />

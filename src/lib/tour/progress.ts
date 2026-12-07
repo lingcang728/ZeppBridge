@@ -31,6 +31,13 @@ export const needsRetour = (firstLaunchHandled: boolean, rawVersion: string | nu
   firstLaunchHandled && storedTourVersion(rawVersion) < TOUR_VERSION;
 
 /**
+ * WebView 的存储里没有「首次启动处理过」，库里却记着看过引导：存储丢了（数据目录换了、被清理），
+ * 不是新装。`stored` 是库里记的版本，0 = 没看过。
+ */
+export const storageWasLost = (firstLaunchHandled: boolean, stored: number): boolean =>
+  !firstLaunchHandled && stored > 0;
+
+/**
  * 就地讲解只讲眼前已经出现的步骤；返回保留下来的步骤下标（文案序号不变）。
  * `open: 'pickDays'` 的那一步要先点开牌桌，牌还没出来：只要「挑日子」按钮在，就算在。
  */

@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Parcours', text: 'Records personnels, compte à rebours de courses et mur de médailles. Vos chaussures vous signalent quand leur distance est atteinte.', scene: 'journal' },
       { id: 'feel', title: 'Ressenti d’après-séance', text: 'Évaluez votre séance, notez les courbatures et indiquez vos chaussures.', scene: 'feel' },
       { id: 'import', title: 'Importation et organisation', text: 'Importez des fichiers GPX, FIT et des exports Strava. Sélectionnez-en plusieurs pour modifier leur type ou les masquer en bloc.', scene: 'import' },
-      { id: 'letters', title: 'Boîte aux lettres', text: 'Une lettre de l’auteur à chaque version. Répondez-lui, il vous lira et vous répondra. Ainsi qu’une lettre chaque semaine sur vos données.', scene: 'letters' },
+      { id: 'letters', title: 'Boîte aux lettres', text: 'Une lettre de l’auteur à chaque version. Répondez-lui, il vous lira et vous répondra.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Envoyer à l’IA', title: 'Profitez de vos abonnements existants. Sans surcoût.', lead: 'Sélectionnez les jours : vos relevés sont rassemblés en un seul fichier. Confiez-le à votre IA préférée, échangez, puis rapportez votre premier brouillon.', points: [
       { id: 'providers', title: 'Huit IA au choix', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok et Qwen. Utilisez vos comptes et quotas habituels.', scene: 'ai' },
@@ -65,7 +65,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: 'Confidentialité et sécurité', text: 'Identifiants protégés par le système. Les jetons ne figurent jamais dans les journaux.', icon: 'browser-login' },
       { id: 'filename', title: 'Nom des fichiers', text: 'Définissez la nomenclature des fichiers exportés vers l’IA.', icon: 'document' },
       { id: 'folder', title: 'Emportez tout avec vous', text: 'Vos données restent dans un dossier sur cet ordinateur, et tout ce que vous avez consigné ici — évaluations, plans, tâches IA — s’exporte dans un seul fichier JSON.', icon: 'database' },
-      { id: 'language', title: 'Quatorze langues', text: 'Chinois simplifié et traditionnel, English, Español et bien d’autres. Changez à tout moment.', icon: 'profile' },
+      { id: 'language', title: 'Quinze langues', text: 'Chinois simplifié et traditionnel, English, Español et bien d’autres. Changez à tout moment.', icon: 'profile' },
     ],
   },
   nav: [

@@ -9,7 +9,7 @@
  * 贴回的那一版的邮票，盖寄出那天的邮戳；作者处理过的，处理结果像一枚红章盖在信封右下。点开和来信同一套：
  * 翻面、拆火漆、抽出自己写的那封。还没寄出去的（离线待寄）没有邮戳。
  * 作者一对一回复过的（3.1.1）：信封左下多一枚「作者回信」章，拆开先是自己写的那页，再是作者那页（黑墨水）。
- * 批次 7 的每周数据来信、时间胶囊、那年今天收在「你的信」（DataLetters.vue）。
+ * 第一封来信（第一次同步完成后寄的那一封）排在「来信」最前面，带圆邮戳（FirstLetterTile.vue）。
  */
 import './paper.css';
 import './letterRail.css';
@@ -20,9 +20,9 @@ import SegmentTrack from '../SegmentTrack.vue';
 import PostageStamp from './PostageStamp.vue';
 import EnvelopeTile from './EnvelopeTile.vue';
 import LetterEnvelope from './LetterEnvelope.vue';
-import DataLetters from './DataLetters.vue';
+import FirstLetterTile from './FirstLetterTile.vue';
+import { useFirstLetter } from './useFirstLetter';
 import { openAuthorCompose, prefetchAuthorCompose, useAuthorCompose, type AuthorComposePreset } from '../../composables/useAuthorCompose';
-import { useDataLetterText } from './dataLetters.i18n';
 import { useLetterText } from './letters.i18n';
 import { echoTitles, letterVersions } from '../../services/letters';
 import { isNewAuthorReply, letterBox, loadLetterBox, markAuthorReplySeen, repliedTo, syncLetterBox } from '../../services/letterBox';
@@ -36,8 +36,8 @@ import { wheelPan } from '../../lib/wheelPan';
 import { lessMotion } from '../../lib/motion/lessMotion';
 const vWheelPan = wheelPan;
 
-type Tab = 'letters' | 'mine' | 'replies' | 'stamps';
-const TABS: Tab[] = ['letters', 'mine', 'replies', 'stamps'];
+type Tab = 'letters' | 'replies' | 'stamps';
+const TABS: Tab[] = ['letters', 'replies', 'stamps'];
 
 const props = withDefaults(defineProps<{
   /** 落在哪一栏（新信在哪一栏就落在哪一栏）；变了就切过去。 */
@@ -47,21 +47,23 @@ const props = withDefaults(defineProps<{
   titleId?: string;
 }>(), { tab: null, write: null, titleId: 'letter-box-title' });
 const t = useLetterText();
-const dataText = useDataLetterText();
 /* 从顶栏的信件点进来带着 tab（新信在哪一栏就落在哪一栏）。 */
 const wantedTab = () => (TABS.includes(props.tab as Tab) ? (props.tab as Tab) : null);
 const tab = ref<Tab>(wantedTab() ?? 'letters');
 watch(() => props.tab, () => { const next = wantedTab(); if (next) tab.value = next; });
-/* 有新信的分栏在名字后面点一个小圆点（作者回信 → 我的回信；每周来信 / 到期胶囊 → 你的信）。 */
+/* 有新信的分栏在名字后面点一个小圆点（作者回信 → 我的回信；第一封来信 → 来信）。 */
 const freshTab = (value: Tab) => mailState.tab === value;
 const tabs = computed(() => [
   { value: 'letters' as const, label: t.value.tabLetters },
-  { value: 'mine' as const, label: dataText.value.tab },
   { value: 'replies' as const, label: t.value.tabReplies },
   { value: 'stamps' as const, label: t.value.tabStamps },
 ]);
 
 const versions = computed(() => letterVersions());
+const { first: firstLetter, ready: firstReady } = useFirstLetter();
+/* 信匣开着时它才寄到：插在最前面会被滚动吸附留在左边看不见的地方，回到排头。 */
+const lettersRail = ref<HTMLElement | null>(null);
+watch(firstLetter, () => { if (lettersRail.value) lettersRail.value.scrollLeft = 0; }, { flush: 'post' });
 const titles = ref(new Map<string, string>());
 watch(locale, async (language) => { titles.value = await echoTitles(language); }, { immediate: true });
 
@@ -143,10 +145,10 @@ onMounted(openFromQuery);
 onMounted(prefetchAuthorCompose);
 watch(() => props.write, openFromQuery);
 
-/* 换分栏时整块面板的高度跟着平滑变：各栏高矮差得多（「你的信」有一排明信片），以前旧的淡掉、新的一挂上，
+/* 换分栏时整块面板的高度跟着平滑变：各栏高矮差得多，以前旧的淡掉、新的一挂上，
    面板（浮层的底板也跟着它）一下撑高或缩矮，淡入淡出被这一跳盖住，看着像硬切、像闪了一下。
    旧的淡出时按住此刻的高度，新的挂上后从旧高度平滑过渡到它的高度，只在过渡途中裁掉溢出的部分。
-   新的那栏可能挂上以后才读到数据、再长高（「你的信」）：高度一直跟着它走（ResizeObserver），每变一次就从此刻的高度接着滑过去，
+   新的那栏可能挂上以后才读到数据、再长高（「来信」）：高度一直跟着它走（ResizeObserver），每变一次就从此刻的高度接着滑过去，
    不在挂上那一刻把终点量死——否则读到的那几排一直被裁在外面，过渡一完才整块冒出来。 */
 const panel = ref<HTMLElement | null>(null);
 const GROW_MS = 380;
@@ -234,8 +236,9 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
     <!-- 换分栏：旧的淡出、淡完新的淡入，不位移（2026-10-29 用户：以前是硬切）。 -->
     <Transition name="box-swap" mode="out-in" @before-leave="holdPanel" @enter="growPanel">
     <section v-if="tab === 'letters'" key="letters" class="box-section">
-      <p v-if="!versions.length" class="box-empty">{{ t.emptyLetters }}</p>
-      <ul v-else v-wheel-pan class="letter-rail">
+      <p v-if="firstReady && !versions.length && !firstLetter" class="box-empty">{{ t.emptyLetters }}</p>
+      <ul v-else-if="firstReady" ref="lettersRail" v-wheel-pan class="letter-rail">
+        <FirstLetterTile v-if="firstLetter" :id="firstLetter.id" :letter="firstLetter.letter" />
         <li v-for="(v, i) in versions" :key="v" class="letter-rail-item">
           <EnvelopeTile :label="t.rereadAria(v)" :version="v" :to="t.to" :tilt="(i % 3 - 1) * 0.8" @open="reread(v, $event)">
             <span v-if="repliedTo(v)" class="replied">{{ t.replied }}</span>
@@ -243,10 +246,6 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
           <p class="letter-rail-caption">{{ t.letterHead(v) }}</p>
         </li>
       </ul>
-    </section>
-
-    <section v-else-if="tab === 'mine'" key="mine" class="box-section">
-      <DataLetters />
     </section>
 
     <section v-else-if="tab === 'replies'" key="replies" class="box-section" :aria-busy="syncing">
@@ -263,7 +262,7 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
         <li v-for="(sent, i) in letterBox.view.sent" :key="sent.reply_id" class="letter-rail-item">
           <EnvelopeTile :label="`${t.letterHead(sent.letter_version)} · ${t.sentOn(day(sent.sent_at))}`" :version="sent.letter_version" :to="t.toDeveloper" mine
             :postmark="postmarkOf(sent.sent_at)" :tilt="((i + letterBox.view.outbox.length) % 3 - 1) * 0.8" @open="readMine(sent, $event)">
-            <span v-if="verdict(sent.reply_id)" class="verdict">
+            <span v-if="verdict(sent.reply_id)" :class="['verdict', { paired: sent.author_reply }]">
               <b>{{ verdict(sent.reply_id)!.status }}</b><small v-if="verdict(sent.reply_id)!.filed">{{ verdict(sent.reply_id)!.filed }}</small>
             </span>
             <span v-if="sent.author_reply" class="answered" :class="{ fresh: isNewAuthorReply(sent) }">{{ t.authorStamp }}</span>
@@ -340,8 +339,12 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
 /* 作者回过信：信封左下一枚蓝章（和右下的红章分开），没拆开看过的新回复章色深一些。作者那页用黑墨水。 */
 .answered {
   position: absolute; left: 16px; bottom: 16px; z-index: 8; padding: 3px 10px; border: 2px solid rgb(36 70 126 / .55); border-radius: 4px;
-  color: rgb(36 70 126 / .7); font: 800 var(--fs-2xs)/1.4 var(--font-sans); letter-spacing: .12em; rotate: 6deg; pointer-events: none;
+  color: rgb(36 70 126 / .7); font: 800 var(--fs-2xs)/1.3 var(--font-sans); letter-spacing: .03em; rotate: 6deg; pointer-events: none;
+  box-sizing: border-box; max-width: 116px; padding-inline: 7px; text-align: center; text-wrap: balance; word-break: keep-all;
 }
+/* 两枚章都有：各占一边，字多就折行，不压在一起。 */
+.verdict.paired { box-sizing: border-box; max-width: 132px; padding-inline: 7px; word-break: keep-all; }
+.verdict.paired b { font-size: var(--fs-xs); letter-spacing: .02em; text-wrap: balance; }
 .answered.fresh { border-color: rgb(36 70 126 / .9); color: rgb(36 70 126); box-shadow: 0 0 0 3px rgb(36 70 126 / .12); }
 .author-sheet { color: #1f2328; }
 .author-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

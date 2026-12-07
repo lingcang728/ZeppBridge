@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Journal', text: 'Personal bests, race countdowns and a medal wall. Shoes remind you when they have run their distance.', scene: 'journal' },
       { id: 'feel', title: 'After the workout', text: 'Rate the session, mark what hurts and note which shoes you wore.', scene: 'feel' },
       { id: 'import', title: 'Import and tidy up', text: 'Bring in GPX, FIT and Strava exports. Select several to change their type or hide them at once.', scene: 'import' },
-      { id: 'letters', title: 'Letter box', text: 'A letter from the author with every release. Reply, and the author reads it and writes back. Plus a letter about your data every week.', scene: 'letters' },
+      { id: 'letters', title: 'Letter box', text: 'A letter from the author with every release. Reply, and the author reads it and writes back.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Send to AI', title: 'Use the subscription you already have.', lead: 'Pick the days and your records become one file. Hand it to the AI you already use, keep talking, then bring the draft back.', points: [
       { id: 'providers', title: 'Eight to choose from', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok and Qwen. Your existing account and quota.', scene: 'ai' },
@@ -65,7 +65,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: 'Privacy and security', text: 'Credentials are protected by the system. Tokens never go into logs.', icon: 'browser-login' },
       { id: 'filename', title: 'File names', text: 'You decide what the files for AI are called.', icon: 'document' },
       { id: 'folder', title: 'Take it with you', text: 'Your data lives in a folder on this computer, and everything you wrote here — ratings, plans, AI tasks — exports to one JSON file.', icon: 'database' },
-      { id: 'language', title: 'Fourteen languages', text: 'Simplified and Traditional Chinese, English, Español and more. Switch any time.', icon: 'profile' },
+      { id: 'language', title: 'Fifteen languages', text: 'Simplified and Traditional Chinese, English, Español and more. Switch any time.', icon: 'profile' },
     ],
   },
   nav: [

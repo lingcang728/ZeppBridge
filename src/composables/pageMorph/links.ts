@@ -99,6 +99,12 @@ export const viewportOf = (): Rect | null => {
   return { left: box.left, top: box.top, width: root.clientWidth, height: root.clientHeight };
 };
 
+/** 来处页此刻已经在场的话，当初点的那个链接。 */
+export const currentLink = (trail: Trail): HTMLElement | null =>
+  linksTo(trail.href, STAYING)[trail.index]
+    ?? document.querySelector<HTMLElement>(`body > :not(#app) a[data-morph-card][href="${CSS.escape(trail.href)}"]`)
+    ?? null;
+
 /** 来处页此刻已经在场的话，当初那张卡。页面里没有就看顶栏或页面外面标了 data-morph-card 的（底栏）。 */
 export const currentCard = (trail: Trail): HTMLElement | null => {
   if (trail.source) {
@@ -107,8 +113,6 @@ export const currentCard = (trail: Trail): HTMLElement | null => {
       ?? document.querySelector<HTMLElement>(`.app-topbar ${sel}`)
       ?? null;
   }
-  const link = linksTo(trail.href, STAYING)[trail.index]
-    ?? document.querySelector<HTMLElement>(`body > :not(#app) a[data-morph-card][href="${CSS.escape(trail.href)}"]`)
-    ?? null;
+  const link = currentLink(trail);
   return link ? cardOfLink(link) : null;
 };

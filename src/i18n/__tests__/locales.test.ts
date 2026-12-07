@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   defineMessages,
+  LOCALES,
   ensureLocalePack,
   localePackLoaded,
   messagesOf,
@@ -12,6 +13,10 @@ import {
 } from '../index';
 import { errorTextFor } from '../errors';
 import { uiTextFor } from '../backendText';
+import { switchLocaleWithAsh } from '../../lib/motion/ashSwitch';
+import { useHrRecoveryText } from '../../components/workout/hrRecovery.i18n';
+import { useSwimCardText } from '../../components/workout/swimCard.i18n';
+import { useZeppNoteText } from '../../components/workout/zeppNote.i18n';
 
 /**
  * 语言注册表 / 检测 / 复数 / 语言包合并的覆盖。
@@ -75,6 +80,16 @@ describe('pickLocale：navigator.languages 逐条匹配', () => {
 
   it('都不认识 → en', () => {
     expect(pickLocale(['ja-JP'])).toBe('en');
+    // 日语还在翻译（草稿语言）：日文系统先落到它列表里的下一种。
+    expect(pickLocale(['ja-JP', 'de-DE'])).toBe('de');
+    // 中文只认排在第一位的：系统界面语言不是中文，就不因为列表里挂着一条中文而满屏中文。
+    expect(pickLocale(['ja-JP', 'zh-CN'])).toBe('en');
+    expect(pickLocale(['cs-CZ', 'zh-TW', 'en-US'])).toBe('en');
+    expect(pickLocale(['sv-SE', 'zh-CN', 'de-DE'])).toBe('de');
+    expect(pickLocale(['zh-CN', 'en-US'])).toBe('zh');
+    expect(pickLocale(['ca-ES', 'es-ES'])).toBe('ca');
+    expect(pickLocale(['ca-AD'])).toBe('ca');
+    expect(pickLocale(['es-ES', 'ca-ES'])).toBe('es');
     expect(pickLocale([])).toBe('en');
     expect(pickLocale([''])).toBe('en');
   });
@@ -177,6 +192,47 @@ describe('语言包合并：pack → en → zh', () => {
     expect(messagesOf(bundle).hello).toBe('Hello');
     registerLocalePack('fr', { modules: { 'test/pack-merge': { hello: 'Bonjour' } } });
     expect(messagesOf(bundle).hello).toBe('Bonjour');
+  });
+
+  it('offers Catalan in the menu and remembers the choice', () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('window', { localStorage: { setItem } });
+    try {
+      registerLocalePack('ca', { modules: { 'test/pack-merge': { hello: 'Hola' } } });
+      setLocale('en');
+      setItem.mockClear();
+      expect(LOCALES).toContain('ca');
+      setLocale('ca');
+      expect(messagesOf(bundle).hello).toBe('Hola');
+      expect(setItem).toHaveBeenCalledWith('zeppbridge-locale', 'ca');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('lets the website select the Japanese draft and load the workout translations', async () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('window', { localStorage: { setItem } });
+    vi.stubGlobal('document', { documentElement: {} });
+    try {
+      expect(LOCALES).not.toContain('ja');
+      const recovery = useHrRecoveryText();
+      const pool = useSwimCardText();
+      const note = useZeppNoteText();
+      setLocale('en');
+      setItem.mockClear();
+      const english = [recovery.value.title, pool.value.title, note.value.heading];
+      await switchLocaleWithAsh('ja');
+      expect([recovery.value.title, pool.value.title, note.value.heading]).toEqual(english);
+      await switchLocaleWithAsh('ja', undefined, undefined, { allowDraft: true });
+      await ensureLocalePack('ja');
+      for (const title of [recovery.value.title, pool.value.title, note.value.heading]) {
+        expect(title).toMatch(/[一-鿿぀-ヿ]/u);
+      }
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('errors: 节覆盖 err.* 码，缺的码回落 en', () => {

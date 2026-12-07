@@ -490,6 +490,7 @@ pub(crate) fn parse_device_profiles(value: &serde_json::Value) -> Vec<DeviceProf
                 has_local_data: false,
                 last_data_at: None,
                 hidden: false,
+                legacy: false,
                 firmware: first_string(
                     &extra,
                     &[
@@ -538,6 +539,125 @@ pub(crate) fn parse_device_profiles(value: &serde_json::Value) -> Vec<DeviceProf
             }
             kept
         })
+}
+
+/// 元数据接口给的名字：编号 → (英文名，否则中文名；型号 A 码)。
+pub(super) type DeviceMetaNames = std::collections::BTreeMap<i64, (Option<String>, Option<String>)>;
+
+/// 要去 `/device/settings/meta` 问名字的编号：当前设备里目录按编号认不出的，加上运动历史里出现、
+/// 当前设备列表里没有的旧设备（#178）。最多 40 个，一次请求问完。
+pub(super) fn device_meta_lookup_codes(items: &[Value], legacy: &[i64]) -> Vec<i64> {
+    let mut current = Vec::new();
+    let mut lookup = Vec::new();
+    for item in items {
+        let extra = flattened_device_metadata(item);
+        for code in device_source_numbers(item, &extra) {
+            current.push(code);
+            let known = match_catalog(&CatalogMatchInput {
+                device_source_codes: vec![code],
+                ..CatalogMatchInput::default()
+            })
+            .is_some();
+            if !known {
+                lookup.push(code);
+            }
+        }
+    }
+    lookup.extend(
+        legacy
+            .iter()
+            .copied()
+            .filter(|code| !current.contains(code)),
+    );
+    lookup.sort_unstable();
+    lookup.dedup();
+    lookup.truncate(40);
+    lookup
+}
+
+/// 元数据接口的回答：编号 → (英文名，否则中文名；型号 A 码)。回答可能是数组，也可能包在 `data` 里。
+pub(super) fn device_meta_names(meta: &Value) -> DeviceMetaNames {
+    let list = meta
+        .as_array()
+        .or_else(|| meta.get("data").and_then(Value::as_array))
+        .cloned()
+        .unwrap_or_default();
+    let text = |item: &Value, key: &str| {
+        item.get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+    };
+    list.iter()
+        .filter_map(|item| {
+            let code = item.get("deviceSource").and_then(|value| {
+                value
+                    .as_i64()
+                    .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
+            })?;
+            let name = text(item, "productNameEN").or_else(|| text(item, "productName"));
+            let model = text(item, "model").filter(|model| {
+                model.starts_with('A')
+                    && model.len() > 1
+                    && model[1..].bytes().all(|b| b.is_ascii_digit())
+            });
+            (name.is_some() || model.is_some()).then_some((code, (name, model)))
+        })
+        .collect()
+}
+
+/// 把元数据接口给的名字和型号补进设备条目，交给同一套目录匹配。条目自己有名字的不覆盖。
+pub(super) fn apply_device_meta(items: &mut [Value], names: &DeviceMetaNames) {
+    for item in items.iter_mut() {
+        let extra = flattened_device_metadata(item);
+        let Some((name, model)) = device_source_numbers(item, &extra)
+            .into_iter()
+            .find_map(|code| names.get(&code).cloned())
+        else {
+            continue;
+        };
+        let Some(object) = item.as_object_mut() else {
+            continue;
+        };
+        if let Some(name) = name {
+            object
+                .entry("productName")
+                .or_insert_with(|| Value::String(name));
+        }
+        if let Some(model) = model {
+            object
+                .entry("modelCode")
+                .or_insert_with(|| Value::String(model));
+        }
+    }
+}
+
+/// 运动历史里出现、当前设备列表里没有、元数据接口叫得出名字的旧设备条目（#178）。
+pub(super) fn legacy_device_items(
+    legacy: &[i64],
+    current: &[Value],
+    names: &DeviceMetaNames,
+) -> Vec<Value> {
+    let current_codes = current
+        .iter()
+        .flat_map(|item| device_source_numbers(item, &flattened_device_metadata(item)))
+        .collect::<Vec<_>>();
+    legacy
+        .iter()
+        .filter(|code| !current_codes.contains(code))
+        .filter_map(|code| {
+            let (name, model) = names.get(code)?;
+            let mut item = serde_json::json!({ "deviceSource": code });
+            if let Some(name) = name {
+                item["productName"] = Value::String(name.clone());
+            }
+            if let Some(model) = model {
+                item["modelCode"] = Value::String(model.clone());
+            }
+            Some(item)
+        })
+        .collect()
 }
 
 pub(super) fn merge_device_metadata(target: &mut Map<String, Value>, value: &Value, depth: usize) {

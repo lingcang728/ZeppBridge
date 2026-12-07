@@ -20,7 +20,7 @@ use crate::models::{
     DiagnosticDeviceEvidence, DiagnosticField, DiagnosticObjectShape, DiagnosticReport,
     DiagnosticUnknownDevice, DiagnosticWorkoutCorrection, ExportDetail, ExportResult,
     ExportSelection, FeedbackSubmissionResult, HealthOverview, HeartRatePoint,
-    HeartRateZoneOptions, HeartRateZonePreference, MetricSeries, RawPayloadCompaction,
+    HeartRateZoneOptions, HeartRateZonePreference, MetricSeries, NightTrack, RawPayloadCompaction,
     SleepSession, SleepStageSlice, StorageEstimate, StressPoint, TrainingBalancePoint, UserPrefs,
     Workout, WorkoutSeries, DIAGNOSTIC_NOTE_MAX_CHARS,
 };
@@ -50,6 +50,7 @@ mod device_parse;
 mod device_profiles;
 mod diagnostic_report;
 mod export;
+mod overlays;
 mod redact;
 mod strength_catalog;
 #[cfg(test)]
@@ -60,6 +61,7 @@ pub(crate) use device_parse::*;
 pub(crate) use device_profiles::*;
 pub(crate) use diagnostic_report::*;
 pub(crate) use export::*;
+pub(crate) use overlays::*;
 pub(crate) use redact::*;
 pub(crate) use strength_catalog::*;
 pub(crate) use workout_fit::*;
@@ -173,6 +175,15 @@ pub async fn get_sleep_nap_stages(
         db.get_sleep_nap_stages(&sleep_id)
     })
     .await
+}
+
+/// The point-by-point readings (heart rate, HRV, SpO2, breathing) recorded during this night.
+#[tauri::command]
+pub async fn get_night_tracks(
+    state: tauri::State<'_, AppState>,
+    sleep_id: String,
+) -> std::result::Result<Vec<NightTrack>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| db.night_tracks(&sleep_id)).await
 }
 
 /// Return the most recent persisted workouts.
@@ -412,6 +423,46 @@ pub async fn get_user_prefs(
     state: tauri::State<'_, AppState>,
 ) -> std::result::Result<UserPrefs, AppError> {
     spawn_independent_read(state.data_dir.clone(), |db| db.user_prefs()).await
+}
+
+/// 新手引导看到第几版。给了 `seen` 就记下（只进不退），不给只读。
+#[tauri::command]
+pub async fn tour_progress(
+    state: tauri::State<'_, AppState>,
+    seen: Option<i64>,
+) -> std::result::Result<i64, AppError> {
+    match seen {
+        None => spawn_independent_read(state.data_dir.clone(), |db| db.tour_version()).await,
+        Some(version) => {
+            with_write(
+                &state.data_dir,
+                &state.db,
+                WritePurpose::Metadata,
+                move |db| db.record_tour_version(version),
+            )
+            .await
+        }
+    }
+}
+
+/// 哪一版的更新来信点过「知道了」。给了 `seen` 就记下，不给只读。
+#[tauri::command]
+pub async fn update_notice_seen(
+    state: tauri::State<'_, AppState>,
+    seen: Option<String>,
+) -> std::result::Result<Option<String>, AppError> {
+    match seen {
+        None => spawn_independent_read(state.data_dir.clone(), |db| db.update_notice_seen()).await,
+        Some(version) => {
+            with_write(
+                &state.data_dir,
+                &state.db,
+                WritePurpose::Metadata,
+                move |db| db.record_update_notice_seen(&version),
+            )
+            .await
+        }
+    }
 }
 
 #[tauri::command]

@@ -250,7 +250,9 @@ impl Database {
         // 再照新规则插一遍」始终在同一个事务里——中途失败不会留下一条被清空
         // 却没被重建的记录。单条 decode / 解析 / 归一化失败写入隔离表后继续，
         // 不能用 `?` 把整轮打掉；隔离 INSERT 跟这批派生行一起提交。
-        for batch in plan.chunks(REPLAY_BATCH_RECORDS) {
+        let total = plan.len();
+        for (index, batch) in plan.chunks(REPLAY_BATCH_RECORDS).enumerate() {
+            super::guards::set_replay_progress(index * REPLAY_BATCH_RECORDS, total);
             // 退出请求举着旗就收手：这一批之前的事务都已提交，修订号不
             // 推进，下一轮启动从断点继续。直接返回 Ok 而不是 Err——这不是
             // 失败，不该被当成「重放失败」记一笔。
@@ -336,6 +338,38 @@ impl Database {
                 // 先抢到。
                 std::thread::sleep(std::time::Duration::from_millis(150));
             }
+        }
+        // 走完一遍再统一算的两样：饮食的日合计由全部留存报文凑成，逐条重放时不动；
+        // 「这一天的运动拉全了」的证据要拿列表和库里的运动对，得等运动都写完。
+        // 拿不到写锁的收法和上面每一批一样：修订号不推进，下次启动继续。
+        let food = plan.iter().any(|(_, _, key)| food::is_food_key(key));
+        let workouts = plan.iter().any(|(_, stream, _)| stream == "workouts");
+        if food || workouts {
+            if background_write_abort_requested() {
+                return Ok(counts);
+            }
+            let _guard = match options.batch_lock {
+                Some(dir) => match write_lock::acquire_with_timeout(
+                    dir,
+                    write_lock::WritePurpose::Reprocess,
+                    std::time::Duration::from_secs(30),
+                ) {
+                    Ok(guard) => Some(guard),
+                    Err(error) => {
+                        tracing::warn!("重放让出写锁后没能再拿回来，下次启动继续: {error}");
+                        return Ok(counts);
+                    }
+                },
+                None => None,
+            };
+            let transaction = ReplayBatch::begin(&self.conn)?;
+            if food {
+                self.refresh_food_days(None, None)?;
+            }
+            if workouts {
+                self.rebuild_workout_day_evidence()?;
+            }
+            transaction.commit()?;
         }
         if band_heart_rate > 0 {
             counts.insert("heart_rate".to_string(), band_heart_rate);

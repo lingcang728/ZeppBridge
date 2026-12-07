@@ -59,7 +59,7 @@ const disconnectOfficialForAdvanced = async () => {
   if (!official.status.value.user_id_masked) loginError.value = null;
 };
 const { userPrefs, retentionDays } = prefs;
-const { models: deviceModels, load: loadDevices } = useDevices();
+const { currentModels: deviceModels, load: loadDevices } = useDevices();
 const { scale } = useUiScale();
 /* 「Personal Agent 选项」开着、推送也设好了时，Beta 实验室卡头上多一枚小标：不点开也知道推送开没开。关着时哪儿都没有。 */
 const pushLab = labFlag('cloud');

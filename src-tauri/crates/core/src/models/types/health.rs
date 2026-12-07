@@ -154,6 +154,15 @@ pub struct StressPoint {
     pub value: f64,
 }
 
+/// 一夜里一条逐点读数（睡眠详情的夜间舞台）。点是 `[毫秒时刻, 值]`，按时间排好：
+/// 一夜三四条线、两千来个点，写成对象要大三倍。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct NightTrack {
+    pub metric: String,
+    pub unit: String,
+    pub points: Vec<(i64, f64)>,
+}
+
 /// 某个本地日里某一小时的步数（Zepp 官方的 `activities?interval=hourly`）。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct HourlySteps {
@@ -208,6 +217,9 @@ pub struct HealthOverview {
     pub bio_charge: Option<f64>,
     pub hybrid_charge: Option<f64>,
     pub training_load: Option<f64>,
+    /// 手表给的个人目标区间（和 `training_load` 同一天、同一刻度）：最佳区间下限 / 上限、过量线。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub training_load_target: Option<TrainingLoadTarget>,
     pub vo2max: Option<f64>,
     pub steps_today: Option<i32>,
     pub active_calories_today: Option<i32>,
@@ -215,6 +227,15 @@ pub struct HealthOverview {
     pub last_updated: Option<String>,
     pub coverage: Option<Coverage>,
     pub source_scope: Option<String>,
+}
+
+/// 7 日训练负荷的个人目标区间（Zepp 随 `wtlSum` 下发）。
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TrainingLoadTarget {
+    pub optimal_min: f64,
+    pub optimal_max: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overreaching: Option<f64>,
 }
 
 /// 某一天原始心率样本的极值和样本数。

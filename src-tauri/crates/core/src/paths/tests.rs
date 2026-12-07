@@ -616,3 +616,21 @@ fn masked_paths_never_carry_the_user_name() {
     );
     assert_eq!(strip_home_prefix(r"C:\Users\al2\x", r"C:\Users\al"), None);
 }
+
+/// 从压缩包里直接双击：程序在系统临时目录底下，数据不能放它旁边。
+#[test]
+fn a_program_under_the_temp_dir_is_transient() {
+    let temp = std::env::temp_dir().join(format!("zb-transient-{}", crate::unique_suffix()));
+    let unpacked = temp.join("Temp1_ZeppBridge.zip").join("ZeppBridge");
+    let installed = std::env::temp_dir().join(format!("zb-installed-{}", crate::unique_suffix()));
+    fs::create_dir_all(&unpacked).unwrap();
+    fs::create_dir_all(&installed).unwrap();
+
+    assert!(is_transient_dir(&unpacked, &temp));
+    assert!(!is_transient_dir(&installed, &temp));
+    // 路径不存在、解析不了时不换目录。
+    assert!(!is_transient_dir(&unpacked.join("missing"), &temp));
+
+    let _ = fs::remove_dir_all(&temp);
+    let _ = fs::remove_dir_all(&installed);
+}

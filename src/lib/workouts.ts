@@ -56,6 +56,13 @@ export const workoutDisplayLabel = (workout: Partial<Workout>): string => {
   return workoutLabel(key);
 };
 
+/**
+ * 列表和详情的标题：用户在 Zepp App 里给这次运动起的标题（`sport_title`，比如「下肢力量训练」）优先，
+ * 没有才用运动类型名。类型本身不变，分组、图标、导出都还按类型走。
+ */
+export const workoutTitle = (workout: Partial<Workout>): string =>
+  workout.sport_title?.trim() || workoutDisplayLabel(workout);
+
 /** 时间线节点上的图标：力量类、骑行类各一枚，其余按跑步 / 户外画。 */
 export const workoutIcon = (workout: Workout): 'body-activity' | 'outdoor-cycling' | 'outdoor-run' => {
   const key = workoutTypeKey(workout);

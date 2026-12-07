@@ -443,8 +443,7 @@
       "device_source_codes": [
         9568512,
         9568513,
-        9568515,
-        10486017
+        9568515
       ],
       "device_source_official": [
         9568512,
@@ -677,7 +676,9 @@
         10289410,
         10289411
       ],
-      "device_source_official": []
+      "device_source_official": [
+        10289410
+      ]
     },
     {
       "catalog_id": "amazfit-balance-46mm",
@@ -2153,9 +2154,13 @@
       "status": "active",
       "supported": true,
       "device_source_codes": [
+        10486017,
         10486019
       ],
-      "device_source_official": []
+      "device_source_official": [
+        10486017,
+        10486019
+      ]
     },
     {
       "catalog_id": "amazfit-smart-scale",
@@ -2187,8 +2192,12 @@
       "image_key": "amazfit-smart-scale",
       "status": "active",
       "supported": true,
-      "device_source_codes": [],
-      "device_source_official": []
+      "device_source_codes": [
+        104
+      ],
+      "device_source_official": [
+        104
+      ]
     },
     {
       "catalog_id": "mi-body-composition-scale-2",
@@ -2221,8 +2230,12 @@
       "image_key": null,
       "status": "active",
       "supported": true,
-      "device_source_codes": [],
-      "device_source_official": []
+      "device_source_codes": [
+        102
+      ],
+      "device_source_official": [
+        102
+      ]
     },
     {
       "catalog_id": "amazfit-bip",
@@ -2252,8 +2265,12 @@
       "image_key": null,
       "status": "active",
       "supported": true,
-      "device_source_codes": [],
-      "device_source_official": []
+      "device_source_codes": [
+        12
+      ],
+      "device_source_official": [
+        12
+      ]
     },
     {
       "catalog_id": "amazfit-pace",
@@ -2556,13 +2573,17 @@
       "asset_source": "pending-official-art",
       "canonical_device_key": "amazfit-t-rex-dual-solar",
       "checked_at": "2026-11-18",
-      "provenance": "Launched 2026-09-22; name verified against the official Amazfit US product page on 2026-11-18. Reported missing in feedback d25b4eb2, whose only unknown device carried deviceSource 11403520 -- a single report, and the official Zepp device list does not list it yet, so the number is deliberately unmapped. Product art pending.",
+      "provenance": "Launched 2026-09-22; name verified against the official Amazfit US product page on 2026-11-18. Reported missing in feedback d25b4eb2, whose only unknown device carried deviceSource 11403520 -- the official Zepp device list does not list it yet, but Zepp's own device metadata service (/device/settings/meta) names 11403520 Amazfit T-Rex Dual Solar (model A2570), checked 2026-12-07. Product art pending.",
       "asset_hash": null,
       "image_key": null,
       "status": "active",
       "supported": true,
-      "device_source_codes": [],
-      "device_source_official": []
+      "device_source_codes": [
+        11403520
+      ],
+      "device_source_official": [
+        11403520
+      ]
     }
   ]
 }

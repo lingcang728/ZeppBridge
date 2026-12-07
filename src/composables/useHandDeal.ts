@@ -10,12 +10,15 @@ import { ref, shallowRef } from 'vue';
 import { backend } from '../lib/bridge';
 import { useAiTaskDraft } from './useAiTaskDraft';
 import {
-  comeback, dealQuestion, FACT_DAYS, handPicks, ownBucketKm, ownBucketM, planTomorrow, recoveryDay, refineSameRoute, reviewWorkout, sessionReview, sportOf,
+  comeback, dealQuestion, FACT_DAYS, handPicks, ownBucketKm, ownBucketM, planTomorrow, recoveryDay, refineSameRoute, reviewWorkout, sessionReview, sportOf, strengthExercise, weekReview,
   type Hand, type Sport, type HandResult, type QuestionHandKind, type SuggestHandKind,
 } from '../lib/cards/hands';
 import { MAX_LINE_WORKOUTS } from '../lib/cards/hands/constants';
 import type { HandFacts, HandLines, Suggestion } from '../types/hands';
+import { messagesOf } from '../i18n';
 import { formatDistance } from '../lib/format';
+import { strengthCatalogMessages } from '../lib/strengthCatalog.i18n';
+import { exerciseLabel } from '../lib/strength/label';
 import { workoutLabel } from '../lib/labels';
 import { displayDateTimeFormatter, parseDisplayDate } from '../lib/dateTime';
 import type { useHandsText } from '../components/cards/hands.i18n';
@@ -77,6 +80,10 @@ const dealHand = (kind: HandKind, from: HandFacts, suggestion: Suggestion | null
       return planTomorrow(from);
     case 'session_review':
       return sessionReview(from);
+    case 'strength_exercise':
+      return strengthExercise(from);
+    case 'week_review':
+      return suggestion?.code === 'week_review' ? weekReview(from, suggestion.week_start) : { ok: false, kind, reason: 'no_data' };
     default:
       return dealQuestion(kind, from);
   }
@@ -111,6 +118,14 @@ export const handSport = (hand: Hand): Sport | null => {
   const workout = handWorkout(hand);
   return workout ? sportOf(workout.workout_type) : null;
 };
+/** 「力量同动作」那一手的动作名（界面语言）。 */
+const handExercise = (hand: Hand): string => {
+  const { action, key, name, alias } = hand.params;
+  return exerciseLabel(
+    { actionCode: Number(action), exerciseKey: String(key) || null, exerciseName: String(name) || null, alias: String(alias) || null },
+    messagesOf(strengthCatalogMessages),
+  );
+};
 const STRENGTH_LIKE: ReadonlySet<Sport> = new Set(['strength']);
 
 const md = (date: string) => displayDateTimeFormatter({ month: 'numeric', day: 'numeric' }).format(parseDisplayDate(date));
@@ -139,7 +154,9 @@ export const handQuestion = (hand: Hand, t: HandsText, suggestion: Suggestion | 
       const count = Number(p.count) || hand.cards.length;
       return STRENGTH_LIKE.has(sportOf(String(p.type))) ? q.sessionStrength(what, count) : q.sessionReview(what, count);
     }
+    case 'strength_exercise': return q.strength_exercise(handExercise(hand), hand.cards.length);
     case 'recovery_nights': return q.recovery_nights;
+    case 'week_review': return q.week_review(md(String(p.start)), md(String(p.end)));
     case 'review_workout': return q.review_workout;
     case 'recovery_day': return q.recovery_day;
     case 'comeback': return q.comeback(suggestion?.code === 'long_idle' ? suggestion.days : Math.max(1, Number(p.days ?? 0)));
@@ -157,6 +174,8 @@ export const handSubtitle = (hand: Hand, t: HandsText): string | null => {
     case 'recovery_nights': return t.kindSub.recovery_nights;
     case 'plan_tomorrow': return md(String(p.tomorrow));
     case 'session_review': return workoutLabel(String(p.type));
+    case 'strength_exercise': return handExercise(hand);
+    case 'week_review': return `${md(String(p.start))}–${md(String(p.end))}`;
     default: return null;
   }
 };

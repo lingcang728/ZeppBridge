@@ -35,7 +35,8 @@ use crate::models::error::ZeppBridgeError;
 #[derive(Debug, thiserror::Error)]
 pub enum AiTaskError {
     /// 输入校验失败。`code` 是 `err.ai_task.invalid` 或 `err.ai_template.invalid`，
-    /// 由产生它的实体决定。
+    /// 由产生它的实体决定；用户自己能改短的两项（个人备注、提示词）各有专门的码，
+    /// 界面据此说清是哪一项超长，而不是一句「检查输入」。
     #[error("{message}")]
     Invalid { code: &'static str, message: String },
     /// 记录不存在：`err.ai_task.not_found` / `err.ai_template.not_found` /
@@ -90,6 +91,22 @@ impl AiTaskError {
         ZeppBridgeError::AiTask(AiTaskError::Invalid {
             code: "err.ai_task.invalid",
             message: message.into(),
+        })
+    }
+
+    /// 「关于你」的备注超过 4000 字：`err.ai_task.note_too_long`。
+    pub(crate) fn note_too_long() -> ZeppBridgeError {
+        ZeppBridgeError::AiTask(AiTaskError::Invalid {
+            code: "err.ai_task.note_too_long",
+            message: format!("个人备注过长（最多 {} 字）", store::MAX_NOTE_CHARS),
+        })
+    }
+
+    /// 问题 / 提示词超过 16000 字：`err.ai_task.prompt_too_long`。
+    pub(crate) fn prompt_too_long() -> ZeppBridgeError {
+        ZeppBridgeError::AiTask(AiTaskError::Invalid {
+            code: "err.ai_task.prompt_too_long",
+            message: format!("提示词过长（最多 {} 字）", store::MAX_PROMPT_CHARS),
         })
     }
 

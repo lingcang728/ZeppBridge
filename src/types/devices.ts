@@ -15,6 +15,8 @@ export interface DeviceProfile {
   last_data_at?: string | null;
   /** 用户在本机把它从设备列表里藏起来了。只藏列表，数据照旧。 */
   hidden?: boolean;
+  /** 账户里已经解绑、只在运动历史里留了编号的旧设备（#178）。只展示，不算当前设备。 */
+  legacy?: boolean;
   firmware?: string;
   serial?: string;
   device_id?: string;

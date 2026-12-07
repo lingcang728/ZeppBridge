@@ -63,10 +63,16 @@ use those. Signing in with a different account than your official
 authorization is flagged right away, so you won't end up with half of two
 accounts.
 
-To link an email in the Zepp app, tap your profile photo at the top right of
-the home screen. Open the settings at the bottom of the page, go to the account
-and security section, and choose the option to change your email address. Then
-return to ZeppBridge and sign in with that address.
+**Only the official authorization is connected and nothing but PAI arrives**
+(sleep, heart rate, steps and workouts are empty): the official API returned
+nothing for this account, which some Google-sign-in accounts outside China have
+seen. If the Zepp app shows the data, connecting Advanced data usually brings it
+in; if it still does not, send a diagnostic with Write to the author.
+
+**A GPS workout has no route:** Zepp's cloud has no GPS points for it. In some
+regions the route stays on the phone and is never uploaded, so it cannot be
+fetched even when the watch recorded it. If you can, use Write to the author on
+the workout page to attach a structure sample so we can confirm.
 
 The same explanation is in the app under **Settings › Account and devices › Why is some data
 missing?**

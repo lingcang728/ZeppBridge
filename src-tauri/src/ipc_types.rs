@@ -81,6 +81,8 @@ pub struct AppStatus {
     /// 后台是否正在用本地原始报文重放派生数据。和 `compacting` 一样：启动时的事件前端多半听不到，
     /// 状态随时读得到。重放期间云端同步会让路（`deferred`）。
     pub replaying: bool,
+    /// 重放到百分之几；总数还没数出来就不给。之后的进度走 `replay://progress` 事件。
+    pub replay_percent: Option<u8>,
 }
 
 /// 一条连接连到的 Zepp 账号：只露编号后四位，昵称只有官方授权那边有。

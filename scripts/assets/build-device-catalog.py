@@ -55,8 +55,9 @@ SCREENSHOTS = [
 #   * 只收 deviceSource，绝不收 deviceType —— 后者是族码（0 = 表 / 手环、1 = 体脂秤、7 = 耳机），
 #     光 deviceType:0 一个值就横跨 20 款表；
 #   * 官方表列出的编号照收，低位段也一样（250、418 这类老表本来就是低位）；
-#   * 官方表没有的低位段（15 / 101 / 102 / 104 ……）一律不收。101–104 在反馈库里全带
-#     deviceType:1，是体脂秤，界面按「体脂秤」这一类显示，不猜型号。
+#   * 官方表没有的低位段只收元数据接口核过、目录里有这款的（见 META_DEVICE_SOURCE_CODES：
+#     102 小米体脂秤 2、104 Amazfit 体脂秤）。101–104 在反馈库里全带 deviceType:1，是体脂秤；
+#     目录里没有的（101 初代小米体脂秤、15 小米手环 3）界面按「体脂秤」这类或元数据给的名字显示。
 #
 # 同一款表有多个相邻数字是正常的：低位是配色 / 尺寸 / 国行变体。
 OFFICIAL_DEVICE_SOURCE_URL = "https://docs.zepp.com/docs/reference/related-resources/device-list/"
@@ -112,7 +113,6 @@ OFFICIAL_DEVICE_SOURCE_CODES: dict[str, list[int]] = {
 # （Helio 系列、Balance 2 XT、国际版 / 新批次的相邻编号）。**3.1.1 起冻结**：应用不再上报
 # 指认，这张表不再增加。最后一笔是 11092225 -> Balance Ultra（2 份，和已收的 11092224 同族）。
 CROWD_DEVICE_SOURCE_CODES: dict[str, list[int]] = {
-    "amazfit-balance-2": [10486017],
     "amazfit-balance-2-xt": [10486019],
     "amazfit-cheetah-2-ultra": [9978112, 9978113],
     "amazfit-helio-strap": [10289410, 10289411],
@@ -123,11 +123,37 @@ CROWD_DEVICE_SOURCE_CODES: dict[str, list[int]] = {
 }
 
 
+# Zepp 自己的设备元数据接口 `/device/settings/meta?deviceSources=…`（Zepp App 用它显示型号名，
+# 返回 productNameEN / model / deviceType）逐个核对过的编号。这是 Zepp 服务端的回答，和官方表
+# 同一级别，一并记为官方（device_source_official）。它也纠正了众包那张表：10486017 是
+# Balance 2 XT（A2546），不是 Balance 2。101 是初代小米体脂秤、15 是小米手环 3、212 是小米手环 6，
+# 目录里没有这几款，不收；运行时认不出的编号会自己去问这个接口（#178）。
+META_CHECKED_AT = "2026-12-07"
+META_DEVICE_SOURCE_CODES: dict[str, list[int]] = {
+    "amazfit-t-rex-dual-solar": [11403520],
+    "amazfit-balance-2-xt": [10486017, 10486019],
+    "amazfit-helio-strap": [10289410],
+    "mi-body-composition-scale-2": [102],
+    "amazfit-smart-scale": [104],
+    "amazfit-bip": [12],
+    "amazfit-gts-4-mini": [246],
+}
+
+
+def official_device_source_codes() -> dict[str, list[int]]:
+    """官方表 + 元数据接口核过的，都算 Zepp 官方给的编号。"""
+    merged: dict[str, list[int]] = {}
+    for table in (OFFICIAL_DEVICE_SOURCE_CODES, META_DEVICE_SOURCE_CODES):
+        for catalog_id, codes in table.items():
+            merged[catalog_id] = sorted(set(merged.get(catalog_id, [])) | set(codes))
+    return merged
+
+
 def merged_device_source_codes() -> dict[str, list[int]]:
     """官方表优先；同一个编号不许挂在两款上（两张表冲突就直接失败，不悄悄选一个）。"""
     owner: dict[int, str] = {}
     merged: dict[str, list[int]] = {}
-    for table in (OFFICIAL_DEVICE_SOURCE_CODES, CROWD_DEVICE_SOURCE_CODES):
+    for table in (OFFICIAL_DEVICE_SOURCE_CODES, META_DEVICE_SOURCE_CODES, CROWD_DEVICE_SOURCE_CODES):
         for catalog_id, codes in table.items():
             for code in codes:
                 if code in owner and owner[code] != catalog_id:
@@ -140,6 +166,7 @@ def merged_device_source_codes() -> dict[str, list[int]]:
 
 
 DEVICE_SOURCE_CODES: dict[str, list[int]] = merged_device_source_codes()
+OFFICIAL_AND_META_CODES: dict[str, list[int]] = official_device_source_codes()
 
 
 def card(
@@ -165,7 +192,7 @@ def card(
         "kind": kind,
         "model_codes": model_codes or [],
         "device_source_codes": DEVICE_SOURCE_CODES.get(catalog_id, []),
-        "device_source_official": OFFICIAL_DEVICE_SOURCE_CODES.get(catalog_id, []),
+        "device_source_official": OFFICIAL_AND_META_CODES.get(catalog_id, []),
         "aliases": aliases or [f"Amazfit {title}", title],
         "region": ["jp"],
         "status": "active",
@@ -464,7 +491,7 @@ EXTRAS: list[dict[str, Any]] = [
         "asset_source": "pending-official-art",
         "canonical_device_key": "amazfit-t-rex-dual-solar",
         "checked_at": "2026-11-18",
-        "provenance": "Launched 2026-09-22; name verified against the official Amazfit US product page on 2026-11-18. Reported missing in feedback d25b4eb2, whose only unknown device carried deviceSource 11403520 -- a single report, and the official Zepp device list does not list it yet, so the number is deliberately unmapped. Product art pending.",
+        "provenance": "Launched 2026-09-22; name verified against the official Amazfit US product page on 2026-11-18. Reported missing in feedback d25b4eb2, whose only unknown device carried deviceSource 11403520 -- the official Zepp device list does not list it yet, but Zepp's own device metadata service (/device/settings/meta) names 11403520 Amazfit T-Rex Dual Solar (model A2570), checked 2026-12-07. Product art pending.",
     },
     # 3.1.1：官方 deviceSource 表里有、目录里还没有卡的三款，以及反馈里报过、目录里没有的三款。
     # 都没有产品图（界面走内联占位），照 Balance 2 XT 的写法。
@@ -1072,7 +1099,7 @@ def build_catalog() -> None:
         definitions = {entry["catalog_id"]: entry for entry in [*CARDS, *EXTRAS]}
         for device in document["devices"]:
             device["device_source_codes"] = DEVICE_SOURCE_CODES.get(device["catalog_id"], [])
-            device["device_source_official"] = OFFICIAL_DEVICE_SOURCE_CODES.get(device["catalog_id"], [])
+            device["device_source_official"] = OFFICIAL_AND_META_CODES.get(device["catalog_id"], [])
             if definition := definitions.get(device["catalog_id"]):
                 device["aliases"] = definition["aliases"]
                 if definition.get("asset_key") is None:
@@ -1116,7 +1143,7 @@ def build_catalog() -> None:
     # EXTRAS 是手写的条目，不经过 card()，所以在这里统一补一次。
     for device in devices:
         device.setdefault("device_source_codes", DEVICE_SOURCE_CODES.get(device["catalog_id"], []))
-        device.setdefault("device_source_official", OFFICIAL_DEVICE_SOURCE_CODES.get(device["catalog_id"], []))
+        device.setdefault("device_source_official", OFFICIAL_AND_META_CODES.get(device["catalog_id"], []))
     unknown = sorted(set(DEVICE_SOURCE_CODES) - {device["catalog_id"] for device in devices})
     if unknown:
         raise SystemExit(f"DEVICE_SOURCE_CODES 指向了目录里没有的型号: {unknown}")

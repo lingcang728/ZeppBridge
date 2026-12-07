@@ -68,7 +68,7 @@ impl Database {
         for chunk in workout_ids.chunks(CHUNK) {
             let placeholders = vec!["?"; chunk.len()].join(",");
             let mut stmt = self.conn.prepare(&format!(
-                "SELECT workout_id, latitude, longitude FROM route_points
+                "SELECT workout_id, latitude, longitude FROM route_points_shown
                  WHERE workout_id IN ({placeholders})
                  ORDER BY workout_id, timestamp, id"
             ))?;
@@ -105,6 +105,7 @@ impl Database {
     pub fn workout_months(&self) -> Result<Vec<WorkoutMonth>> {
         let mut stmt = self.conn.prepare(&format!(
             "SELECT strftime('%Y-%m', start_time, 'localtime') AS month, COUNT(*),
+                    COUNT(DISTINCT date(start_time, 'localtime')),
                     COALESCE(SUM(CASE WHEN distance_meters > 0 THEN distance_meters END), 0),
                     COALESCE(SUM(CASE WHEN julianday(end_time) > julianday(start_time)
                         THEN CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER) END), 0)
@@ -115,8 +116,9 @@ impl Database {
             Ok(WorkoutMonth {
                 month: row.get(0)?,
                 count: row.get(1)?,
-                distance_m: row.get(2)?,
-                duration_s: row.get(3)?,
+                active_days: row.get(2)?,
+                distance_m: row.get(3)?,
+                duration_s: row.get(4)?,
                 cover: None,
                 cover_distance_m: None,
             })
@@ -130,7 +132,7 @@ impl Database {
                 "SELECT strftime('%Y-%m', start_time, 'localtime') AS month, workout_id, distance_meters
                  FROM workouts_visible
                  WHERE {DISPLAYABLE} AND distance_meters > 0
-                   AND EXISTS (SELECT 1 FROM route_points r WHERE r.workout_id = workouts_visible.workout_id)
+                   AND EXISTS (SELECT 1 FROM route_points_shown r WHERE r.workout_id = workouts_visible.workout_id)
                  ORDER BY distance_meters DESC"
             ))?;
             let rows = stmt.query_map([], |row| {

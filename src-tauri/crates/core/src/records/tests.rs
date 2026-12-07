@@ -202,6 +202,7 @@ fn output_is_a_superset_of_the_ai_export() {
             end_date: None,
             data_types: types.iter().map(|value| value.to_string()).collect(),
             detail: ExportDetail::Full,
+            include_hidden: false,
         })
         .unwrap();
     let mut q = query(&types);

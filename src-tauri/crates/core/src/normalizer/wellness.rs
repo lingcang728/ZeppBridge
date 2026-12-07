@@ -8,10 +8,28 @@ use super::*;
 /// error: the raw response has to survive so its shape can be verified later.
 #[derive(Debug, Clone, Default)]
 pub struct WellnessNormalizedData {
-    pub food_entries: Vec<FoodEntry>,
+    /// 饮食：报文只产出条目，按云端的日桶分组。日合计由存储层从全部留存报文算。
+    pub food: Vec<FoodBucket>,
     pub daily_metrics: Vec<DailyMetric>,
     pub metric_samples: Vec<MetricSample>,
     pub diagnostics: Vec<String>,
+}
+
+impl WellnessNormalizedData {
+    /// 这份报文的饮食条目落在多少个（日期，指标）上：同步报告里的「写入 N 条」。
+    pub fn food_day_rows(&self) -> usize {
+        self.food
+            .iter()
+            .flat_map(|bucket| &bucket.records)
+            .flat_map(|record| {
+                FOOD_INTAKE_METRICS
+                    .iter()
+                    .filter(|(metric, _)| record.entry.nutrients.contains_key(*metric))
+                    .map(|(metric, _)| (record.entry.date.as_str(), *metric))
+            })
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    }
 }
 
 impl Normalizer {

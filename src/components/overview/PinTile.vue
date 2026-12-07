@@ -9,22 +9,28 @@ import { pinHref, pinNumberText } from '../../lib/pinnedMetrics';
 import { useMessages } from '../../i18n';
 import { pinnedMetricsMessages } from './PinnedMetrics.i18n';
 import { PIN_TILES } from './pinTiles';
+import Icon from '../Icon.vue';
+import { CONNECT_ROUTE } from '../../lib/advancedOnly';
+import { advancedLockMessages } from './advancedLock.i18n';
 
 const props = defineProps<{ id: string }>();
 const t = useMessages(pinnedMetricsMessages);
+const lock = useMessages(advancedLockMessages);
 const tiles = inject(PIN_TILES)!;
 const tile = computed(() => tiles.value.get(props.id)!);
 </script>
 
 <template>
-  <RouterLink :to="pinHref(tile.metric)" data-morph-card data-avoid
-    :class="['pin-tile', { 'is-empty': tile.value === '—' }]" :style="{ '--tone': tile.tone }" :aria-label="t.tileAria(tile.label, tile.value)">
+  <!-- 灰态：只连官方授权、官方给不了的那一项。不写「近 N 天无记录」，说清缺的是哪条连接，点了去连。 -->
+  <RouterLink :to="tile.locked ? CONNECT_ROUTE : pinHref(tile.metric)" data-morph-card data-avoid
+    :class="['pin-tile', { 'is-empty': tile.value === '—', 'is-locked': tile.locked }]" :style="{ '--tone': tile.tone }"
+    :aria-label="tile.locked ? lock.aria(tile.label) : t.tileAria(tile.label, tile.value)">
     <span class="pin-label"><i class="pin-dot" aria-hidden="true"></i>{{ tile.label }}</span>
     <span class="pin-value"><strong>{{ tile.value }}</strong><small v-if="tile.unit && tile.value !== '—'">{{ tile.unit }}</small></span>
-    <span class="pin-when">{{ tile.when ?? tile.coverage }}</span>
+    <span class="pin-when">{{ tile.locked ? lock.lock : tile.when ?? tile.coverage }}</span>
     <Sparkline v-if="tile.spark.length > 1" class="pin-spark" :values="tile.spark" :color="tile.tone" :label="`${tile.label} · ${tile.coverage}`" />
     <!-- 没有记录不画线（不编数据），留一块和曲线同高的浅槽，几块磁贴照样齐平。 -->
-    <span v-else class="pin-spark pin-spark-empty" aria-hidden="true"></span>
+    <span v-else class="pin-spark pin-spark-empty" aria-hidden="true"><Icon v-if="tile.locked" name="key" :size="18" /></span>
     <!-- 底行：和自己比的结论 ←→ 自己近 90 天的常态（3.1）。数据不够就没有这一行。 -->
     <UsualRange class="pin-usual" :metric="tile.id" :format="(v: number) => pinNumberText(tile.metric, v)" />
   </RouterLink>
@@ -50,10 +56,12 @@ const tile = computed(() => tiles.value.get(props.id)!);
 .pin-value small { color: var(--muted); font-size: var(--fs-xs); }
 .pin-when { color: var(--subtle); font-size: var(--fs-2xs); }
 .pin-spark { margin-top: 2px; }
-.pin-spark-empty { display: block; height: 52px; border-radius: 10px;
+.pin-spark-empty { display: grid; place-items: center; height: 52px; color: var(--subtle); border-radius: 10px;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 4%, transparent) 0 6px, transparent 6px 12px); }
 .pin-tile.is-empty { background: var(--mat-card); }
 .pin-tile.is-empty .pin-value strong { color: var(--subtle); }
+.pin-tile.is-locked .pin-label { color: var(--subtle); }
+.pin-tile.is-locked .pin-dot { background: var(--subtle); }
 .pin-tile.is-empty .pin-dot { box-shadow: none; opacity: .55; }
 
 /* 新来的磁贴：先是一块灰底，类别色从底边往上漫满，再退成微光、内容浮上来。

@@ -193,8 +193,9 @@ forbidden. The provenance of the algorithms and percentages is in the
   stays 1:1, and closing lands back on the pill.
 - **Card → detail page works like the settings deck** (`composables/usePageMorph.ts`):
   the new page itself is cropped out of the card (`translate` + a
-  fixed-radius `clip-path`, 1:1, no scaling) and slides from the card's corner
-  home, so its header lands where the card was; a copy of the card hands over
+  fixed-radius `clip-path`); the whole screen scales with the window, pinned to
+  its top-left corner, so both sides stay visible all the way, and the card copy
+  always fits inside the window whole; a copy of the card hands over
   to the page content as soon as the window starts to grow (`OPEN_AT` in
   `lib/motion/pageFlight.ts`), and the
   page it came from blurs behind a veil. The backing surface and the card copy are children
@@ -211,8 +212,8 @@ forbidden. The provenance of the algorithms and percentages is in the
   and are not waited for. Don't "fly at once and mount charts after landing": an empty plate grows,
   then the charts fade in again on every open. Re-opening the same card while it is
   still collapsing continues from the live window. Small tiles that link
-  with `?focus=<metric>` (pinned metrics, the week digest) grow straight into
-  that trend card on the detail page, which gets a brief ring
+  with `?focus=<metric>` (pinned metrics, the week digest) open a page
+  that is already scrolled to that trend card, which gets a brief ring
   (`lib/motion/focusTarget.ts`). Going back from a scrolled page shrinks the
   part you are looking at, so it keeps the same pace. Timing lives in
   `lib/motion/pageFlight.ts` (`PAGE_WINDOW_MS` = 600 ms × `PACE`,
@@ -284,12 +285,19 @@ what it put on stage. The measuring bench and how to read its numbers are in
    `turnedEase(OPEN_EASE)` played backwards, which reads as a decelerating
    landing; switching between open and close mid-way maps time by where the
    window is (`closeTimeFor` / `openTimeFor`). Page → card waits for the
-   staying page to paint steadily first (capped at 120 ms,
+   staying page to paint steadily first (capped at 64 ms,
    `pageMorph/collapse.ts`). Page → card is a **container morph**:
-   content and the card copy scale with the window width,
-   pinned to its top-left corner; the copy fades in on top, then the content
-   fades out, so the page gradually becomes the card (`contentMorphOut` /
-   `replicaMorphIn` in `pageFlight.ts`). Closing a settings card scrolled far
+   the content scales with the window width as one full screen,
+   pinned to its top-left corner; the card copy takes the smaller of the two
+   ratios (`replicaPlacement` in `window.ts`), so a window flatter than the
+   card never cuts its lower half. Opening works the same way. The transform
+   origin is an inline style, never a keyframe property (that would move the
+   whole animation to the main thread). The hand-off is sequential, never two
+   translucent layers of text: the content fades while a card-coloured layer
+   covers it, then the copy appears on that layer (`MORPH_HANDOVER` in
+   `pageFlight.ts`). A click during the collapse is never lost: inside the
+   shrinking window it reverses the flight, outside it reaches whatever lies
+   under the dim layer (`passClicks` in `pageMorph/collapse.ts`). Closing a settings card scrolled far
    down no longer rolls back to the top first (that bounced upward): the
    content fades in place, pinned to the window, while the source card lights
    up in the second half (`FAR_*` in `useDeckMorph.ts`).
@@ -470,7 +478,7 @@ style choice.
    radio buttons.** The one exception is the workout-type correction on the
    workout detail page (`TypePicker`): there are too many types for a wheel.
 
-Check before merging: **any UI change gets checked in all fourteen interface languages**: no overlap, no text on text, no text showing through, no empty gaps in any language. Run `python scripts/verify/text_overlap.py` (fourteen languages × the main pages; any two visible text runs that overlap fail it — the French metric-card header once did); after touching the workout stage, also run `python scripts/verify/stage_menu.py` (fourteen languages × the "•••" menu with 1–4 cards; overflow, wrapping or overlapping text fails it). A new page or layer that neither list covers gets added first, and the screenshots get looked at language by language. A choice that a picture can say (an arrangement, a ratio) gets an icon, not words. Open and close each new layer at 4× CPU throttle and
+Check before merging: **any UI change gets checked in all fifteen interface languages**: no overlap, no text on text, no text showing through, no empty gaps in any language. Run `python scripts/verify/text_overlap.py` (fifteen languages × the main pages; any two visible text runs that overlap fail it — the French metric-card header once did); after touching the workout stage, also run `python scripts/verify/stage_menu.py` (fifteen languages × the "•••" menu with 1–4 cards; overflow, wrapping or overlapping text fails it). A new page or layer that neither list covers gets added first, and the screenshots get looked at language by language. A choice that a picture can say (an arrangement, a ratio) gets an icon, not words. Open and close each new layer at 4× CPU throttle and
 DPR 2 in headless Chrome (an unthrottled run hides the long tasks) and step
 through the frames — no bright frame, no blank frame, no jump at the start.
 
@@ -569,11 +577,11 @@ the AI.
 - Wherever a picked task is described, say "N picked days", not "last N days"
   (`lib/aiTask/pickedDays.ts` is the single count).
 
-### Interface copy: fourteen languages, never hardcoded
+### Interface copy: fifteen languages, never hardcoded
 
 - **Every word on screen needs a translation.** Chinese, English and Spanish
   go in the module that uses them as `defineMessages(zh, en, es)`; large pages
-  get a matching `*.i18n.ts`. The other eleven languages live in
+  get a matching `*.i18n.ts`. The other twelve languages live in
   `src/i18n/locales/`, with untranslated keys listed in a matching
   `*.pending.txt`. Do not build one global dictionary — a
   lazily loaded page's chunk should carry only its own copy.
@@ -667,6 +675,20 @@ below; `src/router/index.ts` is the full list.
   cards — the same number is not shown twice on one screen.
 - `Sparkline` draws nothing below two points: one reading is a value, not a
   trend, and drawing it as a flat line claims a stability nobody measured.
+- The **week card** (last week, Monday to Sunday) and the daily question share
+  one slot; only one is shown at a time. A new week opens with the week card.
+  Once seen or closed with ×, it becomes a small pill to the right of the
+  "My metrics" heading, the slot goes back to the daily question, and the pill
+  expands it again. Only that week's key is stored, valid for the whole week;
+  there is no dialog and no red dot (`composables/useSuggestCards.ts`).
+- The week card's headline states **one thing**: what changed most against the
+  four weeks before. The backend returns fact codes and values, the interface
+  writes the sentence (`insight/suggest/week_review.rs`). Each metric is divided
+  by its own "step" before comparing; without enough baseline only the value is
+  given, and a week with no data at all gets no card.
+- When both pills are present the daily question sits left and the week card
+  right: the hidden one only holds its place and must not leave a hole beside
+  the visible one.
 - Every card has its own empty state. Loading uses `SkeletonBlock`; failure
   gives a retryable `EmptyState`.
 - Clicking the Z mark at the top left while already on the overview scrolls
@@ -676,6 +698,20 @@ below; `src/router/index.ts` is the full list.
   The entry cards give numbers and shapes; interpretation is left to the AI the
   user chose.
 - The launch sync reports progress in one place only: the top bar's sync capsule ("Syncing 3/8"). Once the sync the user was waiting for lands it turns into a glowing "data ready · send to AI". Only awaited syncs light it (launch, top bar, tray, settings) — never background auto-sync; failure or a sync that never ran never claim readiness (`lib/dataReady.ts`). Entering `/ai` puts it out. A running sync cannot be cancelled from the UI: stopping halfway leaves some streams updated and others not.
+
+### Letter box (`/letters`)
+
+- Three tabs only: **letters** (the first letter comes first, then the author's
+  letter for each version), **my replies** (letters to the author and the
+  author's answers) and the **stamp album** (one stamp per version). The weekly
+  data review lives in the overview's week card and is no longer sent as a
+  letter.
+- The addressee line on an envelope never runs under the postmark, and the
+  "answered" and "adopted" stamps never overlap. Both wrap within a maximum
+  width instead of shrinking the type; check every interface language after a
+  change.
+- Unopened time capsules have no interface any more. Their table and data stay
+  and are included in the full personal export.
 
 ### 2. Send to AI (`/ai`)
 

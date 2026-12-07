@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ensureLocalePack, locale, setLocale } from '../../../i18n';
 import { planIssueText } from '../issues';
 import type { PlanIssue } from '../../../types/trainingPlan';
 
@@ -7,6 +8,21 @@ const issue = (message_code: string, params: Record<string, unknown> = {}, messa
 });
 
 describe('planIssueText', () => {
+  it('formats Catalan dates and activity names through the loaded language pack', async () => {
+    const original = locale.value;
+    try {
+      setLocale('ca');
+      await ensureLocalePack('ca');
+      const date = planIssueText(issue('ui.training_plan.issue.too_far', { date: '2026-12-31', days: 28 }));
+      expect(date).toContain('31/12');
+      expect(date).toContain('28 dies');
+      const activity = planIssueText(issue('ui.training_plan.issue.sport_not_deliverable', { activity: 'hiking' }));
+      expect(activity).toContain('senderisme');
+    } finally {
+      setLocale(original);
+    }
+  });
+
   it('按码取文案，把参数填进去', () => {
     const text = planIssueText(issue('ui.training_plan.issue.too_far', { date: '2026-12-31', days: 28 }));
     expect(text).toContain('28');

@@ -308,7 +308,7 @@ impl Database {
         let mut extras = RingExtras::default();
         let mut statement = self.conn.prepare(
             "SELECT DISTINCT date FROM daily_metrics
-             UNION SELECT DISTINCT date(end_time, 'localtime') FROM sleep_sessions",
+             UNION SELECT DISTINCT date(end_time, 'localtime') FROM sleep_sessions_shown",
         )?;
         extras.data_days = statement
             .query_map([], |row| row.get::<_, Option<String>>(0))?
@@ -329,7 +329,7 @@ impl Database {
             .filter_map(|(d, v)| Some((day(&d)?, v)))
             .collect();
         let mut statement = self.conn.prepare(
-            "SELECT date(end_time, 'localtime'), MAX(duration_minutes) FROM sleep_sessions
+            "SELECT date(end_time, 'localtime'), MAX(duration_minutes) FROM sleep_sessions_shown
               WHERE duration_minutes > 0 GROUP BY date(end_time, 'localtime')",
         )?;
         extras.sleep = statement

@@ -26,7 +26,7 @@ const pack: P4Copy = {
       { id: 'journal', title: 'Historial', text: 'Mejores marcas, cuenta atrás para tus carreras y un muro de medallas. Las zapatillas te avisan cuando llegan a su kilometraje.', scene: 'journal' },
       { id: 'feel', title: 'Después de entrenar', text: 'Puntúa la sesión, marca dónde te duele y anota qué zapatillas llevabas.', scene: 'feel' },
       { id: 'import', title: 'Importar y ordenar', text: 'Importa archivos GPX, FIT y exportaciones de Strava. Selecciona varias sesiones para cambiar su tipo u ocultarlas de una vez.', scene: 'import' },
-      { id: 'letters', title: 'Buzón', text: 'Una carta del autor con cada versión. Si respondes, el autor la lee y te contesta. Y cada semana, una carta sobre tus datos.', scene: 'letters' },
+      { id: 'letters', title: 'Buzón', text: 'Una carta del autor con cada versión. Si respondes, el autor la lee y te contesta.', scene: 'letters' },
     ] },
     { id: 'ai', name: 'Enviar a la IA', title: 'Aprovecha tus suscripciones actuales. Sin coste adicional.', lead: 'Elige las fechas y tus registros se empaquetan en un único archivo. Compártelo con tu IA habitual, continúa la conversación y trae de vuelta el borrador.', points: [
       { id: 'providers', title: 'Ocho opciones', text: 'ChatGPT, Claude, Gemini, Kimi, DeepSeek, Doubao, Grok y Qwen. Usa tus cuentas y cuotas habituales.', scene: 'ai' },
@@ -65,7 +65,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: 'Privacidad y seguridad', text: 'Credenciales custodiadas por el sistema. Los tokens nunca se escriben en logs.', icon: 'browser-login' },
       { id: 'filename', title: 'Nombres de archivo', text: 'Tú decides cómo se nombran los archivos preparados para la IA.', icon: 'document' },
       { id: 'folder', title: 'Llévatelo', text: 'Tus datos están en una carpeta de este equipo, y todo lo que escribiste aquí —valoraciones, planes, tareas de IA— se exporta en un solo JSON.', icon: 'database' },
-      { id: 'language', title: 'Catorce idiomas', text: 'Chino simplificado y tradicional, inglés, español y más. Cámbialo cuando quieras.', icon: 'profile' },
+      { id: 'language', title: 'Quince idiomas', text: 'Chino simplificado y tradicional, inglés, español y más. Cámbialo cuando quieras.', icon: 'profile' },
     ],
   },
   nav: [

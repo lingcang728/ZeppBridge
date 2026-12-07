@@ -137,6 +137,11 @@ fn workout(id: &str, days_ago: i64) -> Workout {
         sample_count: 0,
         zepp_source: None,
         zepp_type: Some(1),
+        local_trim: None,
+        sport_title: None,
+        memo: None,
+        swim: None,
+        heart_rate_recovery: None,
     }
 }
 
@@ -282,7 +287,7 @@ fn scope_flag_controls_what_the_stdio_server_exposes() {
         assert_eq!(responses[0]["result"]["scope"]["mode"], "full-readonly");
         assert_eq!(
             responses[1]["result"]["tools"].as_array().unwrap().len(),
-            27
+            31
         );
         let ids: Vec<&str> = responses[2]["result"]["structuredContent"]["workouts"]
             .as_array()

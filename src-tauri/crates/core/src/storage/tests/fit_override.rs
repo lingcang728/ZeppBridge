@@ -105,9 +105,8 @@ fn strength_row(index: usize, weight: f64, reps: i32) -> String {
     cols.join(",")
 }
 
-/// 导入一份不带 set 消息的 FIT，云端的逐组明细（含重量）不能被清空；重放和撤销后也一样。
-#[test]
-fn a_fit_without_sets_keeps_the_cloud_strength_sets() {
+/// 云端一场力量训练：两组，动作编号在，重量 40 / 42.5。
+fn cloud_strength_workout() -> Database {
     let db = Database::in_memory().unwrap();
     db.insert_raw_record(&RawRecord {
         stream: "workouts".into(),
@@ -146,6 +145,13 @@ fn a_fit_without_sets_keeps_the_cloud_strength_sets() {
     })
     .unwrap();
     db.reprocess_raw_records().unwrap();
+    db
+}
+
+/// 导入一份不带 set 消息的 FIT，云端的逐组明细（含重量）不能被清空；重放和撤销后也一样。
+#[test]
+fn a_fit_without_sets_keeps_the_cloud_strength_sets() {
+    let db = cloud_strength_workout();
     assert_eq!(strength_set_count(&db), 2);
 
     let bytes = corrected_fit();
@@ -167,6 +173,133 @@ fn a_fit_without_sets_keeps_the_cloud_strength_sets() {
     assert_eq!(volume, Some(740.0));
     assert!(db.remove_workout_fit("1700000000").unwrap());
     assert_eq!(strength_set_count(&db), 2);
+}
+
+/// 带逐组明细的修正文件：`(次数, 公斤)`。
+fn fit_with_sets(sets: &[(i32, f64)]) -> Vec<u8> {
+    let start = DateTime::from_timestamp(1_700_000_000, 0).unwrap();
+    let rows: Vec<_> = sets
+        .iter()
+        .enumerate()
+        .map(|(index, (reps, weight))| {
+            serde_json::json!({
+                "set_index": index + 1, "reps": reps, "weight_kg": weight,
+                "weight_value": weight, "weight_unit": "kg", "duration_ms": 25_000,
+            })
+        })
+        .collect();
+    let export = serde_json::json!({ "data": { "workouts": [{
+        "workout_id": "1700000000",
+        "workout_type": "strength",
+        "effective_type": "strength",
+        "start_time": start.to_rfc3339(),
+        "end_time": (start + chrono::Duration::seconds(600)).to_rfc3339(),
+        "samples": [
+            { "timestamp": start.to_rfc3339(), "heart_rate": 100 },
+            { "timestamp": (start + chrono::Duration::seconds(600)).to_rfc3339(), "heart_rate": 120 }
+        ],
+        "strength": { "sets": rows }
+    }]}});
+    to_fit(&export).unwrap().0.remove(0).1
+}
+
+fn import_sets(db: &Database, sets: &[(i32, f64)]) {
+    let bytes = fit_with_sets(sets);
+    let imported = decode_fit_file(&bytes).unwrap();
+    assert_eq!(imported.decoded.strength_sets.len(), sets.len());
+    assert!(matches!(
+        db.import_workout_fit("1700000000", None, &bytes, &imported)
+            .unwrap(),
+        FitOverrideOutcome::Applied(_)
+    ));
+}
+
+/// 当前显示的逐组：`(次数, 公斤, 动作编号)`。
+fn shown_sets(db: &Database) -> Vec<(i32, Option<f64>, i64)> {
+    db.conn
+        .prepare(
+            "SELECT reps, weight_kg, action_code FROM workout_strength_sets
+              WHERE workout_id = '1700000000' ORDER BY set_index",
+        )
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap()
+}
+
+/// 默认用云端的组；选了文件的就换成文件的次数和重量，动作照组序从云端认领；能换回来。
+#[test]
+fn sets_can_come_from_the_file_and_go_back_to_the_cloud() {
+    let db = cloud_strength_workout();
+    let cloud = shown_sets(&db);
+    assert!(cloud.iter().all(|set| set.2 != 0));
+    import_sets(&db, &[(12, 40.0), (6, 45.0)]);
+    assert_eq!(shown_sets(&db), cloud);
+    let choice = db.workout_fit_sets("1700000000").unwrap().unwrap();
+    assert_eq!(
+        (choice.file_sets, choice.cloud_sets, choice.from_file),
+        (2, 2, false)
+    );
+
+    let choice = db
+        .set_workout_fit_sets("1700000000", true)
+        .unwrap()
+        .unwrap();
+    assert!(choice.from_file);
+    let expected = vec![(12, Some(40.0), cloud[0].2), (6, Some(45.0), cloud[1].2)];
+    assert_eq!(shown_sets(&db), expected);
+    let strength = db
+        .get_workout_series("1700000000")
+        .unwrap()
+        .strength
+        .unwrap();
+    assert_eq!(strength.total_reps, 18);
+    assert_eq!(strength.total_volume_kg, Some(750.0));
+    // 力量进步和详情页同一个口径，不把文件里的次数按云端汇总改回去。
+    let progress = db
+        .strength_progress(None, chrono::NaiveDate::from_ymd_opt(2030, 1, 1).unwrap())
+        .unwrap();
+    let sessions = progress.exercises.iter().flat_map(|e| &e.sessions);
+    assert_eq!(sessions.map(|session| session.reps).sum::<i64>(), 18);
+
+    // 重放以后还是用户选的那一份。
+    db.reprocess_raw_records().unwrap();
+    assert_eq!(shown_sets(&db), expected);
+
+    db.set_workout_fit_sets("1700000000", false).unwrap();
+    assert_eq!(shown_sets(&db), cloud);
+    assert!(db.remove_workout_fit("1700000000").unwrap());
+    assert_eq!(shown_sets(&db), cloud);
+    assert_eq!(db.set_workout_fit_sets("1700000000", true).unwrap(), None);
+}
+
+/// 组数对不上：头尾次数相同的认领动作，中间那组留作未知，不错位。
+#[test]
+fn a_different_number_of_sets_claims_only_what_lines_up() {
+    let db = cloud_strength_workout();
+    let cloud = shown_sets(&db);
+    import_sets(&db, &[(10, 41.0), (5, 60.0), (8, 43.0)]);
+    db.set_workout_fit_sets("1700000000", true).unwrap();
+    assert_eq!(
+        shown_sets(&db),
+        vec![
+            (10, Some(41.0), cloud[0].2),
+            (5, Some(60.0), 0),
+            (8, Some(43.0), cloud[1].2),
+        ]
+    );
+}
+
+/// 换一份文件重新导入：选择回到默认，不把上一份文件的选择套到新文件上。
+#[test]
+fn importing_another_file_goes_back_to_the_cloud_sets() {
+    let db = cloud_strength_workout();
+    let cloud = shown_sets(&db);
+    import_sets(&db, &[(12, 40.0), (6, 45.0)]);
+    db.set_workout_fit_sets("1700000000", true).unwrap();
+    import_sets(&db, &[(9, 40.0), (9, 45.0)]);
+    assert_eq!(shown_sets(&db), cloud);
 }
 
 #[test]
@@ -230,6 +363,43 @@ fn a_fit_correction_survives_replay_and_undo_restores_the_cloud() {
     // 云端序列回来了：原来的逐秒心率还在。
     let series = db.get_workout_series("1700000000").unwrap();
     assert!(series.samples.iter().any(|s| s.heart_rate == Some(150)));
+}
+
+/// 云端改过、明细重拉回来：修正还在，撤销以后拿到的是改过的云端版。
+#[test]
+fn a_fit_correction_survives_a_refetched_cloud_detail() {
+    let db = Database::in_memory().unwrap();
+    insert_cloud_workout(&db);
+    let bytes = corrected_fit();
+    let imported = decode_fit_file(&bytes).unwrap();
+    db.import_workout_fit("1700000000", Some("river.fit"), &bytes, &imported)
+        .unwrap();
+    let payload = serde_json::json!({ "data": {
+        "trackid": 1_700_000_000i64, "time": "0;300;300;", "heart_rate": "0,161;300,2;300,-2;"
+    } });
+    assert!(db
+        .detail_can_replace_stored("1700000000", &payload)
+        .unwrap());
+    db.persist_fetched_record(&RawRecord {
+        stream: "workout_detail".into(),
+        source_key: "workout_detail:1700000000:run.huami.com".into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: ts(),
+        end_utc: None,
+        payload,
+        capability: CapabilityStatus::Verified,
+    })
+    .unwrap();
+    assert_eq!(distance(&db), Some(2200.0));
+    assert_eq!(pause_count(&db), 1);
+    let first = |db: &Database| {
+        let series = db.get_workout_series("1700000000").unwrap();
+        series.samples.first().and_then(|s| s.heart_rate)
+    };
+    assert_eq!(first(&db), Some(140));
+    assert!(db.remove_workout_fit("1700000000").unwrap());
+    assert_eq!(first(&db), Some(161));
 }
 
 #[test]

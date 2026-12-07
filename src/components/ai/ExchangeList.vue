@@ -74,7 +74,7 @@ const groups = computed(() => {
       name: item.title || item.question || fallback,
       renamed: !!item.title,
       time: displayDateTimeFormatter({ hour: '2-digit', minute: '2-digit' }).format(at),
-      provider: item.provider === 'mcp' ? 'MCP' : provider?.label ?? item.provider,
+      provider: item.provider === 'mcp' ? t.value.aiTool : provider?.label ?? item.provider,
       icon: provider?.localIcon,
       state: stateOf(item),
       week: weekOf(item),

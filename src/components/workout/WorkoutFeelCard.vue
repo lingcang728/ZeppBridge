@@ -9,12 +9,15 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import BodyMap from '../journal/BodyMap.vue';
 import GlyphTile from '../GlyphTile.vue';
+import WorkoutZeppNote from './WorkoutZeppNote.vue';
 import { useFeelText } from './feel.i18n';
 import { backend, isDesktop, toUserMessage } from '../../lib/bridge';
 import type { ShoeMode, WorkoutFeel } from '../../types/logbook';
 
 /** `embedded`：嵌在心率卡底下（运动详情把心率、区间、感受合成一张），不画卡底和大标题图标。 */
-const props = defineProps<{ workoutId: string; embedded?: boolean }>();
+/* `memo` / `writable`：Zepp 里的备注，和这一场能不能写回 Zepp（云端来的才行）。 */
+const props = defineProps<{ workoutId: string; embedded?: boolean; memo?: string | null; writable?: boolean }>();
+const emit = defineEmits<{ written: [] }>();
 const t = useFeelText();
 const feel = ref<WorkoutFeel | null>(null);
 const error = ref<string | null>(null);
@@ -93,6 +96,9 @@ const RPE_MARKS = [1, 5, 10] as const;
       <div class="rpe-track" aria-hidden="true"><i v-for="mark in RPE_MARKS" :key="mark" :style="{ left: `${((mark - 1) / 9) * 100}%`, '--rpe': rpeTone(mark) }"></i></div>
       <div class="rpe-ends" aria-hidden="true"><span>{{ t.rpeEasy }}</span><span>{{ t.rpeHard }}</span><span>{{ t.rpeMax }}</span></div>
     </div>
+
+    <WorkoutZeppNote v-if="writable || memo" :workout-id="workoutId" :memo="memo ?? null" :writable="!!writable"
+      :rpe="feel.rpe" :watch-rpe="feel.watch_rpe" @written="emit('written')" />
 
     <div class="block">
       <div class="block-head"><span>{{ t.soreness }}</span>

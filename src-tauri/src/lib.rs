@@ -13,6 +13,7 @@ mod local_api;
 mod main_window;
 mod tray_i18n;
 mod uninstall;
+mod unstrap_folder;
 pub use uninstall::{purge_credentials_for_uninstall, PURGE_CREDENTIALS_ARG};
 pub mod feedback_toast;
 #[cfg(feature = "github-updater")]
@@ -41,47 +42,54 @@ use commands::{
     clear_auth, cloud_companion_open, cloud_companion_save_config, cloud_companion_setup,
     cloud_companion_state, cloud_companion_upload, coach_note_add, coach_note_decide,
     coach_note_delete, coach_note_edit, coach_notes_export, coach_notes_list, compact_raw_payloads,
-    copy_workout_gpx, create_manual_backup, data_letters_mail_status, data_letters_open_capsule,
-    data_letters_seal_capsule, data_letters_state, delete_life_event, disconnect_official,
-    edit_workouts, export_for_unstrap, export_my_records, get_app_status, get_capability_overview,
-    get_coverage_ledger, get_daily_heart_rate_extremes, get_data_health, get_device_profile,
-    get_device_profiles, get_health_overview, get_heart_rate_series, get_heart_rate_zones,
-    get_hidden_workout_page, get_hourly_steps, get_login_status, get_mcp_sidecar,
-    get_metric_baselines, get_metric_series, get_official_status, get_pending_restore,
-    get_recent_sleep, get_recent_workouts, get_restore_preview, get_sleep_detail,
-    get_sleep_nap_stages, get_sleep_page, get_storage_estimate, get_strength_catalog,
-    get_stress_series, get_training_balance, get_unknown_workout_codes, get_user_prefs,
-    get_weekly_report, get_workout_detail, get_workout_detail_coverage, get_workout_fit_override,
-    get_workout_insight, get_workout_page, get_workout_series, get_workout_type_options,
-    import_batches, import_workout_fit, import_workouts, injuries_list, injury_delete, injury_save,
-    letters_send_reply, letters_state, letters_sync, list_backups, list_life_events, manual_auth,
-    mcp_write_undo, mcp_writes_list, metric_exclusions, open_data_folder, open_external_url,
-    personal_records, prepare_ai_handoff, probe_data_capabilities, push_import_companion,
-    push_remove, push_run, push_save, push_set_enabled, push_state, race_delete, race_save,
-    races_list, recover_advanced_credentials, recover_official_credentials, remove_workout_fit,
-    reprocess_local_data, reset_coverage_ledger, retry_failed_backfill_chunks, rings_save_image,
-    run_database_integrity_check, save_fit_export, save_life_event, save_mcp_bundle, set_autostart,
-    set_backup_pinned, set_device_hidden, set_device_model_override,
-    set_heart_rate_zone_preference, set_mcp_task_only, set_metric_excluded, set_user_prefs,
-    set_workout_code_label, set_workout_type_override, shoe_delete, shoe_save, shoes_overview,
-    stage_restore, start_fresh_library, start_history_backfill, start_history_sync,
-    start_incremental_sync, start_official_login, start_web_login, start_workout_detail_backfill,
-    submit_diagnostic_report, system_region_locale, training_plan_adherence, training_plan_discard,
-    training_plan_history, training_plan_preview, training_plan_publish, training_plan_save_draft,
+    copy_workout_gpx, create_manual_backup, data_letters_mail_status, data_letters_state,
+    delete_life_event, disconnect_official, edit_workouts, export_for_unstrap, export_my_records,
+    get_app_status, get_capability_overview, get_coverage_ledger, get_daily_heart_rate_extremes,
+    get_data_health, get_device_profile, get_device_profiles, get_health_overview,
+    get_heart_rate_series, get_heart_rate_zones, get_hidden_workout_page, get_hourly_steps,
+    get_login_status, get_mcp_sidecar, get_metric_baselines, get_metric_series, get_night_tracks,
+    get_official_status, get_pending_restore, get_recent_sleep, get_recent_workouts,
+    get_restore_preview, get_sleep_detail, get_sleep_nap_stages, get_sleep_page,
+    get_storage_estimate, get_strength_catalog, get_stress_series, get_training_balance,
+    get_unknown_workout_codes, get_user_prefs, get_weekly_report, get_workout_detail,
+    get_workout_detail_coverage, get_workout_fit_override, get_workout_insight, get_workout_page,
+    get_workout_series, get_workout_type_options, import_batches, import_workout_fit,
+    import_workouts, injuries_list, injury_delete, injury_save, letters_send_reply, letters_state,
+    letters_sync, list_backups, list_life_events, manual_auth, mcp_write_undo, mcp_writes_list,
+    metric_exclusions, open_data_folder, open_external_url, personal_records, prepare_ai_handoff,
+    probe_data_capabilities, push_import_companion, push_remove, push_run, push_save,
+    push_set_enabled, push_state, race_delete, race_save, races_list, recover_advanced_credentials,
+    recover_official_credentials, refetch_workout, remove_workout_fit, reprocess_local_data,
+    reset_coverage_ledger, retry_failed_backfill_chunks, rings_save_image,
+    run_database_integrity_check, save_csv_export, save_fit_export, save_life_event,
+    save_mcp_bundle, set_autostart, set_backup_pinned, set_device_hidden,
+    set_device_model_override, set_heart_rate_zone_preference, set_mcp_task_only,
+    set_metric_excluded, set_user_prefs, set_workout_code_label, set_workout_type_override,
+    shoe_delete, shoe_save, shoes_overview, stage_restore, start_fresh_library,
+    start_history_backfill, start_history_sync, start_incremental_sync, start_official_login,
+    start_web_login, start_workout_detail_backfill, submit_diagnostic_report, system_region_locale,
+    tour_progress, training_plan_adherence, training_plan_discard, training_plan_history,
+    training_plan_preview, training_plan_publish, training_plan_save_draft,
     training_plan_set_ai_publish, training_plan_state, training_plan_update_draft,
-    undo_import_batch, undo_workout_edit, verify_auth, verify_backup, workout_feedback_adjusted,
-    workout_feedback_dismiss, workout_feedback_get, workout_feedback_prompt, workout_feedback_save,
-    workout_feedback_snooze, workout_feedback_toast_due, workout_feedback_toast_show,
-    workout_feel_get, workout_feel_save, workout_import_sources, workout_structure_sample,
+    undo_import_batch, undo_workout_edit, update_notice_seen, verify_auth, verify_backup,
+    workout_feedback_adjusted, workout_feedback_dismiss, workout_feedback_get,
+    workout_feedback_prompt, workout_feedback_save, workout_feedback_snooze,
+    workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
+    workout_import_sources, workout_structure_sample, write_back_workout,
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,
 };
 use commands::{
+    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
+    set_workout_fit_sets, trim_workout,
+};
+use commands::{
     sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
     sleep_journal_save, sleep_journal_snooze,
 };
+use commands::{strength_action_save, strength_overview};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
@@ -245,7 +253,7 @@ struct TrayMenuItems {
 
 /// 系统的界面语言码，形如 `zh-CN` / `de_DE.UTF-8`。取不到返回 `None`。
 ///
-/// 只在前端还没告诉我们语言之前用一次（托盘首建）。`tray_i18n::tray_labels`
+/// 只在前端还没告诉我们语言之前用一次（托盘首建）。`tray_i18n::system_tray_labels`
 /// 负责归一与回落，这里把原始语言码原样交出去。
 fn system_ui_locale() -> Option<String> {
     for key in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
@@ -303,6 +311,21 @@ fn set_tray_locale(app: AppHandle, locale: String) -> std::result::Result<(), ip
     let _ = items.sync.set_text(labels.sync);
     let _ = items.quit.set_text(labels.quit);
     Ok(())
+}
+
+/// 整库重放和压缩是一次性的后台活：把这条线程的优先级调低一档，界面和前台程序先用 CPU。
+/// 只影响调度的先后，不影响结果。
+fn lower_thread_priority() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        };
+        // SAFETY: 伪句柄只指当前线程，不用关；失败就维持原来的优先级。
+        unsafe {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        }
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -379,6 +402,7 @@ pub fn run() {
     #[cfg(not(target_os = "linux"))]
     let rendering_script = "";
     diagnostics::install_panic_hook();
+    diagnostics::install_tracing();
     diagnostics::log("Startup: building Tauri runtime");
     let builder = tauri::Builder::default()
         .append_invoke_initialization_script(rendering_script)
@@ -562,10 +586,22 @@ pub fn run() {
                         // 同一个线程里，省得互相抢；也都不能挡住窗口创建。
                         let compaction_handle = app_handle.clone();
                         let compaction_data_dir = init_data_dir.clone();
+                        if replay_flag.is_some() {
+                            // 重放在 core 里跑，不认识 Tauri：另起一个轻线程隔一会儿报一次进度。
+                            let progress_handle = app_handle.clone();
+                            std::thread::spawn(move || {
+                                while storage::replay_in_progress() && !EXIT_GATE.is_exiting() {
+                                    let _ = progress_handle
+                                        .emit("replay://progress", storage::replay_percent());
+                                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                                }
+                            });
+                        }
                         std::thread::spawn(move || {
                             if EXIT_GATE.is_exiting() {
                                 return;
                             }
+                            lower_thread_priority();
                             let Some(db) = replay_db else {
                                 return;
                             };
@@ -657,7 +693,7 @@ pub fn run() {
             // 托盘菜单是原生的，界面那套 i18n 到不了这里，而它又是英文用户
             // 一定会右键点开的东西。托盘在前端加载之前就要建起来，所以先按
             // 系统语言给一份，前端确定语言后再用 `set_tray_locale` 校正。
-            let labels = tray_i18n::tray_labels(&system_ui_locale().unwrap_or_default());
+            let labels = tray_i18n::system_tray_labels(&system_ui_locale().unwrap_or_default());
             let show = MenuItem::with_id(app, "show", labels.show, true, None::<&str>)?;
             let sync = MenuItem::with_id(app, "sync", labels.sync, true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", labels.quit, true, None::<&str>)?;
@@ -736,6 +772,7 @@ pub fn run() {
             #[cfg(feature = "github-updater")]
             updates::silent::spawn_periodic_recheck(app.handle().clone());
             auto_sync::spawn(app.handle().clone());
+            unstrap_folder::spawn(app.handle().clone());
             diagnostics::log("Startup: application setup complete");
             Ok(())
         });
@@ -791,6 +828,7 @@ pub fn run() {
             get_daily_heart_rate_extremes,
             get_sleep_detail,
             get_sleep_nap_stages,
+            get_night_tracks,
             get_workout_detail,
             get_workout_series,
             get_strength_catalog,
@@ -803,17 +841,22 @@ pub fn run() {
             letters_sync,
             data_letters_state,
             data_letters_mail_status,
-            data_letters_seal_capsule,
-            data_letters_open_capsule,
             import_workouts,
             import_batches,
             undo_import_batch,
             workout_import_sources,
             export_for_unstrap,
+            unstrap_folder::unstrap_folder,
             export_my_records,
             get_workout_fit_override,
             import_workout_fit,
             remove_workout_fit,
+            get_workout_fit_sets,
+            set_workout_fit_sets,
+            trim_workout,
+            remove_workout_trim,
+            set_sleep_hidden,
+            list_hidden_sleep,
             set_workout_type_override,
             edit_workouts,
             undo_workout_edit,
@@ -828,6 +871,7 @@ pub fn run() {
             get_workout_insight,
             get_weekly_report,
             reprocess_local_data,
+            save_csv_export,
             save_fit_export,
             copy_workout_gpx,
             prepare_ai_handoff,
@@ -893,6 +937,8 @@ pub fn run() {
             ai_handoff_copy_file,
             ai_handoff_autopaste,
             ai_handoff_cancel,
+            tour_progress,
+            update_notice_seen,
             set_user_prefs,
             get_user_prefs,
             get_storage_estimate,
@@ -919,6 +965,8 @@ pub fn run() {
             start_history_backfill,
             get_workout_detail_coverage,
             start_workout_detail_backfill,
+            refetch_workout,
+            write_back_workout,
             get_coverage_ledger,
             reset_coverage_ledger,
             retry_failed_backfill_chunks,
@@ -950,6 +998,8 @@ pub fn run() {
             local_api::reveal_local_api_token,
             local_api::rotate_local_api_token,
             suggestion_cards,
+            strength_overview,
+            strength_action_save,
             card_hand_facts,
             card_hand_lines,
             get_workout_months,

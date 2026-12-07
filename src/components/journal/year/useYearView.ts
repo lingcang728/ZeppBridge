@@ -8,7 +8,7 @@ import { computed, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { daysInYear } from '../../../lib/rings/geometry';
 import { coverageShare, kindLegend, monthTotals, streaks, versusLastYear } from '../../../lib/rings/yearStats';
-import { displayDateTimeFormatter } from '../../../lib/dateTime';
+import { displayDateTimeFormatter, parseDisplayDate } from '../../../lib/dateTime';
 import { journalDay, kmText } from '../../../lib/logbook/display';
 import { workoutLabel } from '../../../lib/labels';
 import { intlLocale } from '../../../i18n';
@@ -48,7 +48,9 @@ export function useYearView(data: Ref<AnnualRings | null>, selected: Ref<number 
   });
   const months = computed(() => monthTotals(year.value?.stars ?? []).map(m => ({ ...m, label: monthName(m.month), text: t.value.times(m.count), km: m.distance ? km(m.distance) : null })));
   const activeMonths = computed(() => [...months.value].filter(m => m.count).sort((a, b) => b.count - a.count || a.month - b.month));
-  const allStreaks = computed(() => streaks(year.value?.stars ?? []).map(s => ({ ...s, text: y.value.streakDays(s.days), range: `${journalDay(s.from)} – ${journalDay(s.to)}` })));
+  /* 卡片上只写「16 天」和不带年份的起止：标题已经说了连续，整块就在这一年里；写全了在窄窗口会顶出卡片、压到隔壁。 */
+  const monthDay = (date: string) => displayDateTimeFormatter({ month: 'short', day: 'numeric' }).format(parseDisplayDate(date));
+  const allStreaks = computed(() => streaks(year.value?.stars ?? []).map(s => ({ ...s, text: y.value.streakDays(s.days), shortText: t.value.days(s.days), range: `${journalDay(s.from)} – ${journalDay(s.to)}`, shortRange: `${monthDay(s.from)} – ${monthDay(s.to)}` })));
   const bestMonth = computed(() => [...months.value].filter(m => m.distance).sort((a, b) => b.distance - a.distance)[0] ?? null);
   const longestRun = computed(() => {
     const run = year.value?.longest_run;

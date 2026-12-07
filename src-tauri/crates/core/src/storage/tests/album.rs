@@ -136,6 +136,16 @@ fn album_queries_read_months_shapes_strips_and_batch_zones() {
     let months = db.workout_months().unwrap();
     let total: i64 = months.iter().map(|m| m.count).sum();
     assert_eq!(total, 2);
+    // 运动天数按本地日期去重：两条在同一个本地日就是 1 天，跨了本地午夜就是 2 天。
+    let local_days = [short.start_time, long.start_time]
+        .iter()
+        .map(|time| time.with_timezone(&chrono::Local).date_naive())
+        .collect::<std::collections::BTreeSet<_>>()
+        .len() as i64;
+    assert_eq!(
+        months.iter().map(|m| m.active_days).sum::<i64>(),
+        local_days
+    );
     let cover_month = months.iter().find(|m| m.cover.is_some()).unwrap();
     assert_eq!(cover_month.cover.as_ref().unwrap().workout_id, "long");
     assert_eq!(cover_month.cover_distance_m, Some(9000.0));

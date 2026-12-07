@@ -228,21 +228,23 @@ pub(crate) use data::{
     cleanup_old_data, compact_raw_payloads, copy_workout_gpx, get_capability_overview,
     get_daily_heart_rate_extremes, get_data_health, get_device_profile, get_device_profiles,
     get_health_overview, get_heart_rate_series, get_heart_rate_zones, get_hourly_steps,
-    get_metric_baselines, get_metric_series, get_recent_sleep, get_recent_workouts,
-    get_sleep_detail, get_sleep_nap_stages, get_sleep_page, get_storage_estimate,
-    get_strength_catalog, get_stress_series, get_training_balance, get_unknown_workout_codes,
-    get_user_prefs, get_weekly_report, get_workout_detail, get_workout_fit_override,
-    get_workout_insight, get_workout_page, get_workout_series, get_workout_type_options,
-    import_workout_fit, metric_exclusions, open_data_folder, open_external_url, prepare_ai_handoff,
-    remove_workout_fit, reprocess_local_data, run_database_integrity_check, save_fit_export,
-    set_device_hidden, set_device_model_override, set_heart_rate_zone_preference,
-    set_metric_excluded, set_user_prefs, set_workout_code_label, set_workout_type_override,
-    submit_diagnostic_report,
+    get_metric_baselines, get_metric_series, get_night_tracks, get_recent_sleep,
+    get_recent_workouts, get_sleep_detail, get_sleep_nap_stages, get_sleep_page,
+    get_storage_estimate, get_strength_catalog, get_stress_series, get_training_balance,
+    get_unknown_workout_codes, get_user_prefs, get_weekly_report, get_workout_detail,
+    get_workout_fit_override, get_workout_insight, get_workout_page, get_workout_series,
+    get_workout_type_options, import_workout_fit, metric_exclusions, open_data_folder,
+    open_external_url, prepare_ai_handoff, remove_workout_fit, reprocess_local_data,
+    run_database_integrity_check, save_csv_export, save_fit_export, set_device_hidden,
+    set_device_model_override, set_heart_rate_zone_preference, set_metric_excluded, set_user_prefs,
+    set_workout_code_label, set_workout_type_override, submit_diagnostic_report, tour_progress,
+    update_notice_seen,
 };
-pub(crate) use data_letters::{
-    data_letters_mail_status, data_letters_open_capsule, data_letters_seal_capsule,
-    data_letters_state,
+pub(crate) use data::{
+    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
+    set_workout_fit_sets, trim_workout,
 };
+pub(crate) use data_letters::{data_letters_mail_status, data_letters_state};
 pub(crate) use imports::{
     export_for_unstrap, import_batches, import_workouts, undo_import_batch, workout_import_sources,
 };
@@ -264,9 +266,9 @@ pub(crate) use push::{
 pub(crate) use status::get_app_status;
 pub(crate) use sync::{
     background_quick_sync, cancel_sync, get_coverage_ledger, get_workout_detail_coverage,
-    probe_data_capabilities, reset_coverage_ledger, retry_failed_backfill_chunks,
+    probe_data_capabilities, refetch_workout, reset_coverage_ledger, retry_failed_backfill_chunks,
     start_history_backfill, start_history_sync, start_incremental_sync,
-    start_workout_detail_backfill,
+    start_workout_detail_backfill, write_back_workout,
 };
 pub(crate) use system::system_region_locale;
 
@@ -307,6 +309,8 @@ pub(crate) use rings::{annual_rings, rings_save_image};
 mod life_events;
 pub(crate) use life_events::{delete_life_event, list_life_events, save_life_event};
 
+mod strength;
+pub(crate) use strength::{strength_action_save, strength_overview};
 mod suggest;
 pub(crate) use suggest::{card_hand_facts, card_hand_lines, suggestion_cards};
 mod album;

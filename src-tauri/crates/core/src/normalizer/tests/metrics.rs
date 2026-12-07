@@ -156,6 +156,27 @@ fn the_daily_goals_are_read_from_the_summary_samples() {
     assert_eq!(daily("steps"), Some((189.0, "steps")));
 }
 
+/// 7 日负荷和手表给的个人目标区间同一条记录下发（SPORT_LOAD 的形状，数值虚构）。
+#[test]
+fn the_training_load_target_band_rides_with_the_weekly_load() {
+    let raw = json!({ "items": [{
+            "currnetDayTrainLoad": 80, "dayId": "2026-08-11", "deviceSource": 1,
+            "generatedTime": 1786406400, "updateTime": 1786445324000i64,
+            "wtlSum": 300, "wtlSumOptimalMax": 600, "wtlSumOptimalMin": 250,
+            "wtlSumOverreaching": 720
+        }] });
+    let rows = Normalizer::normalize_daily_summary(&raw).unwrap();
+    let daily = |metric: &str| {
+        rows.iter()
+            .find(|row| row.metric == metric)
+            .map(|row| row.value)
+    };
+    assert_eq!(daily("training_load"), Some(300.0));
+    assert_eq!(daily("training_load_optimal_min"), Some(250.0));
+    assert_eq!(daily("training_load_optimal_max"), Some(600.0));
+    assert_eq!(daily("training_load_overreaching"), Some(720.0));
+}
+
 /// 没设目标时报文写 0。0 不是「目标是 0 步」，不写进去。
 #[test]
 fn a_goal_of_zero_means_no_goal_was_set_and_is_not_stored() {
@@ -275,6 +296,43 @@ fn pai_lands_on_the_local_day_it_scores() {
     let mut odd = pai_item();
     odd["timeZone"] = json!("31");
     assert_eq!(daily_dates(odd), vec!["2026-08-19"]);
+}
+
+/// 夜间缺氧指数（`blood_oxygen` / `odi`）的 `timestamp` 也是本地零点，时区写在全小写的
+/// `timezone` 里、是 IANA 名。以前没认这个键，按 UTC 切日：雅典、上海都早一天。
+#[test]
+fn the_nightly_oxygen_summary_lands_on_its_local_day() {
+    let odi_dates = |timestamp: i64, zone: &str| {
+        Normalizer::normalize_wellness(
+            "wellness:spo2:user_events:2026-11-24:2026-11-26",
+            &json!({ "items": [{
+                "eventType": "blood_oxygen",
+                "subType": "odi",
+                "timestamp": timestamp,
+                "timezone": zone,
+                "odi": 8.2,
+                "odiNum": 50,
+                "score": 90,
+                "cost": 25_000,
+                "valid": -1
+            }] }),
+        )
+        .daily_metrics
+        .iter()
+        .filter(|row| row.metric == "spo2_odi")
+        .map(|row| row.date.clone())
+        .collect::<Vec<_>>()
+    };
+    // 2026-11-25 00:00 雅典（UTC+2）= 11-24 22:00 UTC。
+    assert_eq!(
+        odi_dates(1_795_557_600_000, "Europe/Athens"),
+        vec!["2026-11-25"]
+    );
+    // 2026-08-26 00:00 上海 = 08-25 16:00 UTC。
+    assert_eq!(
+        odi_dates(1_787_673_600_000, "Asia/Shanghai"),
+        vec!["2026-08-26"]
+    );
 }
 
 /// 同一天手表、手机合并、兜底各给一条时只写一行，取上传最晚的那条。

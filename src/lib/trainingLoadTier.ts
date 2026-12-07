@@ -43,6 +43,10 @@ const messages = defineMessages(
     high: '较高',
     veryHigh: '很高',
     reference: (band: string) => `${band}（参考）`,
+    belowOptimal: '低于最佳区间',
+    optimal: '最佳区间',
+    aboveOptimal: '高于最佳区间',
+    overreaching: '过量',
   },
   {
     low: 'low',
@@ -50,6 +54,10 @@ const messages = defineMessages(
     high: 'high',
     veryHigh: 'very high',
     reference: (band: string) => `${band} (reference)`,
+    belowOptimal: 'below optimal',
+    optimal: 'optimal',
+    aboveOptimal: 'above optimal',
+    overreaching: 'overreaching',
   },
   {
     low: 'baja',
@@ -57,6 +65,10 @@ const messages = defineMessages(
     high: 'alta',
     veryHigh: 'muy alta',
     reference: (band: string) => `${band} (referencia)`,
+    belowOptimal: 'por debajo de lo óptimo',
+    optimal: 'óptima',
+    aboveOptimal: 'por encima de lo óptimo',
+    overreaching: 'sobrecarga',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
   'lib/trainingLoadTier',
@@ -69,11 +81,36 @@ export const trainingLoadTierLabel = (tier: TrainingLoadTier): string => message
 export const trainingLoadTierReference = (tier: TrainingLoadTier): string =>
   messagesOf(messages).reference(trainingLoadTierLabel(tier));
 
-/** 直接给卡片的档位文案：负荷不是数返回 null；刻度是参考值时自动带「参考」标记。 */
+/** 手表给的个人目标区间（最佳区间下限 / 上限、过量线），和 7 日负荷同一刻度。 */
+export interface TrainingLoadTarget { optimal_min: number; optimal_max: number; overreaching?: number | null }
+
+export type TrainingLoadZone = 'belowOptimal' | 'optimal' | 'aboveOptimal' | 'overreaching';
+
+/** 按手表的目标区间归档；区间不完整（缺上下限、上限不大于下限）返回 null，交给参考刻度。 */
+export const trainingLoadZone = (
+  load: number | null | undefined,
+  target?: TrainingLoadTarget | null,
+): TrainingLoadZone | null => {
+  if (!isFiniteNumber(load) || !target) return null;
+  const { optimal_min: low, optimal_max: high, overreaching: over } = target;
+  if (!isFiniteNumber(low) || !isFiniteNumber(high) || high <= low) return null;
+  if (load < low) return 'belowOptimal';
+  if (load <= high) return 'optimal';
+  if (isFiniteNumber(over) && over > high && load >= over) return 'overreaching';
+  return 'aboveOptimal';
+};
+
+/**
+ * 直接给卡片的档位文案：负荷不是数返回 null。有手表给的目标区间就按它说（不带「参考」）；
+ * 没有才落到 ZeppBridge 自己的粗读刻度，刻度是参考值时自动带「参考」标记。
+ */
 export const trainingLoadTierText = (
   load: number | null | undefined,
   scale?: number | null,
+  target?: TrainingLoadTarget | null,
 ): string | null => {
+  const zone = trainingLoadZone(load, target);
+  if (zone) return messagesOf(messages)[zone];
   const tier = trainingLoadTier(load, scale);
   if (!tier) return null;
   return isReferenceLoadScale(scale) ? trainingLoadTierReference(tier) : trainingLoadTierLabel(tier);

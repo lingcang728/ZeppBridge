@@ -6,7 +6,7 @@ import {
 import type { SleepMonth, WorkoutMonth } from '../../types/album';
 
 const workoutMonth = (key: string, count: number, km: number): WorkoutMonth => ({
-  month: key, count, distance_m: km * 1000, duration_s: count * 600, cover: null, cover_distance_m: null,
+  month: key, count, active_days: Math.max(1, count - 1), distance_m: km * 1000, duration_s: count * 600, cover: null, cover_distance_m: null,
 });
 const sleepMonth = (key: string, over: Partial<SleepMonth> = {}): SleepMonth => ({
   month: key, nights: 10, avg_duration_min: 420, avg_onset_min: 660, onset_nights: 10, onset_sd_min: 20,
@@ -51,6 +51,13 @@ describe('album months', () => {
     // 九月没有记录：十月不和八月比。
     expect(periodDelta(periods, '2026-10', (p) => p.distance_m)).toBeNull();
     expect(previousMonth('2026-01')).toBe('2025-12');
+  });
+
+  it('carries the active days through, and an older backend without them as null', () => {
+    const [month] = workoutMonthPeriods([workoutMonth('2026-11', 6, 10)]);
+    expect(month.active_days).toBe(5);
+    const [old] = workoutMonthPeriods([{ ...workoutMonth('2026-10', 3, 5), active_days: undefined as unknown as number }]);
+    expect(old.active_days).toBeNull();
   });
 
   it('keeps missing sleep readings as null instead of zero', () => {

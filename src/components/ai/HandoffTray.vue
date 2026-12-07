@@ -41,7 +41,7 @@ const t = useMessages(defineMessages(
     detailStandard: '标准',
     detailDetailed: '详细（含逐点序列）',
     detailHint: '摘要最省篇幅；详细会带上每一次运动的逐点曲线，AI 能看得更细，文件也更大。',
-    mcp: '允许本机 MCP 工具查询这个任务',
+    mcp: '让电脑上的 AI 工具也能读这个任务',
   },
   {
     attachTitle: 'Original files (PDF / images)',
@@ -63,7 +63,7 @@ const t = useMessages(defineMessages(
     detailStandard: 'Standard',
     detailDetailed: 'Detailed (per-point series)',
     detailHint: 'Summary is shortest; Detailed adds every workout’s point-by-point curves so the AI can look closer, at the cost of a bigger file.',
-    mcp: 'Let local MCP tools query this task',
+    mcp: 'Let AI tools on this computer read this task too',
   },
   {
     attachTitle: 'Archivos originales (PDF / imágenes)',
@@ -85,7 +85,7 @@ const t = useMessages(defineMessages(
     detailStandard: 'Estándar',
     detailDetailed: 'Detallado (series punto a punto)',
     detailHint: 'Resumen ocupa menos; Detallado añade las curvas punto a punto de cada actividad para que la IA vea más, con un archivo más grande.',
-    mcp: 'Permitir que herramientas MCP locales consulten esta tarea',
+    mcp: 'Permitir que las herramientas de IA de este ordenador también lean esta tarea',
   },
   'components/ai/HandoffTray',
 ));

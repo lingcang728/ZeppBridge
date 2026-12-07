@@ -76,19 +76,21 @@ const theme = (value: string | number) => {
   pickLandingTheme(value as ThemeMode, box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined);
 };
 const language = async (value: string | number) => {
-  await ensureLandingCopy(value as LandingLocale);
+  const next = value as LandingLocale;
+  await ensureLandingCopy(next);
   const box = localeWheel.value?.$el.getBoundingClientRect();
   const { switchLocaleWithAsh } = await import('../../lib/motion/ashSwitch');
-  await switchLocaleWithAsh(value as LandingLocale, box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined);
+  const origin = box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined;
+  await switchLocaleWithAsh(next, origin, undefined, { allowDraft: true });
   languages.value = false;
 };
 const outside = (event: MouseEvent) => {
   if (!root.value?.contains(event.target as Node)) { product.value = false; languages.value = false; }
 };
 
-onMounted(() => { setLocale(props.locale); document.addEventListener('pointerdown', outside); narrowQuery?.addEventListener('change', onNarrow); });
+onMounted(() => { setLocale(props.locale, { allowDraft: true }); document.addEventListener('pointerdown', outside); narrowQuery?.addEventListener('change', onNarrow); });
 onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); narrowQuery?.removeEventListener('change', onNarrow); });
-watch(() => props.locale, (value) => { if (appLocale.value !== value) setLocale(value); });
+watch(() => props.locale, (value) => { if (appLocale.value !== value) setLocale(value, { allowDraft: true }); });
 watch(appLocale, (value) => {
   const landingLocale = LANDING_LOCALES.find((candidate) => candidate === value);
   if (landingLocale && landingLocale !== props.locale) emit('locale', landingLocale);
@@ -120,7 +122,7 @@ watch(() => props.away, (away) => { if (away) { product.value = false; menu.valu
         <div class="site-preferences">
           <SegmentTrack ref="themeTrack" class="site-theme" variant="bare" icon-only :items="themes" :model-value="landingThemeMode" :aria-label="journey.system" @update:model-value="theme" />
           <span class="preference-divider" aria-hidden="true"></span>
-          <CapsuleWheel ref="localeWheel" class="site-locale" variant="bare" plain loop :span="128" :fit-peek="18" :items="localeOptions" :model-value="locale" :aria-label="copy.nav.language" @update:model-value="language" />
+          <CapsuleWheel ref="localeWheel" class="site-locale" variant="bare" plain loop tap-to-scroll :span="128" :fit-peek="18" :items="localeOptions" :model-value="locale" :aria-label="copy.nav.language" @update:model-value="language" />
         </div>
         <a class="lp-btn lp-btn-primary nav-download" href="#download" @click.prevent="go('download')"><span class="nav-download-icon" aria-hidden="true"><LandingIcon name="download" :size="17" /></span><span class="nav-download-label">{{ journey.nav.download }}</span></a>
         <button class="lp-icon-btn mobile-toggle" type="button" :aria-label="journey.nav.menu" :aria-expanded="menu" aria-controls="mobile-nav" @click="menu = !menu"><Icon :name="menu ? 'x' : 'dots'" :size="18" /></button>

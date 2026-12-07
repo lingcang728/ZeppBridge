@@ -16,6 +16,7 @@ fn export_selection(types: &[&str], detail: ExportDetail) -> ExportSelection {
         end_date: None,
         data_types: types.iter().map(|value| value.to_string()).collect(),
         detail,
+        include_hidden: false,
     }
 }
 
@@ -70,18 +71,22 @@ mod coach_notes;
 mod devices;
 mod event_windows;
 mod export;
+mod first_letter;
 mod fit_override;
+mod food;
 mod imports;
 mod logbook;
 mod mcp_writes;
 mod metric_prefs;
 mod metrics;
 mod my_records;
+mod night_tracks;
 mod official;
 mod queries;
 mod replay;
 mod schema;
 mod sleep_journal;
+mod strength_progress;
 mod time_bridge;
 mod training_plan;
 mod unchanged_raw;
@@ -89,4 +94,5 @@ mod workout_edits;
 mod workout_feedback;
 
 mod open;
+mod overlays;
 mod owner;

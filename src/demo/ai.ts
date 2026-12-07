@@ -40,6 +40,7 @@ export const demoTemplates = (): AiTaskTemplate[] => [
   template('sleep_review', categories({ sleep: 14, recovery: 14, workout: 14 }, ['body', 'training']), []),
   template('recovery_trend', categories({ sleep: 28, recovery: 28, heart_rate: 28, training: 28 }, ['body', 'workout']), []),
   template('week_review', categories({ sleep: 7, recovery: 7, heart_rate: 7, workout: 7, training: 7 }), []),
+  template('food_recovery', categories({ workout: 30, sleep: 30, recovery: 30, heart_rate: 30, training: 30, body: 30 }, []), []),
   template('recovery_run', categories({ workout: 7, sleep: 3, recovery: 14, heart_rate: 7 }, ['body', 'training']), ['heart_rate']),
   template('long_run_compare', categories({ workout: 28, sleep: 7, training: 28 }), ['heart_rate']),
   template('hr_drift', categories({ workout: 14, sleep: 3, recovery: 14, heart_rate: 14, training: 14 }), ['heart_rate']),

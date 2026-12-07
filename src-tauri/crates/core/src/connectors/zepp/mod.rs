@@ -369,6 +369,19 @@ impl ZeppConnector {
         .await
     }
 
+    /// 按 `deviceSource` 查型号元数据（产品名、型号、族码），一次可查多个（逗号分隔）。
+    /// 账户里已经解绑的旧表不在 [`Self::fetch_devices`] 里，只在运动历史的 `source`
+    /// （`run.25.huami.com` → 25）里留了编号，靠它才能叫出名字（#178）。
+    pub async fn fetch_device_meta(&self, device_sources: &[i64]) -> Result<Value> {
+        let joined = device_sources
+            .iter()
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        self.get_json("/device/settings/meta", vec![("deviceSources", joined)])
+            .await
+    }
+
     /// Real Zepp endpoint: `/users/{id}/heartRate`.
     pub async fn fetch_heart_rate(
         &self,
@@ -562,6 +575,89 @@ impl ZeppConnector {
             vec![("trackid", track_id), ("source", source)],
         )
         .await
+    }
+
+    /// 改一场运动的主观疲劳度（Zepp App 里那格 RPE）。参数在查询串里，没有请求体。
+    pub async fn update_sport_rpe(&self, track_id: &str, source: &str, rpe: i32) -> Result<Value> {
+        if !(1..=10).contains(&rpe) {
+            return Err(ZeppBridgeError::ConfigError("RPE 超出 1–10".into()));
+        }
+        let track_id = validate_track_id(track_id)?;
+        let source = validate_detail_source(source)?;
+        self.send_write(
+            "/v1/sport/run/summary.json",
+            vec![
+                ("trackid", track_id),
+                ("source", source),
+                ("rpe", rpe.to_string()),
+            ],
+        )
+        .await
+    }
+
+    /// 改一场运动的备注：`memo` 是一段 JSON 文本，调用方只改其中的 `summary`。
+    pub async fn update_sport_memo(
+        &self,
+        track_id: &str,
+        source: &str,
+        memo: &str,
+    ) -> Result<Value> {
+        let track_id = validate_track_id(track_id)?;
+        let source = validate_detail_source(source)?;
+        self.send_write(
+            "/v1/sport/run/detail.json",
+            vec![
+                ("trackid", track_id),
+                ("source", source),
+                ("memo", memo.to_owned()),
+            ],
+        )
+        .await
+    }
+
+    /// 发一次 PUT。不重试、不跟跳转：写操作重复发出去的后果说不准，宁可报错让用户再点一次。
+    async fn send_write(&self, path: &str, params: Vec<(&str, String)>) -> Result<Value> {
+        if self.cancel.load(Ordering::SeqCst) {
+            return Err(ZeppBridgeError::Cancelled);
+        }
+        let url = self.path_url(path)?;
+        let mut query = params;
+        query.push(("r", Self::request_id()));
+        let send = tokio::time::timeout(
+            DEFAULT_TIMING.guard(),
+            self.client
+                .put(url)
+                .headers(self.build_headers()?)
+                .header(header::CONTENT_TYPE, "application/json")
+                .query(&query)
+                .timeout(DEFAULT_TIMING.timeout)
+                .send(),
+        );
+        let response = match send.await {
+            Ok(Ok(response)) => response,
+            Ok(Err(error)) => return Err(ZeppBridgeError::NetworkError(error)),
+            Err(_elapsed) => {
+                return Err(ZeppBridgeError::RetryExhausted {
+                    status: 504,
+                    message: "请求超时".into(),
+                })
+            }
+        };
+        let status = response.status().as_u16();
+        if (300..=399).contains(&status) {
+            return Err(ZeppBridgeError::HttpStatus {
+                status,
+                message: "写入请求被重定向".into(),
+            });
+        }
+        if let Some(error) = classify_status(status) {
+            return Err(error);
+        }
+        let body = read_json_body(response).await?;
+        if let Some(error) = classify_business_code(&body) {
+            return Err(error);
+        }
+        Ok(body)
     }
 
     pub async fn fetch_watch_statistics(

@@ -20,7 +20,8 @@ pub(crate) const WORKOUT_DETAIL_COLUMNS: &str = "workout_id, workout_type, start
         max_altitude_m, min_altitude_m,
         training_effect, anaerobic_training_effect, rpe,
         avg_cadence_spm, max_cadence_spm, avg_stride_cm, gear_id,
-        avg_cadence_rpm, max_cadence_rpm";
+        avg_cadence_rpm, max_cadence_rpm,
+        sport_title, memo_summary, swim_summary_json, zepp_source";
 
 pub(crate) struct WorkoutDetailRow {
     pub(crate) workout_id: String,
@@ -57,6 +58,10 @@ pub(crate) struct WorkoutDetailRow {
     gear_id: Option<String>,
     avg_cadence_rpm: Option<f64>,
     max_cadence_rpm: Option<f64>,
+    sport_title: Option<String>,
+    memo: Option<String>,
+    swim_json: Option<String>,
+    zepp_source: Option<String>,
 }
 
 /// 装配时要从别的表补进来的东西。
@@ -68,6 +73,8 @@ pub(crate) struct WorkoutDetailExtras {
     pub(crate) stored_samples: i64,
     /// 用户给这个 Zepp 编号起的名字。
     pub(crate) custom_label: Option<String>,
+    /// 用户裁剪过才有。
+    pub(crate) local_trim: Option<super::WorkoutTrim>,
 }
 
 impl WorkoutDetailRow {
@@ -107,6 +114,10 @@ impl WorkoutDetailRow {
             gear_id: row.get(31)?,
             avg_cadence_rpm: row.get(32)?,
             max_cadence_rpm: row.get(33)?,
+            sport_title: row.get(34)?,
+            memo: row.get(35)?,
+            swim_json: row.get(36)?,
+            zepp_source: row.get(37)?,
         })
     }
 
@@ -159,8 +170,18 @@ impl WorkoutDetailRow {
                 .transpose()?,
             gps_available: self.gps_available != 0 || extras.route_points > 0,
             sample_count: self.sample_count.max(extras.stored_samples),
-            zepp_source: None,
+            zepp_source: self.zepp_source,
             zepp_type: self.zepp_type,
+            local_trim: extras.local_trim,
+            sport_title: self.sport_title,
+            memo: self.memo,
+            // 存进去的是自己序列化的 JSON；读不回来就当没有，不让一列坏数据拖垮整条运动。
+            swim: self
+                .swim_json
+                .as_deref()
+                .and_then(|text| serde_json::from_str(text).ok()),
+            // 只在运动详情里算（get_workout_detail）。
+            heart_rate_recovery: None,
         })
     }
 }

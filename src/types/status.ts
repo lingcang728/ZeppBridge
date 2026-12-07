@@ -70,6 +70,8 @@ export interface AppStatus {
   compacting?: boolean;
   /** 后台是否正在用本地原始报文重放派生数据（期间同步让路）。 */
   replaying?: boolean;
+  /** 重放到百分之几；总数还没数出来就没有。 */
+  replay_percent?: number | null;
 }
 
 /**

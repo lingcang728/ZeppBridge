@@ -137,6 +137,7 @@ export default {
     preparingData: 'Apertura del database locale; il primo avvio dopo un aggiornamento potrebbe richiedere una decina di secondi…',
     routeNotFound: 'Questa pagina non esiste; ritorno alla panoramica.',
     skipToContent: 'Salta al contenuto principale',
+    replaying: 'Riordino della cronologia in corso — succede solo questa volta, puoi continuare a usare l’app.',
     trayHint: 'Chiudendo la finestra, ZeppBridge rimane nella barra di sistema; la sincronizzazione automatica continua.',
   },
 
@@ -241,7 +242,7 @@ export default {
     empty: 'Nessun dato su questo computer. Sincronizza una volta per visualizzare i grafici.',
     emptyAfterSync: 'La sincronizzazione è stata completata senza trovare dati. Questo account non ha dati per questo periodo in Zepp oppure l’orologio non li ha ancora inviati all’app Zepp. Controlla prima l’app Zepp sul telefono, quindi sincronizza di nuovo.',
     emptyUnconfirmedRegion: 'La sincronizzazione è stata completata senza trovare dati. La connessione non ha potuto confermare la regione Zepp del tuo account e ZeppBridge sta usando una stima: se la regione è errata, la sincronizzazione sembra riuscire ma non restituisce nulla. Prova a riconnettere l’account.',
-    wrongAccount: 'Potresti aver effettuato l’accesso con un account diverso da quello associato all’orologio. Se hai creato l’account con Google o Apple, nell’app Zepp tocca l’avatar in alto a destra nella schermata iniziale, poi Impostazioni in fondo alla pagina, Account e sicurezza e Cambia email. Torna quindi a ZeppBridge e accedi con quell’indirizzo.',
+    wrongAccount: 'Potresti aver effettuato l’accesso con un account diverso da quello associato all’orologio. Se hai creato l’account con Google o Apple, collega prima un indirizzo e-mail nell’app Zepp. Poi torna in ZeppBridge e accedi con quell’indirizzo.',
     short: (covered: number, earliest: string) =>
       `Questo computer conserva solo ${covered} giorni (a partire dal ${earliest}). Prima di questa data non c’è nulla perché non è ancora stato recuperato nulla, non perché non ci fossero registrazioni.`,
     syncNow: 'Sincronizza ora',
@@ -494,6 +495,45 @@ export default {
     writeAuthorHint: 'La lettera includerà il campione strutturale di questo allenamento; puoi leggerlo prima di inviarla',
   },
 
+  'components/letters/firstLetter': {
+    title: 'La tua prima lettera',
+    read: 'Leggi la tua prima lettera',
+    opening: 'I tuoi dati sono arrivati.',
+    span: (days: number, date: string) => (days <= 1
+      ? 'Su questo computer è disponibile un giorno di dati.'
+      : 'Su questo computer sono disponibili ' + days + ' giorni di dati, a partire dal ' + date + '.'),
+    sports: (count: number, amount: string) =>
+      (count === 1 ? 'Hai registrato 1 allenamento' : 'Hai registrato ' + count + ' allenamenti') +
+      (amount ? ', per un totale di ' + amount : '') + '.',
+    topSport: (name: string, count: number) => 'Lo sport che hai praticato più spesso: ' + name + ' (' + count + ').',
+    and: ' e ',
+    gap: ' ',
+    group: {
+      run: 'corsa',
+      ride: 'ciclismo',
+      swim: 'nuoto',
+      hike: 'escursionismo e camminata',
+      strength: 'allenamento di forza',
+      mobility: 'yoga e stretching',
+    },
+    sleep: (duration: string, nights: number) => (nights <= 1
+      ? 'L’unica notte registrata: ' + duration + ' di sonno.'
+      : 'Negli ultimi 28 giorni hai dormito in media ' + duration + ' a notte, sulla base di ' + nights + ' notti registrate.'),
+    changesHead: 'Media degli ultimi 28 giorni rispetto al periodo precedente',
+    earlier: (value: string) => 'Prima: ' + value,
+    last: (date: string, what: string, amount: string) =>
+      'L’ultimo allenamento: ' + what + ' del ' + date + (amount ? ', ' + amount : '') + '.',
+    officialOnly: 'Quando è stata scritta questa lettera, era collegata solo l’autorizzazione ufficiale. HRV, ossigeno nel sangue, stress per tutto il giorno, carico di allenamento, ciclismo e altri allenamenti, oltre alla cronologia meno recente, sono disponibili con «Dati avanzati».',
+    compare: 'Cosa offre ciascuna connessione',
+    askHead: 'Chiedi ancora a un’IA',
+    askSleep: 'Come ho dormito ultimamente?',
+    askWorkout: (what: string) => 'Rivedi il mio ultimo allenamento: ' + what,
+    askPlan: 'Aiutami a pianificare domani',
+    askSleepQuestion: 'In allegato trovi le ultime notti (dati di sonno e recupero) e i miei allenamenti di questi giorni. Dimmi come sto dormendo: quale notte spicca, cosa potrebbe spiegarlo e se dovrei modificare i programmi di oggi.',
+    askWorkoutQuestion: (date: string, what: string) =>
+      'In allegato trovi il mio allenamento del ' + date + ' (' + what + '), quelli simili più recenti e i dati di sonno e recupero di quella settimana. Analizza la sessione: come si confronta con le precedenti? L’intensità era adeguata? Come dovrei affrontare la prossima?',
+  },
+
   'components/letters/letters': {
     to: 'A: utente',
     toDeveloper: 'A: lo sviluppatore di ZeppBridge',
@@ -584,40 +624,6 @@ export default {
     },
   },
 
-  'components/letters/dataLetters': {
-    tab: 'Le tue lettere',
-    empty: 'Ancora nessuna lettera. Al termine di ogni settimana intera riceverai una lettera con i tuoi dati; puoi anche sigillare una capsula per il tuo io futuro.',
-    loadFailed: 'Impossibile leggere le tue lettere',
-    onThisDay: 'Accadde oggi',
-    yearsAgo: (years: number) => (years === 1 ? 'Un anno fa oggi' : `${years} anni fa oggi`),
-    stepsLabel: 'Passi',
-    steps: (count: string) => `${count} passi`,
-    workout: (type: string, km: string | null, minutes: number | null) =>
-      [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-    capsules: 'Capsule del tempo',
-    toFuture: 'A: il mio io futuro',
-    writeFuture: 'Scrivi al tuo io futuro',
-    capsulePlaceholder: 'Scrivi al tuo io futuro. Una volta sigillata, nessuno potrà leggerla prima della data stabilita — nemmeno tu.',
-    openAfter: 'Apri',
-    spanHalfYear: 'tra sei mesi',
-    spanOneYear: 'tra un anno',
-    spanThreeYears: 'tra tre anni',
-    seal: 'Sigilla',
-    sealing: 'Sigillatura in corso…',
-    sealFailed: 'Impossibile sigillare, riprova più tardi.',
-    sealedUntil: (date: string) => `Sigillata · si apre il ${date}`,
-    sealedOn: (date: string) => `Scritta il ${date}`,
-    due: 'È arrivato il momento',
-    open: 'Apri',
-    openFailed: 'Impossibile aprire, riprova più tardi.',
-    openedOn: (date: string) => `Aperta il ${date}`,
-    then: 'Quando è stata scritta',
-    now: 'All’apertura',
-    windowNote: 'Ciascuno è la media dei 28 giorni precedenti',
-    weekly: 'Lettere settimanali',
-    weekRange: (from: string, to: string) => `${from} – ${to}`,
-    vsBefore: (value: string, percent: string) => `4 settimane precedenti ${value} · ${percent}`,
-  },
 
   'components/MetricInfo': {
     about: (label: string) => `Informazioni su «${label}»`,
@@ -629,7 +635,7 @@ export default {
     excludedChipTitle: 'Hai escluso questo elemento dall’analisi',
     useInAnalysis: 'Usa nell’analisi',
     useInAnalysisHint:
-      'Se disattivato, questo dato viene comunque mostrato e non viene eliminato nulla; viene solo escluso dai confronti con la tua norma e non viene inviato all’IA né a MCP.',
+      'Quando è disattivato, questo dato continua a essere mostrato e non viene eliminato; viene solo escluso dai confronti con la tua norma e non viene fornito ad alcuna IA.',
     trustMeasured: 'Misurato direttamente dal sensore sull’orologio o sul dispositivo.',
     trustComputed: 'Calcolato a partire dalle letture o dalle tue registrazioni con una formula fissa e pubblica.',
     trustInferred:
@@ -660,11 +666,14 @@ export default {
     lead: 'ZeppBridge ha due connessioni e non restituiscono gli stessi dati.',
     officialName: 'Autorizzazione ufficiale',
     officialHas: 'Frequenza cardiaca|Sonno|Passi|Corsa e camminata|PAI|Peso',
+    officialLogin: 'Autorizza dal browser; puoi usare anche Google, Apple, Xiaomi e altri servizi.',
     officialLacks: 'Non recupera la cronologia precedente',
     advancedName: 'Dati avanzati',
     advancedHas: 'HRV|Ossigeno nel sangue|Stress per tutto il giorno|Prontezza|Charge|Carico di allenamento|Ciclismo e altri allenamenti|Registri dei pasti|Riconoscimento dei dispositivi|Cronologia precedente',
     advancedLogin: 'Solo e-mail o telefono Zepp + password',
     advancedNoThirdParty: 'Non supporta l’accesso con Google, Apple, WeChat, Xiaomi né altre terze parti',
+    advancedBind: 'Se ti sei registrato in questo modo, collega prima un indirizzo e-mail a quell’account nell’app Zepp.',
+    advancedKeep: 'La password si inserisce nella pagina di accesso di Zepp; le credenziali restano su questo computer e non passano mai dal server di ZeppBridge.',
     footer: 'Con la sola autorizzazione ufficiale non arriva nulla della colonna «Dati avanzati». È un limite del canale ufficiale, non un problema di ZeppBridge. Abbiamo segnalato la questione a Zepp (Huami), ma finora non abbiamo ricevuto risposta.',
     close: 'Ho capito',
   },
@@ -695,8 +704,10 @@ export default {
 
   'components/OfficialOnlyNote': {
     text: 'È collegata solo l’autorizzazione ufficiale Zepp: frequenza cardiaca, sonno, passi, corsa e camminata, PAI e peso vengono sincronizzati. L’API ufficiale non offre HRV, ossigeno nel sangue, stress, prontezza, carico di allenamento, ciclismo e gli altri allenamenti né il riconoscimento dei dispositivi — connetti «Dati avanzati» per ottenerli.',
+    short: 'È collegata solo l’autorizzazione ufficiale. Anche ciclismo e altri allenamenti, oltre al riconoscimento dei dispositivi, richiedono «Dati avanzati».',
     workouts: 'È collegata solo l’autorizzazione ufficiale: l’API ufficiale restituisce solo corsa, camminata e pochi altri allenamenti; ciclismo, allenamento della forza, sport con racchetta e il resto richiedono «Dati avanzati».',
     action: 'Connetti',
+    empty: 'È collegata solo l’autorizzazione ufficiale di Zepp e l’API ufficiale ha restituito solo PAI: sonno, frequenza cardiaca, passi e allenamenti sono vuoti. Se l’app Zepp mostra questi dati, l’API ufficiale non li fornisce per questo account; collegando «Dati avanzati» di solito diventano disponibili. Se il problema persiste, invia una diagnostica da «Scrivi all’autore».',
   },
 
   'components/StageBar': {
@@ -885,7 +896,7 @@ export default {
     detailStandard: 'Standard',
     detailDetailed: 'Dettagliato (serie punto per punto)',
     detailHint: 'Il riepilogo è più compatto. La modalità dettagliata aggiunge le serie punto per punto di ciascun allenamento per un’analisi approfondita, aumentando le dimensioni del file.',
-    mcp: 'Consenti agli strumenti MCP locali di interrogare questa attività',
+    mcp: 'Consenti anche agli strumenti di IA su questo computer di leggere questa attività',
   },
 
   'components/ai/bridge/bridge': {
@@ -917,12 +928,15 @@ export default {
     included: 'Incluso per l’IA',
     inspect: 'Importa e verifica',
     lookback: 'Intervallo retrospettivo',
-    mcp: 'Piano ricevuto tramite MCP',
+    aiTool: 'Il tuo strumento di IA',
+    mcp: 'Piano ricevuto dal tuo strumento di IA',
     mean: 'Media dei giorni con registrazioni',
     missed: 'Nessun allenamento corrispondente',
     missing: 'Nessun dato',
     nextQuestion: 'Analizzando i miei allenamenti recenti, il sonno e il recupero, discutiamo prima di come organizzare la prossima settimana; proponi un piano dettagliato solo quando scriverò «versione definitiva».',
     noPlan: 'Nessun piano ancora ricevuto',
+    foodIntentHint: 'Invia i dati degli ultimi 30 giorni su alimentazione, peso, sonno, recupero e allenamento per capire come ciò che mangi influisce su questi aspetti',
+    foodQuestion: 'Qual è il rapporto tra la mia alimentazione e peso, sonno, recupero e allenamento? Indica prima per quanti giorni ho registrato i pasti e se bastano per trarre conclusioni.',
     nutrition: 'Registro alimentare',
     past: 'Il tuo passato',
     placeholder: 'Ad esempio: vorrei mantenere una sessione di ripetute la prossima settimana, ma mercoledì non sono disponibile. Come posso organizzare gli allenamenti?',
@@ -1054,6 +1068,8 @@ export default {
     rangeTitle: 'Periodo di analisi',
     pickDays: 'Scegli giorni specifici',
     pickWorkouts: 'Scegli allenamenti specifici',
+    food: 'Includi il diario alimentare',
+    foodOff: 'Senza alimentazione',
     drop: 'Non includere',
     flickHint: 'Scorri verso l’alto per escludere questa categoria',
     nothing: 'Nessun dato da trasmettere per ora. Tocca «Aggiungi una categoria».',
@@ -1062,6 +1078,7 @@ export default {
     freeIntent: 'Domanda libera',
     sleepShort: 'Sonno',
     weekShort: 'Questa settimana',
+    foodShort: 'Alimentazione',
     workoutShort: 'Un allenamento',
     nextShort: 'Prossima settimana',
     receiptTitle: (provider: string) => `Inviato a ${provider}`,
@@ -1079,7 +1096,7 @@ export default {
     exchanges: (count: number) => plural(count, { one: '1 scambio', other: `${count} scambi` }),
     mcpPill: 'Connetti Claude, Codex e altri',
     mcpPillHint: 'Consenti agli strumenti di IA di leggere i dati locali tramite MCP, senza copia e incolla',
-    mcpStalePill: 'Ricollega MCP per tutti i dati',
+    mcpStalePill: 'Ricollega il tuo strumento di IA',
     mcpStaleHint: (clients: string) => `${clients} utilizza ancora una configurazione MCP obsoleta o limitata alle attività condivise (gli strumenti potrebbero vedere una sola categoria di dati). Clicca per salvarla di nuovo in «Strumenti IA» e riavviare il client.`,
     guidePill: 'Come funziona',
     guidePillHint: 'Apri la guida per passare i dati all’IA nel browser',
@@ -1137,6 +1154,7 @@ export default {
     workouts: (count: number) => (count === 1 ? '1 allenamento' : `${count} allenamenti`),
     nights: (count: number) => (count === 1 ? '1 notte' : `${count} notti`),
     count: 'Allenamenti',
+    activeDays: 'Giorni attivi',
     distance: 'Distanza',
     duration: 'Durata',
     avgDuration: 'Durata media del sonno',
@@ -1225,6 +1243,8 @@ export default {
       comeback: 'Riprendi con calma',
       plan_tomorrow: 'Pianifica domani',
       session_review: 'Sessioni recenti',
+      strength_exercise: 'Stesso esercizio',
+      week_review: 'Settimana scorsa',
     },
     kindSub: {
       distance_best: 'PR precedenti e corse recenti nella stessa fascia di distanza',
@@ -1245,6 +1265,7 @@ export default {
     drawOutAria: (label: string) => `${label}. Premi per spostare in riserva.`,
     swapInAria: (label: string) => `${label}. Premi per aggiungerla a questa mano.`,
     question: {
+      week_review: (from: string, to: string) => `Questi sono i miei allenamenti della settimana scorsa (${from} – ${to}), con sonno, recupero e carico di allenamento per tutti e sette i giorni. Prima dimmi in due o tre frasi come è andata la settimana. Poi indica una o due cose che vale la pena notare e in quali giorni si vedono. Concludi con un consiglio che possa applicare questa settimana. Usa solo i dati che ti ho fornito. Non indovinare ciò che manca.`,
       distance_best: (bucket: string) => `Ecco le mie PR precedenti e le corse più recenti nella fascia di distanza ${bucket}. Confronta le variazioni di passo, frequenza cardiaca e carico di allenamento: da dove viene il miglioramento? Cosa mi manca per il prossimo PR? Indicami anche su cosa concentrarmi nelle prossime 4 settimane per questa distanza.`,
       same_route: (km: string) => `Queste sono alcune mie corse sullo stesso percorso (circa ${km}). Confronta passo, frequenza cardiaca e deriva cardiaca nella seconda metà: sullo stesso percorso sono più veloce, più efficiente o sto peggiorando? Spiega le possibili ragioni.`,
       race_review: (date: string) => `La corsa del ${date} è stata una gara (o uno sforzo chiaramente massimale). Sono allegati gli allenamenti e il sonno delle quattro settimane precedenti. Analizzala: la gestione del passo e la frequenza cardiaca erano adeguate? Il volume e lo scarico pre-gara erano giusti? Sonno o recupero mi hanno penalizzato? Cosa dovrei cambiare prima della prossima gara?`,
@@ -1259,6 +1280,7 @@ export default {
       sameRouteHike: (km: string) => `Queste sono le mie camminate sullo stesso percorso (circa ${km}). Confronta il tempo totale, la frequenza cardiaca e la deriva cardiaca nella seconda metà: sullo stesso percorso vado più veloce, con meno sforzo o sto peggiorando? Spiega le possibili cause.`,
       raceReviewAny: (date: string, what: string) => `La sessione di ${what} del ${date} è stata una gara (o uno sforzo chiaramente massimale). In allegato trovi le quattro settimane di allenamento e sonno precedenti. Analizzala: la gestione dello sforzo e la frequenza cardiaca erano ragionevoli? Il volume di allenamento e lo scarico erano adeguati? Sonno o recupero mi hanno frenato? Cosa dovrei cambiare prima della prossima gara?`,
       sessionReview: (what: string, count: number) => `Queste sono le mie ultime ${count} sessioni di ${what}, con i dati di sonno e recupero degli stessi giorni. Confronta la durata, la frequenza cardiaca media e il carico di allenamento: l’intensità aumenta, resta stabile o diminuisce? Il recupero tiene il passo? Dimmi come modificare le prossime due settimane.`,
+      strength_exercise: (what: string, count: number) => `Queste sono le mie ultime ${count} sessioni di forza con ${what}: ci sono peso, ripetizioni e durata di ogni serie, insieme a sonno e recupero degli stessi giorni. Guarda solo questo esercizio: il peso massimo, le ripetizioni allo stesso peso e il volume per sessione salgono, restano stabili o scendono? Quale sessione segna la svolta? Dimmi anche se contano l’ordine degli esercizi, il recupero tra le serie o il recupero generale. Concludi con una progressione di quattro settimane per questo esercizio (peso × serie × ripetizioni). Non indovinare per le sessioni senza serie registrate.`,
       sessionStrength: (what: string, count: number) => `Queste sono le mie ultime ${count} sessioni di ${what}, con i dati di sonno e recupero degli stessi giorni. Confronta la durata, la frequenza cardiaca media e il carico di allenamento: l’intensità aumenta, resta stabile o diminuisce? Recupero bene tra una sessione e l’altra? Dimmi come progredire nelle prossime due settimane; se ti servono i pesi, le serie o le ripetizioni, chiedimeli prima.`,
     },
   },
@@ -1281,6 +1303,11 @@ export default {
     next: 'Scheda successiva',
     open: (title: string) => `Apri «${title}»`,
     position: (index: number, total: number) => `${index} / ${total}`,
+  },
+
+  'components/overview/advancedLock': {
+    lock: 'Disponibile dopo aver collegato «Dati avanzati»',
+    aria: (label: string) => label + ': disponibile dopo aver collegato Dati avanzati. Vai alla connessione',
   },
 
   'components/overview/HeartRateCard': {
@@ -1433,6 +1460,7 @@ export default {
     comebackTitle: (days: number) => `${days} giorni di pausa. Come riprendo?`,
     sameRouteRide: 'Come vado sul solito percorso in bici?',
     sameRouteHike: 'Come vado sul solito percorso a piedi?',
+    liftTitle: (what: string) => `Il mio «${what}» sta migliorando?`,
     sessionTitle: (what: string) => `Come vanno le mie ultime sessioni di ${what}?`,
     sportSub: {
       bestRide: 'Uscite a questa distanza + serie di PR',
@@ -1450,6 +1478,19 @@ export default {
       recovery_nights: 'Notti fuori dalla norma e allenamento del giorno prima',
       comeback: 'Ultimi allenamenti prima della pausa e due settimane di recupero',
       session_review: 'Sessioni recenti dello stesso tipo e recupero',
+      strength_exercise: 'Sessioni recenti di questo esercizio e i record',
+    },
+    week: {
+      aria: 'Settimana scorsa',
+      restore: 'Apri la settimana scorsa',
+      minimize: 'Riduci accanto a «Le mie metriche»',
+      cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 carta' : `${count} carte`}`,
+      higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} sopra il livello delle quattro settimane precedenti`,
+      lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} sotto il livello delle quattro settimane precedenti`,
+      more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} in più rispetto alle quattro settimane precedenti`,
+      fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} in meno rispetto alle quattro settimane precedenti`,
+      same: (what: string, value: string) => `${what} ${value}, circa come nelle quattro settimane precedenti`,
+      plain: (what: string, value: string) => `${what} ${value}`,
     },
     swap: 'Scambia alcune carte',
     swapDone: 'Sostituzioni completate',
@@ -1461,6 +1502,16 @@ export default {
     sendFailed: 'Passaggio non riuscito. Apri Passa all’IA per vedere dove si è bloccato.',
     desktopOnly: 'Per passare i dati a un’IA serve l’app desktop',
     sleepReviewQuestion: 'Ho allegato i dati del sonno e del recupero della notte scorsa e di quelle precedenti, oltre ai miei allenamenti degli ultimi giorni. Aiutami a capire come ho dormito stanotte, che cosa è cambiato rispetto alle notti precedenti, quali potrebbero essere le cause e se dovrei modificare l’allenamento di oggi.',
+  },
+
+  'components/sleep/hiddenNaps': {
+    hide: 'Non è un pisolino',
+    hideHint: 'Nascondilo: fuori da statistiche, passaggi all’IA ed esportazioni. Puoi rimetterlo quando vuoi',
+    restore: 'Rimetti',
+    hidden: 'Nascosti',
+    listTitle: 'Pisolini nascosti',
+    close: 'Chiudi',
+    failed: 'Modifica non riuscita',
   },
 
   'components/sleepJournal/sleepJournal': {
@@ -1506,6 +1557,56 @@ export default {
       calm: 'Al risveglio mi sentivo in pace',
       great: 'Al risveglio stavo benissimo',
     },
+  },
+
+  'components/strength/strength': {
+    title: 'Progressi di forza',
+    weeksTitle: 'Muscoli per settimana',
+    rangeAria: 'Periodo',
+    range: { d28: '4 sett.', d84: '12 sett.', d182: '6 mesi', d365: '1 anno', d0: 'Tutto' },
+    exerciseAria: 'Esercizio',
+    curveAria: 'Cosa mostrare',
+    curve: { top_weight: 'Peso massimo', reps_at_weight: 'Rip. stesso peso', volume: 'Tonnellaggio', one_rep_max: '1RM stimato', max_reps: 'Max rip.' },
+    weightAria: 'Peso',
+    chartAria: (exercise: string, what: string) => `${exercise}: andamento di ${what.toLocaleLowerCase('it')}`,
+    reps: (count: number) => plural(count, { one: '1 rip.', other: `${count} rip.` }),
+    sets: (count: number) => plural(count, { one: '1 serie', other: `${count} serie` }),
+    weightReps: (weight: string, count: number) => `${weight} × ${count}`,
+    setsWithoutWeight: (count: number) => plural(count, { one: '1 serie senza peso, esclusa dal volume', other: `${count} serie senza peso, escluse dal volume` }),
+    newRecord: 'Nuovo record',
+    records: 'Record',
+    record: { maxWeight: 'Peso massimo', bestSetVolume: 'Tonn. serie', bestSessionVolume: 'Tonn. sessione', bestOneRepMax: '1RM stimato', maxReps: 'Max rip.' },
+    recordAt: (weight: string) => `Max con ${weight}`,
+    openSession: (date: string) => `Apri la sessione del ${date}`,
+    emptyRange: 'Nessuna serie registrata in questo periodo',
+    missing: (count: number) => plural(count, { one: '1 sessione senza serie registrate, esclusa:', other: `${count} sessioni senza serie registrate, escluse:` }),
+    missingMore: (count: number) => `e ${count} in più`,
+    weekKindAria: 'Serie, tonnellaggio o carico fisiologico',
+    weekKind: { sets: 'Serie', volume: 'Tonnellaggio', load: 'Carico' },
+    weeksAria: (what: string) => `${what} per settimana`,
+    chipsAria: 'Muscoli allenati in questo periodo',
+    secondary: 'Secondario',
+    weekPartial: 'Solo una parte di questa settimana è nel periodo',
+    weekMissing: (count: number) => `${count} senza serie registrate`,
+    loadSessions: (load: string, count: number) => `Carico ${load} (${plural(count, { one: '1 sessione', other: `${count} sessioni` })})`,
+    unknownMuscle: (count: number) => plural(count, { one: '1 serie senza muscolo riconosciuto, esclusa', other: `${count} serie senza muscolo riconosciuto, escluse` }),
+    edit: 'Modifica questo esercizio',
+    editTitle: 'Nome e correzioni dell’esercizio',
+    zeppName: (name: string, code: string) => `In Zepp è «${name}», codice ${code}`,
+    alias: 'Come lo chiamo',
+    merge: 'Unisci a',
+    mergeNone: 'Nessuno',
+    merged: 'Uniti',
+    unmerge: 'Separa',
+    muscle: 'Muscolo principale',
+    muscleZepp: 'Come in Zepp',
+    local: 'Cambia solo questa vista; i codici originali degli esercizi Zepp restano invariati.',
+    reset: 'Ripristina',
+    cancel: 'Annulla',
+    save: 'Salva',
+    saveFailed: 'Non salvato. Riprova',
+    loadFailed: 'Impossibile leggere i progressi di forza',
+    retry: 'Riprova',
   },
 
   'components/plan/easySwap': {
@@ -1711,7 +1812,7 @@ export default {
     timeUnknown: 'Ora sconosciuta',
     readyPill: 'Dati pronti · affida all’IA',
     readyTitle: 'Sincronizzazione completata, dati locali aggiornati. Fai clic per affidarli all’IA.',
-    readyFirstPill: 'Primi dati ricevuti · vedi questa settimana',
+    readyFirstPill: 'Primi dati · vedi la settimana',
     readyFirstTitle: 'Prima sincronizzazione completata. Fai clic per vedere nella panoramica come questa settimana si confronta con il solito.',
     connectPill: 'Collega account',
     syncingProgress: (current: number, total: number) => `Sincronizzazione ${current}/${total}`,
@@ -1748,7 +1849,7 @@ export default {
       intro: {
         s1: 'Scuro, chiaro o come il sistema. Tocca per provare.',
         s2: 'Cambia lingua in qualsiasi momento; fai girare la rotella.',
-        s3: 'Collega il tuo account Zepp in due modi: prima l’autorizzazione ufficiale, poi i dati avanzati per ciò che manca (HRV, SpO₂, stress).',
+        s3: 'Collega il tuo account Zepp con due modalità: prima l’autorizzazione ufficiale, poi Dati avanzati per recuperare ciò che manca, come HRV, SpO₂ e stress. Per Dati avanzati servono un indirizzo e-mail o un numero di telefono Zepp e una password; se ti sei registrato con Google, Apple o Xiaomi, collega prima un indirizzo e-mail.',
         s4: 'Le tue metriche preferite sono fissate qui; la riga sotto indica il tuo intervallo abituale, senza confronti con altri.',
         s5: 'Tre schede in alto: dalla Panoramica si aprono il sonno e gli Allenamenti; la sezione «Registro e anelli» si apre dalla vista Anno degli Allenamenti.',
         s6: 'Lo stato di sincronizzazione è qui; clicca per sincronizzare. Un anello verde sull’icona in alto a sinistra indica un aggiornamento.',
@@ -1779,7 +1880,7 @@ export default {
         s2: 'Scrivi a destra la tua domanda; viene racchiusa in un unico file .md per l’IA.',
         s3: 'Tieni premuto il lucchetto al centro per consegnare: il file va negli appunti, con Ctrl+V nella chat dell’IA è già allegato.',
         s3Auto: 'Vuoi automatizzare anche incolla e invio? Attiva «Passa all’IA automaticamente» nella scheda degli strumenti IA in Impostazioni.',
-        s4: 'Strumenti come Claude Code e Codex possono leggere direttamente via MCP, senza copia e incolla.',
+        s4: 'Strumenti di IA come Claude Code e Codex possono leggere direttamente i tuoi dati su questo computer, senza copiare e incollare.',
       },
       plan: {
         s1: 'Incolla qui la risposta finale dell’IA e diventerà il piano della settimana.',
@@ -1797,7 +1898,7 @@ export default {
       letters: {
         s1: 'Icona della posta in alto a destra: clicca per scrivere all’autore (il pulsante «Cassetta postale» sotto la lettera ti fa passare lì), oppure tieni premuto per aprire la cassetta delle lettere; un punto rosso segnala nuova posta o risposte.',
         s2: 'Le lettere dell’autore ad ogni aggiornamento sono qui; aprine una per leggerla.',
-        s3: '«Le tue lettere» raccoglie i riepiloghi settimanali e le lettere per il tuo io futuro; risposte e francobolli negli ultimi due.',
+        s3: 'In «Le mie risposte» trovi le lettere che hai scritto all’autore e le sue risposte. «Francobolli» conserva un francobollo per ogni versione.',
       },
       devices: {
         s1: 'Una riga per dispositivo; aprilo per correggere il modello o nasconderlo. I dati rimangono comunque.',
@@ -1906,6 +2007,9 @@ export default {
     secondaryMuscles: 'Muscoli secondari',
     colSets: 'Serie',
     colTotalReps: 'Rip. totali',
+    colWeight: 'Peso',
+    bodyweight: 'A corpo libero',
+    weightMissing: 'Non registrato',
     bodyweightLoad: (reps: number) => `Corpo libero × ${reps}`,
     weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
     durationSec: (sec: string) => `${sec} s`,
@@ -1948,6 +2052,7 @@ export default {
       insight: 'Analisi',
       'strength-sets': 'Serie',
       'strength-map': 'Muscoli',
+      swim: 'Piscina',
       route: 'Traccia',
       climbs: 'Salite',
       'hr-zones': 'Zone FC',
@@ -1957,6 +2062,24 @@ export default {
       feel: 'Sensazioni',
       provenance: 'Origine',
     },
+  },
+
+  'components/workout/trim': {
+    action: 'Taglia gli estremi',
+    undo: 'Annulla taglio',
+    badge: 'Tagliato',
+    original: 'Prima del taglio',
+    title: 'Taglia gli estremi',
+    hint: 'Solo su questo computer, e puoi annullare quando vuoi. Calorie, carico di allenamento ed effetto dell’allenamento restano quelli dell’intera registrazione.',
+    startHandle: 'Inizio',
+    endHandle: 'Fine',
+    kept: 'Tenuto',
+    cancel: 'Annulla',
+    confirm: 'Taglia',
+    failed: 'Impossibile tagliare questo allenamento',
+    undoFailed: 'Impossibile annullare il taglio',
+    done: 'Tagliato',
+    undone: 'Registrazione intera ripristinata',
   },
 
   'composables/ai/useStageCards': {
@@ -1985,7 +2108,7 @@ export default {
     openFailed: 'Impossibile aprire il sito dell’IA',
     prepareFailed: 'Impossibile preparare i file',
     saveFailed:
-      'L’attività non è stata salvata: il file viene comunque preparato, ma queste scelte non saranno ricordate la prossima volta e l’accesso MCP all’attività rimane invariato.',
+      'L’attività non è stata salvata: il file è comunque pronto, ma le scelte non verranno ricordate la prossima volta e ciò che gli strumenti di IA su questo computer possono leggere resterà invariato.',
     kickoff:
       'Leggi il file allegato. Discutine prima con me; quando dico «versione finale», fornisci un piano JSON nel formato indicato alla fine del file.',
   },
@@ -2011,6 +2134,7 @@ export default {
     stateAccount: 'Riconosciuto tramite l’account',
     stateCached: 'Dalla cache locale',
     stateRecentData: 'Dati recenti disponibili',
+    stateLegacy: 'Usato in passato',
     stateUnknown: 'Non identificato',
     stateUserAssigned: 'Modello indicato da te',
     unidentifiedDevice: 'Dispositivo non identificato',
@@ -2061,6 +2185,7 @@ export default {
     cloudStaleNoTime:
       'I nuovi dati dell’orologio non sono ancora arrivati nel cloud. Apri Zepp sul telefono, scorri verso il basso per sincronizzare e tocca «Riprova».',
     cloudStaleRetry: 'Riprova',
+    cloudStaleEdited: 'Hai modificato qualcosa sul telefono? Tocca «Riprova».',
     cloudStaleDismiss: 'Ignora',
     updated: 'Nuovi dati sincronizzati',
     updatedWithLatest: (clock: string) =>
@@ -2104,8 +2229,6 @@ export default {
     taskFile: 'ultimi 14 giorni',
     taskTitle: (month: number, day: number) => `Ultimi 14 giorni · ${day}/${month}`,
     tempoRun: 'Corsa a ritmo',
-    capsuleNote:
-      'Da un anno fa: avevo appena iniziato a correre tre volte a settimana e il ginocchio mi faceva ancora un po’ male. Spero che tu stia ancora correndo, e senza dimenticare lo stretching.',
     codeLabel: 'Pickleball',
     lifeTrip: 'Viaggio di lavoro (Shanghai)',
     lifeCold: 'Raffreddore',
@@ -2214,6 +2337,9 @@ export default {
     'ui.ai_template.recovery_trend.name': 'Tendenza di recupero',
     'ui.ai_template.recovery_trend.prompt':
       'Nelle ultime quattro settimane, il mio recupero sta migliorando o peggiorando? Esamina la frequenza cardiaca a riposo, la HRV, il sonno e il carico di allenamento, verifica se concordano tra loro e distingui i trend reali dalle fluttuazioni giornaliere. Indica chiaramente dove mancano i dati.',
+    'ui.ai_template.food_recovery.name': 'Alimentazione e recupero',
+    'ui.ai_template.food_recovery.prompt':
+      'Negli ultimi 30 giorni, il mio registro dei pasti, il peso, il sonno, il recupero e l’allenamento sono correlati? Confronta il sonno, la frequenza cardiaca a riposo e la HRV dopo i giorni con un apporto alimentare maggiore o minore; indica come sta cambiando il mio peso e se l’andamento è coerente con l’alimentazione e l’allenamento, e se mangio abbastanza nei giorni di allenamento intenso. Registro i pasti manualmente: indica prima per quanti giorni ci sono dati e se bastano per trarre conclusioni. Non interpretare i giorni senza registrazioni come giorni in cui non ho mangiato, non inventare i dati mancanti, non fare diagnosi e non stabilire per me un obiettivo calorico.',
     'ui.ai_template.week_review.name': 'Questa settimana',
     'ui.ai_template.week_review.prompt':
       'Esamina questa settimana: come sonno, recupero, frequenza cardiaca e attività si confrontano con il solito, quali cambiamenti meritano attenzione e quali sono semplici variazioni ordinarie. Attieniti ai dati, senza fare diagnosi, e indica chiaramente dove mancano i dati.',
@@ -2691,6 +2817,15 @@ export default {
       "Profondo: la fase rigenerante. Leggero: la fase di transizione che occupa la maggior parte della notte. REM: sonno paradosso (REM), legato a memoria e sogni. Sveglio: risvegli o periodi di veglia durante la notte.",
   },
 
+  'lib/metricInfo/strength': {
+    strength_progressWhat: 'Peso, ripetizioni e volume di uno stesso esercizio, sessione dopo sessione, e i suoi record.',
+    strength_progressChart: 'Un punto per sessione; il punto grande è una sessione che ha stabilito un record (rispetto a tutto ciò che precede: la prima sessione non conta mai). Le sessioni senza serie registrate non hanno un punto e non si riempie nulla.',
+    strength_progressHow: 'Calcolato qui dalle serie registrate. Volume = peso × ripetizioni (sui grafici: tonnellaggio); le serie senza peso non entrano nel volume. L’1RM stimato usa la formula di Epley: peso × (1 + ripetizioni ÷ 30), solo per le serie da 1 a 10 ripetizioni; con una sola ripetizione vale il peso stesso. Negli esercizi a corpo libero si registra il peso aggiunto, quindi non si stima. È una stima, non un massimo misurato. I nomi che scegli, le unioni e le correzioni dei muscoli cambiano solo questa vista: i codici originali degli esercizi Zepp restano invariati.',
+    strength_weeksWhat: 'Serie e tonnellaggio di ogni gruppo muscolare, settimana per settimana; il carico fisiologico è un’altra cosa e si mostra a parte.',
+    strength_weeksChart: 'Serie e tonnellaggio contano solo il muscolo principale; le serie in cui un muscolo è secondario compaiono come capsule vuote e come tratteggio sulla figura, mai nelle barre. La figura è sfumata in base al muscolo più allenato in questo periodo.',
+    strength_weeksHow: 'Calcolato qui: ogni serie conta per il suo muscolo principale e le settimane iniziano di lunedì. Il carico fisiologico è il carico di allenamento che l’orologio assegna a ogni sessione, stimato dalla frequenza cardiaca; non si converte in peso né in serie.',
+  },
+
   "lib/metricInfo/training": {
     vo2maxWhat:
       "VO₂ max: quantità massima di ossigeno che l’organismo può utilizzare al minuto per chilogrammo di peso corporeo (ml/kg/min).",
@@ -2985,6 +3120,10 @@ export default {
     medium: "moderato",
     high: "alto",
     veryHigh: "molto alto",
+    belowOptimal: "Sotto la fascia ottimale",
+    optimal: "Fascia ottimale",
+    aboveOptimal: "Sopra la fascia ottimale",
+    overreaching: "Sovraccarico",
     reference: (band: string) => `${band} (riferimento)`,
   },
 
@@ -4125,6 +4264,8 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     chartAltitude: 'Altitudine',
     chartCadence: 'Cadenza',
     chartAria: (title: string) => `${title} nel corso dell’allenamento`,
+    axisFixed: 'Asse fisso',
+    axisFit: 'L’asse si adatta ai dati; clicca per fissarlo',
     chartsEmptyTitle: 'Nessun grafico punto per punto',
     chartsEmptyBody: 'Questo allenamento non ha sincronizzato serie di frequenza cardiaca, passo, altitudine o cadenza.',
     seriesFailedTitle: 'Impossibile caricare le serie punto per punto',
@@ -4173,6 +4314,7 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
 
     typeEvidenceAria: 'Come è stato determinato il tipo di allenamento',
     myCorrection: 'La mia correzione',
+    routeMissing: 'Nessuna traccia: il cloud Zepp non contiene punti GPS per questo allenamento. In alcune regioni la traccia rimane sul telefono e non viene caricata, quindi non si può recuperare anche se l’orologio l’ha registrata.',
     correctionAria: 'La mia correzione del tipo di questo allenamento',
     noCorrection: 'Nessuna correzione',
     customName: (code: string, name: string) => `Il tuo nome per il codice ${code}: ${name}`,
@@ -4213,9 +4355,17 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     fitApplied: 'Sostituito solo su questo computer — il cloud Zepp rimane invariato',
     fitRestored: 'Versione del cloud ripristinata',
     fitFailed: 'Impossibile sostituire questo allenamento',
+    fitSets: 'Serie da',
+    fitSetsCloud: 'Nel cloud',
+    fitSetsFile: 'Da file',
+    fitSetsFailed: 'Impossibile cambiare le serie',
+    refetch: 'Recupera di nuovo dal cloud',
+    refetchHint: 'Se hai modificato questo allenamento sul telefono',
+    refetchDone: 'Ora coincide con la versione attuale del cloud',
+    refetchKept: 'Il dettaglio del cloud era meno completo del tuo, quindi resta il tuo',
+    refetchFailed: 'Impossibile recuperarlo',
     evidenceSummary: 'Giustificazione del tipo e origini',
     missingMetrics: (list: string) => `Non fornito in questa registrazione: ${list}`,
-    routeMissing: 'Nessun percorso: questa registrazione non contiene abbastanza punti GPS per tracciare un itinerario.',
     provenanceImported: 'Importato da un file',
     provenanceImportedAt: 'Importato',
   },
@@ -4278,7 +4428,7 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
       }),
     sumData: (available: number, total: number) => `${available} flussi di dati su ${total} in locale`,
     sumDataLoading: 'Lettura delle funzionalità in corso…',
-    sumAi: (format: string) => `Accesso MCP · esportazione predefinita ${format}`,
+    sumAi: (format: string) => 'Accesso diretto per gli strumenti di IA · esportazione predefinita ' + format,
     sumDisplay: (language: string, unit: string, scale: number) => `${language} · ${unit} · ${scale}%`,
     sumPrivacy: 'Resta su questo computer per impostazione predefinita',
     sumAdvanced: 'Backup e ripristino · API locale · integrità dei dati',
@@ -4467,6 +4617,13 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     takeButton: 'Esporta',
     takeDone: (n: number) => (n === 1 ? '1 registrazione esportata' : `${n} registrazioni esportate`),
     takeFailed: 'Esportazione non riuscita, riprova',
+    csvTitle: 'Esporta un foglio di calcolo (CSV)',
+    csvSub: 'Si apre direttamente in Excel',
+    csvDaily: 'Riepilogo giornaliero',
+    csvSleep: 'Sonno',
+    csvHeart: 'Frequenza cardiaca',
+    csvWorkouts: 'Allenamenti',
+    csvDone: (n: number) => (n === 1 ? '1 riga esportata' : `${n} righe esportate`),
   },
 
   'views/settings/sections/cloud': {
@@ -4690,9 +4847,9 @@ Regole:
     remember: 'Ricorda',
     reject: 'Rifiuta',
     inbox: 'In attesa',
-    inboxHint: 'Proposto da un’IA tramite MCP. Nulla viene inviato a un’IA finché non premi Ricorda, e una frase rifiutata non potrà essere riproposta.',
+    inboxHint: 'Suggerito dal tuo strumento di IA. Non viene inviato nulla a un’IA finché non tocchi «Ricorda»; una frase rifiutata non potrà essere riproposta.',
     kept: 'Ricordati',
-    keptEmpty: 'Ancora niente. Scrivine una qui sotto o lascia che un’IA connessa tramite MCP ne proponga una.',
+    keptEmpty: 'Ancora niente. Scrivi una nota qui sotto o lascia che uno strumento di IA collegato te ne proponga una.',
     byUser: 'Scritto da te',
     byAi: (name: string | null) => (name ? `Proposto da ${name}` : 'Proposto da un’IA'),
     since: (date: string) => `Dal ${date}`,
@@ -4752,7 +4909,7 @@ Regole:
     kindRevoked: 'Accesso ufficiale disconnesso',
     originUser: 'Scritto da te',
     originAi: 'Risposta dell’IA',
-    originMcp: 'Via MCP',
+    originMcp: 'Dal tuo strumento di IA',
     statePending: 'Invio in corso',
     stateUnknown: 'Consegna non confermata',
     stateRejected: 'Non consegnato',
@@ -5097,13 +5254,23 @@ Regole:
     lead:
       'Tutto qui è sperimentale: potrebbe cambiare o essere rimosso. Se qualcosa non va, scrivi all’autore dalla cassetta delle lettere.',
     badge: 'Sperimentale',
-    unstrapImportTitle: 'Importa allenamenti da unstrap',
+    unstrapImportTitle: 'Importa un backup di unstrap',
     unstrapImportSub:
       'Scegli un file zip di backup di unstrap: gli allenamenti registrati dalla fascia e dal telefono (frequenza cardiaca, percorso, pause) vengono importati, uno per sessione, insieme a tutti i dati di frequenza cardiaca, SpO₂, HRV, passi, frequenza a riposo e sonno non ancora presenti su questo computer. Nessun dato sincronizzato da Zepp viene modificato. I punteggi calcolati da unstrap non vengono importati. Gli elementi importati compaiono nella pagina Allenamenti, dove ognuno può essere annullato.',
     unstrapImportButton: 'Scegli backup',
+    unstrapFolderTitle: 'Collega una cartella di backup',
+    unstrapFolderSub: 'Scegli la cartella in cui vengono sincronizzati i backup del telefono. Ogni nuovo backup di unstrap verrà importato separatamente, con le stesse regole dell’importazione manuale.',
+    unstrapFolderButton: 'Scegli cartella',
+    unstrapFolderPick: 'Scegli la cartella che contiene i backup di unstrap',
+    unstrapFolderCheck: 'Controlla ora',
+    unstrapFolderResume: 'Riprendi',
+    unstrapFolderClear: 'Scollega',
+    unstrapFolderWaiting: 'Nessun backup trovato',
+    unstrapFolderPaused: 'In pausa: hai annullato dati che erano stati importati',
+    unstrapFolderFailed: (when: string) => when + ' · impossibile leggere il backup più recente',
     unstrapExportTitle: 'Esporta per unstrap',
     unstrapExportSub:
-      'Salva gli allenamenti di questo computer in uno zip importabile da unstrap (riepilogo e frequenza cardiaca di ogni allenamento); selezionalo in «Ripristina da backup» in unstrap. I valori mancanti rimangono vuoti, mai 0. Il carico di allenamento e il VO₂max di Zepp non vengono inclusi.',
+      'Salva gli allenamenti, la frequenza cardiaca, la HRV, lo stress, la SpO₂, i passi e il sonno di questo computer in uno zip importabile da unstrap; selezionalo in «Ripristina da backup» in unstrap. I valori mancanti restano vuoti, mai 0. Sono esclusi il carico di allenamento e il VO₂max di Zepp.',
     unstrapExportButton: 'Esporta',
     unstrapRange: 'Intervallo',
     unstrapRangeDays: (n: number) => `Ultimi ${n} giorni`,
@@ -5114,6 +5281,63 @@ Regole:
         other: `Completato: ${workouts} allenamenti salvati`,
       }),
     unstrapShow: 'Mostra nella cartella',
+  },
+  'components/workout/hrRecovery': {
+    title: 'Frequenza cardiaca dopo l’allenamento',
+    atEnd: (bpm: string) => `Al termine: ${bpm}`,
+    after: (minutes: number) => `${minutes} min dopo`,
+    source: 'Dai dati giornalieri di frequenza cardiaca, un valore al minuto',
+  },
+
+  'components/workout/swimCard': {
+    eyebrow: 'PISCINA',
+    title: 'Piscina',
+    pool: (meters: string) => `Vasca da ${meters} m`,
+    lengths: 'Vasche',
+    mainStroke: 'Stile principale',
+    swolf: 'SWOLF medio',
+    avgPace: 'Ritmo medio',
+    bestPace: 'Ritmo migliore',
+    strokeRate: 'Frequenza di bracciata',
+    perStroke: 'Distanza per bracciata',
+    strokes: 'Bracciate',
+    per100: '/100 m',
+    spm: 'bracciate/min',
+    meters: 'm',
+    byStroke: 'Distanza per stile',
+    perLength: 'Vasche',
+    colIndex: '#',
+    colStroke: 'Stile',
+    colTime: 'Tempo',
+    colStrokes: 'Bracciate',
+    colSwolf: 'SWOLF',
+    colRest: 'Pausa',
+    stroke: {
+      freestyle: 'Stile libero',
+      breaststroke: 'Rana',
+      backstroke: 'Dorso',
+      butterfly: 'Farfalla',
+      medley: 'Misti',
+      other: 'Altro',
+    },
+  },
+
+  'components/workout/zeppNote': {
+    heading: 'Nota su Zepp',
+    empty: 'Nessuna nota',
+    edit: 'Modifica',
+    cancel: 'Annulla',
+    placeholder: 'Com’è andata?',
+    writeBack: 'Salva su Zepp',
+    writeHint: (rpe: number | null) => (rpe === null
+      ? 'Dopo il salvataggio, ZeppBridge scarica di nuovo questo allenamento dal cloud per verificare che Zepp abbia conservato la nota.'
+      : `La nota viene salvata su Zepp insieme all’RPE ${rpe} indicato sopra; poi ZeppBridge scarica di nuovo questo allenamento dal cloud per verificare che Zepp l’abbia conservata.`),
+    writing: 'Salvataggio su Zepp…',
+    done: 'Salvato su Zepp',
+    notTaken: (what: string) => `Zepp ha ricevuto ${what}, ma i dati recuperati dal cloud sono ancora quelli precedenti. Tra poco prova di nuovo «Recupera dal cloud».`,
+    whatRpe: 'l’RPE',
+    whatNote: 'la nota',
+    whatBoth: 'l’RPE e la nota',
   },
   },
 
@@ -5380,6 +5604,10 @@ Regole:
     'Questo .fit inizia con oltre 5 minuti di differenza rispetto a questo allenamento: non sembra la stessa sessione',
   'err.workout_fit.original_missing':
     'Mancano i dettagli originali dell’allenamento. Un backup precedente o il file originale dell’attività potrebbero contenerli.',
+  'err.trim.invalid_range': 'Taglia almeno 1 secondo e conserva almeno 1 minuto',
+  'err.trim.no_series': 'Questo allenamento non ha dati secondo per secondo, quindi non si possono calcolare distanza e passo dopo il taglio',
+  'err.sleep.not_found': 'Questa registrazione del sonno non esiste più; una sincronizzazione potrebbe averla sostituita',
+  'err.sleep.not_nap': 'Si possono nascondere solo i pisolini, e questo è troppo lungo',
   'err.workout.gpx_clipboard': 'Impossibile copiare il GPX negli appunti',
   'err.workout.gpx_no_route':
     'Questo allenamento non ha punti traccia GPS da esportare',
@@ -5458,6 +5686,8 @@ Regole:
   /* —— ai_tasks —— */
   'err.ai_task.invalid':
     'I dati dell’attività non sono validi: controlla i campi inseriti',
+  'err.ai_task.note_too_long': 'La nota «Su di te» è troppo lunga (massimo 4.000 caratteri). Accorciala e riprova.',
+  'err.ai_task.prompt_too_long': 'La domanda è troppo lunga (massimo 16.000 caratteri). Accorciala e riprova.',
   'err.ai_task.not_found':
     'L’attività di analisi non esiste o è stata eliminata',
   'err.ai_task.workout_not_found':
@@ -5516,11 +5746,11 @@ Regole:
   'err.coach_notes.stale': 'Questa nota è già stata gestita o eliminata',
   'err.coach_notes.export': 'Impossibile esportare le note dell’allenatore',
   'err.logbook.invalid': 'I dati inseriti non sono validi: controlla e salva di nuovo',
+  'err.strength.invalid': 'Questo esercizio non si può modificare così: controlla il nome e l’esercizio a cui viene unito',
   'err.logbook.gear_taken': 'Questo ID scarpa Zepp è già associato a un altro paio',
   'err.rings.save': 'Impossibile salvare l’immagine degli anelli — controlla che la cartella Immagini sia scrivibile',
   'err.auth.fresh_start_failed':
     'Impossibile preparare una nuova cartella dei dati; i dati attuali non sono stati modificati',
-  'err.letters.capsule_date': 'La data di apertura non è valida. Selezionala di nuovo.',
   'err.feedback.toast_failed': 'Impossibile mostrare la notifica di sistema.',
   'err.export.my_records':
     'Impossibile scrivere questo file. Prova in un’altra posizione.',
@@ -5533,6 +5763,7 @@ Regole:
     'Questo file non è un’esportazione dell’origine selezionata. Prova con un’altra origine.',
   'err.import.read':
     'Impossibile leggere questo file. Assicurati che non sia aperto in un altro programma.',
+  'err.import.folder': 'Impossibile leggere questa cartella. Verifica che esista ancora.',
   'err.ai_task.bad_prompt_file':
     'Questo non è un file .zbprompt utilizzabile (formato errato, proveniente da una versione più recente o senza prompt).',
   'err.ai_task.prompt_export':

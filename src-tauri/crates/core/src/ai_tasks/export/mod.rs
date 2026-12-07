@@ -28,6 +28,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod bundle;
+mod condense;
 mod gather;
 mod helpers;
 mod journal;

@@ -279,9 +279,14 @@ impl Database {
                         batch.diagnostics.join("; "),
                     ));
                 }
-                counts.primary_records =
-                    (batch.daily_metrics.len() + batch.metric_samples.len()) as i64;
-                self.clear_normalized_for_raw(raw_record_id, "daily_summary")?;
+                counts.primary_records = (batch.daily_metrics.len()
+                    + batch.metric_samples.len()
+                    + batch.food_day_rows()) as i64;
+                // 饮食的日合计由全部留存报文凑成，不属于哪一份：这里既不清也不写，
+                // 写完之后由调用方重算（`food.rs`）。
+                if !food::is_food_key(source_key) {
+                    self.clear_normalized_for_raw(raw_record_id, "daily_summary")?;
+                }
                 self.clear_normalized_for_raw(raw_record_id, "heart_rate")?;
                 for row in batch.daily_metrics {
                     self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
@@ -351,6 +356,7 @@ impl Database {
                 // 别的流是「先清空，再插」；workouts 不能那么做，见
                 // `clear_workouts_for_raw_except`。
                 let strength_summaries = Normalizer::extract_workout_strength_summaries(payload);
+                let history_extras = Normalizer::extract_workout_history_extras(payload);
                 let keep: Vec<String> = rows.iter().map(|row| row.workout_id.clone()).collect();
                 self.clear_workouts_for_raw_except(raw_record_id, &keep)?;
                 for row in rows {
@@ -358,6 +364,10 @@ impl Database {
                     if let Some(summary) = strength_summaries.get(&row.workout_id) {
                         self.upsert_workout_strength_summary(&row.workout_id, summary)?;
                     }
+                    self.upsert_workout_history_extras(
+                        &row.workout_id,
+                        history_extras.get(&row.workout_id),
+                    )?;
                 }
                 self.harvest_device_identities(payload)?;
             }
@@ -373,6 +383,10 @@ impl Database {
                 let summary_end = self.workout_end_time(&workout_id)?;
                 let summary_distance = self.workout_distance_meters(&workout_id)?;
                 let decoded = decode_workout_detail(payload, summary_end, summary_distance)?;
+                self.set_workout_memo(
+                    &workout_id,
+                    crate::decoder::workout_detail::memo_summary(payload).as_deref(),
+                )?;
                 // 用户导入过修正 .fit 的运动，云端明细只留在 raw_records 里（#140）。
                 self.apply_cloud_series(&workout_id, &decoded)?;
                 counts.primary_records = (decoded.samples.len()
@@ -434,6 +448,27 @@ impl Database {
             "workout_detail" => {}
             _ => {}
         }
+        Ok(())
+    }
+
+    /// 同一天里再拉一次，键只带日期、不变，窗口的起点却跟着「现在」往后挪了几小时：
+    /// 起点之前的样本不在新报文里，只是没再问，不是云端删了。归一化之前先让它们和这份
+    /// 报文脱钩，免得被当成旧产出清掉——只拉最近几天的同步不会顺手重拉前一片，清掉就
+    /// 一直缺到下一次整库重放。
+    pub(super) fn keep_samples_outside_window(
+        &self,
+        raw_record_id: i64,
+        record: &RawRecord,
+    ) -> Result<()> {
+        self.conn.execute(
+            "UPDATE metric_samples SET raw_record_id = NULL
+             WHERE raw_record_id = ?1 AND (timestamp < ?2 OR timestamp >= ?3)",
+            params![
+                raw_record_id,
+                record.start_utc.to_rfc3339(),
+                record.end_utc.map_or("9999".into(), |end| end.to_rfc3339()),
+            ],
+        )?;
         Ok(())
     }
 

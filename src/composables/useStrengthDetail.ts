@@ -4,12 +4,14 @@
  *
  * - 尚未拉到 detail 逐组报文时，退化成汇总流里的按动作汇总，绝不补零编造重量或单组时长。
  * - 1001 起的新动作名与主 / 辅肌群来自 Zepp 动作目录（useStrengthCatalog）。
+ * - 逐组明细按动作合并（exerciseRows）：同一动作不管中间隔了什么都并成一行，按第一次出现的顺序排。
  * - 联动：表格行 / 人形上一块肌肉 / 肌群胶囊，三种来源一个状态。悬停优先，点击（触屏）钉住，再点一次取消。
  */
 import { computed, nextTick, shallowRef, type Ref } from 'vue';
 import { groupShapeKeys, muscleLoad, type MuscleRowInput } from '../lib/anatomy/zeppMuscles';
 import type { StrengthExerciseGroup, StrengthSetRow, StrengthWorkoutDetail } from '../types';
 import { lessMotion } from '../lib/motion/lessMotion';
+import { muscleColor } from '../lib/metricTone';
 import { useMessages } from '../i18n';
 import { resolveStrengthExerciseLabel, resolveStrengthMuscleLabel, strengthCatalogMessages } from '../lib/strengthCatalog.i18n';
 import { workoutStrengthMessages } from '../components/workout/WorkoutStrengthCard.i18n';
@@ -21,18 +23,41 @@ export type StrengthRowLike = Pick<StrengthSetRow, RowKeys> | Pick<StrengthExerc
 export type FocusKind = 'row' | 'shape' | 'group';
 type Focus = { kind: FocusKind; key: string };
 
-const MUSCLE_COLORS: Record<string, string> = {
-  chest: 'var(--heart)',
-  back: 'var(--accent)',
-  shoulders: 'var(--training)',
-  biceps: 'var(--pace)',
-  triceps: 'var(--activity)',
-  forearms: 'var(--altitude)',
-  core: 'var(--calories)',
-  glutes: 'var(--sleep)',
-  legs: 'color-mix(in srgb, var(--training) 65%, var(--accent))',
-};
 const NONE: ReadonlySet<string> = new Set();
+/** 标准动作里的自重动作（Zepp 目录的 selfWeightType = 1）。目录没拉到时用；拉到了以目录为准。 */
+const SELF_WEIGHT_CODES: ReadonlySet<number> = new Set([1, 2, 7, 8, 11, 15, 62, 64, 69, 71, 75, 79, 83, 97, 108]);
+
+/** 同一动作的几组合成一行。没有重量的组不算进重量范围，只记一笔「有组没重量」。 */
+export interface StrengthExerciseRow {
+  key: string;
+  row: StrengthSetRow;
+  sets: StrengthSetRow[];
+  totalReps: number;
+  /** 记了重量的组，按单位各一段最小–最大；混着记 kg 和 lb 就有两段，不互相换算。 */
+  weights: Array<{ unit: StrengthSetRow['weight_unit']; min: number; max: number }>;
+  hasUnweighted: boolean;
+}
+
+/** 这一组记下的重量；没记（空、0、负数）是 null，不当 0 用。 */
+export const recordedWeight = (set: StrengthSetRow): number | null =>
+  (set.weight_value != null && set.weight_value > 0 ? set.weight_value : null);
+
+export const mergeExercises = (sets: readonly StrengthSetRow[]): StrengthExerciseRow[] => {
+  const byKey = new Map<string, StrengthExerciseRow>();
+  for (const set of sets) {
+    const key = `x${set.action_code}`;
+    const row = byKey.get(key) ?? { key, row: set, sets: [], totalReps: 0, weights: [], hasUnweighted: false };
+    byKey.set(key, row);
+    row.sets.push(set);
+    row.totalReps += Math.max(0, set.reps);
+    const weight = recordedWeight(set);
+    const range = weight == null ? undefined : row.weights.find((item) => item.unit === set.weight_unit);
+    if (weight == null) row.hasUnweighted = true;
+    else if (range) { range.min = Math.min(range.min, weight); range.max = Math.max(range.max, weight); }
+    else row.weights.push({ unit: set.weight_unit, min: weight, max: weight });
+  }
+  return [...byKey.values()];
+};
 
 export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
   const t = useMessages(workoutStrengthMessages);
@@ -58,6 +83,11 @@ export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
       ? { name: t.value.unknownExercise, unknownCode: row.action_code }
       : { name: label, unknownCode: null };
   };
+
+  const exerciseRows = computed(() => mergeExercises(strength.value.sets));
+  /** 没有重量的组该叫「徒手」还是「未记录」：只有自重动作才叫徒手，其余是不知道。 */
+  const isBodyweight = (row: StrengthRowLike): boolean =>
+    zepp.value.get(row.action_code)?.self_weight ?? SELF_WEIGHT_CODES.has(row.action_code);
 
   /** 每行算几组：逐组明细一行一组，汇总流按动作的组数。id 和表格行的 key 一致，联动靠它。 */
   const weightedRows = computed<Array<{ id: string; row: StrengthRowLike; sets: number }>>(() =>
@@ -115,6 +145,11 @@ export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
     pinned.value = same ? null : { kind, key };
     if (!same && kind !== 'row') void nextTick(revealFirstLitRow);
   };
+  /** 点开一个动作就钉住它（触屏没有悬停），收起就放开；别处钉着的不动。 */
+  const pinRow = (key: string, on: boolean) => {
+    if (on) pinned.value = { kind: 'row', key };
+    else if (pinned.value?.kind === 'row' && pinned.value.key === key) pinned.value = null;
+  };
 
   /** 一个肌群在人形上的那几块；目录位置号画出来的块对不上九大肌群时，退回「练到它的那些组」的块。 */
   const groupShapes = (group: string): ReadonlySet<string> => {
@@ -143,8 +178,15 @@ export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
     return rowGroups.value.get(id)?.has(f.key) ? 'lit' : 'dim';
   };
 
+  /** 合并行的样子：里头有一组亮就亮，全淡才淡。 */
+  const mergedClass = (ids: readonly string[]) => {
+    const classes = ids.map(rowClass);
+    if (classes.includes('lit')) return 'lit';
+    return classes.length && classes.every((name) => name === 'dim') ? 'dim' : undefined;
+  };
+
   const chipOf = (key: string, sets: number): MuscleChip => ({
-    key, sets, label: resolveStrengthMuscleLabel(key, catalog.value) ?? key, color: MUSCLE_COLORS[key] ?? 'var(--accent)',
+    key, sets, label: resolveStrengthMuscleLabel(key, catalog.value) ?? key, color: muscleColor(key),
   });
   const tally = (pick: (row: StrengthRowLike) => string[]) => {
     const counts = new Map<string, number>();
@@ -174,7 +216,8 @@ export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
   const muscleOf = (row: StrengthRowLike) => resolveStrengthMuscleLabel(primaryOf(row), catalog.value);
 
   return {
-    exerciseOf, muscleOf, muscleTitle, load, focus, tableWrap, hoverOn, pin, mapRow, mapShape, mapShapes, rowClass,
+    exerciseOf, muscleOf, muscleTitle, load, focus, tableWrap, hoverOn, pin, pinRow, mapRow, mapShape, mapShapes, rowClass, mergedClass,
+    exerciseRows, isBodyweight,
     muscleShares, secondaryShares, litGroups, hasMap,
   };
 };

@@ -662,3 +662,35 @@ fn hiding_a_device_only_hides_it_and_restoring_brings_it_back() {
     assert!(db.device_model_override(&["ABC123"]).unwrap().is_some());
     assert!(db.set_device_hidden("  ", true).is_err());
 }
+
+/// 运动历史的 `source` 里留着已经解绑的旧表的编号（#178）：取出去重；不带编号的、
+/// 官方通道的不算。
+#[test]
+fn legacy_workout_sources_list_each_device_number_once() {
+    let db = Database::in_memory().unwrap();
+    for (id, source) in [
+        ("1", "run.8716544.huami.com"),
+        ("2", "run.8716544.huami.com"),
+        ("3", "run.61.huami.com"),
+        ("4", "run.mifit.huami.com"),
+    ] {
+        db.insert_workout(&Workout {
+            workout_id: id.into(),
+            workout_type: "run".into(),
+            normalized_type: "run".into(),
+            effective_type: "run".into(),
+            start_time: ts(),
+            end_time: ts() + chrono::Duration::minutes(10),
+            zepp_source: Some(source.into()),
+            ..Default::default()
+        })
+        .unwrap();
+    }
+    db.conn
+        .execute(
+            "UPDATE workouts SET provider = 'official' WHERE workout_id = '3'",
+            [],
+        )
+        .unwrap();
+    assert_eq!(db.legacy_workout_device_sources().unwrap(), vec![8_716_544]);
+}

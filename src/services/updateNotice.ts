@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
 import { isChineseLocale } from '../i18n';
+import { invoke } from '../lib/bridge/ipc';
 
 export interface UpdateReceipt {
   from: string;
@@ -75,16 +76,33 @@ export function rememberUpdate(receipt: UpdateReceipt): void {
   try { window.localStorage.setItem(KEY, JSON.stringify(receipt)); } catch { /* Updating still works without storage. */ }
 }
 
-/** Only the installed target version may display this receipt, including when offline. */
-export function restoreUpdateNotice(currentVersion: string): void {
+/**
+ * Only the installed target version may display this receipt, including when offline.
+ * `librarySeen`：库里记着点过「知道了」的版本。WebView 的存储写不进去、开机后回到旧的样子时，
+ * 收据会一直留着、每次开机再弹一遍（12-05 来信）；库里认得这一版就当已读，顺手把本机这份也理干净。
+ */
+export function restoreUpdateNotice(currentVersion: string, librarySeen: string | null = null): void {
   try {
     const receipt = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as UpdateReceipt | null;
     if (receipt && typeof receipt.from === 'string' && typeof receipt.notes === 'string'
       && receipt.version === currentVersion && receipt.from !== currentVersion
       && window.localStorage.getItem(SEEN_KEY) !== receipt.version) {
+      if (librarySeen === receipt.version) {
+        window.localStorage.removeItem(KEY);
+        window.localStorage.setItem(SEEN_KEY, receipt.version);
+        return;
+      }
       updateNotice.receipt = receipt;
     }
   } catch { /* Missing or damaged storage must not interrupt launch. */ }
+}
+
+/** 点过「知道了」也记进库里（见 restoreUpdateNotice）。记不下不碍事，localStorage 那份照旧。 */
+function recordSeenInLibrary(version: string): void {
+  try {
+    if (!('__TAURI_INTERNALS__' in window)) return;
+    void invoke('update_notice_seen', { seen: version }).catch(() => undefined);
+  } catch { /* 同上 */ }
 }
 
 /** 启动前 prepareUpdateNotice 存下了一份更新说明、还没被「知道了」：引导要等它（TourLayer）。 */
@@ -102,6 +120,7 @@ export function settleUpdate(): void {
     const storage = window.localStorage;
     const version = updateNotice.receipt?.version
       ?? (JSON.parse(storage.getItem(KEY) ?? 'null') as UpdateReceipt | null)?.version;
+    if (version) recordSeenInLibrary(version);
     storage.removeItem(KEY);
     if (version) storage.setItem(SEEN_KEY, version);
   } catch { /* Close for this session. */ }

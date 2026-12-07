@@ -155,6 +155,34 @@ fn task_scope_refuses_whole_library_tools_and_food_entries() {
 }
 
 #[test]
+fn a_task_without_food_shares_no_intake_totals() {
+    let payload = |excluded: Value| {
+        json!({
+            "id": "t1",
+            "workout_ids": ["anchor"],
+            "categories": [{
+                "category": "body", "enabled": true, "days_before": 14,
+                "include_workout_day": true, "excluded_metrics": excluded,
+            }],
+        })
+        .to_string()
+    };
+    let task = AccessScope::TaskScoped;
+    let library = small_library();
+    library.share_task("t1", &payload(json!([])), true);
+    ok(&library.call(&task, "get_food_data", json!({"days": 30})));
+
+    let library = small_library();
+    library.share_task("t1", &payload(json!(["food"])), true);
+    assert_denied(&library.call(&task, "get_food_data", json!({"days": 30})));
+    assert_denied(&library.call(
+        &task,
+        "get_metric_records",
+        json!({"metric": "intake_calories", "source": "daily_metrics"}),
+    ));
+}
+
+#[test]
 fn task_metric_records_and_sleep_list_stay_inside_granted_windows() {
     let library = small_library();
     let payload = json!({
@@ -260,4 +288,39 @@ fn a_task_without_workouts_still_opens_its_recent_window() {
     // 窗口 [today-14, today]：2 天前那条在里面，12 天前那条也在。
     assert_eq!(series["window_days"], 15);
     assert_eq!(series["points"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn food_detail_coverage_flags_days_whose_entries_fall_short_of_the_total() {
+    let series: Vec<zeppbridge_core::models::MetricSeries> = serde_json::from_value(json!([{
+        "metric": "intake_calories", "unit": "kcal", "source": "daily_metrics",
+        "points": [
+            {"date": "2026-11-29", "value": 2348.0, "min": null, "max": null},
+            {"date": "2026-11-30", "value": 1801.0, "min": null, "max": null}
+        ],
+        "latest": null, "average": null, "minimum": null, "maximum": null,
+        "days_with_data": 2, "window_days": 2
+    }]))
+    .unwrap();
+    let entry = |date: &str, kcal: f64| zeppbridge_core::models::FoodEntry {
+        date: date.into(),
+        food_log_id: None,
+        food_name: Some("x".into()),
+        food_text: None,
+        meal_type: None,
+        mealtime: None,
+        measure_weight: None,
+        nutrients: [("intake_calories".to_string(), kcal)]
+            .into_iter()
+            .collect(),
+    };
+    let entries = [
+        entry("2026-11-29", 1000.0),
+        entry("2026-11-29", 826.0),
+        entry("2026-11-30", 1801.0),
+    ];
+    let coverage = crate::browse::food_detail_coverage(&series, &entries);
+    assert_eq!(coverage[0]["itemizedKcal"], 1826.0);
+    assert_eq!(coverage[0]["complete"], false);
+    assert_eq!(coverage[1]["complete"], true);
 }

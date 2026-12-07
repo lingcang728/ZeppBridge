@@ -28,11 +28,15 @@ pub mod push;
 pub mod records;
 pub mod redact;
 pub mod sport_catalog;
+pub mod strength_progress;
 pub mod sync;
 pub mod training_plan;
 pub mod workout_climbs;
 
 pub mod storage;
+
+#[cfg(test)]
+mod golden_tests;
 
 /// 临时文件、临时目录名的唯一后缀：纳秒时间戳 + 进程内序号。进程号由调用方另外带上。
 ///

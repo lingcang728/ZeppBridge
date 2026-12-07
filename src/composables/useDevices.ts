@@ -21,7 +21,7 @@ import { backendText } from '../i18n/backendText';
  * 判断——一翻译就全断，而且断得没有声音：条件永远为真，指示灯一直亮着。
  * 现在比较的是码，显示交给 deviceStateLabel()。
  */
-export type DeviceState = 'account' | 'user_assigned' | 'recent_data' | 'cached' | 'unknown';
+export type DeviceState = 'account' | 'user_assigned' | 'recent_data' | 'cached' | 'legacy' | 'unknown';
 
 
 const copy = () => messagesOf(devicesMessages);
@@ -31,6 +31,7 @@ const DEVICE_STATE_KEYS = {
   user_assigned: 'stateUserAssigned',
   recent_data: 'stateRecentData',
   cached: 'stateCached',
+  legacy: 'stateLegacy',
   unknown: 'stateUnknown',
 } as const;
 
@@ -89,6 +90,8 @@ const formatDeviceDate = (value?: string | null): string => {
 const isGenericScale = (profile: DeviceProfile): boolean => profile.kind === 'scale' && !profile.canonical_name;
 
 const stateFor = (profile: DeviceProfile): DeviceState => {
+  // 已经解绑的旧表：名字是 Zepp 给的，不催人指认，也不算「最近有数据」的当前设备。
+  if (profile.legacy) return 'legacy';
   if (profile.has_local_data) return 'recent_data';
   if (cache.value?.status === 'stale' || cache.value?.status === 'refresh_failed') return 'cached';
   if (profile.match_status === 'user_assigned') return 'user_assigned';
@@ -354,7 +357,11 @@ export const useDeviceAssignment = () => ({
   clearAssignFeedback,
 });
 
+/** 当前绑在账户上的设备（不含运动历史里找回的旧表）。 */
+const currentModels = computed<DeviceCardModel[]>(() => models.value.filter((model) => !model.profile.legacy));
+
 export const useDevices = () => ({
+  currentModels,
   profiles,
   models,
   /** 藏起来的设备。设备二级页也要能打开它们（恢复入口在那里）。 */

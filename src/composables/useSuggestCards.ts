@@ -8,6 +8,8 @@
  * - 卡上的 ×：不再让卡消失，而是缩成「我的指标」标题右边的一枚小胶囊（当天有效），点胶囊原路展开；
  *   胶囊和卡之间的形变由卡这一头（SuggestCards）放，`suggestMorph` 标着正在往哪边飞（飞的时候胶囊先藏着），
  *   `suggestChip` 是胶囊元素（有能问的就一直挂着占位，没缩小时藏起来，形变才量得到终点）；
+ * - 每周卡（上一周）和今日一问共用一个位置：新的一周头一次打开首页先出它；看过或按了 × 就缩成自己的小胶囊（记那一周的 key，
+ *   整周有效），位置还给今日一问；点小胶囊能再展开。下一周换一张新的；
  * - 记不住（隐私模式、存储被清）就当没关过，下次照样提示，不报错。
  * 旧记录只留 30 天。
  */
@@ -27,6 +29,8 @@ interface Stored {
   pick: { day: string; template: string } | null;
   /** 哪一天把卡缩成了小胶囊。 */
   mini: string | null;
+  /** 看过（或按过 ×）的那一周的每周卡（key）。 */
+  week: string | null;
 }
 
 /** 旧版存储里的 quiet：哪一天按了卡上的 ×（那天整张卡不出、也没有入口叫回来）。读进来当成那天缩成了胶囊，下次写时丢掉。 */
@@ -45,12 +49,13 @@ const read = (): Stored => {
         codes: value.codes && typeof value.codes === 'object' ? value.codes : {},
         pick: value.pick && typeof value.pick === 'object' && typeof value.pick.day === 'string' && typeof value.pick.template === 'string' ? value.pick : null,
         mini: typeof value.mini === 'string' ? value.mini : typeof value.quiet === 'string' ? value.quiet : null,
+        week: typeof value.week === 'string' ? value.week : null,
       };
     }
   } catch {
     // 读不到就当第一次。
   }
-  return { enabled: true, closed: {}, codes: {}, pick: null, mini: null };
+  return { enabled: true, closed: {}, codes: {}, pick: null, mini: null, week: null };
 };
 
 const state = ref<Stored>(read());
@@ -65,6 +70,14 @@ export const suggestChip = shallowRef<HTMLElement | null>(null);
 export const suggestCard = shallowRef<HTMLElement | null>(null);
 /** 今天能不能问「昨晚睡得怎么样」：能的话，睡前打卡记好后今日一问当天就换到这一问、打卡并进去。 */
 export const suggestSleepReady = ref(false);
+/** 正在形变的是哪一张：今日一问还是每周卡（各有一枚胶囊，只藏在飞的那一枚）。 */
+export const suggestMorphKind = ref<'today' | 'week'>('today');
+/** 这一周的每周卡（key）；没有就是 null。 */
+export const weekKey = ref<string | null>(null);
+/** 每周卡现在占着那个位置。 */
+export const weekUp = ref(false);
+/** 每周卡的胶囊元素。 */
+export const weekChip = shallowRef<HTMLElement | null>(null);
 
 const write = (next: Stored) => {
   const cutoff = localDay(new Date(Date.now() - KEEP_DAYS * 86_400_000));
@@ -91,5 +104,8 @@ export const useSuggestCards = () => ({
   minimized: (today = localDay()) => state.value.mini === today,
   minimize: (today = localDay()) => write({ ...state.value, mini: today }),
   restore: () => write({ ...state.value, mini: null }),
+  /** 这一周的每周卡看过没有。 */
+  weekSeen: (key: string) => state.value.week === key,
+  markWeekSeen: (key: string) => { if (state.value.week !== key) write({ ...state.value, week: key }); },
   state,
 });

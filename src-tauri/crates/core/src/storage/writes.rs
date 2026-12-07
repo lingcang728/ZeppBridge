@@ -438,6 +438,34 @@ impl Database {
         }
         // 用户导入过修正 .fit 的运动：刚写进来的云端值记成原值，再盖回修正值（#140）。
         self.reapply_fit_override_summary(&workout.workout_id)?;
+        self.refresh_workout_trim(&workout.workout_id)?;
+        Ok(())
+    }
+
+    /// 历史摘要里的标题和泳池汇总。云端把标题清空了就跟着清空：标题是用户在 Zepp 里改的。
+    pub(super) fn upsert_workout_history_extras(
+        &self,
+        workout_id: &str,
+        extras: Option<&crate::normalizer::WorkoutHistoryExtras>,
+    ) -> Result<()> {
+        self.conn.execute(
+            "UPDATE workouts SET sport_title = ?2, swim_summary_json = COALESCE(?3, swim_summary_json)
+             WHERE workout_id = ?1",
+            params![
+                workout_id,
+                extras.and_then(|value| value.title.as_deref()),
+                extras.and_then(|value| value.swim_json.as_deref()),
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// 明细里的备注（`memo.summary`）。明细每次重拉都带全量，空就是用户删掉了。
+    pub(super) fn set_workout_memo(&self, workout_id: &str, memo: Option<&str>) -> Result<()> {
+        self.conn.execute(
+            "UPDATE workouts SET memo_summary = ?2 WHERE workout_id = ?1",
+            params![workout_id, memo],
+        )?;
         Ok(())
     }
 

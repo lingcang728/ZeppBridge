@@ -360,6 +360,27 @@ pub fn device_summary_from_index(
 }
 
 /// 官方运动 `source` 里的 `deviceSource`：`run.10551555.huami.com` → `10551555`。
+impl Database {
+    /// 兼容通道运动的 `source`（`run.25.huami.com` → 25）里出现过的设备编号，去重、升序。
+    /// 账户里已经解绑的旧表只在这里留了痕迹（#178）；`run.mifit.huami.com` 这种不带编号的跳过。
+    pub fn legacy_workout_device_sources(&self) -> Result<Vec<i64>> {
+        let mut statement = self.conn.prepare(
+            "SELECT DISTINCT zepp_source FROM workouts
+             WHERE provider = 'legacy' AND zepp_source IS NOT NULL",
+        )?;
+        let sources = statement
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let mut codes = sources
+            .iter()
+            .filter_map(|source| official_source_device_code(source))
+            .collect::<Vec<_>>();
+        codes.sort_unstable();
+        codes.dedup();
+        Ok(codes)
+    }
+}
+
 pub(super) fn official_source_device_code(source: &str) -> Option<i64> {
     let mut segments = source.trim().split('.');
     segments.next()?;

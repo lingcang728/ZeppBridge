@@ -162,7 +162,7 @@ fn v32_migration_creates_tables_and_seeds_three_builtins() {
         .unwrap();
 
     let templates = db.list_ai_task_templates().unwrap();
-    assert_eq!(templates.len(), 7);
+    assert_eq!(templates.len(), 8);
     let ids: Vec<&str> = templates.iter().map(|t| t.id.as_str()).collect();
     for id in [
         "recovery_run",
@@ -172,6 +172,7 @@ fn v32_migration_creates_tables_and_seeds_three_builtins() {
         "recovery_trend",
         "week_review",
         "next_week",
+        "food_recovery",
     ] {
         assert!(ids.contains(&id), "缺内置模板 {id}");
     }
@@ -228,12 +229,12 @@ fn v32_upgrade_from_v31_seeds_builtins_and_stays_idempotent() {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
     assert_eq!(version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(db.list_ai_task_templates().unwrap().len(), 7);
+    assert_eq!(db.list_ai_task_templates().unwrap().len(), 8);
     drop(db);
 
     // 只读连接接受当前 schema 版本。
     let ro = Database::open_read_only(path.clone()).unwrap();
-    assert_eq!(ro.list_ai_task_templates().unwrap().len(), 7);
+    assert_eq!(ro.list_ai_task_templates().unwrap().len(), 8);
     drop(ro);
 
     // 删掉一条内置行再迁移一次——INSERT OR IGNORE 自愈回来。
@@ -246,7 +247,7 @@ fn v32_upgrade_from_v31_seeds_builtins_and_stays_idempotent() {
         .unwrap();
     }
     let db = Database::open_migrated(&path).unwrap();
-    assert_eq!(db.list_ai_task_templates().unwrap().len(), 7);
+    assert_eq!(db.list_ai_task_templates().unwrap().len(), 8);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -334,6 +335,33 @@ fn task_validation_rejects_bad_input() {
     assert_eq!(
         err_code(&db.save_ai_task(&t).unwrap_err()),
         "err.ai_task.invalid"
+    );
+}
+
+/// 「关于你」的备注：设置里存不进超长的，任务里超长的报专门的码（而不是笼统的「检查输入」），
+/// 未保存的草稿预览也一样。
+#[test]
+fn an_overlong_personal_note_is_refused_when_saved_and_named_when_sent() {
+    let db = Database::in_memory().unwrap();
+    let long = "备".repeat(4001);
+    assert_eq!(
+        err_code(&db.set_ai_profile_note(&long).unwrap_err()),
+        "err.ai_task.note_too_long"
+    );
+    db.set_ai_profile_note(&"备".repeat(4000)).unwrap();
+    assert_eq!(db.ai_profile_note().unwrap().chars().count(), 4000);
+
+    let mut t = task();
+    t.personal_note = long;
+    assert_eq!(
+        err_code(&db.ai_task_preview_with_budget(&t, None).unwrap_err()),
+        "err.ai_task.note_too_long"
+    );
+    let mut t = task();
+    t.prompt = "问".repeat(16_001);
+    assert_eq!(
+        err_code(&db.save_ai_task(&t).unwrap_err()),
+        "err.ai_task.prompt_too_long"
     );
 }
 

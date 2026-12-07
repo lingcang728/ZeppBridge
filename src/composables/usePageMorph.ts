@@ -9,7 +9,7 @@ import type { MorphCtx } from './pageMorph/context';
 import { startExpand } from './pageMorph/expand';
 import { createLedger } from './pageMorph/ledger';
 import {
-  bigEnough, cardOfLink, linkOf, linksTo, main, noop, radiusOf, rectOf, reducedMotion, takeArmed, viewportOf, type Origin, type Trail,
+  armPageMorph, bigEnough, cardOfLink, currentCard, currentLink, linkOf, linksTo, main, noop, radiusOf, rectOf, reducedMotion, takeArmed, viewportOf, type Origin, type Trail,
 } from './pageMorph/links';
 import { createState, type Collapse } from './pageMorph/types';
 
@@ -46,12 +46,30 @@ export { armPageMorph } from './pageMorph/links';
  * `onMorphEnter` / `onMorphLeave` / `onEnter` / `onLeave` / `onAfterLeave` 挂在切页的 <Transition> 上，
  * `settle()` 在 afterEach 之后（页面已经换上）调一次。
  */
-export const usePageMorph = (options: { back: () => void }) => {
+export const usePageMorph = (options: { back: () => void; open: (path: string) => void }) => {
   const state = createState();
   const ledger = createLedger(state);
-  const ctx: MorphCtx = { state, ledger, back: options.back };
-  const { takeHold, track } = ledger;
   let pressed: HTMLElement | null = null;
+  /** 最近一次按下：返回是不是它引起的（pageMorph/types.ts 的 Collapse.press）。 */
+  let lastPress: { x: number; y: number; at: number; target: Element | null } | null = null;
+  const press = (el: Element) => {
+    pressed = linkOf(el);
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  };
+  const ctx: MorphCtx = {
+    state, ledger, back: options.back, press,
+    reopen: (trail, path) => {
+      const card = currentCard(trail);
+      if (!trail.source) {
+        const link = currentLink(trail);
+        if (link) press(link);
+      } else if (card) {
+        armPageMorph(card, path, { anySize: !!trail.small });
+        options.open(path);
+      }
+    },
+  };
+  const { takeHold, track } = ledger;
   let expandFrom: Origin | null = null;
   let collapseTo: Trail | null = null;
   /** 这次收回的是哪张详情页（它的 fullPath）。 */
@@ -61,7 +79,12 @@ export const usePageMorph = (options: { back: () => void }) => {
   /** 这次切页要定位到的那张卡（链接上的 ?focus=，lib/motion/focusTarget.ts）。 */
   let focusKey: string | null = null;
 
-  const remember = (event: Event) => { pressed = linkOf(event.target); };
+  const remember = (event: Event) => {
+    pressed = linkOf(event.target);
+    lastPress = event instanceof PointerEvent
+      ? { x: event.clientX, y: event.clientY, at: performance.now(), target: event.target instanceof Element ? event.target : null }
+      : null;
+  };
   const rememberKey = (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') remember(event);
   };
@@ -210,6 +233,12 @@ export const usePageMorph = (options: { back: () => void }) => {
     startExpand(ctx, el, track(el, done), origin, viewport, host, focus);
   };
 
+  /** 刚才那一下按在这一页里或顶栏上（返回键）：这次返回就是它引起的。 */
+  const pressOn = (page: Element) => {
+    const hit = lastPress && performance.now() - lastPress.at < 1000 ? lastPress : null;
+    return hit?.target && (page.contains(hit.target) || hit.target.closest('.app-topbar')) ? { x: hit.x, y: hit.y } : null;
+  };
+
   const onLeave = (el: Element, done: () => void = noop) => {
     ledger.claim(el);
     const trail = collapseTo;
@@ -231,7 +260,7 @@ export const usePageMorph = (options: { back: () => void }) => {
     // 垫底这一帧就铺满可视区：页面本身是透明的，来处页回到场上时不能从它底下透出来。
     // （开到一半被返回时，页面还停在被打断的那个框里，垫底跟着同一道裁切，看不出多了一层。）
     const job: Collapse = {
-      el, trail, path: collapsePath, backdrop: backdropFor(el, viewport, host, trail.radius), staying: null, release: takeHold(), lift: collapseLift,
+      el, trail, path: collapsePath, press: pressOn(el), backdrop: backdropFor(el, viewport, host, trail.radius), staying: null, release: takeHold(), lift: collapseLift,
       done: track(el, done), stayingDone: noop, frame: 0,
     };
     state.pendingCollapse = job;

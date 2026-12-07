@@ -46,6 +46,74 @@ pub fn install_panic_hook() {
     }));
 }
 
+/// core 里的 `tracing::warn!` / `error!` 以前没有订阅者，整条丢掉（#177：轨迹解码失败的那条
+/// warn 不在用户发来的日志里）。这里只收 warn 及以上，去掉地址和本机路径后写进同一份日志；
+/// 不接 info / debug，免得日志被同步过程刷满。不另装 tracing-subscriber，几十行够用。
+pub fn install_tracing() {
+    let _ = tracing::subscriber::set_global_default(WarnToLog);
+}
+
+struct WarnToLog;
+
+#[derive(Default)]
+struct EventText {
+    message: String,
+    fields: Vec<String>,
+}
+
+impl tracing::field::Visit for EventText {
+    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+        if field.name() == "message" {
+            self.message = format!("{value:?}");
+        } else {
+            self.fields.push(format!("{}={value:?}", field.name()));
+        }
+    }
+
+    fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
+        if field.name() == "message" {
+            self.message = value.to_string();
+        } else {
+            self.fields.push(format!("{}={value}", field.name()));
+        }
+    }
+}
+
+impl tracing::Subscriber for WarnToLog {
+    fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
+        *metadata.level() <= tracing::Level::WARN
+    }
+
+    fn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+
+    fn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}
+
+    fn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}
+
+    fn event(&self, event: &tracing::Event<'_>) {
+        let metadata = event.metadata();
+        let mut text = EventText::default();
+        event.record(&mut text);
+        let mut line = format!(
+            "{} {}: {}",
+            metadata.level(),
+            metadata.target(),
+            text.message
+        );
+        if !text.fields.is_empty() {
+            line.push_str(&format!(" ({})", text.fields.join(", ")));
+        }
+        let line = zeppbridge_core::redact::sanitize_local_paths(&line);
+        log(&zeppbridge_core::models::error::sanitize_user_text(&line));
+    }
+
+    fn enter(&self, _span: &tracing::span::Id) {}
+
+    fn exit(&self, _span: &tracing::span::Id) {}
+}
+
 /// 日志目录：数据目录旁边的 `logs/`。
 pub fn log_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("logs")

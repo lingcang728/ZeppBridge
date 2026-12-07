@@ -629,6 +629,7 @@ mod tests {
                 .map(str::to_string)
                 .collect(),
             detail: ExportDetail::Full,
+            include_hidden: false,
         };
         let (encoded, _) = db.build_ai_export(&selection).unwrap();
         let export = serde_json::from_str(&encoded).unwrap();

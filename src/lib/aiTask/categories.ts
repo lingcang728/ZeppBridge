@@ -89,6 +89,15 @@ export const categoryRangeOf = (
     excluded_metrics: [],
   };
 
+/** 「身体」类里带不带饮食：后端认 `excluded_metrics` 里的这个名字（contract.rs 的 `FOOD_EXCLUSION`）。 */
+export const FOOD_EXCLUSION = 'food';
+
+export const foodIncluded = (range: AiTaskCategoryRange): boolean => !range.excluded_metrics?.includes(FOOD_EXCLUSION);
+
+/** 不带饮食的选择：指标级排除里只有它是界面上能改的。 */
+export const foodExclusionOf = (range: AiTaskCategoryRange | undefined): string[] =>
+  range?.category === 'body' && !foodIncluded(range) ? [FOOD_EXCLUSION] : [];
+
 export const withCategoryRange = (
   categories: AiTaskCategoryRange[],
   next: AiTaskCategoryRange,

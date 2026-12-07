@@ -5,7 +5,7 @@ import {
   backdropFor, contentIn, fly, hide, PAGE_WINDOW_EASE, PAGE_WINDOW_MS, pageVeil, plateIn, replicaOut, settleTransitions, veilIn, windowBack,
 } from '../../lib/motion/pageFlight';
 import { bleedRect } from '../../lib/motion/window';
-import { main, noop, rectOf, type Origin, type Rect } from './links';
+import { bigEnough, main, noop, rectOf, type Origin, type Rect } from './links';
 import type { MorphCtx } from './context';
 import type { Live } from './types';
 
@@ -33,7 +33,7 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     reversing.pageDone();
   }
   // 要定位到某张卡（置顶指标 → 训练负荷那张趋势卡）：先把页面滚到它（来处页挪回同样的距离，原地不动），
-  // 窗口直接从小卡长成那张卡——第一帧那张卡就叠在小卡的位置上，卡拷贝也跟着它走。
+  // 窗口里从一开始就是滚到那里的那一屏。
   const scroller = main();
   const target = focus ? findFocusTarget(el, focus) : null;
   if (target && scroller) {
@@ -43,22 +43,23 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     if (leaving && moved) leaving.el.style.top = `${(Number.parseFloat(leaving.el.style.top) || 0) + moved}px`;
   }
   const box = rectOf(el);
-  const spot = target ? rectOf(target) : null;
-  const focusAt = spot ? { x: spot.left - box.left, y: spot.top - box.top } : { x: 0, y: 0 };
   const focusPart = target ? [...el.children].find((child) => child.contains(target)) : undefined;
   const start = reversing?.snap.window ?? origin.rect;
   const duration = reversing ? Math.max(MIN_REVERSE_MS, reversing.elapsed) : PAGE_WINDOW_MS;
+  const full = { rect: bleedRect(viewport, origin.radius), anchor: { x: box.left, y: box.top } };
   const flight = fly({
     page: el,
     backdrop: backdropFor(el, viewport, host, origin.radius),
     radius: origin.radius,
-    from: { rect: start, anchor: { x: start.left - focusAt.x, y: start.top - focusAt.y } },
-    to: { rect: bleedRect(viewport, origin.radius), anchor: { x: box.left, y: box.top } },
+    from: { rect: start, anchor: { x: start.left, y: start.top } },
+    to: full,
+    full,
     duration,
     easing: PAGE_WINDOW_EASE,
     replica: origin.replica,
-    replicaAt: focusAt,
+    scaleReplica: bigEnough(origin.card),
     replicaFade: replicaOut(reversing ? reversing.snap.replica : 1),
+    fillFade: replicaOut(reversing ? reversing.snap.fill : 1),
     head: contentIn(reversing ? reversing.snap.content : 0),
     body: contentIn(reversing ? reversing.snap.content : 0),
     plate: plateIn(reversing ? reversing.snap.plate : 0),

@@ -640,6 +640,11 @@ fn insert_run(db: &Database, workout_id: &str, month: u32, day: u32) {
         sample_count: 0,
         zepp_source: None,
         zepp_type: Some(1),
+        local_trim: None,
+        sport_title: None,
+        memo: None,
+        swim: None,
+        heart_rate_recovery: None,
     };
     db.insert_workout(&workout).unwrap();
 }

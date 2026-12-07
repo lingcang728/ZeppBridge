@@ -49,7 +49,7 @@ const pack: P4Copy = {
         { id: 'journal', title: 'Diário', text: 'Recordes pessoais, contagem regressiva para provas e um mural de medalhas. Os tênis avisam quando atingem a quilometragem.', scene: 'journal' },
         { id: 'feel', title: 'Depois do treino', text: 'Avalie a sessão, aponte onde está doendo e anote qual tênis usou.', scene: 'feel' },
         { id: 'import', title: 'Importar e organizar', text: 'Importe arquivos GPX, FIT e dados do Strava. Selecione vários para alterar o tipo ou ocultá-los de uma vez.', scene: 'import' },
-        { id: 'letters', title: 'Caixa de cartas', text: 'Uma carta do autor a cada versão. Responda e o autor lê e responde também. Além de uma carta sobre seus dados toda semana.', scene: 'letters' },
+        { id: 'letters', title: 'Caixa de cartas', text: 'Uma carta do autor a cada versão. Responda e o autor lê e responde também.', scene: 'letters' },
       ],
     },
     {
@@ -101,7 +101,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: 'Privacidade e segurança', text: 'Credenciais protegidas pelo sistema operacional. Tokens nunca vão para os logs.', icon: 'browser-login' },
       { id: 'filename', title: 'Nomes de arquivo', text: 'Defina como nomear os arquivos gerados para a IA.', icon: 'document' },
       { id: 'folder', title: 'Leve com você', text: 'Seus dados ficam em uma pasta neste computador, e tudo o que você escreveu aqui — avaliações, planos, tarefas de IA — é exportado em um único JSON.', icon: 'database' },
-      { id: 'language', title: 'Quatorze idiomas', text: 'Chinês simplificado e tradicional, inglês, espanhol e muito mais. Alterne quando quiser.', icon: 'profile' },
+      { id: 'language', title: 'Quinze idiomas', text: 'Chinês simplificado e tradicional, inglês, espanhol e muito mais. Alterne quando quiser.', icon: 'profile' },
     ],
   },
   nav: [

@@ -19,7 +19,7 @@ import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
 import { usePagedRecords } from '../composables/usePagedRecords';
 import { formatDate, formatDistance, formatDuration, formatTime, isFiniteNumber } from '../lib/format';
-import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutIcon } from '../lib/workouts';
+import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutIcon, workoutTitle } from '../lib/workouts';
 import type { Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
 import OfficialOnlyNote from '../components/OfficialOnlyNote.vue';
@@ -297,7 +297,7 @@ const tiles = computed<AlbumTile[]>(() => (shownZoom.value !== 'month' ? [] : di
     day: localDay(workout.start_time),
     month: timelineKey(workout.start_time) ?? '',
     to: { name: 'WorkoutDetail', params: { workoutId: workout.workout_id } },
-    label: `${formatDate(workout.start_time, 'auto')} ${formatTime(workout.start_time)} · ${workoutDisplayLabel(workout)} · ${reading}`,
+    label: `${formatDate(workout.start_time, 'auto')} ${formatTime(workout.start_time)} · ${workoutTitle(workout)} · ${reading}`,
     reading,
     color: TYPE_TONE[workoutIcon(workout)],
     strength: Math.min(1, minutes / 90),
@@ -368,7 +368,7 @@ useSectionTour('workouts');
       <div v-for="(workout, index) in displayableList" :key="workout.workout_id" :data-index="index" :data-timeline="timelineKey(workout.start_time)"
         data-album-item :data-album-id="workout.workout_id" :data-album-day="localDay(workout.start_time)"
         :class="['selectable-record', { selected: selecting && selected.has(workout.workout_id) }]" @pointerdown="onRowDown($event, index)">
-      <input type="checkbox" :inert="!selecting || undefined" :tabindex="selecting ? 0 : -1" :checked="selected.has(workout.workout_id)" :aria-label="`${workoutDisplayLabel(workout)} ${formatDate(workout.start_time, 'auto')} ${formatTime(workout.start_time)}`" @change="onCheck(index)" />
+      <input type="checkbox" :inert="!selecting || undefined" :tabindex="selecting ? 0 : -1" :checked="selected.has(workout.workout_id)" :aria-label="`${workoutTitle(workout)} ${formatDate(workout.start_time, 'auto')} ${formatTime(workout.start_time)}`" @change="onCheck(index)" />
       <RecordRow
         class="workout-record"
         :to="shownHidden || selecting ? undefined : { name: 'WorkoutDetail', params: { workoutId: workout.workout_id } }"
@@ -376,7 +376,7 @@ useSectionTour('workouts');
         :design-icon="workoutIcon(workout)"
         :kicker="formatDate(workout.start_time, 'auto')"
         :time="formatTime(workout.start_time)"
-        :title="workoutDisplayLabel(workout)"
+        :title="workoutTitle(workout)"
         :fact="sourceOf(workout)"
       >
         <template #aside>

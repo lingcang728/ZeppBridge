@@ -186,6 +186,8 @@ impl Database {
                     "workout_strength_sets",
                     "workout_hr_zones",
                     "workout_local_state",
+                    "workout_trims",
+                    "workout_trim_splits",
                     "workout_annotations",
                     "workout_feedback",
                     "workout_fit_overrides",
@@ -202,6 +204,7 @@ impl Database {
                 [batch_id],
             )?;
             self.delete_imported_health(batch_id)?;
+            self.pause_unstrap_folder_for(batch_id)?;
             self.conn.execute(
                 "UPDATE import_batches SET undone_at = ?2 WHERE id = ?1 AND undone_at IS NULL",
                 params![batch_id, now.to_rfc3339()],
@@ -308,5 +311,10 @@ fn imported_workout(workout_id: &str, activity: &ParsedActivity, now: DateTime<U
         sample_count: samples as i64,
         zepp_source: None,
         zepp_type: None,
+        local_trim: None,
+        sport_title: None,
+        memo: None,
+        swim: None,
+        heart_rate_recovery: None,
     }
 }

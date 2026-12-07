@@ -111,7 +111,7 @@ impl Database {
     /// 这一晚所属那天的小睡阶段片（只有官方通道给）。没有就是空列表。
     pub fn get_sleep_nap_stages(&self, sleep_id: &str) -> Result<Vec<SleepStageSlice>> {
         let mut stmt = self.conn.prepare(
-            "SELECT stage, start_time, end_time, raw_mode FROM sleep_nap_stages
+            "SELECT stage, start_time, end_time, raw_mode FROM sleep_nap_stages_shown
              WHERE sleep_id = ?1 ORDER BY start_time, id",
         )?;
         let rows = stmt.query_map([sleep_id], |row| {
@@ -252,7 +252,7 @@ impl Database {
                     distance_meters, calories, avg_hr, max_hr,
                     training_load, vo2max, source_scope, device_id,
                     synced_at, gps_available, sample_count, zepp_type,
-                    workout_type_source, workout_type_override, gear_id
+                    workout_type_source, workout_type_override, gear_id, sport_title
              FROM {table} ORDER BY start_time DESC LIMIT ?1 OFFSET ?2",
         ))?;
         let rows = stmt.query_map([limit, offset], |row| {
@@ -276,6 +276,7 @@ impl Database {
                 row.get::<_, String>(16)?,
                 row.get::<_, Option<String>>(17)?,
                 row.get::<_, Option<String>>(18)?,
+                row.get::<_, Option<String>>(19)?,
             ))
         })?;
         // 一次读完编号别名，再在内存里套到每条记录上：表很小，比给两个大
@@ -303,6 +304,7 @@ impl Database {
                 type_source,
                 user_override,
                 gear_id,
+                sport_title,
             ) = row?;
             let effective_type = user_override
                 .clone()
@@ -355,12 +357,19 @@ impl Database {
                 sample_count,
                 zepp_source: None,
                 zepp_type,
+                local_trim: None,
+                sport_title,
+                memo: None,
+                swim: None,
+                heart_rate_recovery: None,
             });
         }
         // 列表每行尾那条区间细条：一页一次批量读回，不逐条查。
         let ids: Vec<String> = workouts.iter().map(|w| w.workout_id.clone()).collect();
         let mut zones = self.hr_zones_for(&ids)?;
+        let mut trims = self.workout_trims()?;
         for workout in &mut workouts {
+            workout.local_trim = trims.remove(&workout.workout_id);
             workout.hr_zones = zones.remove(&workout.workout_id).unwrap_or_default();
         }
         Ok(workouts)
@@ -382,12 +391,12 @@ impl Database {
         };
         let hr_zones = self.workout_hr_zones(&row.workout_id)?;
         let route_points: i64 = self.conn.query_row(
-            "SELECT COUNT(*) FROM route_points WHERE workout_id = ?1",
+            "SELECT COUNT(*) FROM route_points_shown WHERE workout_id = ?1",
             [&row.workout_id],
             |row| row.get(0),
         )?;
         let stored_samples: i64 = self.conn.query_row(
-            "SELECT COUNT(*) FROM workout_samples WHERE workout_id = ?1",
+            "SELECT COUNT(*) FROM workout_samples_shown WHERE workout_id = ?1",
             [&row.workout_id],
             |row| row.get(0),
         )?;
@@ -395,13 +404,90 @@ impl Database {
             Some(code) => self.workout_code_label_map()?.get(&code).cloned(),
             None => None,
         };
-        row.into_workout(WorkoutDetailExtras {
+        let local_trim = self.workout_trim(&row.workout_id)?;
+        let mut workout = row.into_workout(WorkoutDetailExtras {
+            local_trim,
             hr_zones,
             route_points,
             stored_samples,
             custom_label,
-        })
-        .map(Some)
+        })?;
+        workout.heart_rate_recovery = self.workout_heart_rate_recovery(&workout)?;
+        Ok(Some(workout))
+    }
+
+    /// 运动结束后的心率回落：结束前 30 秒内最后一个运动心率，对上结束后第 1、2、3 分钟
+    /// 前后 45 秒内最近的全天心率点（同一分钟两台设备各一条时取平均）。云端的运动记录
+    /// 没有这一项（`official-api-facts` 心率恢复一节）；结束时没有运动心率、或之后
+    /// 一个全天心率点都没有，就不给。
+    pub(crate) fn workout_heart_rate_recovery(
+        &self,
+        workout: &Workout,
+    ) -> Result<Option<HeartRateRecovery>> {
+        use chrono::{Duration, SecondsFormat};
+        let stamp = |at: DateTime<Utc>| at.to_rfc3339_opts(SecondsFormat::Secs, false);
+        let end = workout.end_time;
+        let end_bpm: Option<i32> = self
+            .conn
+            .query_row(
+                "SELECT heart_rate FROM workout_samples_shown
+                 WHERE workout_id = ?1 AND heart_rate > 0 AND timestamp >= ?2 AND timestamp <= ?3
+                 ORDER BY timestamp DESC LIMIT 1",
+                params![
+                    workout.workout_id,
+                    stamp(end - Duration::seconds(30)),
+                    stamp(end)
+                ],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(end_bpm) = end_bpm else {
+            return Ok(None);
+        };
+        let mut statement = self.conn.prepare(
+            "SELECT timestamp, AVG(value) FROM metric_samples
+             WHERE metric = 'heart_rate' AND value > 0 AND timestamp > ?1 AND timestamp <= ?2
+             GROUP BY timestamp ORDER BY timestamp",
+        )?;
+        let points = statement
+            .query_map(
+                params![stamp(end), stamp(end + Duration::seconds(3 * 60 + 45))],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, f64>(1)?)),
+            )?
+            .collect::<std::result::Result<Vec<_>, _>>()?
+            .into_iter()
+            .filter_map(|(at, bpm)| {
+                DateTime::parse_from_rfc3339(&at)
+                    .ok()
+                    .map(|at| (at.with_timezone(&Utc), bpm))
+            })
+            .collect::<Vec<_>>();
+        let after = (1..=3)
+            .filter_map(|minutes: i32| {
+                let target = end + Duration::minutes(i64::from(minutes));
+                points
+                    .iter()
+                    .map(|(at, bpm)| ((*at - target).num_seconds().abs(), *bpm))
+                    .filter(|(distance, _)| *distance <= 45)
+                    .min_by_key(|(distance, _)| *distance)
+                    .map(|(_, bpm)| {
+                        let bpm = bpm.round() as i32;
+                        HeartRateRecoveryPoint {
+                            minutes,
+                            bpm,
+                            drop_bpm: end_bpm - bpm,
+                        }
+                    })
+            })
+            .collect::<Vec<_>>();
+        if after.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(HeartRateRecovery {
+            end_bpm,
+            after,
+            source: "all_day_heart_rate".into(),
+        }))
     }
 
     pub fn get_health_overview(&self) -> Result<HealthOverview> {
@@ -427,6 +513,7 @@ impl Database {
             bio_charge: self.latest_daily_f64("bio_charge")?,
             hybrid_charge: self.latest_daily_f64("hybrid_charge")?,
             training_load: self.latest_daily_f64("training_load")?,
+            training_load_target: self.latest_training_load_target()?,
             vo2max: self.latest_daily_f64("vo2max")?,
             steps_today: self.latest_daily_i32_for_date("steps", today)?,
             active_calories_today: self
@@ -437,6 +524,29 @@ impl Database {
             coverage,
             source_scope,
         })
+    }
+
+    /// 最近一天同时有最佳区间上下限的目标区间；过量线那天没给就不带。
+    fn latest_training_load_target(&self) -> Result<Option<TrainingLoadTarget>> {
+        self.conn
+            .query_row(
+                "SELECT lo.value, hi.value, over.value
+                 FROM daily_metrics lo
+                 JOIN daily_metrics hi ON hi.date = lo.date AND hi.metric = 'training_load_optimal_max'
+                 LEFT JOIN daily_metrics over ON over.date = lo.date AND over.metric = 'training_load_overreaching'
+                 WHERE lo.metric = 'training_load_optimal_min'
+                 ORDER BY lo.date DESC LIMIT 1",
+                [],
+                |row| {
+                    Ok(TrainingLoadTarget {
+                        optimal_min: row.get(0)?,
+                        optimal_max: row.get(1)?,
+                        overreaching: row.get(2)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(Into::into)
     }
 
     pub(super) fn overview_metadata(

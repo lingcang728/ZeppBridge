@@ -19,7 +19,7 @@ import { installGlassTips } from './lib/glassTip';
 import { whenFramesSteady } from './lib/motion/steady';
 import { useSyncController } from './composables/useSyncController';
 import { useFeedbackToast } from './composables/useFeedbackToast';
-import { useAuthorCompose } from './composables/useAuthorCompose';
+import { loadAuthorCompose, useAuthorCompose } from './composables/useAuthorCompose';
 import { useLetterBoxSheet } from './composables/useLetterBoxSheet';
 import { useUiScale } from './composables/useUiScale';
 import { backend, backendLate, isDesktop, whenBackendReady } from './lib/bridge';
@@ -37,7 +37,7 @@ const TourLayer = defineAsyncComponent(() => import('./components/tour/TourLayer
 const UpdateNotice = defineAsyncComponent(() => import('./components/shell/UpdateNotice.vue'));
 const ConfirmHost = defineAsyncComponent(() => import('./components/shell/ConfirmHost.vue'));
 /* 写给作者的信封（顶栏的笔、设置里的卡、信匣里的空信封都开它）：第一次打开才加载。 */
-const AuthorComposeLayer = defineAsyncComponent(() => import('./components/letters/AuthorComposeLayer.vue'));
+const AuthorComposeLayer = defineAsyncComponent(loadAuthorCompose);
 const { writing: authorWriting } = useAuthorCompose();
 /* 信匣浮层（顶栏长按信件）：背后的页面不卸载，返回时不重画（composables/useLetterBoxSheet.ts）。 */
 const LetterBoxLayer = defineAsyncComponent(() => import('./components/letters/LetterBoxLayer.vue'));
@@ -70,7 +70,7 @@ const router = useRouter();
 const trayHint = ref(false);
 const {
   statusError,
-  compacting, compactionPending, compactionSaved, syncDeferred, syncMessage,
+  compacting, compactionPending, compactionSaved, replaying, replayPercent, syncDeferred, syncMessage,
   dataReady, pickUpReady,
   initialize, dispose: disposeSyncController, refreshStatus, markDataChanged,
 } = useSyncController();
@@ -130,7 +130,7 @@ const backLabel = computed(() => {
  * 旧页会在淡出的那一瞬跳回它自己的顶部。离场前把它按当时的滚动距离往上垫，
  * 画面就停在用户最后看到的那一帧上。 */
 const motion = ref<PageMotion | 'fade'>('none');
-const pageMorph = usePageMorph({ back: () => router.back() });
+const pageMorph = usePageMorph({ back: () => router.back(), open: (path) => { void router.push(path); } });
 /* 换入口（概览 / 交给 AI / 设置互切，或从二级页直接点顶栏）：旧页淡出、淡完新页淡入，不位移（composables/useTabFade.ts）。
    10-29 先后试过从标签扩散的涟漪和光环水波，用户都否了（乱飞、错位；水波丑）。 */
 const tabFade = useTabFade({ viewport: () => document.getElementById('main-content') });
@@ -385,6 +385,11 @@ onUnmounted(() => {
             <Icon name="database" :size="14" class="spinning" />
             <span>{{ t.compacting(compactionPending) }}</span>
           </div>
+          <div v-else-if="replaying" key="replaying" class="sync-feedback" role="status">
+            <Icon name="database" :size="14" class="spinning" />
+            <span>{{ t.replaying }}</span>
+            <span v-if="replayPercent !== null" class="replay-percent" aria-hidden="true">{{ replayPercent }}%</span>
+          </div>
           <div v-else-if="compactionSaved" key="compacted" class="sync-feedback tone-updated" role="status">
             <Icon name="circle-check" :size="14" />
             <span>{{ t.compacted(formatBytes(compactionSaved)) }}</span>
@@ -393,7 +398,7 @@ onUnmounted(() => {
         <!-- 同步让路了（启动时撞上整库重放 / 压缩，或者别的进程在写）：说一声，做完自己重跑（10-13）。
              以前这句话只在同步胶囊的悬停提示里，用户看到的是「点同步没反应」。压缩那条已经在上面说了。 -->
         <Transition name="notice">
-          <div v-if="syncDeferred && !compacting" class="sync-feedback" role="status" aria-live="polite">
+          <div v-if="syncDeferred && !compacting && !replaying" class="sync-feedback" role="status" aria-live="polite">
             <Icon name="database" :size="14" class="spinning" />
             <span>{{ syncMessage }}</span>
           </div>

@@ -6,7 +6,7 @@ import { useTrendRange } from '../composables/useTrendRange';
 import { deviceImageFor } from './deviceImages';
 import { METRICS as BODY_METRICS } from '../views/body/bodyCards';
 import type {
-  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, Page, SleepSession, StressPoint, TrainingBalancePoint, Workout,
+  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, NightTrack, Page, SleepSession, StrengthOverview, StressPoint, TrainingBalancePoint, Workout,
   WorkoutSeries,
 } from '../types';
 
@@ -19,7 +19,11 @@ import type {
 export const HEART_TREND_METRICS = ['resting_hr', 'hrv', 'hrv_rmssd'] as const;
 /** 心率详情顶部曲线最长可切到 7 天（168 小时），首屏一次读好后本地切换 24h / 48h / 7d。 */
 export const HEART_SERIES_MAX_HOURS = 168;
-export const TRAINING_METRICS = ['vo2max', 'training_load', 'lactate_threshold_hr', 'lactate_threshold_pace', 'pai_total'] as const;
+export const TRAINING_METRICS = [
+  'vo2max', 'training_load', 'lactate_threshold_hr', 'lactate_threshold_pace', 'pai_total',
+  // 7 日负荷的个人目标区间：只用来给负荷归档，不单独画卡。
+  'training_load_optimal_min', 'training_load_optimal_max', 'training_load_overreaching',
+] as const;
 export const ACTIVITY_METRICS = ['steps', 'distance', 'active_calories', 'active_minutes'] as const;
 /** 训练负荷平衡至少看一个月：28 天窗口要先有这么长的跑道才算得出比值。 */
 export const TRAINING_BALANCE_DAYS = Math.max(28, SERIES_FETCH_DAYS);
@@ -59,10 +63,21 @@ export const pageQuery = {
     key: `training_balance:${days}`,
     fetch: () => backend.getTrainingBalance(days),
   }),
+  /* 力量进步：`days` 为 0 = 全部历史。改了动作名 / 归并后用 forgetReads 作废。 */
+  strengthOverview: (days: number): Query<StrengthOverview> => ({
+    key: `strength_overview:${days}`,
+    fetch: () => backend.strengthOverview(days || null),
+    deps: WORKOUT_STREAMS,
+  }),
   sleepDetail: (sleepId: string): Query<SleepSession | null> => ({
     key: `sleep_detail:${sleepId}`,
     fetch: () => backend.getSleepDetail(sleepId),
     deps: SLEEP_STREAMS,
+  }),
+  // 心率、血氧这些别的流也写：不给 deps。
+  nightTracks: (sleepId: string): Query<NightTrack[]> => ({
+    key: `night_tracks:${sleepId}`,
+    fetch: () => backend.getNightTracks(sleepId),
   }),
   recentSleep: (limit: number): Query<SleepSession[]> => ({
     key: `recent_sleep:${limit}`,
@@ -148,7 +163,7 @@ export const activityPageQueries = () => [
   pageQuery.metricSeries(ACTIVITY_METRICS),
   pageQuery.hourlySteps(SERIES_FETCH_DAYS),
 ] as const;
-export const sleepPageQueries = (sleepId: string) => [pageQuery.sleepDetail(sleepId), pageQuery.recentSleep(7)] as const;
+export const sleepPageQueries = (sleepId: string) => [pageQuery.sleepDetail(sleepId), pageQuery.recentSleep(7), pageQuery.nightTracks(sleepId)] as const;
 export const workoutPageQueries = (workoutId: string) => [
   pageQuery.workoutDetail(workoutId),
   pageQuery.workoutSeries(workoutId),

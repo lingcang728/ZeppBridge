@@ -1,7 +1,7 @@
 /**
  * 周报一条事实怎么写成字：指标名、数值口径、没法比较的原因。
  *
- * 概览的本地周报卡和信匣的每周数据来信都用这一份——同一句话只能有一份渲染实现。
+ * 概览的本地周报卡、首页每周卡和信匣的第一封来信都用这一份——同一句话只能有一份渲染实现。
  */
 import { useMessages } from '../i18n';
 import { weeklyReportMessages as messages } from './WeeklyReportCard.i18n';

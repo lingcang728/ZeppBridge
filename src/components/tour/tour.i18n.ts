@@ -14,7 +14,7 @@ const messages = defineMessages(
       intro: {
         s1: '深色、浅色，或者跟着系统。点一下试试。',
         s2: '随时换语言，拨一下试试。',
-        s3: '用 Zepp 账号连两条：官方授权为主，高级数据补上 HRV、血氧、压力这些官方没有的。',
+        s3: '用 Zepp 账号连两条：官方授权为主，高级数据补上 HRV、血氧、压力这些官方没有的。高级数据要用 Zepp 邮箱 / 手机号 + 密码登录，用微信、小米等注册的先绑定邮箱。',
         s4: '常看的几项放在这里；每张下面那行是你自己的常态范围，不和别人比。',
         s5: '顶上三个入口；睡眠、运动从概览的卡片点进去，履历在运动的「年」档。',
         s6: '这里看同步到哪了，点一下就同步；左上角图标亮起绿圈就是有更新。',
@@ -43,7 +43,7 @@ const messages = defineMessages(
         s2: '在右边写下想问的，打包成一个 .md 交给 AI。',
         s3: '按住中间的锁交出去：文件自动放进剪贴板，在 AI 对话框里按 Ctrl+V 就附上了。',
         s3Auto: '连粘贴和发送都想省掉？去设置「交给 AI 工具」卡打开「全自动」。',
-        s4: 'Claude Code、Codex 这类工具也能经 MCP 直接读，不用复制粘贴。',
+        s4: 'Claude Code、Codex 这类 AI 工具也能直接读这台电脑上的数据，不用复制粘贴。',
       },
       plan: {
         s1: '把 AI 的最终回复粘贴回来，就成了一周计划。',
@@ -61,7 +61,7 @@ const messages = defineMessages(
       letters: {
         s1: '右上角这枚信件图标：点一下给作者写信，信纸底下的「信匣」能切过去；长按直接打开信匣。有新来信或回信会亮起红点。',
         s2: '作者每次更新寄来的信都在这里，点开就拆。',
-        s3: '「你的信」是每周的数据来信和写给未来自己的信；回信和集邮册在后两格。',
+        s3: '「我的回信」是你写给作者的信和作者的回复；「集邮册」收着每一版的邮票。',
       },
       devices: {
         s1: '每台设备一行；认错了点进去改型号，不想看见可以隐藏，数据都还在。',
@@ -94,7 +94,7 @@ const messages = defineMessages(
       intro: {
         s1: 'Dark, light, or follow the system. Try it.',
         s2: 'Switch language any time; give the wheel a spin.',
-        s3: 'Connect your Zepp account two ways: official authorization first, advanced data for what it lacks, like HRV, SpO₂ and stress.',
+        s3: 'Connect your Zepp account two ways: official authorization first, advanced data for what it lacks, like HRV, SpO₂ and stress. Advanced data needs a Zepp email or phone number and password; if you signed up with Google, Apple or Xiaomi, link an email first.',
         s4: 'Your go-to metrics are pinned here; the line under each is your own usual range, not anyone else’s.',
         s5: 'Three tabs up top; sleep and workouts open from the cards on Overview, your journal from the Year view in Workouts.',
         s6: 'Sync status lives here; click to sync. A green ring on the top-left icon means an update is ready.',
@@ -123,7 +123,7 @@ const messages = defineMessages(
         s2: 'Write your question on the right; it is packed into one .md for the AI.',
         s3: 'Hold the lock in the middle to hand it off: the file lands on your clipboard, so pressing Ctrl+V in the AI chat box attaches it.',
         s3Auto: 'Want the pasting and sending done for you too? Turn on “Hand off to AI automatically” in the AI tools card in Settings.',
-        s4: 'Tools like Claude Code and Codex can also read it directly over MCP, no copy and paste.',
+        s4: 'AI tools like Claude Code and Codex can also read your data on this computer directly, no copy and paste.',
       },
       plan: {
         s1: "Paste the AI's final reply back and it becomes a week's plan.",
@@ -141,7 +141,7 @@ const messages = defineMessages(
       letters: {
         s1: 'Top-right mail icon: click to write to the author (the “Letter box” button under the letter switches over), or press and hold to open the letter box. A red dot marks new mail or replies.',
         s2: 'The author’s letters, one with each update, are kept here; open one to read it.',
-        s3: '“Your letters” holds the weekly data letters and the ones you write to your future self; replies and stamps are in the last two.',
+        s3: '“My replies” holds what you wrote to the author and the answers; “Stamps” keeps one from every version.',
       },
       devices: {
         s1: 'One row per device; open one to correct its model, or hide it. Its data stays either way.',
@@ -174,7 +174,7 @@ const messages = defineMessages(
       intro: {
         s1: 'Oscuro, claro o según el sistema. Pruébalo.',
         s2: 'Cambia de idioma cuando quieras; gira la rueda.',
-        s3: 'Conecta tu cuenta de Zepp por dos vías: la autorización oficial primero y los datos avanzados para lo que le falta, como VFC, SpO₂ y estrés.',
+        s3: 'Conecta tu cuenta de Zepp de dos formas: la autorización oficial y los Datos avanzados para lo que le falta, como la VFC, el oxígeno en sangre y el estrés. Para acceder a los Datos avanzados, inicia sesión con tu correo electrónico o número de teléfono de Zepp y tu contraseña. Si te registraste con Google, Apple, Xiaomi u otro servicio, primero vincula una dirección de correo a esa cuenta desde la app Zepp.',
         s4: 'Tus métricas de siempre quedan fijadas aquí; la línea de debajo es tu propio rango habitual, no el de otros.',
         s5: 'Arriba hay tres pestañas. Abre el sueño y los entrenamientos desde las tarjetas del Resumen. El diario está en la vista por años de Entrenamientos.',
         s6: 'Aquí ves el estado de la sincronización; haz clic para sincronizar. Un anillo verde en el icono de arriba a la izquierda indica que hay una actualización.',
@@ -203,7 +203,7 @@ const messages = defineMessages(
         s2: 'Escribe tu pregunta a la derecha; se empaqueta en un solo .md para la IA.',
         s3: 'Mantén pulsado el candado del centro para entregarlo: el archivo va al portapapeles y con Ctrl+V en el chat de la IA queda adjunto.',
         s3Auto: '¿Quieres que también se pegue y se envíe solo? Activa «Pasar a la IA automáticamente» en la tarjeta de herramientas de IA de Ajustes.',
-        s4: 'Herramientas como Claude Code y Codex también pueden leerlo directamente por MCP, sin copiar y pegar.',
+        s4: 'Herramientas de IA como Claude Code y Codex también pueden leer directamente tus datos de este ordenador, sin copiar y pegar.',
       },
       plan: {
         s1: 'Pega aquí la respuesta final de la IA y se convierte en el plan de la semana.',
@@ -221,7 +221,7 @@ const messages = defineMessages(
       letters: {
         s1: 'Icono de correo arriba a la derecha: haz clic para escribir al autor (el botón «Buzón» bajo la carta te lleva allí) o mantén pulsado para abrir el buzón. Un punto rojo avisa de cartas o respuestas nuevas.',
         s2: 'Aquí se guardan las cartas del autor, una con cada actualización; abre una para leerla.',
-        s3: 'En «Tus cartas» están las cartas semanales de datos y las que escribes a tu yo futuro; las respuestas y los sellos, en las dos últimas.',
+        s3: 'En «Mis respuestas» están tus cartas al autor y sus contestaciones; «Sellos» guarda uno de cada versión.',
       },
       devices: {
         s1: 'Una fila por dispositivo; ábrelo para corregir el modelo u ocúltalo. Sus datos se quedan igual.',

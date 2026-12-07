@@ -107,6 +107,7 @@
   --mat-inset-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(226, 234, 242, .06);
   --mat-glass: rgba(24, 27, 33, .72);
   --mat-glass-strong: rgba(24, 27, 33, .88);
+  --mat-glass-solid: rgb(24, 27, 33); /* 关掉背景模糊时用：不透明，免得背后的字透上来 */
   --mat-glass-line: rgba(255, 255, 255, .1);
   --mat-glass-blur: blur(22px) saturate(1.5);
   --mat-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 18px 44px -14px rgba(0, 0, 0, .7);
@@ -318,6 +319,7 @@ html[data-theme="light"] {
   --mat-inset-shadow: inset 0 1px 2px rgba(28, 27, 25, .12), inset 0 0 0 1px rgba(28, 27, 25, .07);
   --mat-glass: rgba(252, 251, 249, .74);
   --mat-glass-strong: rgba(252, 251, 249, .9);
+  --mat-glass-solid: rgb(252, 251, 249);
   --mat-glass-line: rgba(28, 27, 25, .1);
   --mat-glass-blur: blur(22px) saturate(1.6);
   --mat-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 18px 44px -16px rgba(28, 27, 25, .28);

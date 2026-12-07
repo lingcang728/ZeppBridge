@@ -17,11 +17,11 @@
  * 半路关掉（Esc、点背后，还没读到最后一页也一样）：从哪里来回哪里去——信纸先原路收回信封（拆信那一段倒着放），
  * 收到一半整只信封就沿飞出来的那条路飞回按钮（ModalDialog → lib/motion/dialogFlight.ts）。
  * 更新后第一次弹出的那封（mustFinish）不能半路关：Esc、点背后都不理，只有翻到最后一页点「知道了」才收起——
- * 像签合同要先拉到底才能点「我已阅读」。信匣里重读、你的信照旧可以随时关。
+ * 像签合同要先拉到底才能点「我已阅读」。信匣里重读、第一封来信照旧可以随时关。
  * 减少动态效果 / 低特效：不放封盖和展开，火漆一点就开，翻页交叉淡入，「知道了」直接收起。重读（opened）时直接是信纸。
  */
 import './paper.css';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import ModalDialog from '../ModalDialog.vue';
 import { settleCssAnimations } from '../../lib/motion/settle';
 import ReleaseNotesList from '../shell/ReleaseNotesList.vue';
@@ -49,7 +49,7 @@ const props = withDefaults(defineProps<{
   notes?: NoteGroup[] | null;
   opened?: boolean;
   origin?: HTMLElement | null;
-  /** 「你的信」里的信：同一只信封、同一套拆信，纸上画什么由 #sheet 插槽给。 */
+  /** 不是作者来信的信（第一封来信、我的回信）：同一只信封、同一套拆信，纸上画什么由 #sheet 插槽给。 */
   custom?: CustomLetter | null;
   /** 更新后第一次弹出：不许半路关，只能读到最后一页点「知道了」。 */
   mustFinish?: boolean;
@@ -80,7 +80,7 @@ const staged = ref(props.opened);
 /* 展开完成后字和按钮浮上来（只在第一次展开时，重读不放）。 */
 const inked = ref(false);
 const newest = computed(() => props.versions[props.versions.length - 1] ?? props.current);
-/* 信头日期：第一次收到这封信的那天。重读时不再记新的。「你的信」不记。 */
+/* 信头日期：第一次收到这封信的那天。重读时不再记新的。不是作者来信的不记。 */
 const postmark = ref<string | null>(null);
 onMounted(() => {
   if (props.custom) return;
@@ -97,6 +97,8 @@ const pages = computed<Page[]>(() => sheets.value.flatMap((sheet, sheetIndex) =>
   const n = sheet.kind === 'reply' || (sheet.kind === 'custom' && sheet.fixed) ? 1 : counts.value[sheetIndex] ?? 1;
   return Array.from({ length: n }, (_, sub) => ({ sheet, sheetIndex, sub }));
 }));
+/* 页数变少（补拉那一行收走了）：停在已经没有的那一页就退回最后一页。 */
+watch(() => pages.value.length, (count) => { if (index.value >= count) index.value = Math.max(0, count - 1); });
 
 const timers: number[] = [];
 const later = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };

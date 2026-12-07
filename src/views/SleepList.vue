@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineOptions({ name: 'SleepList' });
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { useFirstLoad } from '../composables/useFirstLoad';
 import { LIST_PAGE_SIZE, pageQuery } from '../lib/pageQueries';
@@ -14,7 +14,10 @@ import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
 import { usePagedRecords } from '../composables/usePagedRecords';
 import { formatDate, formatDuration, formatTime, isFiniteNumber } from '../lib/format';
-import type { SleepSession } from '../types';
+import type { HiddenSleep, SleepSession } from '../types';
+import HiddenNapsDialog from '../components/sleep/HiddenNapsDialog.vue';
+import { hiddenNapsMessages } from '../components/sleep/hiddenNaps.i18n';
+import { useHiddenNaps } from '../composables/useHiddenNaps';
 import { defineMessages, useMessages } from '../i18n';
 import AlbumTray from '../components/album/AlbumTray.vue';
 import AlbumGrid from '../components/album/AlbumGrid.vue';
@@ -73,6 +76,15 @@ const messages = defineMessages(
   'views/SleepList',
 );
 const t = useMessages(messages);
+const h = useMessages(hiddenNapsMessages);
+/* 误判的小睡隐藏以后从这里放回；一段都没隐藏时按钮不出现。 */
+const hiddenNaps = reactive(useHiddenNaps());
+const hiddenOpen = ref(false);
+const hiddenButton = ref<HTMLElement | null>(null);
+const restoreNap = async (item: HiddenSleep) => {
+  await hiddenNaps.set(item.sleepId, item.napStart, false);
+  if (!hiddenNaps.items.length) hiddenOpen.value = false;
+};
 const albumText = useMessages(albumMessages);
 
 /* 分页、请求代次和去重见 composables/usePagedRecords.ts。 */
@@ -237,7 +249,10 @@ useSectionTour('sleep');
 
 <template>
   <section class="page list-page" aria-labelledby="sleep-list-title">
-    <PageHeader title-id="sleep-list-title" :title="t.title" />
+    <PageHeader title-id="sleep-list-title" :title="t.title">
+      <button v-if="hiddenNaps.items.length" ref="hiddenButton" type="button" class="pill-button quiet" @click="hiddenOpen = true">{{ h.hidden }} {{ hiddenNaps.items.length }}</button>
+    </PageHeader>
+    <HiddenNapsDialog v-if="hiddenOpen && hiddenNaps.items.length" :items="hiddenNaps.items" :busy="hiddenNaps.busy" :error="hiddenNaps.error" :origin="hiddenButton" @close="hiddenOpen = false" @restore="restoreNap" />
 
     <div v-if="initialLoading" class="surface-card" aria-live="polite">
       <SkeletonBlock height="56px" />

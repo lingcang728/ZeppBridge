@@ -13,6 +13,8 @@ export interface WorkoutMonth {
   /** YYYY-MM */
   month: string;
   count: number;
+  /** 这个月有几天动过（一天两练算一天）。 */
+  active_days: number;
   distance_m: number;
   duration_s: number;
   /** 当月距离最长、带轨迹的那一条的轮廓。 */

@@ -1667,6 +1667,95 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(55, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v56（第一封来信）。data_letters.kind 的 CHECK 加上 'first'：SQLite 改不了 CHECK，照原样重建再搬数据，
+        // id 和自增序号都不变。按表的定义判断要不要重建（不按版本号），降版本重跑也不会重复。
+        let letters_sql: String = self.conn.query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'data_letters'",
+            [],
+            |row| row.get(0),
+        )?;
+        if !letters_sql.contains("'first'") {
+            self.conn.execute_batch(
+                "CREATE TABLE data_letters_v56 (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kind TEXT NOT NULL CHECK(kind IN ('weekly', 'capsule', 'first')),
+                    period_key TEXT UNIQUE,
+                    written_at TEXT NOT NULL,
+                    open_on TEXT,
+                    opened_at TEXT,
+                    note TEXT NOT NULL DEFAULT '',
+                    body TEXT NOT NULL
+                 );
+                 INSERT INTO data_letters_v56(id, kind, period_key, written_at, open_on, opened_at, note, body)
+                    SELECT id, kind, period_key, written_at, open_on, opened_at, note, body FROM data_letters;
+                 DELETE FROM sqlite_sequence WHERE name = 'data_letters_v56';
+                 INSERT INTO sqlite_sequence(name, seq)
+                    SELECT 'data_letters_v56', seq FROM sqlite_sequence WHERE name = 'data_letters';
+                 DROP TABLE data_letters;
+                 ALTER TABLE data_letters_v56 RENAME TO data_letters;
+                 CREATE INDEX IF NOT EXISTS idx_data_letters_kind ON data_letters(kind, id);",
+            )?;
+        }
+        // 第一封来信只寄给新库。升级上来的库只要同步过（有过成功同步的时间、或存着云端报文）、
+        // 或者信匣里已经有信，就记一笔「跳过」；从没同步过的旧库不算，之后第一次同步照样收到。
+        if (1..56).contains(&version) && self.library_was_in_use()? {
+            self.set_app_meta(FIRST_LETTER_META_KEY, FIRST_LETTER_SKIPPED)?;
+        }
+        self.conn.execute_batch("PRAGMA user_version = 56;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(56, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        // v57：泳池一趟的泳姿、划水、SWOLF、池边休息（`decoder::PoolLength` 的 JSON）。
+        // 普通的圈、导入的圈是 NULL。已有的库靠重放原始报文补上。
+        self.ensure_table_columns("workout_laps", &[("pool_json", "pool_json TEXT")])?;
+        self.conn.execute_batch("PRAGMA user_version = 57;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(57, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        // v58（力量进步）：动作的本地名、归并和肌群修正，一行一个 Zepp 原始动作编号。
+        // 只改「怎么看」，`workout_strength_sets` 里的编号一个字不动；重放、保留期清理都不碰。
+        // `merge_into` 只走一层：写入时保证目标自己没有再并到别处。
+        self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS strength_action_local (
+                action_code INTEGER PRIMARY KEY CHECK(action_code > 0),
+                alias TEXT,
+                merge_into INTEGER CHECK(merge_into IS NULL OR (merge_into > 0 AND merge_into <> action_code)),
+                muscle_group TEXT,
+                updated_at TEXT NOT NULL
+             );",
+        )?;
+        self.conn.execute_batch("PRAGMA user_version = 58;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(58, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        // v59：数据清洗（隐藏小睡、裁剪运动）的覆盖表与视图，修正 .fit 的逐组选哪一份。
+        // 原有的行不动；视图在 `ensure_overlay_schema` 里按内容比对，变了才重建。
+        self.ensure_overlay_schema()?;
+        self.conn.execute_batch("PRAGMA user_version = 59;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(59, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        // v60：运动在 Zepp 里的标题（`sport_title`）和备注（明细的 `memo.summary`），泳池游泳的
+        // 整场汇总（`decoder::swim_summary::SwimSummary` 的 JSON）。已有的库靠重放原始报文补上。
+        self.ensure_table_columns(
+            "workouts",
+            &[
+                ("sport_title", "TEXT"),
+                ("memo_summary", "TEXT"),
+                ("swim_summary_json", "TEXT"),
+            ],
+        )?;
+        // `workouts_visible` 按列名逐个列出，加了列要重建才看得见。
+        self.ensure_overlay_schema()?;
+        self.conn.execute_batch("PRAGMA user_version = 60;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(60, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

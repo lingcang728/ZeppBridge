@@ -138,7 +138,7 @@ impl Database {
     ) -> Result<std::result::Result<HeartRateDrift, String>> {
         let mut stmt = self.conn.prepare(
             "SELECT timestamp, heart_rate, speed
-             FROM workout_samples
+             FROM workout_samples_shown
              WHERE workout_id = ?1 AND heart_rate IS NOT NULL AND speed IS NOT NULL
              ORDER BY timestamp",
         )?;

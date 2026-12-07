@@ -3,7 +3,7 @@
  * 在原地给 1 / 2 / 3 / 10 年几个选项。跑的是设置页同一个补拉循环（useHistoryBackfill，模块级，离开页面照跑），
  * 不另起一套。用户说「先不用」就记下来，同一处不再问。
  */
-import { computed, ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import { useHistoryBackfill } from './useHistoryBackfill';
 import { useSyncController } from './useSyncController';
 import { backend, isDesktop } from '../lib/bridge';
@@ -20,13 +20,23 @@ const readDismissed = (place: string): boolean => {
   try { return window.localStorage.getItem(dismissKey(place)) === '1'; } catch { return false; }
 };
 
+/** 每一处共用一份：信纸每一页是同一份内容的拷贝，在哪一页按下「先不用」都要一起收走。 */
+const dismissedAt = new Map<string, Ref<boolean>>();
+const dismissedRef = (place: string): Ref<boolean> => {
+  const known = dismissedAt.get(place);
+  if (known) return known;
+  const made = ref(readDismissed(place));
+  dismissedAt.set(place, made);
+  return made;
+};
+
 const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 
 export const useBackfillOffer = (place: string) => {
   const { appStatus } = useSyncController();
   const prefs = ref<UserPrefs | null>(null);
   const backfill = useHistoryBackfill(() => prefs.value, (next) => { prefs.value = next; });
-  const dismissed = ref(readDismissed(place));
+  const dismissed = dismissedRef(place);
   const earliest = computed(() => appStatus.value?.coverage?.earliest_day ?? null);
 
   /** 本机最早一天明显晚于 `start`，账本也还没往那么早问过：值得问一句。 */

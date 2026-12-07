@@ -17,7 +17,14 @@ describe('P4 landing copy', () => {
     expect(shape(copy!)).toEqual(shape(zh));
   });
 
-  it.each(Object.entries(P4_COPY).filter(([locale]) => !locale.startsWith('zh')))('%s has no Chinese left in it', (_locale, copy) => {
+  it.each(Object.entries(P4_COPY).filter(([locale]) => !locale.startsWith('zh') && locale !== 'ja'))('%s has no Chinese left in it', (_locale, copy) => {
     expect(strings(copy).filter((text) => /[一-鿿]/.test(text))).toEqual([]);
+  });
+
+  it('translates the Chinese prose for Japanese', () => {
+    const source = new Set(strings(zh).filter(text => text.length >= 8 && /[一-鿿]/u.test(text)));
+    const japanese = strings(P4_COPY.ja);
+    expect(japanese.join('')).toMatch(/[\p{Script=Hiragana}\p{Script=Katakana}]/u);
+    expect(japanese.filter(text => source.has(text))).toEqual([]);
   });
 });

@@ -546,7 +546,10 @@ pub fn metric_category(metric: &str) -> Option<AccessCategory> {
         | "active_minutes"
         | "step_goal"
         | "calorie_goal"
-        | "active_minutes_goal" => AccessCategory::Training,
+        | "active_minutes_goal"
+        | "training_load_optimal_min"
+        | "training_load_optimal_max"
+        | "training_load_overreaching" => AccessCategory::Training,
         "weight" | "bmi" | "height" | "body_fat_rate" | "body_water_rate" | "muscle_mass"
         | "bone_mass" | "protein_rate" | "visceral_fat" | "bmr" | "body_balance_score"
         | "intake_calories" | "intake_protein_g" | "intake_fat_g" | "intake_carbs_g" => {
@@ -660,6 +663,7 @@ pub fn project_workout_detail(value: &mut serde_json::Value, excluded: &BTreeSet
         .any(|field| excluded.contains(*field))
     {
         object.remove("hr_zones");
+        object.remove("heart_rate_recovery");
         if let Some(sets) = object
             .get_mut("strength")
             .and_then(|s| s.get_mut("sets"))
@@ -687,6 +691,13 @@ pub fn project_workout_detail(value: &mut serde_json::Value, excluded: &BTreeSet
     }
     if excluded.contains("distance_meters") {
         object.remove("avg_stride_cm");
+        if let Some(trim) = object
+            .get_mut("local_trim")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            trim.remove("originalDistanceM");
+            trim.remove("distanceM");
+        }
     }
     if excluded.contains("elevation_gain_m") || excluded.contains("elevation_loss_m") {
         object.remove("max_altitude_m");

@@ -1,12 +1,15 @@
 //! 首页建议卡的规则：本地、确定性、模板化。
 //!
-//! 和每周数据来信用同一套事实引擎（[`super::weekly_report`] 的取样、按日折叠，`weekly` 的基线天数）：
+//! 和本地周报用同一套事实引擎（[`super::weekly_report`] 的取样、按日折叠，`weekly` 的基线天数）：
 //! 只产出「触发码 + 事实参数」，不写句子——句子由界面按语言写。阈值都在 [`thresholds`]。
 //! 不调用模型、不联网；点卡以后做什么（发牌、交给 AI）是界面的事。
 //!
 //! 发牌要用的原始事实（每次运动的概要、起终点，每一晚的时长与恢复读数）在 [`facts`]。
 
 pub mod facts;
+pub mod week_review;
+
+pub use week_review::WeekHeadline;
 
 use super::*;
 use rusqlite::{params, OptionalExtension};
@@ -69,15 +72,24 @@ pub enum Suggestion {
         last_workout_type: String,
         last_date: String,
     },
+    /// 刚过完的那一周（见 [`week_review`]）。一周一张，`key` 带着那周的最后一天。
+    WeekReview {
+        key: String,
+        /// 周一。
+        week_start: String,
+        /// 周日。
+        week_end: String,
+        headline: WeekHeadline,
+    },
 }
 
 /// 有效类型：用户改过就用改过的。
-const EFFECTIVE_TYPE: &str = "COALESCE(workout_type_override, workout_type)";
+pub(super) const EFFECTIVE_TYPE: &str = "COALESCE(workout_type_override, workout_type)";
 /// 运动时长（秒）：云端给的运动时长优先，没有就用起止时间差。
-const DURATION_S: &str = "COALESCE(moving_seconds, CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER))";
+pub(super) const DURATION_S: &str = "COALESCE(moving_seconds, CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER))";
 
 impl Database {
-    /// 今天该不该出建议卡、出哪几张（按优先级：刚运动完 → 昨晚睡得差 → 很久没动）。
+    /// 今天该不该出建议卡、出哪几张（按优先级：刚运动完 → 昨晚睡得差 → 很久没动 → 上一周）。
     /// 「同一触发一天内不重复」「关掉」由界面按 `key` 记，这里只报事实。
     pub fn suggestions(&self, today: NaiveDate) -> Result<Vec<Suggestion>> {
         let mut out = Vec::new();
@@ -88,6 +100,9 @@ impl Database {
             out.push(card);
         }
         if let Some(card) = self.suggest_long_idle(today)? {
+            out.push(card);
+        }
+        if let Some(card) = self.suggest_week_review(today)? {
             out.push(card);
         }
         Ok(out)
@@ -154,7 +169,7 @@ impl Database {
     }
 
     /// 每晚取一段主睡眠（醒来那天时长最长的一段）：(醒来日, 时长, 深睡)。
-    fn main_nights(
+    pub(super) fn main_nights(
         &self,
         start: NaiveDate,
         end: NaiveDate,

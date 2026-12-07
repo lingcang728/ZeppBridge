@@ -18,6 +18,8 @@ import { useTrendRange } from '../../composables/useTrendRange';
 import { distanceUnit } from '../../lib/units';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { metricColor } from '../../lib/metricTone';
+import { needsAdvanced } from '../../lib/advancedOnly';
+import { useSyncController } from '../../composables/useSyncController';
 import { coverageLabel, indexSeries, SERIES_FETCH_DAYS, sliceIndexed } from '../../lib/metricSeries';
 import { today as currentToday } from '../../lib/currentDay';
 import {
@@ -34,6 +36,7 @@ const t = useMessages(pinnedMetricsMessages);
 /* 挑选面板只在点「调整」时才用：不放进概览首屏那一块（首屏 CSS 预算）。本机读 chunk 是同一帧的事。 */
 const PinPicker = defineAsyncComponent(() => import('./PinPicker.vue'));
 const range = useTrendRange();
+const { appStatus } = useSyncController();
 
 const pins = ref<string[]>(readPins());
 /** 一次取最长那档（和详情页一样），按页面范围在本地切：切范围不查库，切法也和详情页同一个。 */
@@ -80,6 +83,7 @@ const tiles = computed<PinTileData[]>(() => pins.value.flatMap((id) => {
     // 读失败和「真的没有记录」是两回事：前者不能写成「近 30 天无记录」。
     coverage: !data && loadFailed.value ? t.value.loadFailed : coverageLabel(data),
     tone: metricColor(id),
+    locked: Boolean(fullSeries.value[id]) && needsAdvanced(id, appStatus.value?.data_source, fullSeries.value[id].points.length > 0),
   }];
 }));
 /* 磁贴的内容交给 PinTile 自己渲染，这里的 TransitionGroup 只认「有哪几块、什么顺序」（性能审计 11）。
@@ -141,8 +145,8 @@ const apply = async (next: string[]) => {
   <section class="pins" aria-labelledby="pins-title">
     <header class="pins-head">
       <h2 id="pins-title">{{ t.title }}</h2>
-      <!-- 「今日一问」按 × 后缩成的小胶囊（当天有效）。 -->
-      <SuggestChip />
+      <!-- 「今日一问」和每周卡缩成的小胶囊：每周那枚整周都在，排在右边；另一枚藏着时空出来的位置在左边，看不出来。 -->
+      <span class="suggest-chips"><SuggestChip /><SuggestChip kind="week" /></span>
       <button v-if="pins.length" type="button" class="pill-button quiet pins-edit" :title="t.edit" @click="pickerOpen = true">
         <Icon name="sliders" :size="14" /><span>{{ t.edit }}</span>
       </button>
@@ -168,6 +172,7 @@ const apply = async (next: string[]) => {
 <style scoped>
 .pins { display: grid; gap: 10px; }
 .pins-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.suggest-chips { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
 .pins-head h2 { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 650; }
 /* 「调整」：和「查看全部」同一族的 quiet 胶囊按钮，只是比标准的小一号。真玻璃
    （backdrop-filter）只给浮层，标题行是内容层，不该自己磨砂。 */

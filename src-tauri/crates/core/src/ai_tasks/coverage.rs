@@ -100,7 +100,8 @@ impl Database {
         }
 
         // 心率区间：一遍 IN 取回，按 workout_id 分桶并保持 zone_index 顺序。
-        let mut zones: BTreeMap<String, Vec<HeartRateZoneBucket>> = BTreeMap::new();
+        let mut zones: std::collections::HashMap<String, Vec<HeartRateZoneBucket>> =
+            std::collections::HashMap::new();
         {
             let mut stmt = self.conn.prepare(&format!(
                 "SELECT workout_id, zone_index, upper_bound_bpm, seconds
@@ -122,16 +123,17 @@ impl Database {
                 zones.entry(workout_id).or_default().push(bucket);
             }
         }
+        self.apply_trimmed_hr_zones(&mut zones)?;
         let route_counts = self.count_by_workout(
             &format!(
-                "SELECT workout_id, COUNT(*) FROM route_points
+                "SELECT workout_id, COUNT(*) FROM route_points_shown
                  WHERE workout_id IN ({placeholders}) GROUP BY workout_id"
             ),
             workout_ids,
         )?;
         let sample_counts = self.count_by_workout(
             &format!(
-                "SELECT workout_id, COUNT(*) FROM workout_samples
+                "SELECT workout_id, COUNT(*) FROM workout_samples_shown
                  WHERE workout_id IN ({placeholders}) GROUP BY workout_id"
             ),
             workout_ids,
@@ -141,6 +143,7 @@ impl Database {
         for row in flat_rows {
             let workout_id = row.workout_id.clone();
             let extras = WorkoutDetailExtras {
+                local_trim: self.workout_trim(&workout_id)?,
                 hr_zones: zones.remove(&workout_id).unwrap_or_default(),
                 route_points: route_counts.get(&workout_id).copied().unwrap_or(0),
                 stored_samples: sample_counts.get(&workout_id).copied().unwrap_or(0),

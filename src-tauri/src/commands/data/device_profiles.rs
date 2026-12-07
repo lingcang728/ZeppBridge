@@ -133,7 +133,42 @@ pub(super) async fn refresh_device_profiles_from_cloud(
         Some(auth) => {
             let connector = ZeppConnector::new(auth).map_err(AppError::from)?;
             let payload = connector.fetch_devices().await.map_err(AppError::from)?;
-            parse_device_profiles(&payload)
+            let mut items = device_items(&payload);
+            // 目录按编号认不出的、以及运动历史里出现过的旧设备，去 Zepp 自己的元数据接口问名字（#178）。
+            // 问不到（超时、出错、没登录态）就照旧，绝不因为它让设备列表失败。
+            let legacy = spawn_independent_read(state.data_dir.clone(), |db| {
+                db.legacy_workout_device_sources()
+            })
+            .await
+            .unwrap_or_default();
+            let lookup = device_meta_lookup_codes(&items, &legacy);
+            let names = if lookup.is_empty() {
+                DeviceMetaNames::new()
+            } else {
+                match tokio::time::timeout(
+                    std::time::Duration::from_secs(8),
+                    connector.fetch_device_meta(&lookup),
+                )
+                .await
+                {
+                    Ok(Ok(meta)) => device_meta_names(&meta),
+                    _ => DeviceMetaNames::new(),
+                }
+            };
+            apply_device_meta(&mut items, &names);
+            let legacy_items = legacy_device_items(&legacy, &items, &names);
+            let mut profiles = parse_device_profiles(&Value::Array(items));
+            for mut profile in parse_device_profiles(&Value::Array(legacy_items)) {
+                let same_model = profile.catalog_id.is_some()
+                    && profiles
+                        .iter()
+                        .any(|current| current.catalog_id == profile.catalog_id);
+                if !same_model {
+                    profile.legacy = true;
+                    profiles.push(profile);
+                }
+            }
+            profiles
         }
         // 只连了官方授权就没有 apptoken，也就没有设备列表接口可调。以前这里
         // 直接报「尚未配置」，设备列表永远是空的，设置页一直挂着「未识别设备」，
@@ -185,7 +220,11 @@ pub(super) async fn refresh_device_profiles_from_cloud(
         };
     if write_guard.is_some() {
         let db = state.db.lock().await;
-        for hint in profiles.iter().map(device_hint_from_profile) {
+        for hint in profiles
+            .iter()
+            .filter(|profile| !profile.legacy)
+            .map(device_hint_from_profile)
+        {
             db.upsert_device_identity(&hint).map_err(AppError::from)?;
         }
     }

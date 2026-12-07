@@ -237,7 +237,7 @@ fn nights(db: &Database, since: Since) -> Result<Vec<Night>> {
     let mut naps: HashMap<String, Vec<(i64, i64, String)>> = HashMap::new();
     for (table, into) in [
         ("sleep_stages", &mut stages),
-        ("sleep_nap_stages", &mut naps),
+        ("sleep_nap_stages_shown", &mut naps),
     ] {
         let mut stmt = db.conn.prepare(&format!(
             "SELECT sleep_id, stage, start_time, end_time FROM {table}
@@ -264,7 +264,10 @@ fn nights(db: &Database, since: Since) -> Result<Vec<Night>> {
     let mut stmt = db.conn.prepare(
         "SELECT sleep_id, start_time, end_time, score, deep_minutes, light_minutes, rem_minutes,
                 awake_minutes, wake_count
-         FROM sleep_sessions",
+         FROM sleep_sessions s
+         WHERE NOT EXISTS (
+             SELECT 1 FROM sleep_hidden h JOIN sleep_sessions x ON x.sleep_id = h.sleep_id
+              WHERE h.nap_start = '' AND x.start_time < s.end_time AND x.end_time > s.start_time)",
     )?;
     let mut rows = stmt.query([])?;
     while let Some(row) = rows.next()? {

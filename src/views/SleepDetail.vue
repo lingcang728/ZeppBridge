@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { CHART_THEME, VChart, chartPalette } from '../lib/echartsSetup';
 import Icon from '../components/Icon.vue';
 import MetricInfoButton from '../components/MetricInfoButton.vue';
 import SectionGroup from '../components/SectionGroup.vue';
 import StageRing from '../components/album/StageRing.vue';
 import StageBar from '../components/StageBar.vue';
+import NightTracks from '../components/NightTracks.vue';
+import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { sleepStageLabel, sleepStageLabels } from '../lib/sleepStages';
 import { useMessages } from '../i18n';
 
@@ -27,7 +29,10 @@ import { formatDate, formatDateTime, formatDuration, formatTimeWithPeriod, isFin
 import { minutesToHours } from '../lib/missingValues';
 import { backend } from '../lib/bridge';
 import { groupNaps } from '../lib/sleepNaps';
-import type { DeviceProfile, SleepSession, SleepStageSlice } from '../types';
+import { hiddenNapsMessages } from '../components/sleep/hiddenNaps.i18n';
+import { NAP_HIDE_MAX_MINUTES, useHiddenNaps } from '../composables/useHiddenNaps';
+import { shapeTrack } from '../lib/nightTracks';
+import type { DeviceProfile, NightTrack, SleepSession, SleepStageSlice } from '../types';
 import { sleepDetailMessages as messages } from './SleepDetail.i18n';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { pageQuery, sleepPageQueries } from '../lib/pageQueries';
@@ -46,6 +51,15 @@ const night = computed(() => (session.value ? { date: dayKey(new Date(session.va
 const weekSessions = ref<SleepSession[]>([]);
 /* 同一天的小睡阶段片（只有官方授权给；2026-11 T-Rex 3 用户想看午睡的分段）。 */
 const napSlices = ref<SleepStageSlice[]>([]);
+/* 这一夜的逐点读数：接在分期图下面、共用一根时间轴；画不出来的（一夜只有一两个点）不占一行。 */
+const nightTracks = shallowRef<NightTrack[]>([]);
+const shownTracks = computed(() => {
+  const s = session.value;
+  if (!s) return [];
+  const from = new Date(s.start_time).getTime();
+  const span = new Date(s.end_time).getTime() - from;
+  return nightTracks.value.filter((track) => shapeTrack(track, from, span) !== null);
+});
 const naps = computed(() => groupNaps(napSlices.value).map((nap) => ({
   ...nap,
   stages: (['deep', 'light', 'rem', 'awake'] as const).map((tone) => ({ label: sleepStageLabel(tone), minutes: nap.minutes[tone], tone })),
@@ -54,6 +68,19 @@ const device = ref<DeviceProfile>({});
 const loading = ref(true);
 const error = ref<string | null>(null);
 const sleepId = computed(() => String(route.params.sleepId || ''));
+/* 误判的小睡：整条（短的才给）隐藏后回列表；一段一段的隐藏后留在这一页，下面给「放回」。 */
+const h = useMessages(hiddenNapsMessages);
+const router = useRouter();
+const hiddenNaps = reactive(useHiddenNaps());
+const hiddenHere = computed(() => hiddenNaps.items.filter((item) => item.sleepId === sleepId.value && item.napStart));
+const isNap = computed(() => isTauri() && !!session.value && session.value.duration_minutes <= NAP_HIDE_MAX_MINUTES);
+/** 正在离开：这一条已经不在了，不再重读成「没找到」。 */
+let leaving = false;
+const hideRecord = async () => {
+  leaving = true;
+  if (await hiddenNaps.set(sleepId.value, null, true)) void router.replace('/sleep');
+  else leaving = false;
+};
 /* 列表缩放的第四档：Ctrl + 滚轮往外退回睡眠列表的日档、停在这一晚上（lib/album/recordZoom.ts）。 */
 useRecordZoomOut({ kind: 'sleep', listName: 'SleepList', listPath: '/sleep', id: () => sleepId.value, day: () => (session.value ? localDay(session.value.start_time) : null) });
 // 从概览的睡眠卡点进来之前，这一条多半已经预先读好了（lib/pageQueries.ts）：第一帧就是它，不放「加载中」。
@@ -61,6 +88,7 @@ const preloaded = isTauri() && sleepId.value ? peekAll(sleepPageQueries(sleepId.
 if (preloaded) {
   session.value = preloaded[0];
   weekSessions.value = preloaded[1];
+  nightTracks.value = preloaded[2];
   loading.value = false;
 }
 // 页面上看到的「加载中」：数据到了也等卡 ↔ 页的形变放完再换成内容（composables/useFirstLoad.ts）。
@@ -233,6 +261,7 @@ const weeklyChartOption = computed(() => {
 let detailSeq = 0;
 
 const loadDetail = async () => {
+  if (leaving) return;
   const seq = ++detailSeq;
   // 已经是这一条（预先读好的、或者只是数据版本变了重读）：内容留着，读完原地换，不退回「加载中」。
   if (session.value?.sleep_id !== sleepId.value) loading.value = true;
@@ -242,11 +271,12 @@ const loadDetail = async () => {
     return;
   }
   try {
-    const [detailQuery, recentQuery] = sleepPageQueries(sleepId.value);
-    const [detail, recent, napStages] = await Promise.all([
+    const [detailQuery, recentQuery, tracksQuery] = sleepPageQueries(sleepId.value);
+    const [detail, recent, napStages, tracks] = await Promise.all([
       cached(detailQuery),
       cached(recentQuery).catch(() => []),
       backend.getSleepNapStages(sleepId.value).catch(() => []),
+      cached(tracksQuery).catch(() => []),
     ]);
     if (seq !== detailSeq) return;
     const profile = detail
@@ -257,6 +287,7 @@ const loadDetail = async () => {
     session.value = detail;
     weekSessions.value = recent;
     napSlices.value = napStages;
+    nightTracks.value = tracks;
     device.value = profile;
   } catch (cause) {
     if (seq !== detailSeq) return;
@@ -302,13 +333,15 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
       </div>
       <!-- 睡眠也能单独问 AI、挑几晚交给 AI（10-07 用户反馈：点进来没有入口）。 -->
       <span class="heading-actions">
+        <button v-if="isNap" class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hideRecord">{{ h.hide }}</button>
         <PickDaysButton category="sleep" :label="t.askLabel" tint="var(--sleep)" :format="(minutes: number) => formatDuration(minutes)" />
         <AskAiButton metric="sleep_score" :night="night" :label="t.askLabel" card=".sleep-hero" />
       </span>
     </header>
 
+    <p v-if="hiddenNaps.error" class="hide-error" role="alert">{{ hiddenNaps.error }}</p>
     <Transition name="skeleton-out" @before-leave="holdInPlace">
-      <div v-if="shownLoading" class="muted-line" aria-live="polite">{{ t.loadingDetail }}</div>
+      <div v-if="shownLoading" class="detail-loading" role="status" :aria-label="t.loadingDetail"><SkeletonBlock height="132px" /><SkeletonBlock height="420px" /></div>
     </Transition>
     <template v-if="!shownLoading">
     <EmptyState v-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error">
@@ -354,20 +387,31 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
           :slices="session.stages"
           :range-start="session.start_time"
           :range-end="session.end_time"
+          :tracked="shownTracks.length > 0"
           :ink="ink"
-        />
+        >
+          <template #tracks="{ point, pin, leave, ...axis }">
+            <NightTracks v-bind="axis" :tracks="shownTracks" :ink="ink" @point="point" @pin="pin" @leave="leave" />
+          </template>
+        </StageBar>
       </section>
 
       <!-- 小睡：一段一条阶段条，没有就整张卡不出现。 -->
-      <section v-if="naps.length" class="surface-card stage-card" :aria-label="t.napsTitle">
+      <section v-if="naps.length || hiddenHere.length" class="surface-card stage-card" :aria-label="t.napsTitle">
         <div v-for="nap in naps" :key="nap.start" class="nap-block">
           <div class="stage-head">
             <h2>{{ t.napsTitle }}</h2>
             <div class="stage-actions">
               <p>{{ formatTimeWithPeriod(nap.start) }} – {{ formatTimeWithPeriod(nap.end) }} · {{ t.napAsleep(formatDuration(nap.asleepMinutes)) }}</p>
+              <button class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hiddenNaps.set(sleepId, nap.start, true)">{{ h.hide }}</button>
             </div>
           </div>
           <StageBar :stages="nap.stages" :slices="nap.slices" :range-start="nap.start" :range-end="nap.end" />
+        </div>
+        <div v-for="item in hiddenHere" :key="item.napStart ?? ''" class="nap-hidden">
+          <span>{{ h.hidden }}</span>
+          <span class="nap-hidden-time">{{ formatTimeWithPeriod(item.startTime) }} – {{ formatTimeWithPeriod(item.endTime) }}</span>
+          <button class="pill-button quiet" type="button" :disabled="hiddenNaps.busy" @click="hiddenNaps.set(item.sleepId, item.napStart, false)">{{ h.restore }}</button>
         </div>
       </section>
 

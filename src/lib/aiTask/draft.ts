@@ -9,7 +9,7 @@ import type {
   AiTask,
   AiTaskTemplate,
 } from '../bridge/types';
-import { defaultCategoryRanges } from './categories';
+import { defaultCategoryRanges, FOOD_EXCLUSION, foodExclusionOf } from './categories';
 
 export const AI_TASK_SCHEMA_VERSION = 1 as const;
 /** 「你的问题」输入框的字符上限（设计稿 /500）。 */
@@ -39,7 +39,7 @@ export const newTaskDraft = (): AiTask => ({
  *
  * 模板**不碰** `prompt`——那是用户这次的问题，和方向并存；也不携带运动、
  * 附件、数据快照（B3 硬要求）。内容类别（个人说明、附件）的开关跟着内容走，
- * 模板不覆盖它们。
+ * 模板不覆盖它们。选过「不带饮食」的，换模板也留着；只有专门问饮食的那个模板会把它带上。
  */
 export const applyTemplateToDraft = (task: AiTask, template: AiTaskTemplate): AiTask => {
   const contentEnabled = new Map(
@@ -47,12 +47,14 @@ export const applyTemplateToDraft = (task: AiTask, template: AiTaskTemplate): Ai
       .filter((range) => range.category === 'personal_note' || range.category === 'attachment')
       .map((range) => [range.category, range.enabled]),
   );
+  const keepFoodOff = template.id !== 'food_recovery'
+    && foodExclusionOf(task.categories.find((range) => range.category === 'body')).length > 0;
   return {
     ...task,
     template_id: template.id,
     categories: template.categories.map((range) => ({
       ...range,
-      excluded_metrics: [...(range.excluded_metrics ?? [])],
+      excluded_metrics: [...new Set([...(range.excluded_metrics ?? []), ...(keepFoodOff && range.category === 'body' ? [FOOD_EXCLUSION] : [])])],
       enabled: contentEnabled.get(range.category) ?? range.enabled,
     })),
     detail_level: template.detail_level,
@@ -62,15 +64,16 @@ export const applyTemplateToDraft = (task: AiTask, template: AiTaskTemplate): Ai
 /**
  * 旧版任务可能带着「按单个指标排除」的 `excluded_metrics`。指标级排除已退役
  * （只剩类别级开关 + 全局「不含精确位置」）：载入即丢弃。类型字段保留——后端
- * 契约不动，只是前端不再编辑。返回丢了几条，让界面可以说一句。
+ * 契约不动，只是前端不再编辑。「身体」类的不带饮食是例外，留着。返回丢了几条，让界面可以说一句。
  */
 export const dropLegacyMetricExclusions = (task: AiTask): { task: AiTask; droppedCount: number } => {
   let droppedCount = 0;
   const categories = task.categories.map((range) => {
     const excluded = range.excluded_metrics ?? [];
-    if (!excluded.length) return range;
-    droppedCount += excluded.length;
-    return { ...range, excluded_metrics: [] };
+    const kept = foodExclusionOf(range);
+    if (excluded.length === kept.length) return range;
+    droppedCount += excluded.length - kept.length;
+    return { ...range, excluded_metrics: kept };
   });
   return droppedCount ? { task: { ...task, categories }, droppedCount } : { task, droppedCount };
 };

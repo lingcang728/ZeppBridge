@@ -114,6 +114,11 @@ fn run_workout(id: &str, start: chrono::DateTime<Utc>, avg_hr: i32) -> Workout {
         sample_count: 0,
         zepp_source: None,
         zepp_type: Some(1),
+        local_trim: None,
+        sport_title: None,
+        memo: None,
+        swim: None,
+        heart_rate_recovery: None,
     }
 }
 
@@ -248,8 +253,10 @@ fn sleep_session_days_ago(id: &str, end_days_ago: i64) -> SleepSession {
     }
 }
 
+mod analysis;
 mod browse;
 mod coach;
+mod prompts;
 mod protocol;
 mod scope;
 mod writes;

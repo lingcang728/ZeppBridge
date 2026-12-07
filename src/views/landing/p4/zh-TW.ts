@@ -49,7 +49,7 @@ const pack: P4Copy = {
         { id: 'journal', title: '履歷', text: '個人最佳紀錄、賽事倒數、獎牌牆；跑鞋達到里程，提醒你更換。', scene: 'journal' },
         { id: 'feel', title: '練完記錄感受', text: '給這次打個分數，標註哪裡痠痛，記下穿哪雙鞋。', scene: 'feel' },
         { id: 'import', title: '匯入與整理', text: 'GPX、FIT 與 Strava 匯出皆能匯入；多選後批次更改類型或隱藏。', scene: 'import' },
-        { id: 'letters', title: '信匣', text: '作者每版寄來一封信，你回信，作者會讀也會回。每週還有一封你的數據來信。', scene: 'letters' },
+        { id: 'letters', title: '信匣', text: '作者每版寄來一封信，你回信，作者會讀也會回。', scene: 'letters' },
       ],
     },
     {
@@ -101,7 +101,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: '隱私與安全', text: '憑證交由系統保護，權杖不寫入記錄檔。', icon: 'browser-login' },
       { id: 'filename', title: '檔案命名', text: '交給 AI 的檔案叫什麼，由你決定。', icon: 'document' },
       { id: 'folder', title: '隨時帶走', text: '資料就在本機資料夾中；你寫下的評分、計畫、AI 任務，一鍵匯出為 JSON。', icon: 'database' },
-      { id: 'language', title: '十四種語言', text: '繁體、簡體、English、Español 等，隨時切換。', icon: 'profile' },
+      { id: 'language', title: '十五種語言', text: '繁體、簡體、English、Español 等，隨時切換。', icon: 'profile' },
     ],
   },
   nav: [

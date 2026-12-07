@@ -77,6 +77,7 @@ describe('browser-language detection', () => {
     [['zh-Hant-MO'], 'zh-TW'],
     [['ko-KR'], 'ko'],
     [['ko'], 'ko'],
+    [['ca-ES'], 'ca'],
     [['zh-SG'], 'zh'],
     [['zh-Hans-CN'], 'zh'],
     [['es-MX'], 'es'],
@@ -96,8 +97,8 @@ describe('browser-language detection', () => {
     [['pl-PL'], 'pl'],
     [['pl_PL'], 'pl'],
     [['PL'], 'pl'],
-    [['ja-JP'], 'en'],
-    [['ja', 'de'], 'de'],
+    [['ja-JP'], 'ja'],
+    [['ja', 'de'], 'ja'],
     [[], 'en'],
   ] as const)('navigator.languages %j → %s', async (languages, expected) => {
     vi.stubGlobal('window', {

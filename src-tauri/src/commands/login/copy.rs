@@ -15,6 +15,7 @@ fn login_locale_key(locale: &str) -> &'static str {
         match tag.as_str() {
             "zh" => return "zh",
             "zh-tw" | "zh-hk" | "zh-mo" | "zh-hant" => return "zh-tw",
+            "ca" => return "ca",
             "es" => return "es",
             "nl" => return "nl",
             "pt-br" => return "pt-br",
@@ -26,6 +27,7 @@ fn login_locale_key(locale: &str) -> &'static str {
             "it" => return "it",
             "pl" => return "pl",
             "ko" => return "ko",
+            "ja" => return "ja",
             "en" => return "en",
             _ => {}
         }
@@ -42,6 +44,7 @@ pub(super) fn login_window_title(locale: &str) -> &'static str {
     match login_locale_key(locale) {
         "zh" => "登录 Zepp",
         "zh-tw" => "登入 Zepp",
+        "ca" => "Iniciar sessió a Zepp",
         "es" => "Iniciar sesión en Zepp",
         "nl" => "Inloggen bij Zepp",
         "pt-br" => "Entrar no Zepp",
@@ -53,6 +56,7 @@ pub(super) fn login_window_title(locale: &str) -> &'static str {
         "it" => "Accedi a Zepp",
         "pl" => "Zaloguj się do Zepp",
         "ko" => "Zepp 로그인",
+        "ja" => "Zepp にログイン",
         _ => "Sign in to Zepp",
     }
 }
@@ -66,6 +70,7 @@ pub(super) fn login_banner_text(locale: &str) -> &'static str {
     match login_locale_key(locale) {
         "zh" => "ZeppBridge 只支持 Zepp 邮箱 / 手机号 + 密码登录，Google、Apple、微信、小米、Facebook 等第三方登录在这里用不了。如果你的 Zepp 账号当初是用第三方注册的，用同一个邮箱加密码登录会被 Zepp 当成另一个账号。",
         "zh-tw" => "ZeppBridge 只支援 Zepp 電子郵件 / 手機號碼 + 密碼登入，Google、Apple、微信、小米、Facebook 等第三方登入在這裡無法使用。如果你的 Zepp 帳號當初是用第三方註冊的，用同一個電子郵件加密碼登入會被 Zepp 當成另一個帳號。",
+        "ca" => "ZeppBridge només permet iniciar sessió amb l’adreça electrònica o el número de telèfon del compte de Zepp i la contrasenya. Aquí no s’hi pot iniciar sessió amb Google, Apple, WeChat, Xiaomi ni Facebook. Si vas crear el teu compte de Zepp amb un d’aquests serveis, iniciar sessió amb la mateixa adreça electrònica i una contrasenya comptarà com un compte de Zepp diferent.",
         "es" => "ZeppBridge solo admite iniciar sesión con el correo o el teléfono de Zepp y contraseña. Google, Apple, WeChat, Xiaomi y Facebook no funcionan aquí. Si creaste tu cuenta de Zepp con uno de ellos, entrar con el mismo correo y una contraseña cuenta como otra cuenta de Zepp.",
         "nl" => "ZeppBridge ondersteunt alleen inloggen met je Zepp-e-mailadres of -telefoonnummer en wachtwoord. Inloggen met Google, Apple, WeChat, Xiaomi of Facebook werkt hier niet. Heb je je Zepp-account met een daarvan aangemaakt, dan telt inloggen met hetzelfde e-mailadres en een wachtwoord als een ander Zepp-account.",
         "pt-br" => "O ZeppBridge só aceita entrar com e-mail ou telefone da Zepp e senha. Login com Google, Apple, WeChat, Xiaomi ou Facebook não funciona aqui. Se você criou sua conta Zepp com um deles, entrar com o mesmo e-mail e uma senha conta como outra conta Zepp.",
@@ -77,6 +82,7 @@ pub(super) fn login_banner_text(locale: &str) -> &'static str {
         "it" => "ZeppBridge supporta solo l’accesso con e-mail o numero di telefono Zepp e password. Google, Apple, WeChat, Xiaomi e Facebook qui non funzionano. Se hai creato l’account Zepp con uno di questi, accedere con la stessa e-mail e una password conta come un altro account Zepp.",
         "pl" => "ZeppBridge obsługuje tylko logowanie adresem e-mail lub numerem telefonu Zepp i hasłem. Google, Apple, WeChat, Xiaomi i Facebook tu nie działają. Jeśli konto Zepp zostało założone przez jedną z tych usług, logowanie tym samym adresem e-mail i hasłem to dla Zepp inne konto.",
         "ko" => "ZeppBridge는 Zepp 이메일 또는 전화번호와 비밀번호 로그인을 지원합니다. Google, Apple, WeChat, Xiaomi, Facebook 등 타사 계정 로그인은 여기서 사용할 수 없습니다. 타사 계정으로 Zepp 계정을 만들었다면 같은 이메일과 비밀번호로 로그인해도 Zepp에서는 다른 계정으로 인식됩니다.",
+        "ja" => "ZeppBridge では、Zepp のメールアドレスまたは電話番号とパスワードでのみログインできます。Google、Apple、WeChat、Xiaomi、Facebook などの外部アカウントでのログインは利用できません。これらのサービスで作成した Zepp アカウントの場合、同じメールアドレスとパスワードでログインしても、Zepp では別のアカウントとして扱われます。",
         _ => "ZeppBridge only supports signing in with your Zepp email or phone number and password. Google, Apple, WeChat, Xiaomi and Facebook sign-in don’t work here. If you created your Zepp account with one of those, signing in with the same email and a password counts as a different Zepp account.",
     }
 }

@@ -16,8 +16,10 @@ use zeppbridge_core::paths;
 use zeppbridge_core::storage::Database;
 
 mod actions;
+mod analysis;
 mod browse;
 mod coach;
+mod prompts;
 mod protocol;
 mod runners;
 mod schema;
@@ -28,8 +30,10 @@ mod tools;
 mod writes;
 
 use actions::*;
+use analysis::*;
 use browse::*;
 use coach::*;
+use prompts::*;
 use protocol::*;
 use runners::*;
 use schema::*;

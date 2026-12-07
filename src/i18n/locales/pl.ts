@@ -19,6 +19,11 @@ export default {
   errors: {
     'err.letters.sample_missing': 'Nie zapisano surowych danych tego treningu, więc nie można dołączyć próbki struktury. Spróbuj wybrać inny trening.',
     'err.letters.sample_too_large': 'Próbka struktury tego treningu jest zbyt duża i nie została wysłana. Spróbuj wybrać inny trening.',
+    'err.trim.invalid_range': 'Trzeba odciąć co najmniej 1 sekundę i zostawić co najmniej 1 minutę',
+    'err.trim.no_series': 'Ten trening nie ma danych sekunda po sekundzie, więc nie da się wyliczyć przyciętego dystansu ani tempa',
+    'err.sleep.not_found': 'Ten zapis snu już nie istnieje; synchronizacja mogła go zastąpić',
+    'err.sleep.not_nap': 'Ukrywać można tylko drzemki, a ten odcinek jest za długi',
+    'err.strength.invalid': 'Tego ćwiczenia nie da się tak zmienić — sprawdź nazwę i ćwiczenie, do którego jest scalane',
   },
   modules: {
     'components/CredentialRecovery': {
@@ -126,6 +131,7 @@ export default {
     compacting: (pending: number) =>
       `Kompaktowanie zapisanych pakietów danych (${plural(pending, { one: `pozostał ${pending}`, few: `pozostały ${pending}`, many: `pozostało ${pending}`, other: `pozostało ${pending}` })}) — zakończy się automatycznie; synchronizacja w tym czasie czeka.`,
     compacted: (saved: string) => `Pakiety danych zostały skompaktowane — zwolniono około ${saved} miejsca na dysku.`,
+    replaying: 'Trwa porządkowanie historii — jednorazowa czynność, możesz normalnie korzystać z aplikacji.',
     trayHint: 'Zamknięcie okna pozostawia ZeppBridge w zasobniku systemowym — automatyczna synchronizacja trwa nadal.',
     browserPreview: 'Użyj aplikacji desktopowej. Ten podgląd w przeglądarce nie odczytuje danych konta.',
     routeNotFound: 'Nie znaleziono strony — powrót do Przeglądu.',
@@ -183,6 +189,7 @@ export default {
         other: `${count} nocy`,
       }),
     count: 'Treningi',
+    activeDays: 'Dni aktywności',
     distance: 'Dystans',
     duration: 'Czas',
     avgDuration: 'Śr. czas snu',
@@ -252,6 +259,8 @@ export default {
     placeholder: 'Na przykład: zachowaj jeden trening interwałowy w przyszłym tygodniu, ale w środę mam mało czasu. Jak to zaplanować?',
     sleepIntentHint: 'Wysyła dane o śnie z ostatnich 14 dni i pyta, jak minął sen oraz co warto poprawić',
     weekIntentHint: 'Wysyła dane z ostatnich 7 dni i pyta, czy obciążenie jest odpowiednie oraz jak przebiega regeneracja',
+    foodIntentHint: 'Wysyła dane z ostatnich 30 dni o jedzeniu, wadze, śnie, regeneracji i treningach, aby zapytać, na co wpływa Twoje odżywianie',
+    foodQuestion: 'Jaki związek mają moje posiłki z wagą, snem, regeneracją i treningami? Najpierw powiedz, ile dni zapisano i czy to wystarczy do wyciągnięcia wniosków.',
     workoutIntentHint: 'Wybierz treningi w sekcji „Twoja przeszłość”, a następnie zapytaj, czy intensywność i regeneracja były odpowiednie',
     nextIntentHint: 'Wysyła dane z ostatnich 30 dni, aby wspólnie zaplanować kolejny tydzień; AI przygotuje plan dopiero wtedy, gdy powiesz „zatwierdź”',
     sleepQuestion: 'Jak wyglądał mój sen? Co powinienem poprawić?',
@@ -275,7 +284,8 @@ export default {
     rejected: 'Odrzucono',
     historical: 'Przeglądanie historii · tylko do odczytu',
     undone: 'Cofnięto',
-    mcp: 'Plan nadszedł z MCP',
+    mcp: 'Otrzymano plan od Twojego narzędzia AI',
+    aiTool: 'Twoje narzędzie AI',
     accept: 'Zaakceptuj ten plan',
     previewPaste: 'Podgląd internetowy: wklej tutaj ostateczną odpowiedź',
     inspect: 'Odbierz i sprawdź',
@@ -395,7 +405,7 @@ export default {
     detailStandard: 'Standardowy',
     detailDetailed: 'Szczegółowy (serie punkt po punkcie)',
     detailHint: 'Podsumowanie jest najkrótsze; tryb szczegółowy dodaje krzywe treningów punkt po punkcie, co pozwala AI na dokładniejszą analizę kosztem większego pliku.',
-    mcp: 'Zezwól lokalnym narzędziom MCP na odpytywanie tego zadania',
+    mcp: 'Pozwól narzędziom AI na tym komputerze odczytać również to zadanie',
   },
 
   // Source: src/components/ai/hub/hub.i18n.ts
@@ -504,6 +514,8 @@ export default {
     rangeTitle: 'Jak daleko wstecz',
     pickDays: 'Wybierz konkretne dni',
     pickWorkouts: 'Wybierz konkretne treningi',
+    food: 'Dołącz dziennik posiłków',
+    foodOff: 'Bez posiłków',
     drop: 'Pomiń tę kategorię',
     flickHint: 'Przesuń w górę, aby pominąć tę kategorię',
     nothing: 'Brak danych do przekazania. Dotknij „Dodaj kategorię”.',
@@ -512,6 +524,7 @@ export default {
     freeIntent: 'Zapytaj swobodnie',
     sleepShort: 'Sen',
     weekShort: 'Ten tydzień',
+    foodShort: 'Jedzenie',
     workoutShort: 'Trening',
     nextShort: 'Kolejny tydzień',
     receiptTitle: (provider: string) => `Wysłano do ${provider}`,
@@ -530,7 +543,7 @@ export default {
       plural(count, { one: `${count} wymiana danych`, few: `${count} wymiany danych`, many: `${count} wymian danych`, other: `${count} wymiany danych` }),
     mcpPill: 'Połącz Claude, Codex i więcej',
     mcpPillHint: 'Pozwól narzędziom AI czytać lokalne dane bezpośrednio przez MCP, bez kopiowania i wklejania',
-    mcpStalePill: 'Połącz ponownie MCP dla pełnych danych',
+    mcpStalePill: 'Połącz ponownie swoje narzędzie AI',
     mcpStaleHint: (clients: string) =>
       `${clients} nadal używa przestarzałej konfiguracji MCP lub ograniczonej tylko do udostępnionego zadania (co może ograniczać dostęp do jednej kategorii). Kliknij, aby zapisać konfigurację ponownie w sekcji „Narzędzia AI” i zrestartować klienta.`,
     guidePill: 'Jak to działa',
@@ -778,7 +791,7 @@ export default {
     emptyUnconfirmedRegion:
       'Synchronizacja została przeprowadzona, ale nie zwróciła danych. Podczas logowania nie udało się potwierdzić regionu Twojego konta Zepp, dlatego ZeppBridge wybiera go szacunkowo — synchronizacja skierowana do niewłaściwego regionu kończy się sukcesem, ale nic nie zwraca, dokładnie tak jak w tym przypadku. Połącz konto ponownie.',
     wrongAccount:
-      'Możliwe, że logujesz się na inne konto niż to powiązane z zegarkiem. Jeśli utworzono je za pomocą Google lub Apple, w aplikacji Zepp stuknij awatar w prawym górnym rogu strony głównej, wybierz ustawienia na dole strony, przejdź do ustawień konta i bezpieczeństwa, a następnie zmień adres e-mail. Wróć do ZeppBridge i zaloguj się tym adresem.',
+      'Możliwe, że logujesz się na inne konto niż to powiązane z zegarkiem. Jeśli utworzono je za pomocą Google lub Apple, najpierw powiąż z nim adres e-mail w aplikacji Zepp. Wróć do ZeppBridge i zaloguj się tym adresem.',
     reconnect: 'Połącz konto ponownie',
     short: (covered: number, earliest: string) =>
       `To urządzenie zawiera ${plural(covered, { one: `${covered} dzień`, few: `${covered} dni`, many: `${covered} dni`, other: `${covered} dnia` })} danych (najwcześniejsze: ${earliest}). Wcześniejsze daty są puste, ponieważ nie zostały jeszcze pobrane — a nie dlatego, że nic wtedy nie zarejestrowano.`,
@@ -789,6 +802,12 @@ export default {
     keepAllHint: 'Domyślnie wszystkie dane są przechowywane bezterminowo — synchronizacja nigdy ich nie usuwa.',
     keepAllChange: 'Zachowaj tylko ostatnie dni',
     connect: 'Połącz konto Zepp',
+  },
+
+  // Source: src/components/overview/advancedLock.i18n.ts
+  "components/overview/advancedLock": {
+    lock: 'Dostępne po połączeniu Danych zaawansowanych',
+    aria: (label: string) => `${label}: dostępne po połączeniu Danych zaawansowanych. Połącz teraz.`,
   },
 
   // Source: src/components/overview/suggest.i18n.ts
@@ -816,6 +835,7 @@ export default {
     sameRouteRide: 'Jak mi idzie na zwykłej trasie rowerowej?',
     sameRouteHike: 'Jak idzie mi na zwykłej trasie pieszej?',
     sessionTitle: (what: string) => `Jak idą moje ostatnie treningi typu „${what}”?`,
+    liftTitle: (what: string) => `Czy robię postępy w „${what}”?`,
     sportSub: {
       bestRide: 'Przejazdy na tym dystansie + historia PR-ów',
       bestSwim: 'Pływanie na tym dystansie + historia PR-ów',
@@ -832,6 +852,19 @@ export default {
       recovery_nights: 'Noce odbiegające od normy + treningi z poprzedniego dnia',
       comeback: 'Ostatnie treningi przed przerwą + regeneracja z ostatnich 2 tygodni',
       session_review: 'Ostatnie treningi tego typu + regeneracja',
+      strength_exercise: 'Ostatnie sesje z tym ćwiczeniem + rekordy',
+    },
+    week: {
+      aria: 'Ubiegły tydzień',
+      restore: 'Otwórz ubiegły tydzień',
+      minimize: 'Schowaj obok Moich wskaźników',
+      cardCount: (range: string, count: number) => `${range} · ${plural(count, { one: `${count} karta`, few: `${count} karty`, many: `${count} kart`, other: `${count} karty` })}`,
+      higher: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} wyżej niż w poprzednich 4 tygodniach`,
+      lower: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} niżej niż w poprzednich 4 tygodniach`,
+      more: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} więcej niż w poprzednich 4 tygodniach`,
+      fewer: (what: string, value: string, percent: string) => `${what} ${value}, o ${percent} mniej niż w poprzednich 4 tygodniach`,
+      same: (what: string, value: string) => `${what} ${value}, podobnie jak w poprzednich 4 tygodniach`,
+      plain: (what: string, value: string) => `${what} ${value}`,
     },
     swap: 'Wymień kilka kart',
     swapDone: 'Zakończ wymianę',
@@ -857,6 +890,8 @@ export default {
       comeback: 'Łagodny powrót',
       plan_tomorrow: 'Zaplanuj jutro',
       session_review: 'Ostatnie treningi tego typu',
+      strength_exercise: 'To samo ćwiczenie',
+      week_review: 'Ubiegły tydzień',
     },
     kindSub: {
       distance_best: 'Dotychczasowe PR-y i ostatnie biegi na tym samym dystansie',
@@ -877,6 +912,7 @@ export default {
     drawOutAria: (label: string) => `${label}. Naciśnij, aby przenieść tę kartę do rezerwy`,
     swapInAria: (label: string) => `${label}. Naciśnij, aby dodać ją do zestawu`,
     question: {
+      week_review: (from: string, to: string) => `To moje treningi z ubiegłego tygodnia (${from} – ${to}), wraz ze snem, regeneracją i obciążeniem treningowym z tych siedmiu dni. Najpierw opisz w dwóch lub trzech zdaniach, jak minął ten tydzień. Następnie wskaż jedną lub dwie najważniejsze rzeczy i podaj, z których dni pochodzą. Na koniec zaproponuj jedną radę, którą mogę zastosować w tym tygodniu. Korzystaj wyłącznie z przekazanych danych. Nie zgaduj brakujących informacji.`,
       distance_best: (bucket: string) => `To moje dotychczasowe rekordy (PR-y) z kategorii „${bucket}” i ostatnie biegi na tym dystansie. Porównaj tempo, tętno i obciążenie treningowe: co najbardziej przyczyniło się do postępów, czego brakuje do kolejnego PR-u i na czym skupić trening w najbliższych 4 tygodniach na tym dystansie?`,
       same_route: (km: string) => `To moje biegi tą samą trasą (około ${km}). Porównaj tempo, tętno i dryf tętna w drugiej połowie biegu: czy biegnę szybciej, bardziej ekonomicznie, czy moja forma się pogarsza? Podaj prawdopodobne przyczyny.`,
       race_review: (date: string) => `Bieg z dnia ${date} był startem w zawodach (albo wyraźnym wysiłkiem maksymalnym). Dołączono treningi i sen z czterech tygodni przed startem. Oceń rozłożenie tempa i tętno, objętość treningów i zmniejszenie obciążenia przed startem oraz wpływ snu i regeneracji. Co zmienić przed kolejnymi zawodami?`,
@@ -898,6 +934,15 @@ export default {
           other: `moje ostatnie ${count} sesji treningowych typu „${what}”`,
         });
         return `To ${sessions}; dołączono też dane o śnie i regeneracji z tych dni. Porównaj je pod względem czasu trwania, średniego tętna i obciążenia treningowego: czy intensywność rośnie, utrzymuje się na tym samym poziomie czy spada? Czy regeneracja nadąża? Powiedz, jak dostosować treningi w ciągu najbliższych dwóch tygodni.`;
+      },
+      strength_exercise: (what: string, count: number) => {
+        const sessions = plural(count, {
+          one: `moja ostatnia sesja siłowa z ćwiczeniem „${what}”`,
+          few: `moje ostatnie ${count} sesje siłowe z ćwiczeniem „${what}”`,
+          many: `moje ostatnie ${count} sesji siłowych z ćwiczeniem „${what}”`,
+          other: `moje ostatnie ${count} sesji siłowej z ćwiczeniem „${what}”`,
+        });
+        return `To ${sessions}; w środku są ciężar, powtórzenia i czas każdej serii, a także sen i regeneracja z tych dni. Porównaj tylko to ćwiczenie: czy maksymalny ciężar, liczba powtórzeń przy tym samym ciężarze i objętość sesji idą w górę, stoją w miejscu czy spadają, i która sesja jest punktem zwrotnym? Powiedz też, czy kolejność ćwiczeń, przerwy między seriami albo regeneracja mają tu znaczenie. Na koniec podaj sposób zwiększania obciążenia tego ćwiczenia na najbliższe cztery tygodnie (ciężar × serie × powtórzenia). Nie zgaduj dla sesji bez zapisu serii.`;
       },
       sessionStrength: (what: string, count: number) => {
         const sessions = plural(count, {
@@ -1254,6 +1299,52 @@ export default {
     writeAuthorHint: 'Do listu zostanie dołączona próbka struktury tego treningu; przed wysłaniem możesz ją obejrzeć',
   },
 
+  // Source: src/components/letters/firstLetter.i18n.ts
+  'components/letters/firstLetter': {
+    title: 'Twój pierwszy list',
+    read: 'Przeczytaj pierwszy list',
+    opening: 'Twoje dane dotarły.',
+    span: (days: number, date: string) =>
+      days <= 1
+        ? 'Na tym komputerze masz już dane za 1 dzień.'
+        : `Na tym komputerze masz już dane za ${days} dni, od ${date}.`,
+    sports: (count: number, amount: string) =>
+      `${plural(count, {
+        one: `Zapisano ${count} trening`,
+        few: `Zapisano ${count} treningi`,
+        many: `Zapisano ${count} treningów`,
+        other: `Zapisano ${count} treningu`,
+      })}${amount ? `, łącznie ${amount}` : ''}.`,
+    topSport: (name: string, count: number) => `Najwięcej treningów: ${name} (${count}).`,
+    and: ' i ',
+    gap: ' ',
+    group: {
+      run: 'bieganie',
+      ride: 'jazda na rowerze',
+      swim: 'pływanie',
+      hike: 'wędrówki i spacery',
+      strength: 'trening siłowy',
+      mobility: 'joga i rozciąganie',
+    },
+    sleep: (duration: string, nights: number) =>
+      nights <= 1
+        ? `Podczas ostatniej zapisanej nocy sen trwał ${duration}.`
+        : `W ostatnich 28 dniach średnia długość snu wyniosła ${duration} na noc, na podstawie ${nights} ${plural(nights, { one: 'zapisanej nocy', few: 'zapisanych nocy', many: 'zapisanych nocy', other: 'zapisanych nocy' })}.`,
+    changesHead: 'Średnia z ostatnich 28 dni na tle wcześniejszych danych',
+    earlier: (value: string) => `wcześniej: ${value}`,
+    last: (date: string, what: string, amount: string) =>
+      `Ostatni trening: ${what}, ${date}${amount ? `, ${amount}` : ''}.`,
+    officialOnly: 'W chwili pisania tego listu połączona była tylko oficjalna autoryzacja. HRV, tlen we krwi, stres całodzienny, obciążenie treningowe, jazda na rowerze i inne treningi oraz starsza historia są dostępne po połączeniu Danych zaawansowanych.',
+    compare: 'Co zapewnia każde z połączeń',
+    askHead: 'Zapytaj AI o te dane',
+    askSleep: 'Jak wyglądał ostatnio mój sen?',
+    askWorkout: (what: string) => `Omów mój ostatni trening: ${what}`,
+    askPlan: 'Ułóż mi plan na jutro',
+    askSleepQuestion: 'Załączam dane z kilku ostatnich nocy (sen i regeneracja) oraz treningi z tych dni. Oceń, jak wyglądał mój sen: która noc się wyróżnia, co może to wyjaśniać i czy z tego powodu trzeba zmienić dzisiejszy plan.',
+    askWorkoutQuestion: (date: string, what: string) =>
+      `Załączam trening z ${date} (${what}), kilka ostatnich podobnych treningów oraz dane o śnie i regeneracji z tamtego tygodnia. Porównaj go z poprzednimi: czy intensywność była odpowiednia i jak zaplanować następny trening?`,
+  },
+
   'components/letters/stamps': {
     kind: {
       device: 'Urządzenie',
@@ -1264,48 +1355,6 @@ export default {
   },
 
   // Source: src/components/letters/dataLetters.i18n.ts
-  'components/letters/dataLetters': {
-    tab: 'Twoje listy',
-    empty: 'Nie ma jeszcze listów. Po każdym pełnym tygodniu trafi tu list z podsumowaniem danych; możesz też zamknąć kapsułę czasu dla siebie w przyszłości.',
-    loadFailed: 'Nie udało się wczytać Twoich listów',
-    onThisDay: 'Tamtego roku dzisiaj',
-    yearsAgo: (years: number) =>
-      years === 1
-        ? 'Rok temu tego dnia'
-        : `${years} ${plural(years, {
-            one: 'rok',
-            few: 'lata',
-            many: 'lat',
-            other: 'lat',
-          })} temu tego dnia`,
-    stepsLabel: 'Kroki',
-    steps: (count: string) => `${count} kroków`,
-    workout: (type: string, km: string | null, minutes: number | null) =>
-      [type, km ? `${km} km` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' · '),
-    capsules: 'Kapsuły czasu',
-    toFuture: 'Do: Mnie w przyszłości',
-    writeFuture: 'Napisz do siebie w przyszłości',
-    capsulePlaceholder: 'Napisz do siebie w przyszłości. Po zapieczętowaniu nikt nie przeczyta jej przed nadejściem wyznaczonego dnia — nawet Ty.',
-    openAfter: 'Otwarcie',
-    spanHalfYear: 'za pół roku',
-    spanOneYear: 'za rok',
-    spanThreeYears: 'za trzy lata',
-    seal: 'Zapieczętuj',
-    sealing: 'Pieczętowanie…',
-    sealFailed: 'Nie udało się zapieczętować. Spróbuj ponownie później.',
-    sealedUntil: (date: string) => `Zapieczętowana · otwarcie: ${date}`,
-    sealedOn: (date: string) => `Zapisano ${date}`,
-    due: 'Pora na otwarcie',
-    open: 'Otwórz',
-    openFailed: 'Nie udało się otworzyć. Spróbuj ponownie później.',
-    openedOn: (date: string) => `Otwarto ${date}`,
-    then: 'W chwili zapisu',
-    now: 'W chwili otwarcia',
-    windowNote: 'Każda wartość to średnia z poprzednich 28 dni',
-    weekly: 'Listy cotygodniowe',
-    weekRange: (from: string, to: string) => `${from} – ${to}`,
-    vsBefore: (value: string, percent: string) => `poprzednie 4 tyg.: ${value} · ${percent}`,
-  },
 
   "components/InsightCard": {
     title: 'Przebieg biegu',
@@ -1354,7 +1403,7 @@ export default {
     trustChipTitle: 'Szacunek czarnej skrzynki',
     excludedChipTitle: 'Wykluczono z analizy',
     useInAnalysis: 'Uwzględniaj w analizie',
-    useInAnalysisHint: 'Po wyłączeniu ten wskaźnik nadal się wyświetla i żadne dane nie są usuwane; nie jest jedynie porównywany z Twoją normą ani przekazywany do AI i MCP.',
+    useInAnalysisHint: 'Po wyłączeniu wskaźnik nadal będzie widoczny, a dane nie zostaną usunięte; nie będzie uwzględniany przy porównaniach z Twoją normą ani przekazywany żadnemu narzędziu AI.',
     trustMeasured: 'Odczyt zmierzony bezpośrednio przez czujnik zegarka lub urządzenia.',
     trustComputed: 'Przeliczono z odczytów lub własnych wpisów według jawnego, stałego wzoru.',
     trustInferred: 'Wartość wyliczona przez zegarek z odczytów czujników w typowy sposób (np. sen z ruchu i tętna, dystans z kroków). Szczegóły nie są jawne, ale do śledzenia trendów w zupełności wystarczy.',
@@ -1382,11 +1431,14 @@ export default {
   lead: 'ZeppBridge ma dwa połączenia i nie zwracają one tych samych danych.',
   officialName: 'Oficjalna autoryzacja',
   officialHas: 'Tętno|Sen|Kroki|Bieganie i marsz|PAI|Waga',
+  officialLogin: 'Autoryzuj w przeglądarce — działają też logowania przez Google, Apple, Xiaomi i inne usługi',
   officialLacks: 'Nie można pobrać wcześniejszej historii',
   advancedName: 'Dane zaawansowane',
   advancedHas: 'HRV|Tlen we krwi|Całodniowy stres|Gotowość|Charge|Obciążenie treningowe|Jazda na rowerze i inne treningi|Dzienniki posiłków|Rozpoznawanie urządzeń|Wcześniejsza historia',
   advancedLogin: 'Tylko e-mail lub numer telefonu Zepp + hasło',
   advancedNoThirdParty: 'Logowanie przez Google, Apple, WeChat, Xiaomi ani inne usługi zewnętrzne nie działa',
+  advancedBind: 'Jeśli konto założono w ten sposób, najpierw powiąż z nim adres e-mail w aplikacji Zepp.',
+  advancedKeep: 'Hasło wpisujesz na stronie logowania Zepp; dane logowania są przechowywane na tym komputerze i nigdy nie przechodzą przez serwer ZeppBridge.',
   footer: 'Przy samej oficjalnej autoryzacji nic z kolumny „Dane zaawansowane” nie jest pobierane — to ograniczenie oficjalnego kanału, a nie błąd ZeppBridge. Zgłosiliśmy to do Zepp (Huami), ale dotąd nie otrzymaliśmy odpowiedzi.',
   close: 'Rozumiem',
 },
@@ -1405,7 +1457,9 @@ export default {
 // Source: src/components/OfficialOnlyNote.i18n.ts
 "components/OfficialOnlyNote": {
     text: 'Połączono tylko oficjalną autoryzację Zepp: tętno, sen, kroki, bieganie i marsz, PAI oraz waga są synchronizowane. Oficjalne API nie udostępnia HRV, tlenu we krwi, stresu, gotowości, obciążenia treningowego, jazdy na rowerze ani innych treningów, jak i rozpoznawania urządzeń — połącz „Dane zaawansowane”, aby je uzyskać.',
+    short: 'Połączono tylko oficjalną autoryzację. Jazda na rowerze i inne treningi oraz rozpoznawanie urządzeń wymagają też Danych zaawansowanych.',
     workouts: 'Połączono tylko oficjalną autoryzację: oficjalny interfejs API zwraca tylko bieganie, marsz i nieliczne inne treningi; jazda na rowerze, trening siłowy, sporty rakietowe i pozostałe wymagają „Danych zaawansowanych”.',
+    empty: 'Połączono tylko oficjalną autoryzację Zepp, a oficjalne API zwróciło wyłącznie PAI; brakuje danych snu, tętna, kroków i treningów. Jeśli są widoczne w aplikacji Zepp, oficjalne API nie udostępnia ich dla tego konta; połączenie „Danych zaawansowanych” zwykle pozwala je pobrać. Jeśli nadal ich nie ma, wyślij diagnostykę przez „Napisz do autora”.',
     action: 'Połącz',
   },
 // Source: src/components/overview/HeartRateCard.vue
@@ -1768,7 +1822,7 @@ export default {
     localeLabel: 'Język interfejsu',
     readyPill: 'Dane gotowe · przekaż do AI',
     readyTitle: 'Synchronizacja zakończona — dane lokalne są aktualne. Kliknij, aby przekazać je do AI.',
-    readyFirstPill: 'Pierwsze dane pobrane · zobacz ten tydzień',
+    readyFirstPill: 'Pierwsze dane · zobacz tydzień',
     readyFirstTitle: 'Pierwsza synchronizacja zakończona. Kliknij, aby przejść do podsumowania i sprawdzić ten tydzień w odniesieniu do normy.',
     mailTitle: 'Nowa wiadomość · kliknij, aby napisać, przytrzymaj, aby otworzyć skrzynkę na listy',
     holdForLetters: 'Przytrzymaj dłużej, aby otworzyć skrzynkę na listy',
@@ -1826,7 +1880,7 @@ export default {
         s2: 'Napisz pytanie po prawej; zostanie spakowane w jeden plik .md dla AI.',
         s3: 'Przytrzymaj kłódkę pośrodku, aby przekazać: plik trafia do schowka, wklej go przez Ctrl+V na czacie z AI.',
         s3Auto: 'Chcesz zautomatyzować wklejanie i wysyłanie? Włącz „Automatyczne przekazywanie do AI” na karcie narzędzi AI w Ustawieniach.',
-        s4: 'Narzędzia takie jak Claude Code i Codex mogą odczytywać dane bezpośrednio przez MCP, bez kopiowania i wklejania.',
+        s4: 'Narzędzia AI, takie jak Claude Code i Codex, mogą też bezpośrednio odczytywać dane z tego komputera, bez kopiowania i wklejania.',
       },
       devices: {
         s1: 'Jeden wiersz na urządzenie; otwórz, aby poprawić model lub je ukryć. Dane zostają zachowane.',
@@ -1841,7 +1895,7 @@ export default {
       intro: {
         s1: 'Ciemny, jasny lub zgodny z systemem. Dotknij, aby wypróbować.',
         s2: 'Zmieniaj język w dowolnym momencie; zakręć kółkiem.',
-        s3: 'Połącz konto Zepp na dwa sposoby: najpierw oficjalna autoryzacja, a dane zaawansowane dla braków (HRV, SpO₂, stres).',
+        s3: 'Połącz konto Zepp na dwa sposoby: najpierw autoryzacja oficjalna, a Dane zaawansowane uzupełnią to, czego w niej brakuje, na przykład HRV, SpO₂ i stres. Aby uzyskać Dane zaawansowane, potrzebujesz adresu e-mail lub numeru telefonu Zepp i hasła; jeśli konto utworzono przez Google, Apple lub Xiaomi, najpierw powiąż z nim adres e-mail.',
         s4: 'Twoje ulubione wskaźniki są przypięte tutaj; wiersz poniżej to Twój zwykły zakres, bez porównań z innymi.',
         s5: 'Trzy zakładki u góry; sen i treningi otworzysz z kart na stronie „Przegląd”, a „Dziennik” z widoku „Lata” na stronie „Treningi”.',
         s6: 'Stan synchronizacji jest tutaj; kliknij, aby zsynchronizować. Zielony pierścień na ikonie w lewym górnym rogu oznacza aktualizację.',
@@ -1858,7 +1912,7 @@ export default {
       letters: {
         s1: 'Ikona listu w prawym górnym rogu: kliknij, aby napisać do autora (przycisk „Skrzynka na listy” pod listem przełącza widok), albo przytrzymaj, aby otworzyć skrzynkę na listy. Czerwona kropka oznacza nową wiadomość lub odpowiedź.',
         s2: 'Listy od autora przy każdej aktualizacji są tutaj; otwórz, aby przeczytać.',
-        s3: '„Twoje listy” zawierają cotygodniowe podsumowania danych i listy do przyszłego siebie; odpowiedzi i znaczki w dwóch ostatnich.',
+        s3: '„Moje odpowiedzi” zawiera Twoje listy do autora i odpowiedzi autora. „Znaczki” gromadzą po jednym znaczku z każdej wersji.',
       },
       metric: {
         s1: 'Wybierz zakres czasu raz, a każda strona go zapamięta.',
@@ -2023,6 +2077,9 @@ export default {
     secondaryMuscles: 'Mięśnie pomocnicze',
     colSets: 'Serie',
     colTotalReps: 'Łącznie powt.',
+    colWeight: 'Ciężar',
+    bodyweight: 'Z masą ciała',
+    weightMissing: 'Brak danych',
     bodyweightLoad: (reps: number) => `Masa ciała × ${reps}`,
     weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
     durationSec: (sec: string) => `${sec} s`,
@@ -2070,6 +2127,7 @@ export default {
       insight: 'Wnioski',
       'strength-sets': 'Serie',
       'strength-map': 'Mięśnie',
+      swim: 'Basen',
       route: 'Trasa',
       climbs: 'Przewyższenia',
       'hr-zones': 'Strefy tętna',
@@ -2136,7 +2194,7 @@ export default {
 // Source: src/composables/useAiTaskHandoff.ts
 "composables/useAiTaskHandoff": {
     prepareFailed: 'Nie udało się przygotować plików', copyFailed: 'Nie udało się skopiować wiadomości początkowej', openFailed: 'Nie udało się otworzyć witryny AI',
-    saveFailed: 'Zadanie nie zostało zapisane: plik jest nadal przygotowany, ale te wybory nie zostaną zapamiętane następnym razem, a dostęp MCP do zadania pozostaje bez zmian.',
+    saveFailed: 'Nie zapisano zadania: plik jest gotowy, ale przy następnym otwarciu te wybory nie zostaną zapamiętane, a zakres danych dostępny dla narzędzi AI na tym komputerze pozostanie bez zmian.',
     kickoff: 'Przeczytaj dołączony plik. Najpierw omów go ze mną; gdy powiem „sfinalizuj”, zwróć plan w formacie JSON opisanym na końcu pliku.',
   },
 // Source: src/composables/useAiTaskLibrary.ts
@@ -2149,6 +2207,7 @@ export default {
     stateUserAssigned: 'Model wybrany przez Ciebie',
     stateRecentData: 'Zawiera niedawne dane',
     stateCached: 'Z pamięci podręcznej',
+    stateLegacy: 'Używane wcześniej',
     stateUnknown: 'Niezidentyfikowane',
     notFetchedYet: 'Jeszcze nie pobrano',
     timeUnknown: 'Czas nieznany',
@@ -2184,6 +2243,7 @@ export default {
     deferred: 'Przebudowywanie lokalnych danych pochodnych; synchronizacja zostanie ponowiona automatycznie',
     cloudStale: (clock: string) => `Nowe dane z zegarka nie dotarły jeszcze do chmury (najnowsze tam: ${clock}). Otwórz Zepp w telefonie, przeciągnij w dół, aby zsynchronizować, a następnie kliknij „Spróbuj ponownie”.`,
     cloudStaleNoTime: 'Nowe dane z zegarka nie dotarły jeszcze do chmury. Otwórz Zepp w telefonie, przeciągnij w dół, aby zsynchronizować, a następnie kliknij „Spróbuj ponownie”.',
+    cloudStaleEdited: 'Edytowano coś w telefonie? Kliknij „Spróbuj ponownie”.',
     cloudStaleRetry: 'Spróbuj ponownie',
     cloudStaleDismiss: 'Zamknij',
     failed: 'Synchronizacja nie powiodła się. Sprawdź połączenie i spróbuj ponownie',
@@ -2236,8 +2296,6 @@ export default {
     raceHalf: 'Półmaraton miejski',
     race10k: 'Jesienny bieg uliczny na 10 km',
     injury: 'Ból po zewnętrznej stronie prawego kolana (pasmo biodrowo-piszczelowe)',
-    capsuleNote:
-      'Ja sprzed roku: wtedy dopiero zaczynałem biegać trzy razy w tygodniu i kolano jeszcze trochę bolało. Mam nadzieję, że wciąż biegasz i nie zapominasz o rozciąganiu.',
     codeLabel: 'Pickleball',
     lifeTrip: 'Wyjazd służbowy (Szanghaj)',
     lifeCold: 'Przeziębienie',
@@ -2515,6 +2573,8 @@ export default {
 
     /* —— ai_tasks (P3 commands & attachment/grant errors) —— */
     'err.ai_task.invalid': 'Nieprawidłowe dane wejściowe zadania — sprawdź pola',
+    'err.ai_task.note_too_long': 'Notatka w sekcji „O Tobie” jest zbyt długa (maksymalnie 4000 znaków). Skróć ją i spróbuj ponownie.',
+    'err.ai_task.prompt_too_long': 'Pytanie jest zbyt długie (maksymalnie 16 000 znaków). Skróć je i spróbuj ponownie.',
     'err.ai_task.not_found': 'Zadanie analizy nie istnieje lub zostało usunięte',
     'err.ai_task.workout_not_found': 'Wybrany trening nie istnieje lokalnie',
     'err.ai_task.write_failed': 'Nie udało się zapisać plików przekazania',
@@ -2558,7 +2618,6 @@ export default {
     'err.letters.rejected': 'Serwer nie przyjął tej odpowiedzi. Może być wymagana aktualizacja aplikacji.',
     'err.letters.attachment_invalid': 'Załączonego obrazu nie można otworzyć albo jest za duży. Wybierz inny i wyślij ponownie.',
     'err.auth.fresh_start_failed': 'Nie udało się przygotować nowego folderu danych — bieżące dane pozostały bez zmian',
-    'err.letters.capsule_date': 'Nieprawidłowa data otwarcia — wybierz ją ponownie',
     'err.feedback.toast_failed': 'Nie udało się wyświetlić powiadomienia systemowego',
     'err.export.my_records': 'Nie udało się zapisać tego pliku — spróbuj w innej lokalizacji',
     'err.export.unstrap':
@@ -2567,6 +2626,7 @@ export default {
     'err.import.too_large': 'Plik jest zbyt duży (ponad 64 MB). W przypadku Strava i Apple Health wybierz całe archiwum eksportu',
     'err.import.not_recognized': 'Ten plik nie jest eksportem z wybranego źródła — wybierz inne źródło i spróbuj ponownie',
     'err.import.read': 'Nie udało się odczytać tego pliku — upewnij się, że żaden inny program go nie używa',
+    'err.import.folder': 'Nie udało się odczytać tego folderu. Upewnij się, że nadal istnieje.',
     'err.ai_task.bad_prompt_file': 'To nie jest poprawny plik .zbprompt (nieprawidłowy format, pochodzi z nowszej wersji lub brak promptu)',
     'err.ai_task.prompt_export': 'Nie udało się wyeksportować .zbprompt — sprawdź, czy pulpit jest dostępny do zapisu',
     'err.ai_task.prompt_import': 'Nie udało się odczytać tego pliku (jest zbyt duży lub nie można go otworzyć)',
@@ -2666,6 +2726,9 @@ export default {
       'Czy w ciągu ostatnich czterech tygodni moja regeneracja poprawia się, czy pogarsza? Przeanalizuj tętno spoczynkowe, HRV, sen i obciążenie treningowe, sprawdź, czy są ze sobą spójne, i odróżnij rzeczywiste trendy od codziennych wahań. Wskaż wprost, gdzie brakuje danych.',
     'ui.ai_template.next_week.name': 'Plan na kolejny tydzień',
     'ui.ai_template.next_week.prompt': 'Omów plan na kolejny tydzień na podstawie ostatnich treningów, snu, regeneracji i odżywiania. Uwzględnij możliwość wprowadzania poprawek w kolejnych wiadomościach; wygeneruj ostateczny format planu dopiero wtedy, gdy napiszę „sfinalizuj”.',
+    'ui.ai_template.food_recovery.name': 'Jedzenie i regeneracja',
+    'ui.ai_template.food_recovery.prompt':
+      'Czy w ciągu ostatnich 30 dni istnieje związek między moim dziennikiem posiłków, wagą, snem, regeneracją i treningami? Porównaj sen, tętno spoczynkowe i HRV po dniach z większą i mniejszą ilością jedzenia; opisz, w jakim kierunku zmienia się moja waga i czy pasuje to do sposobu odżywiania oraz treningów; oceń też, czy jem wystarczająco dużo w dniach z dużym obciążeniem treningowym. Posiłki zapisuję ręcznie, więc najpierw podaj, ile dni obejmuje dziennik i czy to wystarcza do wyciągnięcia wniosków. Nie traktuj dni bez wpisów jako dni bez jedzenia, nie zgaduj brakujących danych, nie stawiaj diagnoz ani nie wyznaczaj mi celu kalorycznego.',
     'ui.ai_template.week_review.name': 'Bieżący tydzień',
     'ui.ai_template.week_review.prompt':
       'Podsumuj ten tydzień: jak sen, regeneracja, tętno i aktywność wypadają w porównaniu z normą, które zmiany zasługują na uwagę, a które są zwykłą zmiennością. Trzymaj się danych, unikaj diagnoz medycznych i wskaż wprost miejsca, w których brakuje danych.',
@@ -3187,6 +3250,10 @@ export default {
     high: 'wysokie',
     veryHigh: 'bardzo wysokie',
     reference: (band: string) => `${band} (odniesienie)`,
+    belowOptimal: 'poniżej zakresu optymalnego',
+    optimal: 'zakres optymalny',
+    aboveOptimal: 'powyżej zakresu optymalnego',
+    overreaching: 'przeciążenie',
   },
 
   // Source: src/lib/trainingPlan/issues.ts
@@ -4361,7 +4428,7 @@ Jeśli potrzebujesz ode mnie jakichkolwiek dodatkowych informacji (z jakiego kli
       }),
     sumData: (available: number, total: number) => `${available} z ${total} strumieni danych zapisanych lokalnie`,
     sumDataLoading: 'Sprawdzanie dostępnych danych…',
-    sumAi: (format: string) => `Dostęp MCP · domyślny eksport: ${format}`,
+    sumAi: (format: string) => `Bezpośredni dostęp dla narzędzi AI · domyślny format eksportu: ${format}`,
     sumDisplay: (language: string, unit: string, scale: number) => `${language} · ${unit} · ${scale}%`,
     sumPrivacy: 'Domyślnie pozostaje na tym komputerze',
     sumFeedback: 'Urządzenie nie zostało rozpoznane lub dane są niepoprawne? Wyślij nam zanonimizowany raport',
@@ -4558,6 +4625,19 @@ Jeśli potrzebujesz ode mnie jakichkolwiek dodatkowych informacji (z jakiego kli
         other: 'rekordu',
       })}`,
     takeFailed: 'Eksport nie powiódł się. Spróbuj ponownie.',
+    csvTitle: 'Eksportuj arkusz kalkulacyjny (CSV)',
+    csvSub: 'Otwiera się bezpośrednio w Excelu',
+    csvDaily: 'Podsumowanie dzienne',
+    csvSleep: 'Sen',
+    csvHeart: 'Tętno',
+    csvWorkouts: 'Treningi',
+    csvDone: (n: number) =>
+      plural(n, {
+        one: 'Wyeksportowano ' + n + ' wiersz',
+        few: 'Wyeksportowano ' + n + ' wiersze',
+        many: 'Wyeksportowano ' + n + ' wierszy',
+        other: 'Wyeksportowano ' + n + ' wiersza',
+      }),
   },
 
   // Source: src/views/settings/sections/cloud.i18n.ts
@@ -4951,6 +5031,8 @@ Zasady:
     chartCadence: 'Kadencja',
     chartZoneShare: 'Czas w strefach',
     chartAria: (title: string) => `Wykres: ${title} w trakcie sesji`,
+    axisFixed: 'Oś pionowa zablokowana',
+    axisFit: 'Oś dopasowuje się do danych; kliknij, aby ją zablokować',
 
     decodedRoutePoints: 'Punkty śladu GPS',
     decodedSamples: 'Próbki szeregu czasowego',
@@ -4978,7 +5060,7 @@ Zasady:
     myCorrection: 'Moja korekta',
     evidenceSummary: 'Szczegóły typu i źródła',
     missingMetrics: (list: string) => `Brak w tym zapisie: ${list}`,
-    routeMissing: 'Brak trasy: ten wpis zawiera zbyt mało punktów GPS, aby wyrysować trasę.',
+    routeMissing: 'Brak trasy: w chmurze Zepp nie ma punktów GPS dla tego treningu. W niektórych regionach trasa pozostaje w telefonie i nie jest przesyłana do chmury, więc nie można jej pobrać, nawet jeśli zarejestrował ją zegarek.',
     correctionAria: 'Moja korekta dla tego typu treningu',
     metricListAria: 'Podsumowanie wyników treningu',
 
@@ -5050,6 +5132,11 @@ Zasady:
     provenanceImportedAt: 'Zaimportowano',
     provenanceFit: 'Lokalna korekta',
     fitCloudDistance: 'Dystans w chmurze',
+    refetch: 'Pobierz ponownie z chmury',
+    refetchHint: 'Gdy ten trening był edytowany w telefonie',
+    refetchDone: 'Teraz zgodne z bieżącą wersją w chmurze',
+    refetchKept: 'Szczegóły z chmury były mniej kompletne niż lokalne, więc zostają te lokalne',
+    refetchFailed: 'Nie udało się pobrać',
     fitReplace: 'Zastąp poprawionym plikiem .fit',
     fitReplaceAgain: 'Użyj innego pliku .fit',
     fitRestore: 'Przywróć wersję z chmury',
@@ -5057,6 +5144,10 @@ Zasady:
     fitApplied: 'Zastąpiono tylko na tym komputerze — dane w chmurze Zepp pozostają bez zmian',
     fitRestored: 'Przywrócono wersję z chmury',
     fitFailed: 'Nie udało się zastąpić tego treningu',
+    fitSets: 'Serie z',
+    fitSetsCloud: 'Chmura',
+    fitSetsFile: 'Plik',
+    fitSetsFailed: 'Nie udało się zmienić serii',
     pageFoot: 'Zdekodowano na tym komputerze; ślad rysowany na lokalnym płótnie, nigdy niewysyłany do usług mapowych.',
     pageFootNoRoute: 'Dane zdekodowano na tym komputerze i nie są wysyłane nigdzie indziej.',
   },
@@ -5103,9 +5194,9 @@ Zasady:
     remember: 'Zapamiętaj',
     reject: 'Nie',
     inbox: 'Oczekuje',
-    inboxHint: 'Zaproponowane przez AI przez MCP. Nic nie trafia do AI, dopóki nie klikniesz Zapamiętaj, a odrzucone zdanie nie zostanie zaproponowane ponownie.',
+    inboxHint: 'Propozycja od Twojego narzędzia AI. Nic nie zostanie przekazane AI, dopóki nie klikniesz „Zapamiętaj”, a odrzucone zdanie nie może zostać zaproponowane ponownie.',
     kept: 'Zapamiętane',
-    keptEmpty: 'Jeszcze nic tu nie ma. Napisz notatkę poniżej lub pozwól AI połączonemu przez MCP złożyć propozycję.',
+    keptEmpty: 'Na razie nic tu nie ma. Napisz notatkę poniżej albo poproś połączone narzędzie AI o propozycję.',
     byUser: 'Napisane przez Ciebie',
     byAi: (name: string | null) => (name ? `Propozycja od ${name}` : 'Propozycja od AI'),
     since: (date: string) => `Od ${date}`,
@@ -5167,7 +5258,7 @@ Zasady:
     kindRevoked: 'Rozłączono oficjalne połączenie',
     originUser: 'Napisane przez Ciebie',
     originAi: 'Odpowiedź AI',
-    originMcp: 'Przez MCP',
+    originMcp: 'Od Twojego narzędzia AI',
     statePending: 'Wysyłanie',
     stateUnknown: 'Niepotwierdzone doręczenie',
     stateRejected: 'Niedoręczone',
@@ -5658,13 +5749,23 @@ Zasady:
     lead:
       'Wszystko tutaj jest eksperymentalne: może się zmienić lub zostać usunięte. Jeśli coś pójdzie nie tak, napisz do twórcy ze skrzynki na listy.',
     badge: 'Eksperymentalne',
-    unstrapImportTitle: 'Importuj treningi z unstrap',
+    unstrapImportTitle: 'Importuj kopię zapasową unstrap',
     unstrapImportSub:
       'Wybierz plik zip kopii zapasowej unstrap: treningi zarejestrowane przez pas i telefon (tętno, trasa, pauzy) zostaną zaimportowane, po jednym na sesję, wraz z wszelkimi danymi tętna, SpO₂, HRV, kroków, tętna spoczynkowego i snu, których jeszcze nie ma na tym komputerze. Żadne dane zsynchronizowane z Zepp nie zostaną zmienione. Wyniki obliczone przez unstrap nie są importowane. Importy znajdują się na stronie Treningi, gdzie każdy można cofnąć.',
     unstrapImportButton: 'Wybierz kopię',
+    unstrapFolderTitle: 'Powiąż folder kopii zapasowych',
+    unstrapFolderSub: 'Wybierz folder, do którego synchronizowane są kopie zapasowe z telefonu. Każda nowa kopia unstrap zostanie automatycznie zaimportowana według tych samych zasad co import ręczny.',
+    unstrapFolderButton: 'Wybierz folder',
+    unstrapFolderPick: 'Wybierz folder z kopiami zapasowymi unstrap',
+    unstrapFolderCheck: 'Sprawdź teraz',
+    unstrapFolderResume: 'Wznów automatyczny import',
+    unstrapFolderClear: 'Odłącz folder',
+    unstrapFolderWaiting: 'Nie znaleziono jeszcze kopii zapasowej',
+    unstrapFolderPaused: 'Zatrzymano: cofnięto zaimportowane dane',
+    unstrapFolderFailed: (when: string) => `${when} · nie udało się odczytać najnowszej kopii zapasowej`,
     unstrapExportTitle: 'Eksportuj dla unstrap',
     unstrapExportSub:
-      'Zapisuje treningi z tego komputera jako plik zip zrozumiały dla unstrap (podsumowanie i tętno każdego treningu); wybierz go w opcji „Przywróć z kopii zapasowej” w unstrap. Brakujące wartości pozostają puste, nigdy 0. Obciążenie treningowe i VO₂max z Zepp nie są dołączane.',
+      'Zapisuje treningi, tętno, HRV, stres, SpO₂, kroki i sen z tego komputera w pliku ZIP, który można zaimportować do unstrap; wybierz go w unstrap w sekcji „Przywróć z kopii zapasowej”. Brakujące wartości pozostają puste, nigdy 0. Obciążenie treningowe i VO₂max z Zepp są pomijane.',
     unstrapExportButton: 'Eksportuj',
     unstrapRange: 'Zakres',
     unstrapRangeDays: (n: number) =>
@@ -5752,6 +5853,204 @@ Zasady:
       calm: 'panował spokój',
       great: 'było świetnie',
     },
+  },
+
+  // Source: src/components/sleep/hiddenNaps.i18n.ts
+  'components/sleep/hiddenNaps': {
+    hide: 'To nie drzemka',
+    hideHint: 'Ukryj ten odcinek: poza statystykami, przekazaniem do AI i eksportem. W każdej chwili można go przywrócić',
+    restore: 'Przywróć',
+    hidden: 'Ukryte',
+    listTitle: 'Ukryte drzemki',
+    close: 'Zamknij',
+    failed: 'Nie udało się zmienić',
+  },
+
+  // Source: src/components/strength/strength.i18n.ts
+  'components/strength/strength': {
+    title: 'Postępy siłowe',
+    weeksTitle: 'Mięśnie według tygodnia',
+    rangeAria: 'Zakres czasu',
+    range: { d28: '4 tyg.', d84: '12 tyg.', d182: '6 mies.', d365: '1 rok', d0: 'Wszystko' },
+    exerciseAria: 'Ćwiczenie',
+    curveAria: 'Co pokazać',
+    curve: {
+      top_weight: 'Maks. ciężar',
+      reps_at_weight: 'Powt. przy ciężarze',
+      volume: 'Objętość',
+      one_rep_max: 'Szac. 1RM',
+      max_reps: 'Maks. powt.',
+    },
+    weightAria: 'Ciężar',
+    chartAria: (exercise: string, what: string) => `${exercise}: ${what} w czasie`,
+    reps: (count: number) => plural(count, {
+      one: `${count} powtórzenie`,
+      few: `${count} powtórzenia`,
+      many: `${count} powtórzeń`,
+      other: `${count} powtórzenia`,
+    }),
+    sets: (count: number) => plural(count, {
+      one: `${count} seria`,
+      few: `${count} serie`,
+      many: `${count} serii`,
+      other: `${count} serii`,
+    }),
+    weightReps: (weight: string, count: number) => `${weight} × ${count}`,
+    setsWithoutWeight: (count: number) => plural(count, {
+      one: `${count} seria bez ciężaru, poza objętością`,
+      few: `${count} serie bez ciężaru, poza objętością`,
+      many: `${count} serii bez ciężaru, poza objętością`,
+      other: `${count} serii bez ciężaru, poza objętością`,
+    }),
+    newRecord: 'Nowy rekord',
+    records: 'Rekordy',
+    record: {
+      maxWeight: 'Maks. ciężar',
+      bestSetVolume: 'Objętość serii',
+      bestSessionVolume: 'Objętość sesji',
+      bestOneRepMax: 'Szac. 1RM',
+      maxReps: 'Maks. powt.',
+    },
+    recordAt: (weight: string) => `Najwięcej przy ${weight}`,
+    openSession: (date: string) => `Otwórz sesję z ${date}`,
+    emptyRange: 'Brak zapisu serii w tym okresie',
+    missing: (count: number) => plural(count, {
+      one: `${count} sesja bez zapisu serii, pominięta:`,
+      few: `${count} sesje bez zapisu serii, pominięte:`,
+      many: `${count} sesji bez zapisu serii, pominiętych:`,
+      other: `${count} sesji bez zapisu serii, pominiętej:`,
+    }),
+    missingMore: (count: number) => `i jeszcze ${count}`,
+    weekKindAria: 'Serie, objętość czy obciążenie fizjologiczne',
+    weekKind: { sets: 'Serie', volume: 'Objętość', load: 'Obciążenie' },
+    weeksAria: (what: string) => `${what.toLocaleLowerCase('pl')} na tydzień`,
+    chipsAria: 'Grupy mięśniowe trenowane w tym okresie',
+    secondary: 'Pomocnicze',
+    weekPartial: 'Tylko część tego tygodnia jest w zakresie',
+    weekMissing: (count: number) => plural(count, {
+      one: `${count} sesja bez zapisu serii`,
+      few: `${count} sesje bez zapisu serii`,
+      many: `${count} sesji bez zapisu serii`,
+      other: `${count} sesji bez zapisu serii`,
+    }),
+    loadSessions: (load: string, count: number) => `Obciążenie ${load} (${plural(count, {
+      one: `${count} sesja`,
+      few: `${count} sesje`,
+      many: `${count} sesji`,
+      other: `${count} sesji`,
+    })})`,
+    unknownMuscle: (count: number) => plural(count, {
+      one: `${count} seria bez rozpoznanej grupy mięśniowej, pominięta`,
+      few: `${count} serie bez rozpoznanej grupy mięśniowej, pominięte`,
+      many: `${count} serii bez rozpoznanej grupy mięśniowej, pominiętych`,
+      other: `${count} serii bez rozpoznanej grupy mięśniowej, pominiętej`,
+    }),
+    edit: 'Edytuj to ćwiczenie',
+    editTitle: 'Nazwa i poprawki ćwiczenia',
+    zeppName: (name: string, code: string) => `W Zepp jest „${name}”, kod ${code}`,
+    alias: 'Moja nazwa',
+    merge: 'Scal z',
+    mergeNone: 'Nie scalaj',
+    merged: 'Scalone ćwiczenia',
+    unmerge: 'Rozdziel',
+    muscle: 'Główna grupa mięśniowa',
+    muscleZepp: 'Jak w Zepp',
+    local: 'Zmienia tylko ten widok; oryginalne kody ćwiczeń Zepp zostają bez zmian.',
+    reset: 'Przywróć oryginał',
+    cancel: 'Anuluj',
+    save: 'Zapisz',
+    saveFailed: 'Nie udało się zapisać — spróbuj ponownie',
+    loadFailed: 'Nie udało się odczytać postępów siłowych',
+    retry: 'Ponów',
+  },
+
+  // Source: src/components/workout/trim.i18n.ts
+  'components/workout/trim': {
+    action: 'Przytnij końce',
+    undo: 'Cofnij przycięcie',
+    badge: 'Przycięty',
+    original: 'Przed przycięciem',
+    title: 'Przytnij końce',
+    hint: 'Tylko na tym komputerze i można to w każdej chwili cofnąć. Kalorie, obciążenie treningowe i efekt treningu nadal liczą się z całego treningu.',
+    startHandle: 'Początek',
+    endHandle: 'Koniec',
+    kept: 'Zostaje',
+    cancel: 'Anuluj',
+    confirm: 'Przytnij',
+    failed: 'Nie udało się przyciąć tego treningu',
+    undoFailed: 'Nie udało się cofnąć przycięcia',
+    done: 'Przycięto',
+    undone: 'Przywrócono cały trening',
+  },
+
+  // Source: src/lib/metricInfo/strength.ts
+  'lib/metricInfo/strength': {
+    strength_progressWhat: 'Ciężar, powtórzenia i objętość jednego ćwiczenia, sesja po sesji, oraz jego rekordy.',
+    strength_progressChart: 'Jeden punkt na sesję; duży punkt to sesja z nowym rekordem (wobec całej wcześniejszej historii — pierwsza sesja nigdy się nie liczy). Sesje bez zapisu serii nie mają punktu i nic nie jest uzupełniane.',
+    strength_progressHow: 'ZeppBridge liczy to lokalnie z zapisanych serii. Objętość = ciężar × powtórzenia; serie bez ciężaru nie wliczają się do objętości. Szacowany 1RM korzysta ze wzoru Epley: ciężar × (1 + powtórzenia ÷ 30), tylko z serii o 1–10 powtórzeniach, a pojedyncze powtórzenie to sam ten ciężar. W ćwiczeniach z masą ciała zapisuje się ciężar dokładany, więc 1RM nie jest szacowane. To oszacowanie, a nie zmierzony ciężar maksymalny. Twoje nazwy, scalenia i poprawki grup mięśniowych zmieniają tylko ten widok — oryginalne kody ćwiczeń Zepp zostają bez zmian.',
+    strength_weeksWhat: 'Tygodniowe serie i objętość każdej grupy mięśniowej; obciążenie fizjologiczne to coś innego i jest pokazane osobno.',
+    strength_weeksChart: 'Serie i objętość liczą tylko główną grupę mięśniową; serie, w których mięsień jest pomocniczy, widać jako puste kapsułki i ukośne kreski na sylwetce, a nie w słupkach. Odcień sylwetki jest względem mięśnia trenowanego najmocniej w tym okresie.',
+    strength_weeksHow: 'ZeppBridge liczy to lokalnie: seria wlicza się do swojej głównej grupy mięśniowej, a tydzień zaczyna się w poniedziałek. Obciążenie fizjologiczne to obciążenie treningowe, które zegarek podaje dla sesji, szacowane z tętna; nie przelicza się ono na ciężar ani na serie.',
+  },
+  // Source: src/components/workout/hrRecovery.i18n.ts
+  'components/workout/hrRecovery': {
+    title: 'Tętno po treningu',
+    atEnd: (bpm: string) => 'Na koniec: ' + bpm,
+    after: (minutes: number) => minutes + ' min później',
+    source: 'Dane z całodobowego pomiaru tętna (jeden odczyt na minutę)',
+  },
+
+  // Source: src/components/workout/swimCard.i18n.ts
+  'components/workout/swimCard': {
+    eyebrow: 'BASEN',
+    title: 'Basen',
+    pool: (meters: string) => 'Basen ' + meters + ' m',
+    lengths: 'Długości',
+    mainStroke: 'Dominujący styl',
+    swolf: 'Średni SWOLF',
+    avgPace: 'Średnie tempo',
+    bestPace: 'Najlepsze tempo',
+    strokeRate: 'Tempo ruchów',
+    perStroke: 'Dystans na ruch',
+    strokes: 'Liczba ruchów',
+    per100: '/100 m',
+    spm: 'ruchów/min',
+    meters: 'm',
+    byStroke: 'Dystans według stylu',
+    perLength: 'Długości',
+    colIndex: '#',
+    colStroke: 'Styl',
+    colTime: 'Czas',
+    colStrokes: 'Ruchy',
+    colSwolf: 'SWOLF',
+    colRest: 'Przerwa',
+    stroke: {
+      freestyle: 'Dowolny',
+      breaststroke: 'Klasyczny',
+      backstroke: 'Grzbietowy',
+      butterfly: 'Motylkowy',
+      medley: 'Zmienny',
+      other: 'Inny',
+    },
+  },
+
+  // Source: src/components/workout/zeppNote.i18n.ts
+  'components/workout/zeppNote': {
+    heading: 'Notatka w Zepp',
+    empty: 'Brak notatki',
+    edit: 'Edytuj',
+    cancel: 'Anuluj',
+    placeholder: 'Jak poszło?',
+    writeBack: 'Zapisz w Zepp',
+    writeHint: (rpe: number | null) => (rpe === null
+      ? 'Po zapisaniu ZeppBridge ponownie pobierze ten trening z chmury, aby potwierdzić, że Zepp zachował notatkę.'
+      : 'Zapisze również podane wyżej RPE (' + rpe + ') i ponownie pobierze trening z chmury, aby potwierdzić zapis w Zepp.'),
+    writing: 'Zapisywanie w Zepp…',
+    done: 'Zapisano w Zepp',
+    notTaken: (what: string) => 'Wysłano do Zepp, ale ponownie pobrane z chmury dane (' + what + ') nadal się nie zmieniły. Za chwilę spróbuj ponownie użyć opcji „Pobierz ponownie z chmury”.',
+    whatRpe: 'RPE',
+    whatNote: 'notatka',
+    whatBoth: 'RPE i notatka',
   },
   },
 } satisfies LocalePack;

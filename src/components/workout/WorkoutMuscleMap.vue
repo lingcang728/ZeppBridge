@@ -79,13 +79,13 @@ const states = computed(() => {
       <span class="scale-end">{{ t.legendLight }}</span>
       <span class="swatch lv1" /><span class="swatch lv2" /><span class="swatch lv3" />
       <span class="scale-end">{{ t.legendHeavy }}</span>
-      <span class="swatch hatched" />
-      <span class="scale-end">{{ t.legendSecondary }}</span>
+      <span class="legend-pair"><span class="swatch hatched" /><span class="scale-end">{{ t.legendSecondary }}</span></span>
     </div>
   </div>
 </template>
 
 <style scoped>
+.legend-pair { display: inline-flex; align-items: center; gap: inherit; }
 .muscle-map { display: grid; gap: 8px; justify-items: center; min-width: 0; }
 .figures { display: flex; justify-content: center; gap: 6px; width: 100%; }
 .figure { display: grid; justify-items: center; gap: 4px; margin: 0; flex: 1 1 0; max-width: 132px; min-width: 0; }

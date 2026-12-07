@@ -271,6 +271,16 @@ pub(super) fn build_request(name: &str, args: &Value) -> Result<DataRequest, Str
                 .unwrap_or_default();
             request.whole_library = true;
         }
+        // 分析型工具：跨日聚合，授权窗裁不出诚实的子集，整体拒绝。
+        name if ANALYSIS_TOOLS.contains(&name) => {
+            request.tool = ANALYSIS_TOOLS
+                .iter()
+                .find(|tool| **tool == name)
+                .copied()
+                .unwrap_or_default();
+            request.whole_library = true;
+            check_args(name, args)?;
+        }
         // 3.1.2 的写工具和动作：改的是整本履历、整个库，task 范围一律拒绝。
         name if WRITE_TOOLS.contains(&name) || ACTION_TOOLS.contains(&name) => {
             request.tool = WRITE_TOOLS
@@ -299,12 +309,7 @@ pub(super) const COACH_TOOLS: [&str; 6] = [
 ];
 
 /// `get_food_data` 按天合计的四个摄入指标。
-pub(super) const FOOD_METRICS: [&str; 4] = [
-    "intake_calories",
-    "intake_protein_g",
-    "intake_fat_g",
-    "intake_carbs_g",
-];
+pub(super) const FOOD_METRICS: [&str; 4] = zeppbridge_core::contract::FOOD_INTAKE_METRICS;
 
 /// `days`（含今天）换成本地日范围，与 `storage::metric_series` 同一个窗口算法。
 pub(super) fn days_back(args: &Value) -> (NaiveDate, NaiveDate) {
@@ -500,6 +505,7 @@ pub(super) fn run_tool(
         "draft_training_plan" => run_draft_plan(db, args),
         "publish_training_plan" => run_publish_plan(db, args),
         "propose_coach_note" => run_remember_note(db, args),
+        name if ANALYSIS_TOOLS.contains(&name) => run_analysis(db, name, args),
         "sync_now" => run_sync(db),
         "export_data" => run_export(db, args),
         name if WRITE_TOOLS.contains(&name) => run_write(db, name, args),

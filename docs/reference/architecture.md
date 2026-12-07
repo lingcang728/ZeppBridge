@@ -112,7 +112,7 @@ this number".
   bytes), from which hourly steps are read (`storage/hourly_steps.rs`). No
   simulated curve or map is drawn where there is no real sample or route.
 - The live schema version is `PRAGMA user_version = CURRENT_SCHEMA_VERSION`
-  (`storage/mod.rs`, currently 55). Migration steps live in
+  (`storage/mod.rs`, currently 59). Migration steps live in
   `storage/migrations.rs`. Derived columns are backfilled by a local replay
   triggered by a `NORMALIZER_REVISION` change, with no network access needed.
   Notable steps:
@@ -128,6 +128,10 @@ this number".
   | v47–v49 | Hidden devices, nap stages, the ledger of MCP writes |
   | v52 | Per-set strength training detail |
   | v55 | Bedtime journal and wake-up mood |
+  | v56 | The first letter |
+  | v57 | Pool swims by length |
+  | v58 | Local names, merges and muscle corrections for strength exercises |
+  | v59 | Local corrections as views: trimmed workouts, hidden naps, sets taken from a corrected FIT |
 
 - A consistency backup is created automatically before every schema migration;
   the migration does not proceed if the backup or its integrity check fails. The
@@ -223,16 +227,16 @@ this number".
   Interface scale is adjustable (80%–125%, also Ctrl + / Ctrl - / Ctrl 0), and
   so are visual effects (Auto / Full / Low; Auto means Low on Linux, on slower
   machines and on low battery).
-- The interface offers **fourteen language and region options**: Simplified
+- The interface offers **fifteen language and region options**: Simplified
   Chinese, English, Spanish, Dutch, Brazilian Portuguese, European Portuguese,
-  German, Russian, Hindi, French, Italian, Polish, Korean and Traditional Chinese. On
+  German, Russian, Hindi, French, Italian, Polish, Korean, Catalan and Traditional Chinese. On
   first launch it follows the first supported system language, falling back to
   English; Settings switches it at any time, and the choice is stored in
   `localStorage['zeppbridge-locale']`. Dates, weekday names and number grouping
   follow the language too (`i18n/intlLocale()`).
   - Chinese, English and Spanish copy lives with its module
     (`defineMessages(zh, en, es?, moduleId?)`, with a matching `*.i18n.ts` for
-    large pages). The other eleven options use language packs in
+    large pages). The other twelve options use language packs in
     `src/i18n/locales/<locale>.ts`, loaded on demand and matched by `moduleId`.
     Missing translations fall back to English; Traditional Chinese falls back to
     Simplified Chinese.

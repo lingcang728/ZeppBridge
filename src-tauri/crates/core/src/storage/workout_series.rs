@@ -136,7 +136,8 @@ impl Database {
                 seconds: row.get(2)?,
             })
         })?;
-        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        let zones = rows.collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(self.trimmed_hr_zones(workout_id, &zones)?.unwrap_or(zones))
     }
 
     /// 一批运动的心率区间，按 workout_id 分桶、保持区间顺序。列表一页最多几百条：
@@ -168,6 +169,7 @@ impl Database {
                 zones.entry(workout_id).or_default().push(bucket);
             }
         }
+        self.apply_trimmed_hr_zones(&mut zones)?;
         Ok(zones)
     }
 
@@ -260,6 +262,27 @@ impl Database {
     /// 同时连了官方授权和高级通道时，同一次运动两边各有一份明细；两份都会整份替换逐秒序列，
     /// 重放又按拉取先后走，于是后拉到的官方版把高级版冲掉——逐点距离、功率、触地时间一起没了（#143）。
     /// 高级版字段更全，以它为准：有它时官方明细不再写序列，只在没有它时兜底。
+    /// 本机最新一份明细里 `memo` 的原文。写回备注时在它上面只改 `summary`。
+    pub fn stored_detail_memo_raw(&self, workout_id: &str) -> Result<Option<String>> {
+        let prefix = format!("workout_detail:{workout_id}:");
+        let row: Option<(String, Option<Vec<u8>>)> = self
+            .conn
+            .query_row(
+                "SELECT payload, payload_zip FROM raw_records
+                 WHERE stream = 'workout_detail' AND substr(source_key, 1, length(?1)) = ?1
+                 ORDER BY id DESC LIMIT 1",
+                [prefix],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((payload, zip)) = row else {
+            return Ok(None);
+        };
+        let text = super::payload::decode_raw_payload(payload, zip)?;
+        let value: serde_json::Value = serde_json::from_str(&text)?;
+        Ok(crate::decoder::workout_detail::memo_raw(&value))
+    }
+
     pub fn has_legacy_workout_detail(&self, workout_id: &str) -> Result<bool> {
         let prefix = format!("workout_detail:{workout_id}:");
         let found: bool = self.conn.query_row(
@@ -435,8 +458,8 @@ impl Database {
             let mut insert = self.conn.prepare(
                 "INSERT INTO workout_laps
                     (workout_id, lap_index, start_time, end_time, distance_m,
-                     duration_seconds, avg_hr, max_hr)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                     duration_seconds, avg_hr, max_hr, pool_json)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             )?;
             for lap in &decoded.laps {
                 insert.execute(params![
@@ -448,6 +471,7 @@ impl Database {
                     lap.duration_seconds,
                     lap.avg_hr,
                     lap.max_hr,
+                    lap.pool.as_ref().map(serde_json::to_string).transpose()?,
                 ])?;
             }
         }
@@ -487,6 +511,7 @@ impl Database {
                 decoded.samples.len() as i64,
             ],
         )?;
+        self.refresh_workout_trim(workout_id)?;
         Ok(())
     }
 
@@ -506,7 +531,7 @@ impl Database {
                 "SELECT timestamp, heart_rate, pace, speed, cadence, altitude, stride,
                         power_watts, ground_contact_ms, vertical_oscillation_mm,
                         vertical_ratio_pct, equivalent_pace_s, distance_m
-                 FROM workout_samples WHERE workout_id = ?1 ORDER BY timestamp",
+                 FROM workout_samples_shown WHERE workout_id = ?1 ORDER BY timestamp",
             )?;
             let rows = stmt.query_map([workout_id], |row| {
                 Ok(WorkoutSeriesSample {
@@ -536,7 +561,7 @@ impl Database {
         let route = {
             let mut stmt = self.conn.prepare(
                 "SELECT timestamp, latitude, longitude, altitude, segment_start
-                 FROM route_points WHERE workout_id = ?1 ORDER BY timestamp",
+                 FROM route_points_shown WHERE workout_id = ?1 ORDER BY timestamp",
             )?;
             let rows = stmt.query_map([workout_id], |row| {
                 Ok(WorkoutRoutePoint {
@@ -553,7 +578,7 @@ impl Database {
         let pauses = {
             let mut stmt = self.conn.prepare(
                 "SELECT start_time, end_time, kind
-                 FROM workout_pauses WHERE workout_id = ?1 ORDER BY start_time",
+                 FROM workout_pauses_shown WHERE workout_id = ?1 ORDER BY start_time",
             )?;
             let rows = stmt.query_map([workout_id], |row| {
                 Ok(WorkoutPause {
@@ -676,13 +701,15 @@ impl Database {
             None => (false, None, None, None, None),
         };
 
+        // 用户选了「逐组用文件里的」：不再按云端的逐组列表对齐，否则改过的次数又被换回去。
+        let from_file = self.fit_sets_from_file(workout_id)?;
         let mut detail = crate::decoder::strength::build_strength_workout_detail(
             sets,
             is_strength_workout,
-            total_sets,
-            total_reps,
+            total_sets.filter(|_| !from_file),
+            total_reps.filter(|_| !from_file),
             rest_seconds,
-            groups_json.as_deref(),
+            groups_json.as_deref().filter(|_| !from_file),
         );
         // 动作目录缓存在就补上 Zepp 的动作名与主 / 辅肌群（读时补、不落库：
         // 目录晚到或更新后，老运动不用重放就能看到）。
@@ -761,8 +788,8 @@ impl Database {
     pub(super) fn load_workout_laps(&self, workout_id: &str) -> Result<Vec<WorkoutLapRow>> {
         let mut stmt = self.conn.prepare(
             "SELECT lap_index, start_time, end_time, distance_m, duration_seconds,
-                    avg_hr, max_hr
-             FROM workout_laps WHERE workout_id = ?1 ORDER BY lap_index",
+                    avg_hr, max_hr, pool_json
+             FROM workout_laps_shown WHERE workout_id = ?1 ORDER BY lap_index",
         )?;
         let rows = stmt.query_map([workout_id], |row| {
             Ok(WorkoutLapRow {
@@ -774,6 +801,9 @@ impl Database {
                 avg_hr: row.get(5)?,
                 max_hr: row.get(6)?,
                 avg_cadence_spm: None,
+                pool: row
+                    .get::<_, Option<String>>(7)?
+                    .and_then(|text| serde_json::from_str(&text).ok()),
             })
         })?;
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
@@ -783,7 +813,7 @@ impl Database {
         let mut stmt = self.conn.prepare(
             "SELECT split_index, start_time, end_time, distance_m, duration_seconds,
                     pace_min_per_km, avg_hr, max_hr, elevation_gain_m, elevation_loss_m, partial
-             FROM workout_splits WHERE workout_id = ?1 ORDER BY split_index",
+             FROM workout_splits_shown WHERE workout_id = ?1 ORDER BY split_index",
         )?;
         let rows = stmt.query_map([workout_id], |row| {
             Ok(WorkoutSplitRow {
