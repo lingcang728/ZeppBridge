@@ -252,7 +252,7 @@ impl Database {
                     distance_meters, calories, avg_hr, max_hr,
                     training_load, vo2max, source_scope, device_id,
                     synced_at, gps_available, sample_count, zepp_type,
-                    workout_type_source, workout_type_override, gear_id
+                    workout_type_source, workout_type_override, gear_id, sport_title
              FROM {table} ORDER BY start_time DESC LIMIT ?1 OFFSET ?2",
         ))?;
         let rows = stmt.query_map([limit, offset], |row| {
@@ -276,6 +276,7 @@ impl Database {
                 row.get::<_, String>(16)?,
                 row.get::<_, Option<String>>(17)?,
                 row.get::<_, Option<String>>(18)?,
+                row.get::<_, Option<String>>(19)?,
             ))
         })?;
         // 一次读完编号别名，再在内存里套到每条记录上：表很小，比给两个大
@@ -303,6 +304,7 @@ impl Database {
                 type_source,
                 user_override,
                 gear_id,
+                sport_title,
             ) = row?;
             let effective_type = user_override
                 .clone()
@@ -356,6 +358,9 @@ impl Database {
                 zepp_source: None,
                 zepp_type,
                 local_trim: None,
+                sport_title,
+                memo: None,
+                swim: None,
             });
         }
         // 列表每行尾那条区间细条：一页一次批量读回，不逐条查。

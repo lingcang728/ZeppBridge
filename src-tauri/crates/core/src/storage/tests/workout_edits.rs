@@ -255,3 +255,73 @@ fn pool_lengths_round_trip_through_the_library() {
     let json = serde_json::to_value(&laps[1]).unwrap();
     assert!(json.get("pool").is_none());
 }
+
+/// 运动在 Zepp 里的标题、备注和泳池汇总：从历史摘要和明细读出，列表和详情都拿得到；
+/// 云端把标题清空了，本地跟着清空。
+#[test]
+fn zepp_title_memo_and_pool_summary_reach_list_and_detail() {
+    let db = Database::in_memory().unwrap();
+    let history = |title: &str| RawRecord {
+        stream: "workouts".into(),
+        source_key: "sport_history:all:titles".into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: ts(),
+        end_utc: None,
+        payload: serde_json::json!({"data": {"summary": [{
+            "trackid": "1700000000", "end_time": "1700001205", "type": 14, "dis": "500",
+            "sport_title": title, "swim_pool_length": 25, "swim_style": 2, "total_trips": 20,
+            "total_strokes": 306, "swolf": 75, "avg_pace": 2.41, "max_pace": 1.08,
+            "freestyle_length": 500, "breast_stroke_length": 0
+        }]}}),
+        capability: CapabilityStatus::Verified,
+    };
+    db.insert_raw_record(&history("Morning laps")).unwrap();
+    db.insert_raw_record(&RawRecord {
+        stream: "workout_detail".into(),
+        source_key: "workout_detail:1700000000:run.gps".into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: ts(),
+        end_utc: None,
+        payload: serde_json::json!({"data": {
+            "trackid": 1700000000i64,
+            "memo": "{\"groupMemos\":[],\"onlyUpdateSummary\":true,\"summary\":\"kickboard sets\"}"
+        }}),
+        capability: CapabilityStatus::Verified,
+    })
+    .unwrap();
+    db.reprocess_raw_records().unwrap();
+
+    let detail = db
+        .get_workout_detail("1700000000")
+        .unwrap()
+        .expect("有这场");
+    assert_eq!(detail.sport_title.as_deref(), Some("Morning laps"));
+    assert_eq!(detail.memo.as_deref(), Some("kickboard sets"));
+    let swim = detail.swim.expect("泳池汇总");
+    assert_eq!(swim.lengths, Some(20));
+    assert_eq!(swim.main_stroke.as_deref(), Some("freestyle"));
+    let list = db.workouts_page(10, 0).unwrap();
+    assert_eq!(list[0].sport_title.as_deref(), Some("Morning laps"));
+
+    db.insert_raw_record(&RawRecord {
+        source_key: "sport_history:all:titles-2".into(),
+        ..history("")
+    })
+    .unwrap();
+    db.reprocess_raw_records().unwrap();
+    let detail = db.get_workout_detail("1700000000").unwrap().unwrap();
+    assert_eq!(detail.sport_title, None, "标题在 Zepp 里清空了，这里也清空");
+}
+
+/// 详情要带上云端来源：「从云端重取」和写回 Zepp 都靠它判断这一场能不能操作。
+#[test]
+fn workout_detail_carries_the_cloud_source() {
+    let db = Database::in_memory().unwrap();
+    let mut workout = seed(&db, "a");
+    workout.zepp_source = Some("run.8716544.huami.com".into());
+    db.insert_workout(&workout).unwrap();
+    let detail = db.get_workout_detail("a").unwrap().unwrap();
+    assert_eq!(detail.zepp_source.as_deref(), Some("run.8716544.huami.com"));
+}

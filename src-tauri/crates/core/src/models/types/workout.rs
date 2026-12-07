@@ -54,6 +54,9 @@ impl Default for Workout {
             zepp_source: None,
             zepp_type: None,
             local_trim: None,
+            sport_title: None,
+            memo: None,
+            swim: None,
         }
     }
 }
@@ -169,6 +172,15 @@ pub struct Workout {
     /// 用户裁掉了头尾：起止、距离、心率等已是裁剪后的值。没裁剪就没有这个字段。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_trim: Option<crate::storage::WorkoutTrim>,
+    /// 这次运动在 Zepp App 列表里的标题（用户能改，比如「下肢力量训练」）。云端没给是空。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sport_title: Option<String>,
+    /// 用户在 Zepp App 里给这次运动写的备注（明细 `memo` 的 `summary`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memo: Option<String>,
+    /// 泳池游泳的整场汇总。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swim: Option<crate::decoder::swim_summary::SwimSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

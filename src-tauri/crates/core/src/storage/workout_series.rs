@@ -262,6 +262,27 @@ impl Database {
     /// 同时连了官方授权和高级通道时，同一次运动两边各有一份明细；两份都会整份替换逐秒序列，
     /// 重放又按拉取先后走，于是后拉到的官方版把高级版冲掉——逐点距离、功率、触地时间一起没了（#143）。
     /// 高级版字段更全，以它为准：有它时官方明细不再写序列，只在没有它时兜底。
+    /// 本机最新一份明细里 `memo` 的原文。写回备注时在它上面只改 `summary`。
+    pub fn stored_detail_memo_raw(&self, workout_id: &str) -> Result<Option<String>> {
+        let prefix = format!("workout_detail:{workout_id}:");
+        let row: Option<(String, Option<Vec<u8>>)> = self
+            .conn
+            .query_row(
+                "SELECT payload, payload_zip FROM raw_records
+                 WHERE stream = 'workout_detail' AND substr(source_key, 1, length(?1)) = ?1
+                 ORDER BY id DESC LIMIT 1",
+                [prefix],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((payload, zip)) = row else {
+            return Ok(None);
+        };
+        let text = super::payload::decode_raw_payload(payload, zip)?;
+        let value: serde_json::Value = serde_json::from_str(&text)?;
+        Ok(crate::decoder::workout_detail::memo_raw(&value))
+    }
+
     pub fn has_legacy_workout_detail(&self, workout_id: &str) -> Result<bool> {
         let prefix = format!("workout_detail:{workout_id}:");
         let found: bool = self.conn.query_row(

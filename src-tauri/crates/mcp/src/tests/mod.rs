@@ -115,6 +115,9 @@ fn run_workout(id: &str, start: chrono::DateTime<Utc>, avg_hr: i32) -> Workout {
         zepp_source: None,
         zepp_type: Some(1),
         local_trim: None,
+        sport_title: None,
+        memo: None,
+        swim: None,
     }
 }
 

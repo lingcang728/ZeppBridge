@@ -74,7 +74,7 @@ use commands::{
     workout_feedback_adjusted, workout_feedback_dismiss, workout_feedback_get,
     workout_feedback_prompt, workout_feedback_save, workout_feedback_snooze,
     workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
-    workout_import_sources, workout_structure_sample,
+    workout_import_sources, workout_structure_sample, write_back_workout,
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
@@ -962,6 +962,7 @@ pub fn run() {
             get_workout_detail_coverage,
             start_workout_detail_backfill,
             refetch_workout,
+            write_back_workout,
             get_coverage_ledger,
             reset_coverage_ledger,
             retry_failed_backfill_chunks,

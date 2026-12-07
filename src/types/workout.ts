@@ -68,6 +68,35 @@ export interface Workout {
   hr_zones?: HeartRateZoneBucket[];
   /** 用户裁掉了头尾：上面的起止、距离、心率等已是裁剪后的值。 */
   local_trim?: WorkoutTrim;
+  /** 这次运动在 Zepp App 里的标题（用户能改）。 */
+  sport_title?: string;
+  /** 用户在 Zepp App 里写的备注。只在详情里有。 */
+  memo?: string;
+  /** 泳池游泳的整场汇总。只在详情里有。 */
+  swim?: SwimSummary;
+}
+
+/** 泳池游泳整场汇总；云端没给的项不出现。配速是秒每 100 米。 */
+export interface SwimSummary {
+  pool_length_m?: number;
+  main_stroke?: 'freestyle' | 'breaststroke' | 'medley' | string;
+  lengths?: number;
+  strokes?: number;
+  swolf?: number;
+  stroke_rate_spm?: number;
+  distance_per_stroke_m?: number;
+  avg_pace_s_per_100m?: number;
+  best_pace_s_per_100m?: number;
+  distance_by_stroke_m?: Record<string, number>;
+}
+
+/** 写回 Zepp 之后从云端重取回来的结果。 */
+export interface WorkoutWriteBack {
+  refetch: 'updated' | 'kept';
+  rpe: number | null;
+  memo: string | null;
+  rpe_confirmed: boolean;
+  memo_confirmed: boolean;
 }
 
 /** 随包运动目录里的一个可选项，纠正下拉框用它渲染。 */

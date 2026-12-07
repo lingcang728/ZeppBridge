@@ -75,4 +75,11 @@ impl<T> NormalizedBatch<T> {
     }
 }
 
+/// 运动历史摘要里除了常规字段之外的两样：运动自己的标题、泳池游泳的整场汇总（JSON）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WorkoutHistoryExtras {
+    pub title: Option<String>,
+    pub swim_json: Option<String>,
+}
+
 pub struct Normalizer;

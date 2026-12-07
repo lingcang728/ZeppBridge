@@ -35,7 +35,7 @@ import AskAiButton from '../components/ask/AskAiButton.vue';
 import { CARD_GLYPHS, WORKOUT_CARDS, type StageCard } from '../components/workout/workoutCards';
 import { stageMessages } from '../components/workout/stage/stage.i18n';
 import { workoutLabel } from '../lib/labels';
-import { workoutDisplayLabel } from '../lib/workouts';
+import { workoutTitle } from '../lib/workouts';
 import { formatDate, formatTime } from '../lib/format';
 import { expectsRoute } from '../lib/workoutGps';
 import { sportClass } from '../lib/stage/prefs';
@@ -96,7 +96,9 @@ const relief = computed(() => {
 });
 /* 没有距离的运动（力量训练、瑜伽……）和室内运动本来就没有 GPS：不放「没有轨迹」那张提示，页脚也不提轨迹（2026-11-13）。 */
 const routeExpected = computed(() => !!routeCanvas.value || expectsRoute(displayType.value, workout.value?.distance_meters));
-const sportName = computed(() => (workout.value ? workoutDisplayLabel(workout.value) || workoutLabel(displayType.value) : ''));
+/** 云端来的运动（有 Zepp 来源、不是导入的）才能把 RPE、备注写回 Zepp。 */
+const zeppWritable = computed(() => !!workout.value?.zepp_source && workout.value?.type_source !== 'imported');
+const sportName = computed(() => (workout.value ? workoutTitle(workout.value) || workoutLabel(displayType.value) : ''));
 
 /* 力量训练：逐组明细和肌肉人形两张卡共用一份联动状态。 */
 const NO_STRENGTH: StrengthWorkoutDetail = { total_sets: 0, total_reps: 0, sets: [], exercise_groups: [] };
@@ -186,7 +188,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #route><WorkoutRouteCard :canvas="routeCanvas" /></template>
         <template #climbs><WorkoutClimbsCard v-if="series?.climbs" :climbs="series.climbs" :cycling="workoutArt === 'outdoor-cycling'" :relief="relief" :slope="slope" /></template>
         <template v-for="[id, card] in charts" #[id]>
-          <WorkoutChartCard v-if="id === 'chart-heart'" :card="card"><WorkoutFeelCard embedded :workout-id="workoutId" /></WorkoutChartCard>
+          <WorkoutChartCard v-if="id === 'chart-heart'" :card="card"><WorkoutFeelCard embedded :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></WorkoutChartCard>
           <WorkoutChartCard v-else :card="card" />
         </template>
         <template #hr-zones><WorkoutHrZonesCard v-if="hrZones" :zones="hrZones" /></template>
@@ -195,7 +197,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #export>
           <WorkoutExportCard v-model:format="activeFormat" :export-busy="exportBusy" :exported-note="exportedNote" :action-error="actionError" @export="exportRecord" />
         </template>
-        <template #feel><WorkoutFeelCard :workout-id="workoutId" /></template>
+        <template #feel><WorkoutFeelCard :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></template>
         <template #provenance>
           <WorkoutProvenanceCard :workout="workout" :device-name="deviceName" :sync-badge="syncBadge" :fit="fit" :trim="trim" :trimmable="(series?.samples.length ?? 0) > 1"
             @replace-fit="fit.replace" @restore-fit="fit.restore" @refetch="fit.refetch" @choose-sets="fit.chooseSets" @trim="showTrim" @undo-trim="trim.undo" />

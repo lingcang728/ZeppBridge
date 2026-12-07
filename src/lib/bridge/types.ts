@@ -1,5 +1,6 @@
 import type {
   HourlySteps,
+  WorkoutWriteBack,
   LifeEvent, LifeEventInput,
   PlanDocument, PlanDraftPreview, PlanPublishAction, PlanPublishResult, TrainingPlanState,
   AppStatus,
@@ -490,6 +491,7 @@ export interface BridgeBackend {
   getWorkoutDetailCoverage(channel?: WorkoutDetailChannel): Promise<WorkoutDetailCoverage>;
   /** 从云端重取这一场；kept = 云端给的不如手里的全，明细没换。 */
   refetchWorkout(workoutId: string): Promise<'updated' | 'kept'>;
+  writeBackWorkout(workoutId: string, rpe: number | null, memo: string | null): Promise<WorkoutWriteBack>;
   startWorkoutDetailBackfill(maxRecords: number, retryFailed: boolean, channel?: WorkoutDetailChannel): Promise<WorkoutDetailCoverage>;
   /** #140：本机用修正过的 .fit 顶替这条运动；`path` 是用户在对话框里选的文件。 */
   getWorkoutFitOverride(workoutId: string): Promise<WorkoutFitOverride | null>;

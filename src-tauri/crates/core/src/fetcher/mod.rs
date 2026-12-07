@@ -183,6 +183,11 @@ impl DataFetcher {
         Self { connector }
     }
 
+    /// 写回运动的 RPE / 备注时直接用连接器（只有这两处写云端）。
+    pub(crate) fn connector(&self) -> &ZeppConnector {
+        &self.connector
+    }
+
     /// 睡前日志与睡醒心情：一次拉回全部历史，解析成一晚一条。不落原始报文（只有用户自己的勾选）。
     pub async fn fetch_sleep_journal(
         &self,

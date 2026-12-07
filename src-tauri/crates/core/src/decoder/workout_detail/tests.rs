@@ -925,3 +925,19 @@ fn pool_lengths_that_disagree_with_the_timeline_are_refused() {
     assert!(without_pool(broken, 100.0));
     assert!(without_pool(pool_detail(), 1000.0));
 }
+
+#[test]
+fn memo_reads_only_the_summary_of_the_json_note() {
+    let note = serde_json::json!({
+        "data": {"trackid": 1_700_000_000, "memo": "{\"groupMemos\":[],\"onlyUpdateSummary\":true,\"summary\":\"  Leg day\nfelt heavy \"}"}
+    });
+    assert_eq!(memo_summary(&note).as_deref(), Some("Leg day\nfelt heavy"));
+    let empty = serde_json::json!({"data": {"trackid": 1_700_000_000, "memo": ""}});
+    assert_eq!(memo_summary(&empty), None);
+    let blank_summary = serde_json::json!({
+        "data": {"trackid": 1_700_000_000, "memo": "{\"groupMemos\":[],\"summary\":\"  \"}"}
+    });
+    assert_eq!(memo_summary(&blank_summary), None);
+    let plain = serde_json::json!({"data": {"trackid": 1_700_000_000, "memo": "easy run"}});
+    assert_eq!(memo_summary(&plain).as_deref(), Some("easy run"));
+}

@@ -331,6 +331,38 @@ pub async fn refetch_workout(
         .map_err(AppError::from)
 }
 
+/// 把这一场的 RPE / 备注写回 Zepp，再从云端重取确认（运动详情「你的感受」里）。只走高级通道。
+#[tauri::command]
+pub async fn write_back_workout(
+    state: tauri::State<'_, AppState>,
+    workout_id: String,
+    rpe: Option<i32>,
+    memo: Option<String>,
+) -> std::result::Result<zeppbridge_core::sync::WorkoutWriteBack, AppError> {
+    let _command = state
+        .sync_command_lock
+        .try_lock()
+        .map_err(|_| deferred_app_error(busy_deferred_kind()))?;
+    if let Some(kind) = local_maintenance_deferred() {
+        return Err(deferred_app_error(kind));
+    }
+    let manager = if state.auth_state.read().await.as_str() == "verified" {
+        state.sync.read().await.clone()
+    } else {
+        None
+    };
+    let Some(manager) = manager else {
+        return Err(AppError::new(
+            "err.sync.not_verified",
+            "请先完成连接验证，再重取这一场",
+        ));
+    };
+    manager
+        .write_back_workout(&workout_id, rpe, memo)
+        .await
+        .map_err(AppError::from)
+}
+
 /// 清空账本，重新规划一次补拉。
 ///
 /// 只清账本，不删任何已经写进本机库的数据。

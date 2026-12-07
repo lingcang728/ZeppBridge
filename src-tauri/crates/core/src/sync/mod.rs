@@ -38,7 +38,7 @@ mod probe;
 mod report;
 
 use chunked::OnChunkError;
-pub use details::WorkoutRefetch;
+pub use details::{memo_with_summary, WorkoutRefetch, WorkoutWriteBack, MEMO_MAX_CHARS};
 pub use official::{OfficialMode, OfficialSync};
 pub use probe::{conclude as conclude_cloud_probe, probe_since, CloudProbe, PROBE_TIMEOUT};
 use report::*;

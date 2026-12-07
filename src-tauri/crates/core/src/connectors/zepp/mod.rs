@@ -564,6 +564,89 @@ impl ZeppConnector {
         .await
     }
 
+    /// 改一场运动的主观疲劳度（Zepp App 里那格 RPE）。参数在查询串里，没有请求体。
+    pub async fn update_sport_rpe(&self, track_id: &str, source: &str, rpe: i32) -> Result<Value> {
+        if !(1..=10).contains(&rpe) {
+            return Err(ZeppBridgeError::ConfigError("RPE 超出 1–10".into()));
+        }
+        let track_id = validate_track_id(track_id)?;
+        let source = validate_detail_source(source)?;
+        self.send_write(
+            "/v1/sport/run/summary.json",
+            vec![
+                ("trackid", track_id),
+                ("source", source),
+                ("rpe", rpe.to_string()),
+            ],
+        )
+        .await
+    }
+
+    /// 改一场运动的备注：`memo` 是一段 JSON 文本，调用方只改其中的 `summary`。
+    pub async fn update_sport_memo(
+        &self,
+        track_id: &str,
+        source: &str,
+        memo: &str,
+    ) -> Result<Value> {
+        let track_id = validate_track_id(track_id)?;
+        let source = validate_detail_source(source)?;
+        self.send_write(
+            "/v1/sport/run/detail.json",
+            vec![
+                ("trackid", track_id),
+                ("source", source),
+                ("memo", memo.to_owned()),
+            ],
+        )
+        .await
+    }
+
+    /// 发一次 PUT。不重试、不跟跳转：写操作重复发出去的后果说不准，宁可报错让用户再点一次。
+    async fn send_write(&self, path: &str, params: Vec<(&str, String)>) -> Result<Value> {
+        if self.cancel.load(Ordering::SeqCst) {
+            return Err(ZeppBridgeError::Cancelled);
+        }
+        let url = self.path_url(path)?;
+        let mut query = params;
+        query.push(("r", Self::request_id()));
+        let send = tokio::time::timeout(
+            DEFAULT_TIMING.guard(),
+            self.client
+                .put(url)
+                .headers(self.build_headers()?)
+                .header(header::CONTENT_TYPE, "application/json")
+                .query(&query)
+                .timeout(DEFAULT_TIMING.timeout)
+                .send(),
+        );
+        let response = match send.await {
+            Ok(Ok(response)) => response,
+            Ok(Err(error)) => return Err(ZeppBridgeError::NetworkError(error)),
+            Err(_elapsed) => {
+                return Err(ZeppBridgeError::RetryExhausted {
+                    status: 504,
+                    message: "请求超时".into(),
+                })
+            }
+        };
+        let status = response.status().as_u16();
+        if (300..=399).contains(&status) {
+            return Err(ZeppBridgeError::HttpStatus {
+                status,
+                message: "写入请求被重定向".into(),
+            });
+        }
+        if let Some(error) = classify_status(status) {
+            return Err(error);
+        }
+        let body = read_json_body(response).await?;
+        if let Some(error) = classify_business_code(&body) {
+            return Err(error);
+        }
+        Ok(body)
+    }
+
     pub async fn fetch_watch_statistics(
         &self,
         statistic: &str,

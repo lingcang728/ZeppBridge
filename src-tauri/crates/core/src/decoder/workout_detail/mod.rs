@@ -542,6 +542,39 @@ pub fn decode_workout_detail(
 
 /// 按累计距离切整公里分段，给别的来源（用户导入的 .fit，#140）复用同一套
 /// 切法——不另写一份。`distances` 是 `(Unix 秒, 累计米)`。
+/// 明细里用户写的备注：`memo` 是一段 JSON 文本（`{"groupMemos":[],"summary":"…"}`），
+/// 只取 `summary`。不是 JSON 的非空文本原样当备注；空的、只有空白的是 `None`。
+pub fn memo_summary(raw: &Value) -> Option<String> {
+    let text = detail_object(raw)?.get("memo")?.as_str()?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    // 有的备注里换行是原样的控制字符，严格的 JSON 读不进；转义之后再读一次。
+    let parsed = serde_json::from_str::<Value>(text).or_else(|_| {
+        let escaped = text
+            .replace('\r', "\\r")
+            .replace('\n', "\\n")
+            .replace('\t', "\\t");
+        serde_json::from_str::<Value>(&escaped)
+    });
+    let summary = match parsed {
+        Ok(Value::Object(memo)) => memo.get("summary")?.as_str()?.to_owned(),
+        Ok(_) => return None,
+        Err(_) => text.to_owned(),
+    };
+    let summary = summary.trim();
+    (!summary.is_empty()).then(|| summary.to_owned())
+}
+
+/// 明细里 `memo` 的原文（JSON 文本或空串）。写回备注时要在它上面只改 `summary`，
+/// 别的键（`groupMemos` 等）原样带回去。
+pub fn memo_raw(raw: &Value) -> Option<String> {
+    detail_object(raw)?
+        .get("memo")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
 pub fn splits_from_cumulative_distance(
     samples: &[WorkoutSample],
     distances: &std::collections::BTreeMap<i64, f64>,

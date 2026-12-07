@@ -312,5 +312,8 @@ fn imported_workout(workout_id: &str, activity: &ParsedActivity, now: DateTime<U
         zepp_source: None,
         zepp_type: None,
         local_trim: None,
+        sport_title: None,
+        memo: None,
+        swim: None,
     }
 }

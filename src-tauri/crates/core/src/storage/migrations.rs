@@ -1739,6 +1739,23 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(59, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v60：运动在 Zepp 里的标题（`sport_title`）和备注（明细的 `memo.summary`），泳池游泳的
+        // 整场汇总（`decoder::swim_summary::SwimSummary` 的 JSON）。已有的库靠重放原始报文补上。
+        self.ensure_table_columns(
+            "workouts",
+            &[
+                ("sport_title", "TEXT"),
+                ("memo_summary", "TEXT"),
+                ("swim_summary_json", "TEXT"),
+            ],
+        )?;
+        // `workouts_visible` 按列名逐个列出，加了列要重建才看得见。
+        self.ensure_overlay_schema()?;
+        self.conn.execute_batch("PRAGMA user_version = 60;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(60, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

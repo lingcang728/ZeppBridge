@@ -356,6 +356,7 @@ impl Database {
                 // 别的流是「先清空，再插」；workouts 不能那么做，见
                 // `clear_workouts_for_raw_except`。
                 let strength_summaries = Normalizer::extract_workout_strength_summaries(payload);
+                let history_extras = Normalizer::extract_workout_history_extras(payload);
                 let keep: Vec<String> = rows.iter().map(|row| row.workout_id.clone()).collect();
                 self.clear_workouts_for_raw_except(raw_record_id, &keep)?;
                 for row in rows {
@@ -363,6 +364,10 @@ impl Database {
                     if let Some(summary) = strength_summaries.get(&row.workout_id) {
                         self.upsert_workout_strength_summary(&row.workout_id, summary)?;
                     }
+                    self.upsert_workout_history_extras(
+                        &row.workout_id,
+                        history_extras.get(&row.workout_id),
+                    )?;
                 }
                 self.harvest_device_identities(payload)?;
             }
@@ -378,6 +383,10 @@ impl Database {
                 let summary_end = self.workout_end_time(&workout_id)?;
                 let summary_distance = self.workout_distance_meters(&workout_id)?;
                 let decoded = decode_workout_detail(payload, summary_end, summary_distance)?;
+                self.set_workout_memo(
+                    &workout_id,
+                    crate::decoder::workout_detail::memo_summary(payload).as_deref(),
+                )?;
                 // 用户导入过修正 .fit 的运动，云端明细只留在 raw_records 里（#140）。
                 self.apply_cloud_series(&workout_id, &decoded)?;
                 counts.primary_records = (decoded.samples.len()

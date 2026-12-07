@@ -394,6 +394,9 @@ impl Normalizer {
                 zepp_source: first_string(object, &["source"]),
                 zepp_type,
                 local_trim: None,
+                sport_title: None,
+                memo: None,
+                swim: None,
             });
         }
         Ok(NormalizedBatch {
@@ -540,6 +543,49 @@ impl Normalizer {
                     },
                 );
             }
+        }
+        out
+    }
+
+    /// 历史摘要里运动自己的标题（`sport_title`，Zepp App 列表里那一行，用户能改）和
+    /// 泳池游泳的整场汇总。都没有的运动不出现在结果里。
+    ///
+    /// 记录编号的认法和 [`Self::normalize_workouts_with_device_context`] 一样：先看
+    /// 云端给的编号字段，没有才用「类型:起:止」拼。
+    pub fn extract_workout_history_extras(raw: &Value) -> BTreeMap<String, WorkoutHistoryExtras> {
+        let Ok(items) = extract_items(raw) else {
+            return BTreeMap::new();
+        };
+        let mut out = BTreeMap::new();
+        for item in items {
+            let Some(object) = item_object(item) else {
+                continue;
+            };
+            let zepp_type =
+                first_number(object, &["type", "sport_mode"]).map(|value| value.round() as i32);
+            let title = object
+                .get("sport_title")
+                .or_else(|| object.get("sportTitle"))
+                .and_then(Value::as_str)
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty());
+            let swim = crate::decoder::swim_summary::history_swim_summary(object, zepp_type);
+            if title.is_none() && swim.is_none() {
+                continue;
+            }
+            let Some(workout_id) = first_string(
+                object,
+                &["workout_id", "workoutId", "trackId", "trackid", "id"],
+            ) else {
+                continue;
+            };
+            out.insert(
+                workout_id,
+                WorkoutHistoryExtras {
+                    title,
+                    swim_json: swim.and_then(|summary| serde_json::to_string(&summary).ok()),
+                },
+            );
         }
         out
     }
