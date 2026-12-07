@@ -361,6 +361,7 @@ impl Database {
                 sport_title,
                 memo: None,
                 swim: None,
+                heart_rate_recovery: None,
             });
         }
         // 列表每行尾那条区间细条：一页一次批量读回，不逐条查。
@@ -404,14 +405,89 @@ impl Database {
             None => None,
         };
         let local_trim = self.workout_trim(&row.workout_id)?;
-        row.into_workout(WorkoutDetailExtras {
+        let mut workout = row.into_workout(WorkoutDetailExtras {
             local_trim,
             hr_zones,
             route_points,
             stored_samples,
             custom_label,
-        })
-        .map(Some)
+        })?;
+        workout.heart_rate_recovery = self.workout_heart_rate_recovery(&workout)?;
+        Ok(Some(workout))
+    }
+
+    /// 运动结束后的心率回落：结束前 30 秒内最后一个运动心率，对上结束后第 1、2、3 分钟
+    /// 前后 45 秒内最近的全天心率点（同一分钟两台设备各一条时取平均）。云端的运动记录
+    /// 没有这一项（`official-api-facts` 心率恢复一节）；结束时没有运动心率、或之后
+    /// 一个全天心率点都没有，就不给。
+    pub(crate) fn workout_heart_rate_recovery(
+        &self,
+        workout: &Workout,
+    ) -> Result<Option<HeartRateRecovery>> {
+        use chrono::{Duration, SecondsFormat};
+        let stamp = |at: DateTime<Utc>| at.to_rfc3339_opts(SecondsFormat::Secs, false);
+        let end = workout.end_time;
+        let end_bpm: Option<i32> = self
+            .conn
+            .query_row(
+                "SELECT heart_rate FROM workout_samples_shown
+                 WHERE workout_id = ?1 AND heart_rate > 0 AND timestamp >= ?2 AND timestamp <= ?3
+                 ORDER BY timestamp DESC LIMIT 1",
+                params![
+                    workout.workout_id,
+                    stamp(end - Duration::seconds(30)),
+                    stamp(end)
+                ],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(end_bpm) = end_bpm else {
+            return Ok(None);
+        };
+        let mut statement = self.conn.prepare(
+            "SELECT timestamp, AVG(value) FROM metric_samples
+             WHERE metric = 'heart_rate' AND value > 0 AND timestamp > ?1 AND timestamp <= ?2
+             GROUP BY timestamp ORDER BY timestamp",
+        )?;
+        let points = statement
+            .query_map(
+                params![stamp(end), stamp(end + Duration::seconds(3 * 60 + 45))],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, f64>(1)?)),
+            )?
+            .collect::<std::result::Result<Vec<_>, _>>()?
+            .into_iter()
+            .filter_map(|(at, bpm)| {
+                DateTime::parse_from_rfc3339(&at)
+                    .ok()
+                    .map(|at| (at.with_timezone(&Utc), bpm))
+            })
+            .collect::<Vec<_>>();
+        let after = (1..=3)
+            .filter_map(|minutes: i32| {
+                let target = end + Duration::minutes(i64::from(minutes));
+                points
+                    .iter()
+                    .map(|(at, bpm)| ((*at - target).num_seconds().abs(), *bpm))
+                    .filter(|(distance, _)| *distance <= 45)
+                    .min_by_key(|(distance, _)| *distance)
+                    .map(|(_, bpm)| {
+                        let bpm = bpm.round() as i32;
+                        HeartRateRecoveryPoint {
+                            minutes,
+                            bpm,
+                            drop_bpm: end_bpm - bpm,
+                        }
+                    })
+            })
+            .collect::<Vec<_>>();
+        if after.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(HeartRateRecovery {
+            end_bpm,
+            after,
+            source: "all_day_heart_rate".into(),
+        }))
     }
 
     pub fn get_health_overview(&self) -> Result<HealthOverview> {

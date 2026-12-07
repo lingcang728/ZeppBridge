@@ -644,6 +644,7 @@ fn insert_run(db: &Database, workout_id: &str, month: u32, day: u32) {
         sport_title: None,
         memo: None,
         swim: None,
+        heart_rate_recovery: None,
     };
     db.insert_workout(&workout).unwrap();
 }

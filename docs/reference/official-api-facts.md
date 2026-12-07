@@ -95,6 +95,17 @@ Even with all six Upcoming types enabled, these would still be missing: `spo2_od
 
 So the Advanced data channel cannot be removed. The official channel complements it rather than replacing it.
 
+### Neither channel has them
+
+- **Post-workout heart-rate recovery**: neither the Advanced workout summary (`run/history.json`) nor the
+  detail (`run/detail.json`) carries a recovery field; the minutes the watch keeps measuring after the
+  workout only land in all-day heart rate. The workout page's "heart rate after the workout" pairs the last
+  workout heart rate with the all-day points 1–3 minutes later (one per minute); it is not a recovery test
+  value from the watch (`storage/queries.rs`).
+- **Per-point cadence from an external cadence sensor**: cycling detail has a `cadence` section, but no
+  sample from a sensor-equipped ride has been seen yet, so its format is unknown and it is not decoded; the
+  summary's `avg_cadence` / `max_cadence` (rpm) are already read.
+
 ### Where the official channel is better
 
 True REM sleep, naps, unmeasurable time, the `validation` confidence flag, FIT swim Lengths / strength Sets / multisport / TimeInZone, explicit coordinate-system labels, structured per-entry nutrition, and the durable authorization that a real OAuth grant brings.

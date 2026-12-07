@@ -141,6 +141,7 @@ fn workout(id: &str, days_ago: i64) -> Workout {
         sport_title: None,
         memo: None,
         swim: None,
+        heart_rate_recovery: None,
     }
 }
 

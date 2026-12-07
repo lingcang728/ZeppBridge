@@ -74,6 +74,15 @@ export interface Workout {
   memo?: string;
   /** 泳池游泳的整场汇总。只在详情里有。 */
   swim?: SwimSummary;
+  /** 运动结束后的心率回落：结束时的运动心率对上之后几分钟的全天心率。只在详情里有。 */
+  heart_rate_recovery?: HeartRateRecovery;
+}
+
+export interface HeartRateRecovery {
+  end_bpm: number;
+  after: { minutes: number; bpm: number; drop_bpm: number }[];
+  /** 数据从哪来：`all_day_heart_rate`。 */
+  source: string;
 }
 
 /** 泳池游泳整场汇总；云端没给的项不出现。配速是秒每 100 米。 */

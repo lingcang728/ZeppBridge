@@ -1990,6 +1990,10 @@ components/workout/feel.shoe
 components/workout/feel.soreness
 components/workout/feel.title
 components/workout/feel.watchRpe
+components/workout/hrRecovery.after
+components/workout/hrRecovery.atEnd
+components/workout/hrRecovery.source
+components/workout/hrRecovery.title
 components/workout/stage/stage.bigLeft
 components/workout/stage/stage.cards.climbs
 components/workout/stage/stage.cards.decoded

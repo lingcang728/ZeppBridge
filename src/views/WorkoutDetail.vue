@@ -194,7 +194,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
           <WorkoutChartCard v-if="id === 'chart-heart'" :card="card"><WorkoutFeelCard embedded :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></WorkoutChartCard>
           <WorkoutChartCard v-else :card="card" />
         </template>
-        <template #hr-zones><WorkoutHrZonesCard v-if="hrZones" :zones="hrZones" /></template>
+        <template #hr-zones><WorkoutHrZonesCard v-if="hrZones" :zones="hrZones" :recovery="workout?.heart_rate_recovery" /></template>
         <template #series-status><WorkoutSeriesStatusCard :error="seriesError" @retry="loadDetail" /></template>
         <template #decoded><WorkoutDecodedCard :decoded="decodedMetrics" /></template>
         <template #export>

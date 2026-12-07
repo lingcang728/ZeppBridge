@@ -337,7 +337,7 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 - `list_workouts` 只回授权的运动；`get_workout_insight` 按它们重算基线。
 - `get_metric_series`、`get_metric_records`、`list_sleep_sessions`、`get_sleep_detail` 只在授权
   窗口内回答（「最近一晚」指最近一个授权的晚上）。归不进任何任务类别的指标拒绝，任务排除的也拒绝。
-- `get_workout_detail` 去掉被排除的字段和能算回它们的字段（排除心率时去掉心率区间，排除距离时
+- `get_workout_detail` 去掉被排除的字段和能算回它们的字段（排除心率时去掉心率区间和结束后心率回落，排除距离时
   去掉步幅）。`get_workout_series` 从不返回精确轨迹；任务排除了任一字段的运动，逐点各段一律拒绝。
 - `get_food_data` 只回按天的摄入合计（归身体类），不给逐条记录；任务里关掉饮食时拒绝。
 - 整库视角的工具整体拒绝：`list_available_metrics`、`list_life_events`、`get_data_health`、
@@ -360,7 +360,7 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 |---|---|
 | `list_workouts` | 分页运动记录，最新在前。距离米、心率 bpm。`gearId` 是这次运动在 Zepp 里选的跑鞋编号，没选为 `null`；Zepp 不给跑鞋名称 |
 | `get_workout_insight` | 一次运动与个人基线的比较、基线窗口、样本数、置信度 |
-| `get_workout_detail` | 单次运动已保存的完整汇总字段、心率区间，以及力量训练汇总与逐组明细（有记录时；`total_sets` 按逐组列表数，`zepp_total_sets` 是 Zepp 汇总自带的组数，在 Zepp App 里改过组后两者可能不同）；用户拿修正过的 .fit 顶替过时，`localFitCorrection` 给出文件名、导入时间和云端原距离，否则为 `null` |
+| `get_workout_detail` | 单次运动已保存的完整汇总字段、心率区间、结束后心率回落（`heart_rate_recovery`：结束时的运动心率和之后 1–3 分钟的全天心率点，来源标 `all_day_heart_rate`），以及力量训练汇总与逐组明细（有记录时；`total_sets` 按逐组列表数，`zepp_total_sets` 是 Zepp 汇总自带的组数，在 Zepp App 里改过组后两者可能不同）；用户拿修正过的 .fit 顶替过时，`localFitCorrection` 给出文件名、导入时间和云端原距离，否则为 `null` |
 | `get_workout_series` | 分页运动采样、GPS 轨迹、暂停、分段和记圈（泳池场次一趟一圈，`pool` 里有泳姿、划水次数、SWOLF、配速和趟后的池边休息），以及主要爬升 / 下降段（`section: "climbs"`，本机从逐点海拔识别）与力量训练逐组 / 容量（`section: "strength"`）；仅 `section: "route"` 返回精确坐标 |
 | `get_metric_series` | 按天的指标序列，每条带 `unit` |
 | `get_food_data` | 饮食记录和每日摄入：热量（kcal）、蛋白质、脂肪和碳水（g）；可选 `days`（默认 90，最多 1825） |

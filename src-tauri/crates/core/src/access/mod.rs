@@ -663,6 +663,7 @@ pub fn project_workout_detail(value: &mut serde_json::Value, excluded: &BTreeSet
         .any(|field| excluded.contains(*field))
     {
         object.remove("hr_zones");
+        object.remove("heart_rate_recovery");
         if let Some(sets) = object
             .get_mut("strength")
             .and_then(|s| s.get_mut("sets"))

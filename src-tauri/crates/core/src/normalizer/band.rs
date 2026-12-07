@@ -397,6 +397,7 @@ impl Normalizer {
                 sport_title: None,
                 memo: None,
                 swim: None,
+                heart_rate_recovery: None,
             });
         }
         Ok(NormalizedBatch {

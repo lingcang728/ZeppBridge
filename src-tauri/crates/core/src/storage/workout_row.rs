@@ -180,6 +180,8 @@ impl WorkoutDetailRow {
                 .swim_json
                 .as_deref()
                 .and_then(|text| serde_json::from_str(text).ok()),
+            // 只在运动详情里算（get_workout_detail）。
+            heart_rate_recovery: None,
         })
     }
 }

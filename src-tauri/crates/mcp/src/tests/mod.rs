@@ -118,6 +118,7 @@ fn run_workout(id: &str, start: chrono::DateTime<Utc>, avg_hr: i32) -> Workout {
         sport_title: None,
         memo: None,
         swim: None,
+        heart_rate_recovery: None,
     }
 }
 
