@@ -414,6 +414,7 @@ const ALLOWED_PROSE = [
   { file: 'components/DeviceMarquee.vue', text: 'entry.display_name', why: '设备目录里的商品名，不是界面文案。' },
   { file: 'views/landing/DeviceRibbon.vue', text: 'd.display_name', why: '落地页设备带用的设备目录商品名，同 DeviceMarquee，不是界面文案。' },
   { file: 'demo/DemoConversation.vue', text: "'.message-pair:last-child .answer'", why: 'DOM 选择器里的类名 .message-pair，不是后端字段。' },
+  { file: 'views/landing/reel.ts', text: "'dialog[open] .message.answer'", why: '官网演示脚本等回答气泡出现的 DOM 选择器，不是后端字段。' },
   { file: 'demo/DemoConversation.vue', text: 'console.error(error)', why: '只把 JS 异常写进控制台，不显示给用户。' },
   { file: 'views/Overview.vue', text: 'model.profile.display_name', why: '账号里的设备商品名，不是界面文案。' },
   { file: 'lib/deviceCatalog.ts', text: 'item.display_name', why: '目录匹配用的商品名，不显示给用户当界面文案。' },
