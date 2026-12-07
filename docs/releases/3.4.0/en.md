@@ -1,0 +1,32 @@
+- Added: **Your first letter**. After the first sync on a new install, a letter arrives in the letterbox, written from the data on this computer: how many days and workouts you have, how long you sleep on average, the last 28 days against earlier ones, and a few questions to take to an AI.
+- Added: **A weekly card on Home**. The first time you open the app in a new week, Home shows the one thing that changed most in the week just ended compared with the four before it; once read or closed it shrinks to a small pill and gives the spot back to today's question.
+- Added: **Strength progress**. Each exercise gets its own progress curve and personal records, and the weekly sets and volume per muscle group sit next to the body map; you can give an exercise a local name, merge different names for the same exercise, and change its muscle group.
+- Added: **Fetch a workout again from the cloud**. Workouts you edited in the Zepp App within the last 30 days are re-fetched during sync; for older ones, or to update right away, use "Fetch again from the cloud" in the workout detail.
+- Added: **Trimming and a per-set source switch**. If you forgot to stop the watch, trim the extra part from the source card and undo it at any time; trimmed workouts are marked next to the title. For a strength workout replaced with a .fit file, choose whether the set table follows the cloud or your file.
+- Added: **Custom titles and notes from Zepp, with write-back (#180)**. The workout list and detail show the name you gave a workout in Zepp, and its note appears under "How it felt"; an edited note and RPE can be written back to Zepp by hand, and the workout is re-fetched right away to confirm. Thanks to felipepmdias.
+- Added: **A pool swimming card**. Workout detail shows pool length, lengths, SWOLF, pace, stroke rate, distance per stroke type, and each length's stroke, stroke count and rest at the wall.
+- Added: **Night tracks in sleep detail**. Below the stage chart, heart rate, HRV, blood oxygen and breathing rate share one time axis, and pointing at a moment shows all four readings; a segment wrongly taken for a nap can be hidden and restored in place.
+- Added: **Heart rate recovery**. Workout detail shows your heart rate in minutes 1, 2 and 3 after you stopped and how far it dropped, taken from the all-day heart rate the watch keeps recording.
+- Added: **CSV export by date range**. In Settings › Archive & storage, pick the last 30 days, 90 days or a year, tick daily summary, sleep, heart rate and workouts, and save one table that opens straight in Excel.
+- Added: **Active days in the workout list's month view**. Each month's summary row gains a column; two workouts on one day count as one day.
+- Added: **A food topic in Hand to AI**. It looks at how food relates to weight, sleep and recovery; you can also leave food out on its own.
+- Added: **Analysis tools and prompt templates over MCP**. AI tools can call strength progress, same-route comparison, weekly heart rate zones and period-to-period comparison directly, with the source, unit and coverage of every number; ten ready-made prompt templates come with them.
+- Added: **Automatic import from an unstrap backup folder**. Link unstrap's backup folder in the Lab and new files are imported as they appear; undoing an import pauses it.
+- Added: **Catalan**. The interface now comes in 15 languages.
+- Improved: **What each connection gives you, before you connect**. The account page and Home list side by side what official authorization and advanced data can fetch, so nothing is missing as a surprise later.
+- Improved: **Home explains when official authorization returns only PAI (#181)**. It says the official API itself came back empty and suggests connecting advanced data or sending a diagnostic.
+- Improved: **A clear reason when a workout has no route (#177)**. When the cloud record has no GPS points at all, the hint says so: in some regions routes are kept only on the phone. Thanks to beakws.
+- Improved: **Devices you used before are found again (#178)**. Unpaired devices that appear in your workout history are looked up in Zepp's device information and marked "Used before" instead of asking you to identify them; T-Rex Dual Solar, GTS 4 Mini, Mi Body Composition Scale 2 and others are now recognized too.
+- Improved: **A simpler letterbox**. It keeps three tabs: letters, my replies and the stamp album.
+- Improved: **Long ranges handed to AI are summarized by week or month**. The last 14 days stay day by day; earlier days are rolled up, which makes the hand-off much shorter.
+- Improved: **The strength card merges sets of the same exercise into one row**. Open it to see every set; long languages and narrow windows no longer overflow or break words.
+- Improved: **The full re-read after an upgrade shows progress** and no longer slows the computer down; streams that ran out of time in one sync go first in the next.
+- Improved: **Smoother page, back and dialog motion**. The whole page scales with its window, hand-offs no longer overlap, and a click while something is closing is not lost.
+- Fixed: **Some strength sets showed ten times the weight (#170)**. Zepp records each set's weight in its own notation, and every set is now converted on its own, whether or not you edited it in Zepp. The 3.3.0 notes said this was fixed, but the tenfold part was not; sorry about that. Thanks to yarickbmc for checking it again and again.
+- Fixed: **Daily food totals and details (#176)**. A daily total is no longer overwritten by the partial sum of a single payload, and every food in one entry is listed instead of just one. Thanks to lynxwebeu.
+- Fixed: **The date of the nightly oxygen desaturation index**. It now lands on the date in your own time zone instead of a day early east of UTC.
+- Fixed: **Cloud sport code 222 is recognized as free training**.
+- Fixed: **Syncing the same day again no longer drops part of the blood oxygen samples**.
+- Fixed: **The update letter no longer appears at every start**. Versions you dismissed are also remembered in the local database.
+- Fixed: **An overlong "About you" note is named as the problem**. It used to be saved at any length and then every hand-off to AI failed with a vague "Task input invalid"; now it is caught when you save it, at 4,000 characters.
+- Fixed: **With blur effects off, floating panels no longer show text from underneath**.
