@@ -183,6 +183,7 @@ export default {
       sameRouteRide: 'Como pedalo no percurso habitual?',
       sameRouteHike: 'Como vou no trilho habitual?',
       sessionTitle: (what: string) => `Como vão as sessões recentes de ${what}?`,
+      liftTitle: (what: string) => `O meu «${what}» está a ficar mais forte?`,
       sportSub: {
         bestRide: 'Histórico de saídas e de PRs nesta distância',
         bestSwim: 'Histórico de natação e de PRs nesta distância',
@@ -199,6 +200,7 @@ export default {
         recovery_nights: 'Noites fora do habitual + treinos do dia anterior',
         comeback: 'Últimos treinos antes da pausa + duas semanas de recuperação',
         session_review: 'Sessões recentes do mesmo tipo + recuperação',
+        strength_exercise: 'Sessões recentes deste exercício + recordes',
       },
       swap: 'Trocar algumas cartas',
       week: {
@@ -1361,6 +1363,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         `Os novos dados do relógio ainda não chegaram à nuvem (o mais recente na nuvem: ${clock}). Abre a app Zepp no telemóvel, puxa para baixo para sincronizar e depois clica em «Tentar novamente».`,
       cloudStaleNoTime:
         'Os novos dados do relógio ainda não chegaram à nuvem. Abre a app Zepp no telemóvel, puxa para baixo para sincronizar e depois clica em «Tentar novamente».',
+      cloudStaleEdited: 'Alteraste alguma coisa no telemóvel? Clica em «Tentar novamente».',
       cloudStaleRetry: 'Tentar novamente',
       cloudStaleDismiss: 'Dispensar',
       failed: 'A sincronização falhou. Verifica a ligação e tenta novamente.',
@@ -2001,6 +2004,15 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       undetermined: 'Dispositivo por determinar',
       fused: 'Fontes combinadas',
     },
+    'components/sleep/hiddenNaps': {
+      hide: 'Não é uma sesta',
+      hideHint: 'Oculta este período: não entra nas estatísticas, nem na IA, nem nas exportações. Podes voltar a pô-lo quando quiseres',
+      restore: 'Pôr de volta',
+      hidden: 'Ocultas',
+      listTitle: 'Sestas ocultas',
+      close: 'Fechar',
+      failed: 'Não foi possível alterar',
+    },
     'views/SleepDetail': {
       askLabel: 'Sono',
       title: 'Registo de sono',
@@ -2153,6 +2165,8 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       chartAltitude: 'Altitude',
       chartCadence: 'Cadência',
       chartAria: (title: string) => `${title} ao longo da sessão`,
+      axisFixed: 'Eixo fixo',
+      axisFit: 'O eixo ajusta-se aos dados; clica para o fixar',
       decodedRoutePoints: 'Pontos de GPS',
       decodedSamples: 'Amostras temporais',
       decodedPauses: 'Pausas',
@@ -2246,6 +2260,11 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       provenanceImportedAt: 'Importado',
       provenanceFit: 'Correção local',
       fitCloudDistance: 'Distância na nuvem',
+      refetch: 'Voltar a obter da nuvem',
+      refetchHint: 'Para quando alteraste este treino no telemóvel',
+      refetchDone: 'Já coincide com a versão atual da nuvem',
+      refetchKept: 'O detalhe da nuvem era menos completo do que o teu, por isso fica o teu',
+      refetchFailed: 'Não foi possível obter',
       fitReplace: 'Substituir por um .fit corrigido',
       fitReplaceAgain: 'Utilizar outro .fit',
       fitRestore: 'Restaurar versão da nuvem',
@@ -2253,6 +2272,10 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       fitApplied: 'Substituído apenas neste computador — a nuvem Zepp mantém-se inalterada',
       fitRestored: 'Versão da nuvem restaurada',
       fitFailed: 'Não foi possível substituir este treino',
+      fitSets: 'Séries de',
+      fitSetsCloud: 'Nuvem',
+      fitSetsFile: 'Ficheiro',
+      fitSetsFailed: 'Não foi possível trocar as séries',
       pageFoot:
         'Processado localmente nesta máquina. O percurso é gerado sem envio para serviços de mapas.',
       pageFootNoRoute:
@@ -2302,6 +2325,81 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         `A altitude é suavizada com uma média móvel de ${window} segundos; um troço termina quando desce (ou sobe) mais de ${reversal} m a partir do ponto mais alto (baixo). ` +
         `Apenas troços com pelo menos ${change} m de desnível e inclinação média de pelo menos ${grade}% são apresentados. A distância resulta da integração da velocidade ponto a ponto, calibrada pela distância total gravada; ` +
         `a velocidade vertical e o ritmo utilizam o tempo em movimento (tempo abaixo de ${moving} m/s é excluído).`,
+    },
+    'components/strength/strength': {
+      title: 'Progresso de força',
+      weeksTitle: 'Músculos por semana',
+      rangeAria: 'Período',
+      range: { d28: '4 sem.', d84: '12 sem.', d182: '6 meses', d365: '1 ano', d0: 'Tudo' },
+      exerciseAria: 'Exercício',
+      curveAria: 'O que mostrar',
+      curve: {
+        top_weight: 'Peso máx.',
+        reps_at_weight: 'Rep. c/ peso',
+        volume: 'Vol.',
+        one_rep_max: '1RM est.',
+        max_reps: 'Mais rep.',
+      },
+      weightAria: 'Peso',
+      chartAria: (exercise: string, what: string) => `${exercise}: evolução de ${what.toLocaleLowerCase('pt-PT')}`,
+      reps: (count: number) => plural(count, { one: '1 repetição', other: `${count} repetições` }),
+      sets: (count: number) => plural(count, { one: '1 série', other: `${count} séries` }),
+      weightReps: (weight: string, count: number) => `${weight} × ${count}`,
+      setsWithoutWeight: (count: number) =>
+        plural(count, {
+          one: '1 série sem peso, fora do volume',
+          other: `${count} séries sem peso, fora do volume`,
+        }),
+      newRecord: 'Novo recorde',
+      records: 'Recordes',
+      record: {
+        maxWeight: 'Peso máx.',
+        bestSetVolume: 'Vol. da série',
+        bestSessionVolume: 'Vol. da sessão',
+        bestOneRepMax: '1RM est.',
+        maxReps: 'Mais rep.',
+      },
+      recordAt: (weight: string) => `Máx. com ${weight}`,
+      openSession: (date: string) => `Abrir a sessão de ${date}`,
+      emptyRange: 'Sem séries registadas neste período',
+      missing: (count: number) =>
+        plural(count, {
+          one: '1 sessão sem séries registadas, não incluída:',
+          other: `${count} sessões sem séries registadas, não incluídas:`,
+        }),
+      missingMore: (count: number) => `e mais ${count}`,
+      weekKindAria: 'Séries, volume ou carga fisiológica',
+      weekKind: { sets: 'Séries', volume: 'Vol.', load: 'Carga' },
+      weeksAria: (what: string) => `${what} por semana`,
+      chipsAria: 'Músculos trabalhados neste período',
+      secondary: 'Secundários',
+      weekPartial: 'Só parte desta semana entra no período',
+      weekMissing: (count: number) =>
+        plural(count, { one: '1 sem séries registadas', other: `${count} sem séries registadas` }),
+      loadSessions: (load: string, count: number) =>
+        `Carga ${load} (${plural(count, { one: '1 sessão', other: `${count} sessões` })})`,
+      unknownMuscle: (count: number) =>
+        plural(count, {
+          one: '1 série sem músculo conhecido, não incluída',
+          other: `${count} séries sem músculo conhecido, não incluídas`,
+        }),
+      edit: 'Editar este exercício',
+      editTitle: 'Nome e correções do exercício',
+      zeppName: (name: string, code: string) => `No Zepp é «${name}», código ${code}`,
+      alias: 'Como lhe chamo',
+      merge: 'Juntar a',
+      mergeNone: 'Não juntar',
+      merged: 'Juntados',
+      unmerge: 'Separar',
+      muscle: 'Músculo principal',
+      muscleZepp: 'Como no Zepp',
+      local: 'Só muda esta vista; os códigos originais do Zepp mantêm-se.',
+      reset: 'Repor',
+      cancel: 'Cancelar',
+      save: 'Guardar',
+      saveFailed: 'Não ficou guardado. Tenta novamente',
+      loadFailed: 'Não foi possível ler o progresso de força',
+      retry: 'Tentar novamente',
     },
     'components/workout/WorkoutStrengthCard': {
       eyebrow: 'Treino de força',
@@ -2391,6 +2489,23 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         feel: 'Sensações',
         provenance: 'Origem',
       },
+    },
+    'components/workout/trim': {
+      action: 'Aparar pontas',
+      undo: 'Anular aparo',
+      badge: 'Aparado',
+      original: 'Antes de aparar',
+      title: 'Aparar as pontas',
+      hint: 'Só neste computador, e podes anular quando quiseres. As calorias, a carga de treino e o efeito do treino continuam a contar a gravação toda.',
+      startHandle: 'Início',
+      endHandle: 'Fim',
+      kept: 'Mantido',
+      cancel: 'Cancelar',
+      confirm: 'Aparar',
+      failed: 'Não foi possível aparar este treino',
+      undoFailed: 'Não foi possível anular o aparo',
+      done: 'Aparado',
+      undone: 'Gravação completa reposta',
     },
     'views/WorkoutList': {
       title: 'Treinos',
@@ -2805,6 +2920,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         recovery_day: 'Planear recuperação',
         comeback: 'Regresso gradual',
         plan_tomorrow: 'Planear amanhã',
+        strength_exercise: 'Mesmo exercício',
         week_review: 'Semana passada',
       },
       kindSub: {
@@ -2855,6 +2971,8 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
           `Estas são as minhas últimas ${count} sessões de ${what}, com os dados de sono e recuperação do mesmo período. Compara a duração, a frequência cardíaca média e a carga de treino de cada uma: a intensidade está a aumentar, mantém-se ou diminui, e a recuperação acompanha? Diz-me como ajustar as próximas duas semanas.`,
         sessionStrength: (what: string, count: number) =>
           `Estas são as minhas últimas ${count} sessões de ${what}, com os dados de sono e recuperação do mesmo período. Compara a duração, a frequência cardíaca média e a carga de treino de cada uma: a intensidade está a aumentar, mantém-se ou diminui, e recupero bem entre sessões? Diz-me como progredir nas próximas duas semanas; se precisares de saber os pesos, as séries ou as repetições, pergunta-me primeiro.`,
+        strength_exercise: (what: string, count: number) =>
+          `Estas são as minhas últimas ${count} sessões de treino de força com «${what}»; têm o peso, as repetições e o tempo de cada série, e também o sono e a recuperação desses dias. Olha só para este exercício: o peso máximo, as repetições com o mesmo peso e o volume da sessão estão a subir, estáveis ou a descer, e qual é a sessão de viragem? Diz depois se a ordem dos exercícios, o descanso entre séries ou a recuperação têm alguma relação. Termina com uma progressão de quatro semanas para este exercício (peso × séries × repetições). Não adivinhes nas sessões sem séries registadas.`,
         recovery_nights:
           'Nestas noites, os indicadores de recuperação (VFC, frequência cardíaca em repouso ou duração do sono) afastaram-se claramente do meu habitual. Cada noite inclui os dados do treino do dia anterior. Ajuda-me a perceber o padrão: poderá dever-se à carga de treino, à hora do treino ou a outra causa? Sugere ajustes que possa aplicar já.',
         review_workout:
@@ -2995,6 +3113,8 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       rangeTitle: 'Período analisado',
       pickDays: 'Escolher dias concretos',
       pickWorkouts: 'Escolher treinos concretos',
+      food: 'Incluir registo alimentar',
+      foodOff: 'Sem alimentação',
       drop: 'Não incluir',
       flickHint: 'Deslize para cima para excluir este tipo',
       nothing: 'Ainda sem dados para enviar. Toque em «Adicionar tipo».',
@@ -4090,6 +4210,14 @@ Regras:
       training_balanceChart: 'Três linhas: carga de 7 dias, média semanal de 28 dias e a relação; onde uma linha se interrompe, a janela dela estava incompleta — não calculada, não zero.',
       training_balanceHow: 'Calculado aqui a partir da carga de cada treino, somada pela data local de início (não a carga móvel de 7 dias da Zepp, que contaria cada treino outra vez); aguda:crónica = soma de 7 dias ÷ (soma de 28 dias ÷ 4). Um dia só fica completo quando a lista de treinos foi sincronizada por inteiro via «Dados avançados» e cada treino tem uma carga válida; só os dias confirmados sem treinos contam como zero, e as janelas incompletas de 7 ou 28 dias ficam vazias. Os treinos da API oficial não trazem carga, por isso os dias sincronizados só por ela não entram no cálculo.',
     },
+    'lib/metricInfo/strength': {
+      strength_progressWhat: 'Peso, repetições e volume de um mesmo exercício, sessão a sessão, e os respetivos recordes.',
+      strength_progressChart: 'Um ponto por sessão; um ponto grande é uma sessão que bateu um recorde (face a tudo o que veio antes — a primeira sessão nunca conta). As sessões sem séries registadas não têm ponto e nada é preenchido.',
+      strength_progressHow: 'Calculado neste computador a partir das séries registadas. Volume = peso × repetições; as séries sem peso não entram no volume. O 1RM estimado usa a fórmula de Epley: peso × (1 + repetições ÷ 30), só com séries de 1–10 repetições, e 1 repetição é o próprio peso; nos exercícios de peso corporal regista-se o peso acrescentado, por isso não há estimativa. É uma estimativa, não um máximo medido. Os nomes que deres, as junções e as correções de músculo só mudam esta vista — os códigos originais de exercício do Zepp mantêm-se.',
+      strength_weeksWhat: 'Séries e volume de cada grupo muscular em cada semana; a carga fisiológica é outra coisa e mostra-se à parte.',
+      strength_weeksChart: 'As séries e o volume só contam o músculo principal; as séries em que um músculo entra como secundário aparecem em cápsulas ocas e no tracejado da figura, nunca nas barras. O tom da figura é relativo ao músculo mais trabalhado neste período.',
+      strength_weeksHow: 'Calculado neste computador: cada série conta para o seu músculo principal e as semanas começam à segunda-feira. A carga fisiológica é a carga de treino que o relógio dá a cada sessão, estimada a partir da frequência cardíaca; não se converte em peso nem em séries.',
+    },
     'lib/metricInfo/activity': {
       stepsWhat: 'Passos: o total diário de passos calculado pelo relógio.',
       stepsChart: 'Um ponto por dia; os dias sem registo interrompem a linha em vez de preencher com 0. A distribuição horária encontra-se no cartão de horas acima.',
@@ -5074,6 +5202,10 @@ Regras:
       'A hora de início deste .fit difere deste treino em mais de 5 minutos — não parece ser o mesmo treino',
     'err.workout_fit.original_missing':
       'Faltam os detalhes originais do treino. Uma cópia de segurança anterior ou o ficheiro original da atividade podem contê-los.',
+    'err.trim.invalid_range': 'É preciso aparar pelo menos 1 segundo e deixar pelo menos 1 minuto',
+    'err.trim.no_series': 'Este treino não tem dados segundo a segundo, por isso não dá para calcular a distância nem o ritmo depois de aparar',
+    'err.sleep.not_found': 'Este registo de sono já não existe; uma sincronização pode tê-lo substituído',
+    'err.sleep.not_nap': 'Só se podem ocultar sestas, e esta é demasiado longa',
     'err.prefs.retention_out_of_range': 'A retenção deve estar compreendida entre 1 e 365 dias',
     'err.storage.write_busy': 'Operação de gravação em curso. Aguarda que termine',
     'err.storage.write_lock_unavailable':
@@ -5156,6 +5288,7 @@ Regras:
     'err.coach_notes.stale': 'Esta nota já foi processada ou eliminada',
     'err.coach_notes.export': 'Não foi possível exportar as notas do treinador',
     'err.logbook.invalid': 'O conteúdo inserido não é válido; verifique e guarde novamente',
+    'err.strength.invalid': 'Este exercício não se pode alterar assim — verifica o nome e o exercício a que o juntas',
     'err.logbook.gear_taken': 'Este ID de sapatilha Zepp já está associado a outro par',
     'err.rings.save':
       'Não foi possível guardar a imagem dos anéis — verifique se a pasta Imagens tem permissão de escrita',
