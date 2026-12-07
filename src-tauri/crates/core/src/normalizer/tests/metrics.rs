@@ -298,6 +298,43 @@ fn pai_lands_on_the_local_day_it_scores() {
     assert_eq!(daily_dates(odd), vec!["2026-08-19"]);
 }
 
+/// 夜间缺氧指数（`blood_oxygen` / `odi`）的 `timestamp` 也是本地零点，时区写在全小写的
+/// `timezone` 里、是 IANA 名。以前没认这个键，按 UTC 切日：雅典、上海都早一天。
+#[test]
+fn the_nightly_oxygen_summary_lands_on_its_local_day() {
+    let odi_dates = |timestamp: i64, zone: &str| {
+        Normalizer::normalize_wellness(
+            "wellness:spo2:user_events:2026-11-24:2026-11-26",
+            &json!({ "items": [{
+                "eventType": "blood_oxygen",
+                "subType": "odi",
+                "timestamp": timestamp,
+                "timezone": zone,
+                "odi": 8.2,
+                "odiNum": 50,
+                "score": 90,
+                "cost": 25_000,
+                "valid": -1
+            }] }),
+        )
+        .daily_metrics
+        .iter()
+        .filter(|row| row.metric == "spo2_odi")
+        .map(|row| row.date.clone())
+        .collect::<Vec<_>>()
+    };
+    // 2026-11-25 00:00 雅典（UTC+2）= 11-24 22:00 UTC。
+    assert_eq!(
+        odi_dates(1_795_557_600_000, "Europe/Athens"),
+        vec!["2026-11-25"]
+    );
+    // 2026-08-26 00:00 上海 = 08-25 16:00 UTC。
+    assert_eq!(
+        odi_dates(1_787_673_600_000, "Asia/Shanghai"),
+        vec!["2026-08-26"]
+    );
+}
+
 /// 同一天手表、手机合并、兜底各给一条时只写一行，取上传最晚的那条。
 /// 以前按设备号分行，一天两条 `pai_daily`，其中一条是白天中途的半天值。
 #[test]
