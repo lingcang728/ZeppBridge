@@ -24,6 +24,7 @@ import WorkoutExportCard from '../components/workout/WorkoutExportCard.vue';
 import WorkoutHero from '../components/workout/WorkoutHero.vue';
 import WorkoutHrZonesCard from '../components/workout/WorkoutHrZonesCard.vue';
 import WorkoutSwimCard from '../components/workout/WorkoutSwimCard.vue';
+import WorkoutHrRecovery from '../components/workout/WorkoutHrRecovery.vue';
 import WorkoutRouteCard from '../components/workout/WorkoutRouteCard.vue';
 import WorkoutSeriesStatusCard from '../components/workout/WorkoutSeriesStatusCard.vue';
 import WorkoutStrengthCard from '../components/workout/WorkoutStrengthCard.vue';
@@ -191,7 +192,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #route><WorkoutRouteCard :canvas="routeCanvas" /></template>
         <template #climbs><WorkoutClimbsCard v-if="series?.climbs" :climbs="series.climbs" :cycling="workoutArt === 'outdoor-cycling'" :relief="relief" :slope="slope" /></template>
         <template v-for="[id, card] in charts" #[id]>
-          <WorkoutChartCard v-if="id === 'chart-heart'" :card="card"><WorkoutFeelCard embedded :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></WorkoutChartCard>
+          <WorkoutChartCard v-if="id === 'chart-heart'" :card="card"><WorkoutHrRecovery v-if="workout.heart_rate_recovery?.after.length" in-tail :recovery="workout.heart_rate_recovery" /><WorkoutFeelCard embedded :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></WorkoutChartCard>
           <WorkoutChartCard v-else :card="card" />
         </template>
         <template #hr-zones><WorkoutHrZonesCard v-if="hrZones" :zones="hrZones" :recovery="workout?.heart_rate_recovery" /></template>

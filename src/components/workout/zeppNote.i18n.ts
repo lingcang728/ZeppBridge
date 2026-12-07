@@ -31,10 +31,27 @@ const messages = defineMessages(
       : `Saves RPE ${rpe} from above along with it, then fetches this workout again to confirm.`),
     writing: 'Saving to Zepp…',
     done: 'Saved in Zepp',
-    notTaken: (what: string) => `Sent to Zepp, but the ${what} fetched back is still the old one. Try “Fetch from cloud again” in a little while.`,
+    notTaken: (what: string) => `Sent to Zepp, but the ${what} fetched back is still the old one. Try “Fetch again from the cloud” in a little while.`,
     whatRpe: 'RPE',
     whatNote: 'note',
     whatBoth: 'RPE and note',
+  },
+  {
+    heading: 'Nota en Zepp',
+    empty: 'Aún no hay nota',
+    edit: 'Editar',
+    cancel: 'Cancelar',
+    placeholder: '¿Qué tal fue?',
+    writeBack: 'Guardar en Zepp',
+    writeHint: (rpe: number | null) => (rpe === null
+      ? 'Después de guardar, ZeppBridge vuelve a traer este entrenamiento de la nube para confirmar que Zepp lo conservó.'
+      : `Guarda también el RPE ${rpe} de arriba y vuelve a traer este entrenamiento para confirmarlo.`),
+    writing: 'Guardando en Zepp…',
+    done: 'Guardado en Zepp',
+    notTaken: (what: string) => `Se envió a Zepp, pero ${what} que volvió de la nube sigue sin cambiar. Prueba «Volver a traer de la nube» dentro de un rato.`,
+    whatRpe: 'el RPE',
+    whatNote: 'la nota',
+    whatBoth: 'el RPE y la nota',
   },
 );
 

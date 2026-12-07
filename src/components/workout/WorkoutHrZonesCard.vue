@@ -4,7 +4,7 @@ import GlyphTile from '../GlyphTile.vue';
 import { hrZoneColor } from '../../lib/metricTone';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
-import { useHrRecoveryText } from './hrRecovery.i18n';
+import WorkoutHrRecovery from './WorkoutHrRecovery.vue';
 import type { HeartRateRecovery } from '../../types';
 
 defineProps<{
@@ -16,8 +16,6 @@ defineProps<{
   recovery?: HeartRateRecovery | null;
 }>();
 const t = useMessages(workoutDetailMessages);
-const r = useHrRecoveryText();
-const signed = (drop: number) => (drop >= 0 ? `−${drop}` : `+${-drop}`);
 </script>
 
 <template>
@@ -38,17 +36,7 @@ const signed = (drop: number) => (drop >= 0 ? `−${drop}` : `+${-drop}`);
         <em>{{ row.percentLabel }}</em>
       </li>
     </ul>
-    <div v-if="recovery && recovery.after.length" class="hr-recovery">
-      <p class="hr-recovery-head"><strong>{{ r.title }}</strong><span>{{ r.atEnd(String(recovery.end_bpm)) }}</span></p>
-      <ul>
-        <li v-for="point in recovery.after" :key="point.minutes">
-          <span>{{ r.after(point.minutes) }}</span>
-          <strong>{{ point.bpm }}</strong>
-          <em>{{ signed(point.drop_bpm) }}</em>
-        </li>
-      </ul>
-      <p class="hr-recovery-source">{{ r.source }}</p>
-    </div>
+    <WorkoutHrRecovery v-if="recovery && recovery.after.length" :recovery="recovery" />
     <p class="mapping-note"><GlyphTile name="verified" :size="18" />{{ t.hrZonesNote }}</p>
   </section>
 </template>
@@ -67,16 +55,6 @@ const signed = (drop: number) => (drop >= 0 ? `−${drop}` : `+${-drop}`);
 .hr-zone-list strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-weight: 600; white-space: nowrap; }
 .hr-zone-list em { min-width: 46px; color: var(--subtle); font-style: normal; text-align: right; }
 .hr-zone-dot { width: 9px; height: 9px; border-radius: 3px; }
-.hr-recovery { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-.hr-recovery-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 10px; font-size: var(--fs-sm); }
-.hr-recovery-head strong { color: var(--ink); font-weight: 600; }
-.hr-recovery-head span { color: var(--subtle); font-variant-numeric: tabular-nums; }
-.hr-recovery ul { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.hr-recovery li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.hr-recovery li span { color: var(--muted); }
-.hr-recovery li strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-weight: 600; }
-.hr-recovery li em { color: var(--subtle); font-style: normal; }
-.hr-recovery-source { margin: 8px 0 0; color: var(--subtle); font-size: var(--fs-2xs); }
 /* 六段由凉到热（lib/metricTone.ts 的 hrZoneColor），和心率本身的强度方向一致。 */
 .mapping-note { display: flex; align-items: flex-start; gap: 7px; margin: 20px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--muted); font-size: var(--fs-2xs); line-height: 1.7; }
 </style>
