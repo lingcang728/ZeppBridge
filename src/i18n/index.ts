@@ -28,7 +28,7 @@ import { computed, ref, type ComputedRef } from 'vue';
  */
 export type Locale =
   | 'zh' | 'en' | 'es'
-  | 'nl' | 'pt-BR' | 'pt-PT' | 'de' | 'ru' | 'hi-IN' | 'fr' | 'it' | 'pl' | 'ko' | 'zh-TW' | 'ca';
+  | 'nl' | 'pt-BR' | 'pt-PT' | 'de' | 'ru' | 'hi-IN' | 'fr' | 'it' | 'pl' | 'ko' | 'zh-TW' | 'ca' | 'ja';
 
 /** 语言选择器按这个顺序排：先内联三语，再语言包语言。 */
 export const LOCALES: readonly Locale[] = [
@@ -39,7 +39,7 @@ export const LOCALES: readonly Locale[] = [
  * 还在翻译的语言：语言包和各张表都备好了，但不进语言菜单、也不按系统语言自动选中——
  * 没翻完就露出来是半屏英文。pending 清零后挪进 `LOCALES` 和 `PACK_LOCALES` 即启用。
  */
-export const DRAFT_LOCALES: readonly Locale[] = [];
+export const DRAFT_LOCALES: readonly Locale[] = ['ja'];
 
 /**
  * 每种语言在界面上的自称——不翻译，「English」在中文界面里也写 English。
@@ -60,6 +60,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   pl: 'Polski',
   ko: '한국어',
   ca: 'Català',
+  ja: '日本語',
   'zh-TW': '繁',
 };
 
@@ -95,6 +96,7 @@ export const HTML_LANG: Record<Locale, string> = {
   pl: 'pl',
   ko: 'ko',
   ca: 'ca',
+  ja: 'ja',
   'zh-TW': 'zh-Hant',
 };
 
@@ -118,6 +120,7 @@ export const INTL_LOCALE: Record<Locale, string> = {
   pl: 'pl-PL',
   ko: 'ko-KR',
   ca: 'ca-ES',
+  ja: 'ja-JP',
   'zh-TW': 'zh-TW',
 };
 
@@ -147,6 +150,7 @@ const BASE_LANGUAGE: Record<string, Locale> = {
   pl: 'pl',
   ko: 'ko',
   ca: 'ca',
+  ja: 'ja',
 };
 
 const EXACT_LOCALE = new Map<string, Locale>([
@@ -181,6 +185,8 @@ export const pickLocale = (tags: readonly string[]): Locale => {
   const listed = tags.filter((tag) => tag.trim());
   for (const [index, tag] of listed.entries()) {
     const hit = matchLanguageTag(tag);
+    // 还在翻译的语言不按系统语言自动选中：落到列表里的下一种，都没有就英文。
+    if (hit && DRAFT_LOCALES.includes(hit)) continue;
     if (hit && (index === 0 || !isChineseLocale(hit))) return hit;
   }
   return 'en';

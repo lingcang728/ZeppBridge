@@ -76,6 +76,8 @@ describe('pickLocale：navigator.languages 逐条匹配', () => {
 
   it('都不认识 → en', () => {
     expect(pickLocale(['ja-JP'])).toBe('en');
+    // 日语还在翻译（草稿语言）：日文系统先落到它列表里的下一种。
+    expect(pickLocale(['ja-JP', 'de-DE'])).toBe('de');
     // 中文只认排在第一位的：系统界面语言不是中文，就不因为列表里挂着一条中文而满屏中文。
     expect(pickLocale(['ja-JP', 'zh-CN'])).toBe('en');
     expect(pickLocale(['cs-CZ', 'zh-TW', 'en-US'])).toBe('en');

@@ -391,9 +391,9 @@ pub fn normalize_also_hit(ids: &[String]) -> Vec<String> {
 
 /// 回信的界面语言码，只认界面支持的语言。
 pub fn normalize_locale(value: &str) -> Option<&'static str> {
-    const LOCALES: [&str; 15] = [
+    const LOCALES: [&str; 16] = [
         "zh", "en", "es", "nl", "pt-BR", "pt-PT", "de", "ru", "hi-IN", "fr", "it", "pl", "ko",
-        "zh-TW", "ca",
+        "zh-TW", "ca", "ja",
     ];
     LOCALES.iter().copied().find(|locale| *locale == value)
 }
