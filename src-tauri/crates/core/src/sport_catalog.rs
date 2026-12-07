@@ -299,6 +299,14 @@ mod tests {
         assert!(is_known_key("alpine_skiing"));
     }
 
+    /// 222 自由训练：诊断报告里有人把 unknown:222 改成自由训练，这个编号出现在 24 份报告里。
+    /// 207 的两次纠正一次骑行、一次电助力车，互相矛盾，不收。
+    #[test]
+    fn code_222_is_free_training_and_207_stays_unknown() {
+        assert_eq!(resolve(222), Some("free_training"));
+        assert_eq!(resolve(207), None);
+    }
+
     /// T-Rex 3 上选「登山」记下的是 13，以前猜成健走。这类记录的爬升远高于健走
     /// （6）和徒步（22），和官方通道把 MOUNTAINEERING 归进徒步的做法保持一致。
     #[test]

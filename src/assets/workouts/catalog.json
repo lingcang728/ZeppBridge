@@ -1,6 +1,6 @@
 {
-  "version": 11,
-  "checked_at": "2026-11-20",
+  "version": 12,
+  "checked_at": "2026-12-07",
   "notes": "Zepp cloud-history observations take precedence where its numeric types differ from the Zepp OS device protocol. Extended identifiers are cross-checked against Gadgetbridge's Zepp OS catalog and user-supplied Zepp App screenshots. A null code means the sport is offered as a manual correction but no Zepp numeric type is known to produce it -- never guess one in to make the entry look complete.",
   "sports": [
     { "code": 224, "key": "hiking", "label_zh": "徒步", "label_en": "Hiking", "label_es": "Senderismo", "source": "user_reported", "evidence": "https://github.com/lingcang728/ZeppBridge/issues/125" },
@@ -143,6 +143,7 @@
     { "code": 211, "key": "road_cycling", "label_zh": "公路骑行", "label_en": "Road Cycling", "label_es": "Ciclismo de ruta", "source": "user_reported" },
     { "code": 215, "key": "dog_walking", "label_zh": "遛狗", "label_en": "Dog Walking", "label_es": "Pasear al perro", "source": "user_reported" },
     { "code": 216, "key": "padel", "label_zh": "板式网球", "label_en": "Padel", "label_es": "Pádel", "source": "user_reported" },
+    { "code": 222, "key": "free_training", "label_zh": "自由训练", "label_en": "Free Training", "label_es": "Entrenamiento libre", "source": "user_reported", "evidence": "diagnostic report correction unknown:222 -> free_training (3.1.1); code seen in 24 reports" },
     { "code": 223, "key": "activity", "label_zh": "AI 识别活动", "label_en": "AI-Detected Activity", "label_es": "Actividad detectada por IA", "source": "cloud_verified" },
     { "code": 225, "key": "rucking", "label_zh": "负重徒步", "label_en": "Rucking", "label_es": "Rucking", "source": "user_reported" },
     { "code": null, "key": "open_water_swimming", "label_zh": "公开水域游泳", "label_en": "Open Water Swimming", "label_es": "Natación en aguas abiertas", "source": "correction_only" },
