@@ -153,6 +153,11 @@ const todayLabel = computed(() => displayDateTimeFormatter({ month: 'long', day:
 const { models: deviceModels, error: deviceError, load: loadDevices, reloadAfterDataChange } = useDevices();
 
 const overview = ref<HealthOverview | null>(null);
+/* 同步过了，心率、睡眠、今天的步数一样都没有：只连官方时这就是官方接口回了空（#181）。 */
+const officialCameBackEmpty = computed(() => {
+  const o = overview.value;
+  return !!o?.last_updated && o.current_hr == null && o.last_sleep_score == null && o.steps_today == null && o.resting_hr == null;
+});
 const heartRateSeries = ref<HeartRatePoint[]>([]);
 const recentSleep = ref<SleepSession[]>([]);
 const recentWorkouts = ref<Workout[]>([]);
@@ -456,7 +461,7 @@ useSectionTour('home');
     <CoverageNotice />
     <!-- 补拉入口（3.0.4）：本机不满一年时就地问一句，不只藏在设置页深处。说过「先不用」就不再出现。 -->
     <BackfillOffer place="overview" :start="addDays(dayKey(), -364)" class="overview-backfill" />
-    <OfficialOnlyNote topic="overview" />
+    <OfficialOnlyNote topic="overview" :empty="officialCameBackEmpty" />
 
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>

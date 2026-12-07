@@ -9,7 +9,8 @@ import { officialOnlyNoteMessages as messages } from './OfficialOnlyNote.i18n';
 
 /* topic=workouts：运动列表上那一句，只说运动；overview：概览上缺的指标已经有灰态卡，这里只补它们没说的；
    默认是身体状态页的总说明。 */
-const props = defineProps<{ topic?: 'overview' | 'workouts' }>();
+/* empty：同步过了，官方接口却只回了 PAI（#181，海外的谷歌登录账号遇到过）。这时说清楚是官方那边空，不是没同步。 */
+const props = defineProps<{ topic?: 'overview' | 'workouts'; empty?: boolean }>();
 const t = useMessages(messages);
 const { appStatus } = useSyncController();
 const visible = computed(() => appStatus.value?.data_source === 'official');
@@ -18,7 +19,7 @@ const visible = computed(() => appStatus.value?.data_source === 'official');
 <template>
   <p v-if="visible" class="official-note" role="note">
     <Icon name="info" :size="15" />
-    <span>{{ props.topic === 'workouts' ? t.workouts : props.topic === 'overview' ? t.short : t.text }}</span>
+    <span>{{ props.empty ? t.empty : props.topic === 'workouts' ? t.workouts : props.topic === 'overview' ? t.short : t.text }}</span>
     <RouterLink class="pill-button" to="/settings/account">{{ t.action }}</RouterLink>
   </p>
 </template>
