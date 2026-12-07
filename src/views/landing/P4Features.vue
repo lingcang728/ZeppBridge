@@ -1,33 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import FeatureChapter from './FeatureChapter.vue';
-import MotionReel from './MotionReel.vue';
-import GlyphTile from '../../components/GlyphTile.vue';
 import type { P4Copy } from './p4Copy';
 import type { LandingLocale } from '../../composables/useLandingLocale';
 
-defineProps<{ copy: P4Copy; locale: LandingLocale }>();
+const props = defineProps<{ copy: P4Copy; locale: LandingLocale }>();
+/* 睡眠并进「看懂」这一章当一项（紧跟「你的常态」，后面就是运动），不再在章节底下另摆一对小预览。 */
+const chapters = computed(() => props.copy.chapters.map((chapter) => {
+  if (chapter.id !== 'records' || chapter.points.some(point => point.id === 'sleep')) return chapter;
+  const points = [...chapter.points];
+  const at = points.findIndex(point => point.id === 'workouts');
+  points.splice(at < 0 ? points.length : at, 0, { id: 'sleep', title: props.copy.records.sleep.title, text: props.copy.records.sleep.text, scene: 'sleep' });
+  return { ...chapter, points };
+}));
+const anchors = (id: string) => (id === 'records' ? { 'record-sleep': 'sleep', 'record-workouts': 'workouts' } : undefined);
 </script>
 
 <template>
-  <FeatureChapter v-for="(chapter, index) in copy.chapters" :key="chapter.id" :chapter="chapter" :index="index" :locale="locale">
-    <div v-if="chapter.id === 'records'" class="record-pair">
-      <article id="record-sleep">
-        <div class="record-heading"><GlyphTile name="sleep" :size="36" /><div><h3>{{ copy.records.sleep.title }}</h3><p>{{ copy.records.sleep.text }}</p></div></div>
-        <MotionReel id="sleep" :locale="locale" :title="copy.records.sleep.title" />
-      </article>
-      <article id="record-workouts">
-        <div class="record-heading"><GlyphTile name="training-load" :size="36" /><div><h3>{{ copy.records.workouts.title }}</h3><p>{{ copy.records.workouts.text }}</p></div></div>
-        <MotionReel id="workouts" :locale="locale" :title="copy.records.workouts.title" />
-      </article>
-    </div>
-  </FeatureChapter>
+  <FeatureChapter v-for="(chapter, index) in chapters" :key="chapter.id" :chapter="chapter" :index="index" :locale="locale" :anchors="anchors(chapter.id)" />
 </template>
-
-<style scoped>
-.record-pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding-top: 28px; }
-.record-pair article { min-width: 0; }
-.record-heading { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
-h3 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
-p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
-@media(max-width:860px) { .record-pair { grid-template-columns: 1fr; } }
-</style>

@@ -14,7 +14,7 @@ export interface P4Setting { id: string; title: string; text: string; icon: Desi
 export interface P4NavColumn { label: string; links: { id: string; label: string }[] }
 export interface P4Copy {
   chapters: FeatureChapterCopy[];
-  /** 「看懂」章节下面那一对睡眠 / 运动演示的标题和说明。 */
+  /** 「看懂」章节里「睡眠」那一项的标题和说明（P4Features 插在「运动」前面）；workouts 留给旧版布局。 */
   records: { sleep: { title: string; text: string }; workouts: { title: string; text: string } };
   settings: { title: string; lead: string; summaryTitle: string; summaryLead: string; items: P4Setting[] };
   /** 顶栏「产品」下拉的三栏。 */

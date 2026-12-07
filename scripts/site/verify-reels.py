@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'output'/'landing-reels'
 OUT.mkdir(parents=True, exist_ok=True)
 parser=argparse.ArgumentParser()
-parser.add_argument('--scenes',default='glass,morph,poker,theme,account,sync,devices,local,overview,hourly,gaps,ai,prompt,events,autopaste,receive,plan-edit,templates,easy,settings,records')
+parser.add_argument('--scenes',default='glass,morph,poker,theme,account,sync,devices,local,overview,normal,sleep,workouts,gaps,ai,prompt,events,autopaste,receive,plan-edit,templates,easy,settings')
 parser.add_argument('--url',default='http://127.0.0.1:1532/')
 parser.add_argument('--browser',default=r'G:\build_cache\playwright-browsers\chromium-1208\chrome-win64\chrome.exe')
 args=parser.parse_args()
@@ -21,32 +21,19 @@ with sync_playwright() as p:
   page.goto(args.url,wait_until='domcontentloaded')
   tabs={'glass':('motion',0),'morph':('motion',1),'poker':('motion',2),'theme':('motion',3),
         'account':('connection',0),'sync':('connection',1),'devices':('connection',2),'local':('connection',3),
-        'overview':('records',0),'hourly':('records',1),'gaps':('records',3),
+        'overview':('records',0),'normal':('records',1),'sleep':('records',2),'workouts':('records',3),'gaps':('records',4),
         'ai':('ai',0),'prompt':('ai',1),'events':('ai',2),'autopaste':('ai',3),
         'receive':('ai-plan',0),'plan-edit':('ai-plan',1),'templates':('ai-plan',2),'easy':('ai-plan',3)}
   if scene in tabs:
    chapter,index=tabs[scene]
    page.locator('#'+chapter+'-point-'+str(index)).click()
    target=page.locator('#'+chapter+'-stage .motion-reel')
-  elif scene=='records':
-   target=page.locator('.record-pair .motion-reel')
   else:
    target=page.locator('[data-reel='+scene+']')
   target.first.evaluate('(el)=>el.scrollIntoView({block:"center",behavior:"instant"})')
-  ids=['sleep','workouts'] if scene=='records' else [scene]
+  ids=[scene]
   seen={i:[] for i in ids}; last={}; shots=set(); simultaneous=False
   start=time.monotonic(); failure=None; evidence={}
-  if scene=='records':
-   page.wait_for_function("Array.from(document.querySelectorAll('.record-pair .motion-reel')).every(e=>e.dataset.phase==='run')")
-   pair=page.locator('.record-pair .motion-reel')
-   pair.first.locator('.playback-toggle').click()
-   page.wait_for_timeout(200)
-   evidence['independentPause']=pair.first.get_attribute('data-phase')=='paused' and pair.nth(1).get_attribute('data-phase')=='run'
-   pair.first.locator('.playback-toggle').click()
-   page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
-   page.wait_for_timeout(250)
-   evidence['offscreenPaused']=all(pair.nth(n).get_attribute('data-phase')=='paused' for n in [0,1])
-   pair.first.evaluate('(el)=>el.scrollIntoView({block:"center",behavior:"instant"})')
 
   while time.monotonic()-start<120:
    rows=target.evaluate_all('(els)=>els.map(e=>({id:e.dataset.reel,phase:e.dataset.phase,beat:e.dataset.beat,error:e.dataset.error,url:e.querySelector("iframe")?.contentWindow?.location.pathname}))')

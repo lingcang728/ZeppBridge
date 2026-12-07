@@ -9,6 +9,12 @@ export const reelRoute = (id: string) => ['ai', 'receive', 'prompt'].includes(id
 /** 「问什么，你说了算」一镜里逐字打进去的问题：按演示窗口的界面语言取 P4 文案，没有译文的语言用英文。 */
 const promptFor = (lang: string) => (P4_COPY[lang as LandingLocale] ?? P4_COPY[lang.split('-')[0] as LandingLocale] ?? P4_COPY.en!).demoPrompt;
 export const reelSize = (_id?: string) => ({ width: 1280, height: 800 });
+/**
+ * 这一镜要不要换一个新框（其余各镜在同一个框里接着演，不重新加载整个应用）：
+ * - 「今天累了」的演示数据按 `scene` 预置（runtime.ts 把今天的准备度压低、把间歇排到今天）；
+ * - 「八家任选」在对话进行到一半时收场，交给 AI 页还停在等对话回来的状态，下一镜接不上。
+ */
+export const freshFrame = (id: string, previous: string | null) => id === 'easy' || previous === 'ai';
 export interface ReelView {
   focus(el: Element | null, zoom?: number): void;
   pointer(x: number, y: number, pressed: boolean): void;
@@ -19,8 +25,9 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
   const api = view.__ZB_PRESENTATION__ as DemoPresentation;
   if (!api) throw new Error('Demo presentation is not ready');
   const doc = view.document;
-  // Shorten reading/idle beats, not input thresholds or pointer trajectories.
-  const wait = (ms: number) => clock.wait(ms * 0.45);
+  // Shorten reading/idle beats a little, not input thresholds or pointer trajectories.
+  // 留够看清一张卡上的数字的时间：以前压到 0.45，光标点完了字还没读完。
+  const wait = (ms: number) => clock.wait(ms * 0.85);
   const settle = async () => {
     for (let elapsed = 0; elapsed < 1800; elapsed += 50) {
       const moving = doc.getAnimations().some(animation => {
@@ -120,7 +127,8 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     api.pointer(el.closest('.plan-strip') ?? el, 'pointerleave', at.x, at.y);
   };
 
-  api.pause(false); api.glass(id === 'glass'); api.rate(1.5); api.pace(0.4);
+  // 应用自己的动效按原速放（它的节奏是调过的，1.5 倍看着慌）；示例对话比「亲自试试」略快一点。
+  api.pause(false); api.glass(id === 'glass'); api.rate(1); api.pace(0.7);
   for (let n = 0; n < 4 && doc.querySelector('[data-modal-dialog], .card-table, .box-spread, .anchored-popover, dialog[open]'); n++) { api.escape(); await wait(350); }
   stage.focus(null); stage.beat('start');
   if (id === 'glass') {
@@ -269,8 +277,9 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await scrollTo(swap); stage.beat('low-recovery'); await wait(2200);
     await tap(swap, 1400); stage.beat('easy-draft'); await wait(2200);
     await tap('a.future-day.today', 900); await find('.workout-editor'); await wait(2300);
-  } else if (['ai', 'receive', 'plan-edit'].includes(id)) {
-    if (id !== 'plan-edit') {
+  } else if (id === 'ai' || id === 'receive') {
+    // 05「八家任选」演到交出去、对方开始回答为止；06「一键粘回」演完整段对话和初稿带回来，停在这一周上。
+    // 改一天、拖换、发到手表留给「计划由你」，两章不再各演一遍。
     await go('/ai'); await wait(600);
     if (id === 'ai') {
       const providers = [...doc.querySelectorAll('.lock-wheel .wheel-item')];
@@ -284,8 +293,15 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
       api.pointer(send, 'pointerup', pos.x, pos.y); stage.pointer(pos.x, pos.y, false);
     }
     await tap('dialog[open] .conversation-send', 350); stage.beat('conversation');
-    await find('.week-panel', 60000); await wait(1400);
-    } else { await go('/ai/plan'); await find('.week-panel'); }
+    if (id === 'ai') {
+      await find('dialog[open] .message.answer', 30000); await wait(3200);
+      api.escape(); await wait(700);
+    } else {
+      await find('.week-panel', 60000); stage.focus(null); stage.beat('plan'); await settle();
+      await scrollTo(await find('a.future-day:not(.rest)')); await wait(3000);
+    }
+  } else if (id === 'plan-edit') {
+    await go('/ai/plan'); await find('.week-panel');
     stage.focus(null); stage.beat('plan'); await settle();
     const day = await find('a.future-day:not(.rest)'); await scrollTo(day); await wait(1800);
     await tap(day, 900); await find('.workout-editor'); stage.beat('plan-day'); await wait(1000);
@@ -296,13 +312,11 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     }
     await tap('.workout-editor .step-head', 900);
     await find('.step-body'); stage.beat('plan-step'); await scrollTo(await find('.step-body')); await wait(2000);
-    if (id === 'plan-edit') {
-      const wheels = doc.querySelectorAll('.step-body .wheel-col');
-      if (wheels[0]) await drag(wheels[0], 0, -36, 450);
-      const tracks = doc.querySelectorAll('.step-body .segment-track');
-      const targets = tracks[1]?.querySelectorAll('.segment-item');
-      if (targets?.[1]) await tap(targets[1], 1200);
-    }
+    const wheels = doc.querySelectorAll('.step-body .wheel-col');
+    if (wheels[0]) await drag(wheels[0], 0, -36, 450);
+    const tracks = doc.querySelectorAll('.step-body .segment-track');
+    const targets = tracks[1]?.querySelectorAll('.segment-item');
+    if (targets?.[1]) await tap(targets[1], 1200);
     await tap('.workout-editor .step-head', 600);
     await go('/ai/plan'); await find('.future-days'); stage.beat('plan-arrange');
     const cells = [...doc.querySelectorAll('a.future-day')];
@@ -311,12 +325,10 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
       await drag(cells[0]!, to.x - from.x, to.y - from.y, 650);
     }
     await wait(1800);
-    if (id === 'plan-edit') {
-      const publish = await find('button.hold-button:not(:disabled)'); const at = point(publish); await scrollTo(publish);
-      stage.beat('send-watch'); api.pointer(publish, 'pointerdown', at.x, at.y); stage.pointer(at.x, at.y, true);
-      try { await clock.wait(1000); } finally { api.pointer(publish, 'pointerup', at.x, at.y); stage.pointer(at.x, at.y, false); }
-      await wait(2600);
-    }
+    const publish = await find('button.hold-button:not(:disabled)'); const at = point(publish); await scrollTo(publish);
+    stage.beat('send-watch'); api.pointer(publish, 'pointerdown', at.x, at.y); stage.pointer(at.x, at.y, true);
+    try { await clock.wait(1000); } finally { api.pointer(publish, 'pointerup', at.x, at.y); stage.pointer(at.x, at.y, false); }
+    await wait(2600);
   } else if (id === 'normal') {
     await go('/'); const pins = await find('.pins'); await scrollTo(pins);
     await focus(pins, 1.4); stage.beat('normal-range'); await wait(2200); await focus(null);
@@ -333,7 +345,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     }
     await focus(null); await scroll(0);
   } else if (id === 'feel') {
-    await go('/workouts'); await tap('.record-list a[href]', 1100);
+    await go('/workouts?zoom=day'); await tap('.record-list a[href]', 1100);
     const card = await find('.feel-card'); await scrollTo(card); await focus(card, 1.2); stage.beat('feel');
     const rpe = card.querySelectorAll('.rpe button');
     if (rpe[6]) await tap(rpe[6], 1300);
@@ -342,7 +354,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     if (sore) { await tap(sore, 1000); await tap(await find('.feel-card .body-map .hit'), 1800); stage.beat('soreness'); }
     await focus(null); await wait(800);
   } else if (id === 'import') {
-    await go('/workouts'); const actions = () => doc.querySelectorAll('.selection-actions > button');
+    await go('/workouts?zoom=day'); const actions = () => doc.querySelectorAll('.selection-actions > button');
     await tap(actions()[2]!, 1000); const panel = await find('#workout-import'); await scrollTo(panel);
     await focus(panel, 1.2); stage.beat('import'); await wait(2400); await focus(null); await tap(actions()[2]!, 700);
     await tap(actions()[0]!, 800); stage.beat('select');
@@ -379,7 +391,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await scroll(0); await wait(900);
     await go('/sleep'); stage.focus(null);
   } else if (id === 'workouts') {
-    await go('/workouts'); await wait(1000); await tap('.record-list a[href]', 1100); stage.beat('detail');
+    await go('/workouts?zoom=day'); await wait(1000); await tap('.record-list a[href]', 1100); stage.beat('detail');
     // 运动详情是台前调度（2026-11-13）：洞察卡可能在侧栏里缩着，先请它上舞台。
     await find('.stage-shell');
     view.dispatchEvent(new (view as Window & typeof globalThis).CustomEvent('zb:stage-show', { detail: 'insight' }));
@@ -388,7 +400,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await scrollTo(await find('.insight-card')); stage.beat('comparison'); await wait(2000);
     await scroll(1000); stage.beat('charts'); await wait(1800);
     await scroll(1550); await wait(1600); await scroll(0); await wait(900);
-    await go('/workouts'); stage.focus(null);
+    await go('/workouts?zoom=day'); stage.focus(null);
   } else if (id === 'settings') {
     await go('/settings'); await find('.card-deck'); stage.beat('card-pack');
     if (doc.querySelector('.deck-unbox')) await tap('.deck-unbox', 800);

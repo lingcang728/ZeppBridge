@@ -39,7 +39,8 @@ export function installPresentation(router: Router) {
       const had = applied.get(animation) ?? 1;
       if (had !== rate) { animation.playbackRate = (animation.playbackRate / had) * rate; applied.set(animation, rate); }
     }
-    rateLoop = rate === 1 ? 0 : requestAnimationFrame(applyRate);
+    // 暂停时不跑：离屏的演示框不该每帧扫一遍全部动画。恢复播放时再接上。
+    rateLoop = rate === 1 || paused ? 0 : requestAnimationFrame(applyRate);
   };
   let wall: { unmount(): void } | null = null, wallToken = 0;
   const pointer = (el: Element, type: string, x: number, y: number) => {
@@ -83,8 +84,8 @@ export function installPresentation(router: Router) {
       paused = value;
       document.documentElement.classList.toggle('is-backgrounded', value);
       window.dispatchEvent(new CustomEvent('showcase-playback', { detail: value }));
-      if (value) { freeze(); observer.observe(document.body, { childList: true, subtree: true }); }
-      else { observer.disconnect(); frozen.forEach(animation => { if (animation.playState === 'paused') animation.play(); }); frozen.clear(); }
+      if (value) { cancelAnimationFrame(rateLoop); rateLoop = 0; freeze(); observer.observe(document.body, { childList: true, subtree: true }); }
+      else { observer.disconnect(); frozen.forEach(animation => { if (animation.playState === 'paused') animation.play(); }); frozen.clear(); applyRate(); }
     },
     glass(value) { document.documentElement.classList.toggle('showcase-glass', value); },
     rate(value) {
@@ -100,5 +101,5 @@ export function installPresentation(router: Router) {
       if (kind) void import('./walls/mount').then(({ mountWall }) => { if (token === wallToken) wall = mountWall(kind); });
     },
   };
-  window.addEventListener('pagehide', () => { observer.disconnect(); frozen.clear(); }, { once: true });
+  window.addEventListener('pagehide', () => { cancelAnimationFrame(rateLoop); rateLoop = 0; observer.disconnect(); frozen.clear(); }, { once: true });
 }

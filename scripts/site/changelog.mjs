@@ -9,7 +9,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { LETTER_LANGUAGES, escape, page, strong } from './letters.mjs';
+import { LETTER_LANGUAGES, escape, hero, languageMenu, page, strong } from './letters.mjs';
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 const byVersionDesc = (a, b) => b.localeCompare(a, 'en', { numeric: true });
@@ -98,8 +98,7 @@ function pick(texts, code) {
   return first;
 }
 
-const STYLE = 'main{max-width:720px}h1{font-size:28px;letter-spacing:-.01em;color:var(--ink);font-weight:600;margin:0 0 8px}'
-  + '.release{border-top:1px solid var(--line);padding:28px 0 8px}.release:first-of-type{border-top:0}'
+const STYLE = '.release{border-top:1px solid var(--line);padding:28px 0 8px}.release:first-of-type{border-top:0}'
   + 'h2{font:600 22px/1.3 system-ui,sans-serif;margin:0}h2 time{font-weight:400;font-size:14px;color:var(--muted);margin-left:10px}'
   + 'h3{font:600 13px/1.6 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px}'
   + '.release ul{margin:0;padding-left:1.2em;font:16px/1.7 system-ui,sans-serif}.release li{margin:0 0 8px}';
@@ -123,14 +122,12 @@ export function renderChangelog(notes, tags) {
       return `<section class="release" id="v${v}"${usedLang === lang ? '' : ` lang="${usedLang}"`}>`
         + `<h2>${v}${date ? ` <time datetime="${date}">${date}</time>` : ''}</h2>${groups}</section>`;
     }).join('');
-    const langs = LETTER_LANGUAGES
-      .map(([c, l, name]) => `<a href="${href(c)}" hreflang="${l}"${c === code ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('');
+    const menu = languageMenu(LETTER_LANGUAGES.map(([c, l, name]) => ({ href: href(c), hreflang: l, name, current: c === code })));
     files.set(code === 'en' ? 'changelog/index.html' : `changelog/${code}.html`, page({
       lang,
       title: `${label.title} · ZeppBridge`,
       style: STYLE,
-      body: `<nav><a href="/">ZeppBridge</a></nav><h1>${escape(label.title)}</h1>`
-        + `<div class="langs">${langs}</div>${sections || '<p>—</p>'}`,
+      body: hero({ title: escape(label.title), menu }) + (sections || '<p>—</p>'),
     }));
   }
   return files;

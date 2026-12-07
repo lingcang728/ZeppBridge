@@ -32,7 +32,7 @@ const page = ref<HTMLElement | null>(null);
 useScrollMotion(page);
 const active = ref<NavTarget | ''>('');
 const away = ref(false);
-const targets: NavTarget[] = ['motion', 'connection', 'records', 'ai', 'ai-plan', 'connect', 'try-app', 'download'];
+const targets: NavTarget[] = ['motion', 'connection', 'records', 'journal', 'ai', 'ai-plan', 'connect', 'try-app', 'download'];
 let intent: string | null = null;
 let observer: IntersectionObserver | null = null;
 let tryObserver: IntersectionObserver | null = null;

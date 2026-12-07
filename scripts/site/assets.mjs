@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, createReadStream } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readLetters, renderLetterArchive } from './letters.mjs';
 
 /** Website recordings never enter the desktop bundle. The dev server uses the same cache. */
 export function siteAssets(site) {
@@ -27,6 +28,19 @@ export function siteAssets(site) {
         if (!existsSync(file)) return next();
         res.setHeader('Content-Type', pathname.endsWith('.woff2') ? 'font/woff2' : 'image/png');
         createReadStream(file).pipe(res);
+      });
+      // 作者来信归档在部署时才由 finish-dist.mjs 写成静态页；开发时按请求现渲染（改了 letters.mjs，Vite 随配置一起重启）。
+      if (site) server.middlewares.use((req, res, next) => {
+        const pathname = decodeURIComponent((req.url ?? '').split('?')[0]);
+        if (!/^\/letters(\/|$)/.test(pathname)) return next();
+        try {
+          const key = (pathname.endsWith('/') ? `${pathname}index.html` : /\.html$/.test(pathname) ? pathname : `${pathname}/index.html`).slice(1);
+          const html = renderLetterArchive(readLetters(join(root, 'docs/releases/letters'))).get(key);
+          if (!html) return next();
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          res.end(html);
+        } catch (error) { next(error); }
       });
     },
     closeBundle() {
