@@ -28,6 +28,7 @@ pub const MEMO_MAX_CHARS: usize = 2000;
 
 /// 在原有的 `memo` 对象上只改 `summary`，别的键原样留着；原来没有或读不懂时，按
 /// Zepp App 自己写的形状起一个（`groupMemos` 空、`onlyUpdateSummary` 为真）。
+/// 清空也发这个 JSON（`summary` 为空串）：Zepp 对空的 `memo` 参数不做改动，清不掉旧备注。
 pub fn memo_with_summary(existing: Option<&str>, summary: &str) -> String {
     let mut memo = existing
         .map(str::trim)

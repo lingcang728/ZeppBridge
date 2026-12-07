@@ -20,6 +20,7 @@
 | Send to AI (single `.md` task bundle; a range over 120 days is summarised by week, over 730 days by month, the last 14 days stay day by day) | ✓ | ✓ | ✗ | shares the task definition for task scope | — | it is the source |
 | Read-only queries: workouts / metrics / sleep / food / life events / data health / baselines | ✓ | ✓ per page | `status` gives an overview only | ✓ 16 tools | partial: `/health`, `/workouts/{id}/series` | MCP only |
 | Journal writes: injuries, life events, races, shoes, workout feelings, workout type | ✓ | ✓ read/write | ✓ `shoes`, `races`, `set-type`, `hide`, `restore` | ✓ six write tools, each recorded under Recent AI changes and undoable | — | refused |
+| Write back to Zepp: a workout's RPE and note (advanced-channel workouts only; the workout is fetched again afterwards to confirm); custom workout names and notes set in Zepp are read back | ✓ | ✓ workout detail, How it felt | ✗ | — | — | n/a |
 | Backup, verify, queued restore | ✓ | ✓ | ✗ | — | — | n/a |
 | Training plan drafting / sending to the watch | ✓ | ✓ paste the AI reply, week view, per-day tuning | ✗ | ✓ drafting; publishing needs "Let AI publish training plans directly" | — | refused |
 | Post-workout rating | ✓ | ✓ overview card, plan archive | ✗ | ✓ read in `get_training_plan` (`recentFeedback`); written with `annotate_workout` | — | refused |
