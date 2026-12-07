@@ -2210,7 +2210,7 @@ export default {
   },
 
   // ========================================================
-  // MODULE: 'demo/texts' (25 keys)
+  // MODULE: 'demo/texts' (34 keys)
   // ========================================================
   'demo/texts': {
     easyRun: 'Corsa facile',
@@ -2219,7 +2219,7 @@ export default {
     lifeEvent: 'Inizio della preparazione per la mezza maratona',
     longRun: 'Corsa lunga a ritmo lento',
     nickname: 'Utente demo',
-    noteMine: 'Nuoto fisso il mercoledì sera; nessuna corsa quel giorno',
+    noteMine: 'Nuoto fisso il giovedì sera; niente sessioni intense quel giorno',
     noteProposed: 'Il ginocchio sinistro fa male oltre i 15 km; dividere le corse lunghe',
     race10k: 'Corsa su strada autunnale di 10 km',
     raceHalf: 'Mezza maratona cittadina',
@@ -2238,6 +2238,15 @@ export default {
     authorReplyNaps: 'Grazie! I sonnellini ora compaiono nei dettagli del sonno; l’allenamento di forza nel report settimanale è previsto per la prossima versione.',
     assistedBackExtension: 'Iperestensioni assistite',
     letterReplyDates: 'Vorrei che le date seguissero il formato del mio sistema (giorno/mese); ora è sempre mese/giorno.',
+    titleLongRun: 'Lungo domenicale lungo il fiume',
+    memoLongRun: 'Ho mantenuto la frequenza cardiaca regolare per i primi 8 km; nel finale ho accelerato con il vento a favore e il ginocchio sinistro non ha dato fastidio.',
+    titleHike: 'Escursione ad anello sul crinale nord',
+    memoHike: 'I bastoncini da trekking hanno alleggerito parecchio la salita; in discesa sono andato piano per proteggere le ginocchia.',
+    titlePadel: 'Padel in doppio del venerdì',
+    memoSwim: 'Breve pausa a bordo vasca ogni 200 m; nel finale ho alternato qualche vasca a rana per sciogliere le spalle.',
+    strengthAlias: 'Alzata laterale in piedi con manubri',
+    mcpWriteNote: 'Il ginocchio sinistro fa male oltre i 15 km; dividere le corse lunghe',
+    mcpWriteTrip: 'Viaggio di lavoro (Shanghai)',
   },
 
   // ========================================================
@@ -2379,7 +2388,7 @@ export default {
   },
 
   // ========================================================
-  // MODULE: 'lib/aiTask/metrics' (70 keys)
+  // MODULE: 'lib/aiTask/metrics' (74 keys)
   // ========================================================
   'lib/aiTask/metrics': {
     resting_hr: 'FC a riposo',
@@ -2426,6 +2435,10 @@ export default {
     visceral_fat: 'Grasso viscerale',
     bmr: 'Metabolismo basale',
     body_balance_score: 'Punteggio equilibrio corporeo',
+    intake_calories: 'Calorie assunte',
+    intake_protein_g: 'Proteine',
+    intake_fat_g: 'Grassi',
+    intake_carbs_g: 'Carboidrati',
     distance_meters: 'Distanza percorsa',
     moving_seconds: 'Tempo in movimento',
     calories: 'Calorie consumate',
@@ -4327,13 +4340,16 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
 
     exportTitle: 'Esportazione e condivisione',
     exportAria: 'Esportazione e condivisione',
-    exportSub: 'Copia in formato JSON, CSV o GPX, oppure scegli una cartella per salvare questo allenamento come file FIT.',
+    exportSub: 'Copia in formato JSON, CSV o GPX, oppure salva questo allenamento come file FIT o come tabella CSV dei parziali pronta per Excel.',
     exportFormatAria: 'Formato di esportazione',
     exportGo: (format: string) => `Copia dati ${format}`,
     exportNeedsSeries: 'Impossibile caricare le serie punto per punto — questa registrazione non può essere esportata.',
     exportFailed: 'Esportazione non riuscita',
     saveFit: 'Salva file FIT',
     savedFit: 'File FIT salvato',
+    saveSplitsCsv: 'Salva tabella dei parziali (.csv)',
+    saveSplitsCsvDialog: 'Salva CSV dei parziali e dei giri',
+    savedSplitsCsv: (rows: number) => `Tabella CSV dei parziali salvata (${rows} righe), pronta per Excel`,
     copied: (format: string) => `Dati ${format} copiati.`,
 
     preparing: 'Preparazione in corso…',

@@ -8,6 +8,7 @@
 //! 2. 没有可输出内容时返回错误，不落一个「只有表头」或「空 gpx」的文件，
 //!    避免用户以为导出成功。
 
+use crate::models::WorkoutSeries;
 use chrono::{DateTime, FixedOffset};
 use serde_json::Value;
 
@@ -264,6 +265,227 @@ pub fn to_csv(export: &Value) -> Result<(String, usize), String> {
     }
 
     Ok((format!("{UTF8_BOM}{CSV_HEADER}\n{rows}"), count))
+}
+
+/// 单次运动分段 / 计圈 CSV 的基础列头（Excel 可直接打开，带 UTF-8 BOM）。
+const WORKOUT_SPLITS_CSV_HEADER: &str = "section,index,start_time,end_time,distance_m,distance_km,duration_seconds,duration_hhmmss,pace_min_per_km,pace_mmss_per_km,avg_hr_bpm,max_hr_bpm,avg_cadence_spm,elevation_gain_m,elevation_loss_m,partial";
+
+/// 泳池游泳逐趟追加列头；仅在存在 `laps[].pool` 时输出，避免给跑步表格加无关空列。
+const WORKOUT_POOL_CSV_EXTRA_HEADER: &str = ",stroke,stroke_count,stroke_rate_spm,distance_per_stroke_m,swolf,pace_s_per_100m,rest_after_seconds";
+
+/// 把单次运动的每公里分段（`splits`）与手表计圈 / 泳池逐趟（`laps`）转成适合 Excel 直接阅读的 CSV，
+/// 返回 `(UTF-8 BOM 文本, 数据行数)`。
+///
+/// 缺失指标保持空单元格、绝不补 0；时长同时给出原始秒数与 `HH:MM:SS`，配速同时给出
+/// 小数分/公里与 `M'SS"`（避免 Excel 把 `5:12` 误判成 `05:12` 点钟）。
+pub fn to_workout_splits_csv(series: &WorkoutSeries) -> Result<(String, usize), String> {
+    if series.splits.is_empty() && series.laps.is_empty() {
+        return Err("这条运动没有可导出的分段或计圈记录".to_string());
+    }
+
+    let has_pool = series.laps.iter().any(|lap| lap.pool.is_some());
+    let mut rows = String::new();
+    let mut count = 0usize;
+
+    for split in &series.splits {
+        let index = split.index.to_string();
+        let distance_m = format_decimal(split.distance_m, 1);
+        let distance_km = format_decimal(split.distance_m / 1000.0, 3);
+        let duration_seconds = split.duration_seconds.to_string();
+        let duration_hhmmss = format_hhmmss(split.duration_seconds);
+        let pace_min = split
+            .pace_min_per_km
+            .map(|v| format_decimal(v, 2))
+            .unwrap_or_default();
+        let pace_mmss = split
+            .pace_min_per_km
+            .map(format_pace_mmss)
+            .unwrap_or_default();
+        let avg_hr = opt_i32(split.avg_hr);
+        let max_hr = opt_i32(split.max_hr);
+        let avg_cadence = split
+            .avg_cadence_spm
+            .map(|v| format_decimal(v, 1))
+            .unwrap_or_default();
+        let gain = split
+            .elevation_gain_m
+            .map(|v| format_decimal(v, 1))
+            .unwrap_or_default();
+        let loss = split
+            .elevation_loss_m
+            .map(|v| format_decimal(v, 1))
+            .unwrap_or_default();
+        let partial = if split.partial { "true" } else { "false" };
+
+        let mut cells: Vec<(&str, bool)> = vec![
+            ("km_split", false),
+            (&index, true),
+            (&split.start_time, false),
+            (&split.end_time, false),
+            (&distance_m, true),
+            (&distance_km, true),
+            (&duration_seconds, true),
+            (&duration_hhmmss, false),
+            (&pace_min, true),
+            (&pace_mmss, false),
+            (&avg_hr, true),
+            (&max_hr, true),
+            (&avg_cadence, true),
+            (&gain, true),
+            (&loss, true),
+            (partial, false),
+        ];
+        if has_pool {
+            cells.extend([("", false); 7]);
+        }
+        push_dynamic_csv_row(&mut rows, &cells);
+        count += 1;
+    }
+
+    for lap in &series.laps {
+        let is_pool = lap.pool.is_some();
+        let section = if is_pool { "pool_length" } else { "lap" };
+        let index = lap.index.to_string();
+        let distance_m = format_decimal(lap.distance_m, 1);
+        let distance_km = format_decimal(lap.distance_m / 1000.0, 3);
+        let duration_seconds = lap.duration_seconds.to_string();
+        let duration_hhmmss = format_hhmmss(lap.duration_seconds);
+        let pace = (!is_pool && lap.distance_m > 0.0 && lap.duration_seconds > 0)
+            .then(|| (lap.duration_seconds as f64 / 60.0) / (lap.distance_m / 1000.0));
+        let pace_min = pace.map(|v| format_decimal(v, 2)).unwrap_or_default();
+        let pace_mmss = pace.map(format_pace_mmss).unwrap_or_default();
+        let avg_hr = opt_i32(lap.avg_hr);
+        let max_hr = opt_i32(lap.max_hr);
+        let avg_cadence = lap
+            .avg_cadence_spm
+            .map(|v| format_decimal(v, 1))
+            .unwrap_or_default();
+
+        let (stroke, stroke_count, stroke_rate, dps, swolf, pace_100m, rest_after) =
+            if let Some(pool) = &lap.pool {
+                (
+                    pool.stroke
+                        .clone()
+                        .or_else(|| pool.stroke_code.map(|c| c.to_string()))
+                        .unwrap_or_default(),
+                    opt_i32(pool.stroke_count),
+                    pool.stroke_rate_spm
+                        .map(|v| format_decimal(v, 1))
+                        .unwrap_or_default(),
+                    pool.distance_per_stroke_m
+                        .map(|v| format_decimal(v, 2))
+                        .unwrap_or_default(),
+                    opt_i32(pool.swolf),
+                    pool.pace_s_per_100m
+                        .map(|v| format_decimal(v, 1))
+                        .unwrap_or_default(),
+                    pool.rest_after_seconds
+                        .map(|v| v.to_string())
+                        .unwrap_or_default(),
+                )
+            } else {
+                Default::default()
+            };
+
+        let mut cells: Vec<(&str, bool)> = vec![
+            (section, false),
+            (&index, true),
+            (&lap.start_time, false),
+            (&lap.end_time, false),
+            (&distance_m, true),
+            (&distance_km, true),
+            (&duration_seconds, true),
+            (&duration_hhmmss, false),
+            (&pace_min, true),
+            (&pace_mmss, false),
+            (&avg_hr, true),
+            (&max_hr, true),
+            (&avg_cadence, true),
+            ("", true),
+            ("", true),
+            ("", false),
+        ];
+        if has_pool {
+            cells.extend([
+                (stroke.as_str(), false),
+                (stroke_count.as_str(), true),
+                (stroke_rate.as_str(), true),
+                (dps.as_str(), true),
+                (swolf.as_str(), true),
+                (pace_100m.as_str(), true),
+                (rest_after.as_str(), true),
+            ]);
+        }
+        push_dynamic_csv_row(&mut rows, &cells);
+        count += 1;
+    }
+
+    let header = if has_pool {
+        format!("{WORKOUT_SPLITS_CSV_HEADER}{WORKOUT_POOL_CSV_EXTRA_HEADER}")
+    } else {
+        WORKOUT_SPLITS_CSV_HEADER.to_string()
+    };
+    Ok((format!("{UTF8_BOM}{header}\n{rows}"), count))
+}
+
+fn opt_i32(value: Option<i32>) -> String {
+    value.map(|v| v.to_string()).unwrap_or_default()
+}
+
+fn format_decimal(value: f64, decimals: usize) -> String {
+    if !value.is_finite() {
+        return String::new();
+    }
+    let formatted = format!("{value:.decimals$}");
+    if decimals == 0 {
+        return formatted;
+    }
+    let trimmed = formatted.trim_end_matches('0').trim_end_matches('.');
+    if trimmed == "-0" {
+        "0".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn format_hhmmss(seconds: i64) -> String {
+    if seconds < 0 {
+        return String::new();
+    }
+    format!(
+        "{:02}:{:02}:{:02}",
+        seconds / 3600,
+        (seconds % 3600) / 60,
+        seconds % 60
+    )
+}
+
+fn format_pace_mmss(pace_min_per_km: f64) -> String {
+    if !pace_min_per_km.is_finite() || pace_min_per_km <= 0.0 {
+        return String::new();
+    }
+    let total = (pace_min_per_km * 60.0).round() as i64;
+    format!("{}'{:02}\"", total / 60, total % 60)
+}
+
+fn push_dynamic_csv_row(out: &mut String, cells: &[(&str, bool)]) {
+    for (index, &(field, is_numeric)) in cells.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        let protected;
+        let value: &str = if !is_numeric
+            && (field.trim_start().starts_with(['=', '+', '-', '@'])
+                || field.starts_with(['\t', '\r', '\n']))
+        {
+            protected = format!("'{field}");
+            &protected
+        } else {
+            field
+        };
+        out.push_str(&escape_csv(value));
+    }
+    out.push('\n');
 }
 
 /// 把标准化导出 JSON 转成 GPX 1.1，返回 `(XML, 轨迹点数)`。
@@ -772,5 +994,143 @@ mod tests {
         assert_eq!(points, 1, "lat=999 的点必须被丢掉");
         assert!(gpx.contains("<trkpt lat=\"31.000000\" lon=\"121.000000\">"));
         assert!(!gpx.contains("999.000000"));
+    }
+
+    #[test]
+    fn workout_splits_csv_exports_km_splits_and_manual_laps_for_excel() {
+        use crate::models::{WorkoutLapRow, WorkoutSeriesSummary, WorkoutSplitRow};
+
+        let series = WorkoutSeries {
+            workout_id: "w-run-1".into(),
+            samples: vec![],
+            route: vec![],
+            pauses: vec![],
+            splits: vec![
+                WorkoutSplitRow {
+                    index: 1,
+                    start_time: "2026-12-07T07:00:00Z".into(),
+                    end_time: "2026-12-07T07:05:12Z".into(),
+                    distance_m: 1000.0,
+                    duration_seconds: 312,
+                    pace_min_per_km: Some(5.2),
+                    avg_hr: Some(146),
+                    max_hr: Some(154),
+                    elevation_gain_m: Some(8.5),
+                    elevation_loss_m: Some(3.0),
+                    partial: false,
+                    avg_cadence_spm: Some(174.5),
+                },
+                WorkoutSplitRow {
+                    index: 2,
+                    start_time: "2026-12-07T07:05:12Z".into(),
+                    end_time: "2026-12-07T07:07:30Z".into(),
+                    distance_m: 420.0,
+                    duration_seconds: 138,
+                    pace_min_per_km: Some(5.476),
+                    avg_hr: None,
+                    max_hr: None,
+                    elevation_gain_m: None,
+                    elevation_loss_m: None,
+                    partial: true,
+                    avg_cadence_spm: None,
+                },
+            ],
+            laps: vec![WorkoutLapRow {
+                index: 1,
+                start_time: "2026-12-07T07:00:00Z".into(),
+                end_time: "2026-12-07T07:04:00Z".into(),
+                distance_m: 800.0,
+                duration_seconds: 240,
+                avg_hr: Some(152),
+                max_hr: Some(161),
+                avg_cadence_spm: Some(178.0),
+                pool: None,
+            }],
+            summary: WorkoutSeriesSummary::default(),
+            climbs: None,
+            strength: None,
+        };
+
+        let (csv, rows) = to_workout_splits_csv(&series).unwrap();
+        assert_eq!(rows, 3);
+        assert!(csv.starts_with(UTF8_BOM));
+        let lines: Vec<_> = csv.lines().collect();
+        assert_eq!(lines[0], format!("{UTF8_BOM}{WORKOUT_SPLITS_CSV_HEADER}"));
+        assert!(!lines[0].contains("swolf"), "跑步表不该带泳池列");
+        assert!(lines[1].starts_with(
+            "km_split,1,2026-12-07T07:00:00Z,2026-12-07T07:05:12Z,1000,1,312,00:05:12,5.2,\"5'12\"\"\",146,154,174.5,8.5,3,false"
+        ));
+        assert!(
+            lines[2].ends_with(",,,,,,true"),
+            "缺失的心率、步频、海拔必须留空而非补 0: {}",
+            lines[2]
+        );
+        assert!(lines[3].starts_with(
+            "lap,1,2026-12-07T07:00:00Z,2026-12-07T07:04:00Z,800,0.8,240,00:04:00,5,\"5'00\"\"\",152,161,178,,,"
+        ));
+    }
+
+    #[test]
+    fn workout_splits_csv_exports_pool_lengths_and_protects_formulas() {
+        use crate::decoder::PoolLength;
+        use crate::models::{WorkoutLapRow, WorkoutSeriesSummary};
+
+        let series = WorkoutSeries {
+            workout_id: "w-swim-1".into(),
+            samples: vec![],
+            route: vec![],
+            pauses: vec![],
+            splits: vec![],
+            laps: vec![WorkoutLapRow {
+                index: 1,
+                start_time: "=2026-12-07T19:30:00Z".into(),
+                end_time: "2026-12-07T19:30:32Z".into(),
+                distance_m: 25.0,
+                duration_seconds: 32,
+                avg_hr: Some(131),
+                max_hr: Some(138),
+                avg_cadence_spm: None,
+                pool: Some(PoolLength {
+                    stroke: Some("freestyle".into()),
+                    stroke_code: Some(2),
+                    stroke_count: Some(19),
+                    stroke_rate_spm: Some(35.6),
+                    distance_per_stroke_m: Some(1.32),
+                    swolf: Some(51),
+                    pace_s_per_100m: Some(128.0),
+                    swim_ms: Some(32_000),
+                    rest_after_seconds: Some(20),
+                }),
+            }],
+            summary: WorkoutSeriesSummary::default(),
+            climbs: None,
+            strength: None,
+        };
+
+        let (csv, rows) = to_workout_splits_csv(&series).unwrap();
+        assert_eq!(rows, 1);
+        let lines: Vec<_> = csv.lines().collect();
+        assert!(lines[0].contains(",stroke,stroke_count,"));
+        assert!(lines[1].contains("pool_length,1,'=2026-12-07T19:30:00Z,"));
+        assert!(lines[1].ends_with(",freestyle,19,35.6,1.32,51,128,20"));
+    }
+
+    #[test]
+    fn workout_splits_csv_refuses_empty_series() {
+        use crate::models::WorkoutSeriesSummary;
+
+        let empty = WorkoutSeries {
+            workout_id: "w-empty".into(),
+            samples: vec![],
+            route: vec![],
+            pauses: vec![],
+            splits: vec![],
+            laps: vec![],
+            summary: WorkoutSeriesSummary::default(),
+            climbs: None,
+            strength: None,
+        };
+        let err = to_workout_splits_csv(&empty).unwrap_err();
+        assert!(err.contains("没有可导出的分段"), "{err}");
     }
 }

@@ -103,15 +103,15 @@ export interface LandingPack {
 export const DOCUMENT_META: Record<'zh' | 'en', LandingMeta> = {
   "zh": {
     "title": "ZeppBridge · 手表记录，自己的档案",
-    "description": "把 Amazfit / Zepp 的心率、睡眠和运动保存为本地健康档案。查看合成 v3 示例，下载公开稳定版。免费、开源。",
+    "description": "把 Amazfit / Zepp 的心率、睡眠和运动保存为本地健康档案。在线试玩交互演示，或下载 Windows、macOS、Linux 稳定版。免费、开源。",
     "ogTitle": "ZeppBridge · 手表记录，自己的档案",
-    "ogDescription": "把 Amazfit / Zepp 的心率、睡眠和运动保存为本地健康档案。查看合成 v3 示例，下载公开稳定版。免费、开源。"
+    "ogDescription": "把 Amazfit / Zepp 的心率、睡眠和运动保存为本地健康档案。在线试玩交互演示，或下载 Windows、macOS、Linux 稳定版。免费、开源。"
   },
   "en": {
     "title": "ZeppBridge · Your watch records. Your own archive.",
-    "description": "Keep Amazfit / Zepp heart rate, sleep and workouts in a local health archive. Explore the synthetic v3 sample or download the public stable release. Free and open source.",
+    "description": "Keep Amazfit / Zepp heart rate, sleep and workouts in a local health archive. Try the interactive demo or download the stable release for Windows, macOS and Linux. Free and open source.",
     "ogTitle": "ZeppBridge · Your watch records. Your own archive.",
-    "ogDescription": "Keep Amazfit / Zepp heart rate, sleep and workouts in a local health archive. Explore the synthetic v3 sample or download the public stable release. Free and open source."
+    "ogDescription": "Keep Amazfit / Zepp heart rate, sleep and workouts in a local health archive. Try the interactive demo or download the stable release for Windows, macOS and Linux. Free and open source."
   }
 };
 
@@ -256,6 +256,8 @@ const applyDocumentLanguage = (value: LandingLocale) => {
   setMeta('property', 'og:title', meta.ogTitle);
   setMeta('property', 'og:description', meta.ogDescription);
   setMeta('property', 'og:locale', OG_LOCALE[value]);
+  setMeta('name', 'twitter:title', meta.ogTitle);
+  setMeta('name', 'twitter:description', meta.ogDescription);
 };
 
 const locale = ref<LandingLocale>('zh');

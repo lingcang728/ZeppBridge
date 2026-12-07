@@ -377,6 +377,17 @@ No token or API key is needed. Add `"env": {"ZEPPBRIDGE_DATA_DIR": "…"}` when
 the library is not next to the executable. `mcp-config-example.json` in the
 tools archive has the same snippet.
 
+For YAML-configured clients such as [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp) (`~/.hermes/config.yaml`), pass the same `command`, `args` and `env`:
+
+```yaml
+mcp_servers:
+  zeppbridge:
+    command: "/opt/zeppbridge/zeppbridge-mcp"   # where you unpacked the tools
+    args: []                                     # ["--scope", "task"] limits it to what the app's task page shares
+    env:
+      ZEPPBRIDGE_DATA_DIR: "/home/you/zeppbridge/data"   # absolute path to the library
+```
+
 ### Access scope (`--scope`)
 
 The process accepts `--scope` and `--version` (prints the version and exits).

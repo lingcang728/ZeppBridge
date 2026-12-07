@@ -65,7 +65,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: 'プライバシーとセキュリティ', text: '認証情報はシステムが保護します。トークンがログに書き込まれることはありません。', icon: 'browser-login' },
       { id: 'filename', title: 'ファイル名', text: 'AI 用に準備するファイルの名前を自分で決められます。', icon: 'document' },
       { id: 'folder', title: 'データを持ち出す', text: 'データはこのパソコン内のフォルダーにあります。記録したスコア、プラン、AI タスクを 1 つの JSON に書き出せます。', icon: 'database' },
-      { id: 'language', title: '15 の言語', text: '簡体字・繁体字中国語、英語、スペイン語などに対応。いつでも切り替えられます。', icon: 'profile' },
+      { id: 'language', title: '16 の言語', text: '簡体字・繁体字中国語、日本語、英語、スペイン語などに対応。いつでも切り替えられます。', icon: 'profile' },
     ],
   },
   nav: [

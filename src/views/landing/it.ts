@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   meta: {
     title: 'ZeppBridge · I dati del tuo orologio. Il tuo archivio personale.',
-    description: 'Conserva in locale frequenza cardiaca, sonno e allenamenti di Amazfit e Zepp. Esplora l’esempio sintetico v3 o scarica la versione pubblica stabile. Gratuito e open source.',
+    description: 'Conserva in locale frequenza cardiaca, sonno e allenamenti di Amazfit e Zepp. Prova la demo interattiva o scarica la versione pubblica stabile. Gratuito e open source.',
     ogTitle: 'ZeppBridge · I dati del tuo orologio. Il tuo archivio personale.',
-    ogDescription: 'Conserva in locale frequenza cardiaca, sonno e allenamenti di Amazfit e Zepp. Esplora l’esempio sintetico v3 o scarica la versione pubblica stabile. Gratuito e open source.',
+    ogDescription: 'Conserva in locale frequenza cardiaca, sonno e allenamenti di Amazfit e Zepp. Prova la demo interattiva o scarica la versione pubblica stabile. Gratuito e open source.',
   },
   copy: {
     nav: {

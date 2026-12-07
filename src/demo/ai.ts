@@ -7,6 +7,7 @@
 import { at, dayKey } from './rng';
 import type { DemoData } from './dataset';
 import { CATEGORY_METRICS } from '../lib/aiTask/metrics';
+import { FOOD_EXCLUSION } from '../lib/aiTask/categories';
 import { demoText } from './texts';
 import type {
   AiTask, AiTaskCategory, AiTaskCategoryRange, AiTaskCoverage, AiTaskIssue, AiTaskPrepareResult,
@@ -56,10 +57,13 @@ const UNIT_OF: Record<string, string> = {
   distance_meters: 'm', moving_seconds: 's', calories: 'kcal', avg_hr: 'bpm', max_hr: 'bpm', min_hr: 'bpm', total_steps: '步',
   elevation_gain_m: 'm', elevation_loss_m: 'm', training_load: 'load', vo2max: 'ml/kg/min', duration_minutes: 'min', score: 'score',
   deep_minutes: 'min', light_minutes: 'min', rem_minutes: 'min', awake_minutes: 'min', wake_count: 'count',
-  resting_hr: 'bpm', hrv: 'ms', readiness: 'score', stress: 'score', respiratory_rate: '次/分', spo2: '%', steps: '步', heart_rate: 'bpm',
+  resting_hr: 'bpm', hrv: 'ms', readiness: 'score', stress: 'score', respiratory_rate: '次/分', spo2: '%', spo2_odi: 'events/h', steps: '步', heart_rate: 'bpm',
+  intake_calories: 'kcal', intake_protein_g: 'g', intake_fat_g: 'g', intake_carbs_g: 'g',
 };
 
-const daysOf = (data: DemoData, category: AiTaskCategory): Set<string> => {
+const FOOD_METRICS = ['intake_calories', 'intake_protein_g', 'intake_fat_g', 'intake_carbs_g'] as const;
+
+const daysOf = (data: DemoData, category: AiTaskCategory, excluded: string[] = []): Set<string> => {
   switch (category) {
     case 'workout': return data.workoutDays;
     case 'sleep': return data.sleepDays;
@@ -67,7 +71,13 @@ const daysOf = (data: DemoData, category: AiTaskCategory): Set<string> => {
     case 'resting_hr': return new Set((data.metrics.resting_hr ?? []).map((point) => point.date));
     case 'heart_rate': return new Set(data.metrics.steps.map((point) => point.date));
     case 'training': return new Set(data.metrics.training_load.map((point) => point.date));
-    case 'body': return new Set(data.metrics.weight.map(point => point.date));
+    case 'body': {
+      const dates = new Set(data.metrics.weight.map((point) => point.date));
+      if (!excluded.includes(FOOD_EXCLUSION)) {
+        for (const point of data.metrics.intake_calories ?? []) dates.add(point.date);
+      }
+      return dates;
+    }
     default: return new Set();
   }
 };
@@ -84,12 +94,16 @@ export const demoPreview = (data: DemoData, task: AiTask): AiTaskPreview => {
   const coverage: AiTaskCoverage[] = [];
   const warnings: AiTaskIssue[] = [];
   let enabledDays = 0;
+  let foodDays = 0;
 
   for (const category of DATA_CATEGORIES) {
     const setting = task.categories.find((item) => item.category === category);
     if (!setting?.enabled) continue;
-    const have = daysOf(data, category);
-    const metrics = (CATEGORY_METRICS[category] ?? []).slice(0, 12);
+    const excluded = setting.excluded_metrics ?? [];
+    const includeFood = category === 'body' && !excluded.includes(FOOD_EXCLUSION);
+    const have = daysOf(data, category, excluded);
+    const baseMetrics = (CATEGORY_METRICS[category] ?? []).slice(0, 12);
+    const metrics = includeFood ? [...baseMetrics, ...FOOD_METRICS] : baseMetrics;
     const rows = anchors.map((anchor, index) => {
       const end = setting.include_workout_day ? anchor : at(anchor, -1);
       // 挑了日子的类别只交那几天（同真实后端 gather 的筛法），不是从最早那天到今天的整段。
@@ -113,11 +127,12 @@ export const demoPreview = (data: DemoData, task: AiTask): AiTaskPreview => {
     const total = merged ? unionDays.length : rows[0].days.length;
     const got = merged ? unionCovered.length : rows[0].covered.length;
     enabledDays += total;
+    if (includeFood) foodDays += (data.metrics.intake_calories ?? []).filter((p) => unionDays.includes(p.date)).length;
     if (got === 0) warnings.push({ code: 'ui.ai_task.warn.category_missing', message: '该类别在所选时间窗内没有数据', params: { category } });
     else if (got < total) warnings.push({ code: 'ui.ai_task.warn.partial_coverage', message: '时间窗内只有部分日期有数据', params: { category, days_in_range: total, days_with_data: got } });
   }
 
-  const bytes = Math.round(enabledDays * 1020 + 2400);
+  const bytes = Math.round(enabledDays * 1020 + foodDays * 180 + 2400);
   const tokens = Math.round(bytes / 29);
   const workouts: AiTaskWorkoutBrief[] = picked.map((w) => ({
     workout_id: w.workout_id, workout_type: w.effective_type, start_time: w.start_time, end_time: w.end_time,

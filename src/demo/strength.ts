@@ -1,4 +1,5 @@
 import { at, iso } from './rng';
+import { DEMO_ZEPP_SOURCE } from './sports';
 import { demoText } from './texts';
 import type { StrengthCatalogAction, StrengthCatalogResult, StrengthSetRow, StrengthWorkoutDetail, Workout } from '../types';
 
@@ -121,7 +122,7 @@ export const buildStrengthWorkouts = (now: Date, days: number, deviceId: string)
     out.push({
       workout_id: String(Math.floor(start.getTime() / 1000)),
       workout_type: 'strength', normalized_type: 'strength', type_source: 'numeric_mapped', user_override: null,
-      effective_type: 'strength', custom_label: null, zepp_type: 52, zepp_source: null,
+      effective_type: 'strength', custom_label: null, zepp_type: 52, zepp_source: DEMO_ZEPP_SOURCE,
       start_time: draft.start_time, end_time: iso(end),
       distance_meters: undefined, moving_seconds: seconds, calories: Math.round(seconds / 60 * 6.2),
       avg_hr: draft.avg_hr, max_hr: (draft.avg_hr ?? 112) + 36, min_hr: (draft.avg_hr ?? 112) - 30,

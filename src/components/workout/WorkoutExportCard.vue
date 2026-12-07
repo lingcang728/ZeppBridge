@@ -10,9 +10,9 @@ import { isTauri } from '../../composables/useTauriApi';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
 
-defineProps<{ exportBusy: boolean; exportedNote: string | null; actionError: string | null }>();
+defineProps<{ exportBusy: boolean; exportedNote: string | null; actionError: string | null; hasSplits?: boolean }>();
 const format = defineModel<ExportFormat>('format', { required: true });
-const emit = defineEmits<{ export: [] }>();
+const emit = defineEmits<{ export: []; saveSplitsCsv: [] }>();
 const t = useMessages(workoutDetailMessages);
 const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
 </script>
@@ -31,6 +31,7 @@ const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
       @update:model-value="(value) => { format = value as ExportFormat; }"
     />
     <button class="button primary wide" type="button" :disabled="exportBusy" @click="emit('export')"><GlyphTile name="cloud-output" :size="20" />{{ format === 'fit' ? t.saveFit : t.exportGo(format.toUpperCase()) }}</button>
+    <button v-if="hasSplits && isTauri()" class="button secondary wide splits-btn" type="button" :disabled="exportBusy" @click="emit('saveSplitsCsv')"><Icon name="table" :size="15" />{{ t.saveSplitsCsv }}</button>
     <p v-if="exportedNote" class="action-note ok" role="status"><Icon name="circle-check" :size="13" />{{ exportedNote }}</p>
     <p v-if="actionError" class="action-note bad" role="alert"><Icon name="warning" :size="13" />{{ actionError }}</p>
   </section>
@@ -42,6 +43,7 @@ const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
 .card-sub { margin: 0 0 12px; color: var(--muted); font-size: var(--fs-sm); }
 .wide { width: 100%; min-height: 42px; margin-top: 12px; }
+.splits-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; }
 .action-note { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: var(--fs-sm); }
 .action-note.ok { color: var(--accent); } .action-note.bad { color: var(--danger); }
 </style>

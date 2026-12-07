@@ -7,6 +7,7 @@
 - [Helio 表带能用吗？](#helio)
 - [Windows 或浏览器说下载的文件危险](#windows-warning)
 - [AI 能直接读我的数据吗，不用复制粘贴？](#ai-direct)
+- [从 2.x 升级需要注意什么？](#upgrade-from-2x)
 
 <a id="relay"></a>
 
@@ -88,3 +89,9 @@ macOS 首次打开另有步骤，见 [README 的 macOS 首次打开](../../READM
 - **全自动交给 AI（Windows）。** 打开**设置 › 交给 AI 工具 › 全自动交给 AI**：交出去以后，ZeppBridge 会打开 AI 网站，替你粘贴文件和开场白并发送，随时按 Esc 停下。不开的话，文件已经在剪贴板里，在对话框里按 Ctrl+V（Mac 上 ⌘V）就行。
 
 完整用法（包括让 AI 排训练计划、发到手表）见[交给 AI 指南](ai.zh-CN.md)。
+
+<a id="upgrade-from-2x"></a>
+
+## 从 2.x 升级需要注意什么？
+
+升级前建议先另存一份旧版数据库备份。数据库迁移到 3.x 后为单向升级，无法再交回 2.x 打开。

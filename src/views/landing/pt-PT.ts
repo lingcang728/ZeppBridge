@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   "meta": {
     "title": "ZeppBridge · O relógio regista. O arquivo é seu.",
-    "description": "Guarde localmente os dados Amazfit e Zepp. Explore o exemplo sintético v3 ou obtenha a versão pública estável. Gratuito e de código aberto.",
+    "description": "Guarde localmente os dados Amazfit e Zepp. Experimente a demonstração interativa ou transfira a versão pública estável. Gratuito e de código aberto.",
     "ogTitle": "ZeppBridge · O relógio regista. O arquivo é seu.",
-    "ogDescription": "Guarde localmente os dados Amazfit e Zepp. Explore o exemplo sintético v3 ou obtenha a versão pública estável. Gratuito e de código aberto."
+    "ogDescription": "Guarde localmente os dados Amazfit e Zepp. Experimente a demonstração interativa ou transfira a versão pública estável. Gratuito e de código aberto."
   },
   "copy": {
     "nav": {

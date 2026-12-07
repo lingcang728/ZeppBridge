@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   meta: {
     "title": "ZeppBridge · 시계 기록, 나만의 기록 보관소.",
-    "description": "Amazfit / Zepp의 심박수, 수면, 운동 기록을 로컬 건강 기록 보관소에 보관하세요. 합성 데이터로 만든 v3 예시를 살펴보거나 공개 안정 버전을 내려받을 수 있습니다. 무료이며 오픈 소스입니다.",
+    "description": "Amazfit / Zepp의 심박수, 수면, 운동 기록을 로컬 건강 기록 보관소에 보관하세요. 온라인 인터랙티브 데모를 직접 체험하거나 공개 안정 버전을 내려받을 수 있습니다. 무료이며 오픈 소스입니다.",
     "ogTitle": "ZeppBridge · 시계 기록, 나만의 기록 보관소.",
-    "ogDescription": "Amazfit / Zepp의 심박수, 수면, 운동 기록을 로컬 건강 기록 보관소에 보관하세요. 합성 데이터로 만든 v3 예시를 살펴보거나 공개 안정 버전을 내려받을 수 있습니다. 무료이며 오픈 소스입니다."
+    "ogDescription": "Amazfit / Zepp의 심박수, 수면, 운동 기록을 로컬 건강 기록 보관소에 보관하세요. 온라인 인터랙티브 데모를 직접 체험하거나 공개 안정 버전을 내려받을 수 있습니다. 무료이며 오픈 소스입니다."
   },
   copy: {
     "nav": {

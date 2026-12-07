@@ -2282,7 +2282,7 @@ export default {
 "demo/texts": {
     nickname: 'Użytkownik demo',
     lifeEvent: 'Rozpoczęcie treningu do półmaratonu',
-    noteMine: 'W środy wieczorem stałe pływanie; bez biegania w ten dzień',
+    noteMine: 'Pływam regularnie w czwartkowe wieczory; bez mocnych treningów tego dnia',
     noteProposed: 'Lewe kolano boli po 15 km; podzielić długie wybiegania',
     taskTitle: (month: number, day: number) => `Ostatnie 14 dni · ${month}/${day}`,
     taskFile: 'ostatnie 14 dni',
@@ -2305,6 +2305,15 @@ export default {
     authorReplyNaps: 'Dziękuję! Drzemki są już widoczne w szczegółach snu, a trening siłowy w podsumowaniu tygodnia planuję dodać w następnej wersji.',
     assistedBackExtension: 'Wznosy tułowia z asystą',
     letterReplyDates: 'Przydałoby się wyświetlanie dat w formacie systemowym (dzień/miesiąc); teraz jest zawsze miesiąc/dzień.',
+    titleLongRun: 'Niedzielne długie wybieganie nad rzeką',
+    memoLongRun: 'Przez pierwsze 8 km utrzymywałem równe tętno, końcówkę przyspieszyłem z wiatrem w plecy; lewe kolano bez dolegliwości.',
+    titleHike: 'Pętla przez północny grzbiet',
+    memoHike: 'Kijki trekkingowe oszczędziły mi sił na podejściach; na zejściu uważałem, żeby oszczędzić kolana.',
+    titlePadel: 'Piątkowa gra deblowa w padla',
+    memoSwim: 'Krótka przerwa przy ścianie co 200 m, na koniec kilka długości stylem klasycznym, by rozluźnić barki.',
+    strengthAlias: 'Unoszenie hantli bokiem w staniu',
+    mcpWriteNote: 'Lewe kolano boli po 15 km; długie wybiegania trzeba dzielić na odcinki',
+    mcpWriteTrip: 'Podróż służbowa (Szanghaj)',
   },
 // Source: src/i18n/errors.ts
 "i18n/errors": {
@@ -2811,6 +2820,10 @@ export default {
     visceral_fat: 'Tłuszcz trzewny',
     bmr: 'Metabolizm podstawowy',
     body_balance_score: 'Ocena równowagi ciała',
+    intake_calories: 'Spożyte kalorie',
+    intake_protein_g: 'Białko',
+    intake_fat_g: 'Tłuszcze',
+    intake_carbs_g: 'Węglowodany',
     distance_meters: 'Dystans',
     moving_seconds: 'Czas ruchu',
     calories: 'Kalorie',
@@ -5111,11 +5124,20 @@ Zasady:
 
     exportAria: 'Eksport i udostępnianie',
     exportTitle: 'Eksport i udostępnianie',
-    exportSub: 'Kopiuj JSON, CSV lub GPX albo wybierz folder, aby zapisać ten trening jako plik FIT.',
+    exportSub: 'Kopiuj JSON, CSV lub GPX albo zapisz ten trening jako plik FIT lub tabelę CSV z międzyczasami, gotową do otwarcia w Excelu.',
     exportFormatAria: 'Format eksportu',
     exportGo: (format: string) => `Kopiuj dane ${format}`,
     saveFit: 'Zapisz plik FIT',
     savedFit: 'Plik FIT został zapisany',
+    saveSplitsCsv: 'Zapisz tabelę międzyczasów (.csv)',
+    saveSplitsCsvDialog: 'Zapisz CSV z międzyczasami i okrążeniami',
+    savedSplitsCsv: (rows: number) =>
+      plural(rows, {
+        one: 'Zapisano tabelę CSV z międzyczasami (' + rows + ' wiersz), gotową do otwarcia w Excelu',
+        few: 'Zapisano tabelę CSV z międzyczasami (' + rows + ' wiersze), gotową do otwarcia w Excelu',
+        many: 'Zapisano tabelę CSV z międzyczasami (' + rows + ' wierszy), gotową do otwarcia w Excelu',
+        other: 'Zapisano tabelę CSV z międzyczasami (' + rows + ' wiersza), gotową do otwarcia w Excelu',
+      }),
     exportFailed: 'Eksport nie powiódł się',
 
     preparing: 'Przygotowywanie…',

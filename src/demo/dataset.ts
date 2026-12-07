@@ -7,6 +7,7 @@
  */
 import { at, clamp, dayKey, iso, makeRng, round, type Rng } from './rng';
 import { buildStrengthWorkouts } from './strength';
+import { buildSportWorkouts, DEMO_ZEPP_SOURCE } from './sports';
 import { metricExtrema } from '../lib/metricSeries';
 import type { MetricSeries, MetricSeriesPoint, NightTrack, SleepSession, SleepStageSlice, Workout } from '../types';
 
@@ -39,6 +40,7 @@ const METRIC_UNITS: Record<string, string> = {
   bone_mass: 'kg', visceral_fat: 'level', bmr: 'kcal', height: 'cm', protein_rate: '%',
   active_calories: 'kcal', active_minutes: 'min', pai_daily: 'score', pai_total: 'score',
   lactate_threshold_hr: 'bpm', lactate_threshold_pace: '秒/公里', sleep_hrv: 'ms',
+  spo2_odi: 'events/h', intake_calories: 'kcal', intake_protein_g: 'g', intake_fat_g: 'g', intake_carbs_g: 'g',
 };
 
 /* —— 睡眠 —— */
@@ -178,7 +180,7 @@ const buildWorkouts = (now: Date, rng: Rng): Workout[] => {
       effective_type: plan.kind,
       custom_label: null,
       zepp_type: plan.zepp,
-      zepp_source: null,
+      zepp_source: DEMO_ZEPP_SOURCE,
       start_time: iso(start),
       end_time: iso(end),
       distance_meters: Math.round(km * 1000),
@@ -214,12 +216,12 @@ const buildWorkouts = (now: Date, rng: Rng): Workout[] => {
 };
 
 /* —— 日指标 —— */
-/** `strength` 只计入训练负荷：不改「这天跑没跑」，也就不改步数等随机序列。 */
-const buildMetrics = (now: Date, rng: Rng, sleeps: SleepSession[], workouts: Workout[], strength: Workout[] = []): Record<string, MetricSeriesPoint[]> => {
+/** `extraWorkouts` 只计入训练负荷：不改「这天跑没跑」，也就不改步数等随机序列。 */
+const buildMetrics = (now: Date, rng: Rng, sleeps: SleepSession[], workouts: Workout[], extraWorkouts: Workout[] = []): Record<string, MetricSeriesPoint[]> => {
   const sleepScore = new Map(sleeps.map((s) => [dayKey(new Date(s.end_time)), s.score ?? 0]));
   const ranDays = new Set(workouts.map((w) => dayKey(new Date(w.start_time))));
   const loadByDay = new Map<string, number>();
-  for (const w of [...workouts, ...strength]) loadByDay.set(dayKey(new Date(w.start_time)), (loadByDay.get(dayKey(new Date(w.start_time))) ?? 0) + (w.training_load ?? 0));
+  for (const w of [...workouts, ...extraWorkouts]) loadByDay.set(dayKey(new Date(w.start_time)), (loadByDay.get(dayKey(new Date(w.start_time))) ?? 0) + (w.training_load ?? 0));
   const out: Record<string, MetricSeriesPoint[]> = Object.fromEntries(Object.keys(METRIC_UNITS).map((name) => [name, []]));
   for (let back = DAYS - 1; back >= 0; back -= 1) {
     const date = dayKey(at(now, -back));
@@ -270,7 +272,29 @@ const buildMetrics = (now: Date, rng: Rng, sleeps: SleepSession[], workouts: Wor
     if (slept) push('sleep_score', { value: slept });
     push('respiratory_rate', { value: round(rng.between(14.1, 15.7), 1) });
   }
+  buildExtraMetrics(now, sleepScore, out);
   return out;
+};
+
+/** 饮食（最近 4 个月、每周漏记一两天）与夜间缺氧指数（有睡眠才有）：用独立种子，不碰主随机序列。 */
+const buildExtraMetrics = (now: Date, sleepScore: Map<string, number>, out: Record<string, MetricSeriesPoint[]>) => {
+  const rng = makeRng(DEMO_SEED + 340);
+  for (let back = DAYS - 1; back >= 0; back -= 1) {
+    const date = dayKey(at(now, -back));
+    const odiRoll = round(rng.between(0.5, 3.8), 1);
+    const skipFood = rng.chance(0.22);
+    const kcal = Math.round(rng.between(1840, 2560));
+    const protein = Math.round(rng.between(98, 152));
+    const fat = Math.round(rng.between(54, 82));
+    if (sleepScore.has(date)) out.spo2_odi.push({ date, value: odiRoll });
+    if (back < 120 && !skipFood) {
+      const carbs = Math.max(140, Math.round((kcal - protein * 4 - fat * 9) / 4));
+      out.intake_calories.push({ date, value: protein * 4 + fat * 9 + carbs * 4 });
+      out.intake_protein_g.push({ date, value: protein });
+      out.intake_fat_g.push({ date, value: fat });
+      out.intake_carbs_g.push({ date, value: carbs });
+    }
+  }
 };
 
 /* —— 心率：最近 24 小时每分钟一点，夜里低、白天缓缓起伏、运动那段抬高，昨天下午有一段没戴表 —— */
@@ -321,14 +345,16 @@ export const buildDemoData = (now: Date = new Date()): DemoData => {
   const rng = makeRng(DEMO_SEED);
   const sleeps = buildSleeps(now, rng);
   const workouts = buildWorkouts(now, rng);
-  // 力量训练不吃随机序列：跑步、睡眠、步数、心率等既有演示数据逐字不变，只多进训练负荷。
+  // 力量训练与其余运动不吃主随机序列：跑步、睡眠、步数、心率等既有演示数据逐字不变，只多进训练负荷。
   const strength = buildStrengthWorkouts(now, DAYS, DEMO_DEVICE_ID);
-  const allWorkouts = [...workouts, ...strength].sort((a, b) => b.start_time.localeCompare(a.start_time));
+  const sports = buildSportWorkouts(now, DAYS, DEMO_DEVICE_ID);
+  const extraWorkouts = [...strength, ...sports];
+  const allWorkouts = [...workouts, ...extraWorkouts].sort((a, b) => b.start_time.localeCompare(a.start_time));
   return {
     now,
     sleeps,
     workouts: allWorkouts,
-    metrics: buildMetrics(now, rng, sleeps, workouts, strength),
+    metrics: buildMetrics(now, rng, sleeps, workouts, extraWorkouts),
     heart: buildHeart(now, rng, workouts),
     stress: buildStress(now, rng),
     sleepDays: new Set(sleeps.map((s) => dayKey(new Date(s.end_time)))),

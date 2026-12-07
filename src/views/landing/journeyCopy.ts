@@ -22,8 +22,10 @@ export interface JourneyCopy {
   macInstall: string; copyCommand: string; copied: string;
   system: string;
   starOnGithub: string;
-  /** 下载区版本号旁的小链接，去 /changelog/。 */
+  /** 下载区版本号旁的小链接，去 /changelog/、/letters/ 与文档索引。 */
   changelog: string;
+  letters: string;
+  docs: string;
 }
 
 const zh: JourneyCopy = {
@@ -88,6 +90,8 @@ const zh: JourneyCopy = {
   system: '跟随系统',
   starOnGithub: '在 GitHub 上加星',
   changelog: '更新日志',
+  letters: '作者来信',
+  docs: '文档与 FAQ',
 };
 const zhTW: JourneyCopy = {
   title: ['腕上所記，', '盡歸於你。'],
@@ -151,6 +155,8 @@ const zhTW: JourneyCopy = {
   system: '跟隨系統',
   starOnGithub: '在 GitHub 上給予星標',
   changelog: '更新紀錄',
+  letters: '作者來信',
+  docs: '文件與 FAQ',
 };
 
 
@@ -216,9 +222,13 @@ const en: JourneyCopy = {
   system: 'System',
   starOnGithub: 'Star on GitHub',
   changelog: 'Changelog',
+  letters: 'Letters',
+  docs: 'Docs & FAQ',
 };
 
-function pack(partial: Pick<JourneyCopy, 'title' | 'lead' | 'nav' | 'groups' | 'links' | 'themes' | 'motionTitle' | 'motionLead' | 'motions' | 'recordsTitle' | 'records' | 'aiTitle' | 'aiLead' | 'you' | 'reply' | 'turns' | 'beats' | 'settingsTitle' | 'settingsLead' | 'settings' | 'demoTitle' | 'demoLead' | 'demoStart' | 'demoReset' | 'demoTabs' | 'back' | 'downloadTitle' | 'downloadLead' | 'downloadPending' | 'install' | 'system' | 'starOnGithub'> & Partial<Pick<JourneyCopy, 'windowsBlocked' | 'macInstall' | 'copyCommand' | 'copied' | 'changelog'>>): JourneyCopy {
+type OptionalJourneyKeys = 'windowsBlocked' | 'macInstall' | 'copyCommand' | 'copied' | 'changelog';
+
+function pack(partial: Omit<JourneyCopy, OptionalJourneyKeys> & Partial<Pick<JourneyCopy, OptionalJourneyKeys>>): JourneyCopy {
   // 还没翻的语言先回落英文。
   return { windowsBlocked: en.windowsBlocked, macInstall: en.macInstall, copyCommand: en.copyCommand, copied: en.copied, changelog: en.changelog, ...partial };
 }
@@ -286,6 +296,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'システム',
     starOnGithub: 'GitHub でスターを付ける',
     changelog: '変更履歴',
+    letters: '作者からの手紙',
+    docs: 'ドキュメントとよくある質問',
   }),
   ca: pack({
     title: ['Tot el que recorda el teu canell.', 'És teu.'],
@@ -349,6 +361,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Sistema',
     starOnGithub: 'Afegir una estrella a GitHub',
     changelog: 'Registre de canvis',
+    letters: 'Cartes de l’autor',
+    docs: 'Documentació i preguntes freqüents',
   }),
   pl: pack({
     title: ['Wszystko, co pamięta Twój nadgarstek.', 'Należy tylko do Ciebie.'],
@@ -412,6 +426,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Systemowy',
     starOnGithub: 'Dodaj gwiazdkę na GitHubie',
     changelog: 'Dziennik zmian',
+    letters: 'Listy od autora',
+    docs: 'Dokumentacja i FAQ',
   }),
 
   it: pack({
@@ -476,6 +492,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Sistema',
     starOnGithub: 'Lascia una stella su GitHub',
     changelog: 'Registro modifiche',
+    letters: 'Lettere dell’autore',
+    docs: 'Documentazione e FAQ',
   }) satisfies JourneyCopy,
   zh, en,
   // 한국어.
@@ -541,6 +559,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: '시스템 설정 따름',
     starOnGithub: 'GitHub에서 별 누르기',
     changelog: '변경 내역',
+    letters: '작성자의 편지',
+    docs: '문서 및 FAQ',
   }),
   'zh-TW': zhTW,
   es: pack({
@@ -600,6 +620,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Sistema',
     starOnGithub: 'Dar estrella en GitHub',
     changelog: 'Registro de cambios',
+    letters: 'Cartas del autor',
+    docs: 'Documentación y FAQ',
   }),
   fr: pack({
     title: ['Tout ce que retient votre poignet.', 'Rien qu’à vous.'],
@@ -658,6 +680,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Système',
     starOnGithub: 'Star sur GitHub',
     changelog: 'Notes de version',
+    letters: 'Lettres de l’auteur',
+    docs: 'Documentation et FAQ',
   }),
   de: pack({
     title: ['Alles, was dein Handgelenk festhält.', 'Ganz und gar deins.'],
@@ -716,6 +740,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'System',
     starOnGithub: 'Stern auf GitHub',
     changelog: 'Changelog',
+    letters: 'Briefe',
+    docs: 'Dokumentation & FAQ',
   }),
   nl: pack({
     title: ['Alles wat je pols onthoudt.', 'Helemaal van jou.'],
@@ -774,6 +800,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Systeem',
     starOnGithub: 'Ster op GitHub',
     changelog: 'Wijzigingsoverzicht',
+    letters: 'Brieven van de auteur',
+    docs: 'Documentatie en FAQ',
   }),
   'pt-BR': pack({
     title: ['Tudo o que seu pulso registra.', 'É seu, de verdade.'],
@@ -832,6 +860,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Sistema',
     starOnGithub: 'Dar estrela no GitHub',
     changelog: 'Histórico de alterações',
+    letters: 'Cartas do autor',
+    docs: 'Documentação e perguntas frequentes',
   }),
   'pt-PT': pack({
     title: ['Tudo o que o teu pulso regista.', 'É teu, de verdade.'],
@@ -890,6 +920,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Sistema',
     starOnGithub: 'Dar estrela no GitHub',
     changelog: 'Registo de alterações',
+    letters: 'Cartas do autor',
+    docs: 'Documentação e perguntas frequentes',
   }),
   ru: pack({
     title: ['Всё, что запомнило запястье,', 'остаётся вашим.'],
@@ -948,6 +980,8 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'Системная',
     starOnGithub: 'Оценить на GitHub',
     changelog: 'История изменений',
+    letters: 'Письма автора',
+    docs: 'Документация и FAQ',
   }),
   'hi-IN': pack({
     title: ['आपकी कलाई ने जो कुछ सहेजा,', 'वह सब आपका।'],
@@ -1006,5 +1040,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     system: 'सिस्टम',
     starOnGithub: 'GitHub पर स्टार दें',
     changelog: 'बदलावों का विवरण',
+    letters: 'लेखक के पत्र',
+    docs: 'दस्तावेज़ और FAQ',
   }),
 };

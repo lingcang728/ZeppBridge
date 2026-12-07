@@ -32,14 +32,14 @@ export type Locale =
 
 /** 语言选择器按这个顺序排：先内联三语，再语言包语言。 */
 export const LOCALES: readonly Locale[] = [
-  'zh', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'zh-TW',
+  'zh', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'ja', 'zh-TW',
 ];
 
 /**
  * 还在翻译的语言：语言包和各张表都备好了，但不进语言菜单、也不按系统语言自动选中——
  * 没翻完就露出来是半屏英文。pending 清零后挪进 `LOCALES` 和 `PACK_LOCALES` 即启用。
  */
-export const DRAFT_LOCALES: readonly Locale[] = ['ja'];
+export const DRAFT_LOCALES: readonly Locale[] = [];
 
 /**
  * 每种语言在界面上的自称——不翻译，「English」在中文界面里也写 English。
@@ -66,7 +66,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
 
 /** 靠语言包覆盖的语言；zh/en/es 的文案就地定义，没有语言包。 */
 export const PACK_LOCALES: readonly Locale[] = [
-  'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'zh-TW',
+  'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'ja', 'zh-TW',
 ];
 
 const isPackLocale = (value: Locale): boolean =>

@@ -66,7 +66,7 @@ const {
   workout, series, device, loading, error, actionError, exportedNote, activeFormat, exportBusy, displayType,
   insight, insightLoading, insightError, seriesError,
   typeOverrideBusy, typeOverrideChoices, changeWorkoutOverride,
-  loadDetail, exportRecord,
+  loadDetail, exportRecord, saveSplitsCsv,
 } = useWorkoutDetail(workoutId);
 /* reactive 包一层：模板里不用写 .value，状态（刚才那句提示）跟着卡走。 */
 const fit = reactive(useWorkoutFitCorrection(workoutId));
@@ -199,7 +199,15 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #series-status><WorkoutSeriesStatusCard :error="seriesError" @retry="loadDetail" /></template>
         <template #decoded><WorkoutDecodedCard :decoded="decodedMetrics" /></template>
         <template #export>
-          <WorkoutExportCard v-model:format="activeFormat" :export-busy="exportBusy" :exported-note="exportedNote" :action-error="actionError" @export="exportRecord" />
+          <WorkoutExportCard
+            v-model:format="activeFormat"
+            :export-busy="exportBusy"
+            :exported-note="exportedNote"
+            :action-error="actionError"
+            :has-splits="Boolean((series?.splits.length ?? 0) > 0 || (series?.laps.length ?? 0) > 0)"
+            @export="exportRecord"
+            @save-splits-csv="saveSplitsCsv"
+          />
         </template>
         <template #feel><WorkoutFeelCard :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></template>
         <template #provenance>

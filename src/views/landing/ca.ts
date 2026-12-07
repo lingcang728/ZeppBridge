@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   meta: {
     title: 'ZeppBridge · El teu rellotge registra. El teu arxiu, només teu.',
-    description: 'Desa localment les dades d’Amazfit i Zepp. Explora la mostra sintètica v3 o descarrega la versió pública estable. Gratuït i de codi obert.',
+    description: 'Desa localment les dades d’Amazfit i Zepp. Prova la demostració interactiva o descarrega la versió pública estable. Gratuït i de codi obert.',
     ogTitle: 'ZeppBridge · El teu rellotge registra. El teu arxiu, només teu.',
-    ogDescription: 'Desa localment les dades d’Amazfit i Zepp. Explora la mostra sintètica v3 o descarrega la versió pública estable. Gratuït i de codi obert.',
+    ogDescription: 'Desa localment les dades d’Amazfit i Zepp. Prova la demostració interactiva o descarrega la versió pública estable. Gratuït i de codi obert.',
   },
   copy: {
     nav: {

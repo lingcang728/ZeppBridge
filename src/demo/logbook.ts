@@ -61,7 +61,7 @@ export const createDemoLogbook = (data: DemoData): Record<string, DemoHandler> =
       : saved.shoe_mode === 'chosen' ? { shoe_id: saved.shoe_id, how: 'chosen' as const }
       : saved.shoe_mode === 'none' ? { shoe_id: null, how: 'none' as const }
       : fallback ? { shoe_id: fallback, how: 'default' as const } : { shoe_id: null, how: 'unknown' as const };
-    return { ...saved, watch_rpe: footwear === 'running' ? 6 : null, footwear, assigned,
+    return { ...saved, watch_rpe: workout.rpe ?? null, footwear, assigned,
       choices: shoes.map(s => ({ id: s.id!, name: s.name, sport: s.sport, retired: Boolean(s.retired_on) })) };
   };
   return {

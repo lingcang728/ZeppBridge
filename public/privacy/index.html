@@ -36,7 +36,7 @@
 <body>
   <header>
     <h1>Privacy Policy</h1>
-    <p>ZeppBridge · Published under the Linc Studio publisher display name · Effective 6 November 2026</p>
+    <p>ZeppBridge · Independent open-source project · Effective 7 December 2026</p>
     <nav class="lang" aria-label="Language">
       <a href="#en-policy">English</a>
       <a href="#zh-cn-policy" lang="zh-CN">简体中文</a>
@@ -48,7 +48,7 @@
       <p class="notice">Health and workout records are stored in a local SQLite database on your computer; ZeppBridge does not encrypt the whole database. The app sends no automatic usage telemetry or background crash reports. It contacts Zepp for sign-in and sync, and uses ZeppBridge services for the authorization relay and only for reports or letters that you choose to send.</p>
 
       <h2>1. Who and what this policy covers</h2>
-      <p>ZeppBridge is developed and published under the Linc Studio publisher display name. This policy covers the ZeppBridge desktop app, the <a href="https://zeppbridge.com/">zeppbridge.com</a> website, and the Cloudflare Pages services used for official Zepp authorization, voluntary problem reports, and letters to the author. ZeppBridge is an independent project, not an official Zepp or Amazfit product.</p>
+      <p>ZeppBridge is an independent open-source project maintained by its author. This policy covers the ZeppBridge desktop app, the <a href="https://zeppbridge.com/">zeppbridge.com</a> website, and the Cloudflare Pages services used for official Zepp authorization, voluntary problem reports, and letters to the author. ZeppBridge is not an official Zepp or Amazfit product.</p>
 
       <h2>2. Data stored on your computer</h2>
       <p>When you connect your Zepp account and sync, ZeppBridge downloads the records available from the connection you chose and processes them locally. Depending on the source and your device, records can include sleep, heart rate, steps, workouts, body measurements, other health metrics, and precise route coordinates. Some raw service responses may also be kept locally so records can be checked and reprocessed.</p>
@@ -66,13 +66,13 @@
       <p>The relay keeps a SHA-256 hash of the Zepp user ID, with registration and last-seen timestamps, as a long-term allow-list record for accounts that completed authorization. It does not keep the raw user ID or account name in this record. There is currently no automatic expiry for this hash; you can request its removal through the in-app privacy contact described below.</p>
 
       <h3>Optional AI handoff</h3>
-      <p>AI exports are prepared on your computer for the range and record types you select. ZeppBridge removes authentication fields and account, device, and serial identifiers; precise GPS coordinates are excluded by default. You may deliberately include a precise route only after changing the setting and confirming it. The app copies the prepared content to your clipboard or creates a local file, then opens the AI site you selected. It does not paste, upload, or submit the content for you. The AI provider receives data only if you paste or upload it there; that provider's privacy terms then apply.</p>
+      <p>AI exports are prepared on your computer for the range and record types you select. ZeppBridge removes authentication fields and account, device, and serial identifiers; precise GPS coordinates are excluded by default. You may deliberately include a precise route only after changing the setting and confirming it. By default, the app copies the prepared content to your clipboard or creates a local file, then opens the AI site you selected without pasting or submitting it. On Windows, an optional automatic handoff setting (off by default) can paste and submit the prepared file into the AI chat you opened; you can cancel it at any time with Esc. The AI provider receives data only when you send it there; that provider's privacy terms then apply.</p>
 
       <h3>Map tiles</h3>
       <p>A workout route is drawn locally. If you explicitly switch the route card to the online map and consent to load tiles, your computer requests map tiles from OpenStreetMap. Those requests can reveal the approximate area being viewed to the tile service. Tiles are not prefetched when the map is off.</p>
 
       <h3>Local API and MCP</h3>
-      <p>The optional read-only local API is off by default and listens only on <code>127.0.0.1</code> when enabled. It can expose workout series, including health measurements and precise GPS, to software on the same computer. The MCP server communicates with its client over standard input/output. Most MCP tools read local data, but it also has tools that write a training-plan draft or a proposed coach note to the local database; a note stays in the inbox until you accept it in ZeppBridge. If you enable <strong>Allow AI to publish</strong> and approve a plan, <code>publish_training_plan</code> sends the validated plan to Zepp's official service and records the result locally. The MCP client may send tool requests and results to its AI provider under that provider's terms.</p>
+      <p>The optional read-only local API is off by default and listens only on <code>127.0.0.1</code> when enabled. It can expose workout series, including health measurements and precise GPS, to software on the same computer. The MCP server communicates with its client over standard input/output. Health measurements are read-only; MCP write tools only update user-authored local records (injuries, life events, races, shoes, workout feelings/types, training-plan drafts, and coach notes), and every local write is logged under <strong>Recent AI changes</strong> where you can undo it. If you enable <strong>Allow AI to publish</strong> and approve a plan, <code>publish_training_plan</code> sends the validated plan to Zepp's official service and records the result locally. The MCP client may send tool requests and results to its AI provider under that provider's terms.</p>
 
       <h2>4. Reports and letters you choose to send</h2>
       <h3>Problem reports</h3>
@@ -80,7 +80,7 @@
       <p>Reports are stored in a private Cloudflare D1 database and are not available through a public read endpoint. A random report number is returned so you can refer to a report later. The service computes a daily hash of the request source IP for rate limiting; the raw IP is not stored in the report record. Report rows do not currently have an automatic expiry date. They remain until the maintainer removes them; you can request removal by quoting the report number through the in-app contact path below.</p>
 
       <h3>Letters to the author</h3>
-      <p>If you send a letter from <strong>Settings → Sync → Letters to the author</strong>, the app uses a random installation ID that is not tied to your Zepp account. The server stores a salted hash of that ID with the message, app and letter versions, language, and your optional permission to quote your message anonymously. The app removes local paths and common patterns that look like email addresses or credentials before sending, but you should still check your message and leave out health records and account secrets.</p>
+      <p>If you send a letter from <strong>Settings → Write to the author</strong> (or from the Letterbox or a workout's source card), the app uses a random installation ID that is not tied to your Zepp account. The server stores a salted hash of that ID with the message, app and letter versions, language, and your optional permission to quote your message anonymously. You may also choose to attach screenshots or a de-identified workout structure sample (which strips locations, device IDs, and masks measurements before sending). The app removes local paths and common patterns that look like email addresses or credentials before sending, but you should still review your message and attachments and leave out account secrets or sensitive personal details.</p>
       <p>The private inbox lets the maintainer set a handling status and, if needed, send a one-to-one reply that the app retrieves using the installation ID. Handled entries are removed by maintenance after 180 days. Your message is stored locally in the app as well. A message is quoted publicly only if you explicitly permit anonymous quotation.</p>
 
       <h2>5. The website and hosting</h2>
@@ -100,7 +100,7 @@
       <p>Data sent to Zepp, OpenStreetMap, Cloudflare, GitHub, or an AI service you choose is handled under that service's own privacy terms. ZeppBridge does not sell health or account data.</p>
 
       <h2>8. Privacy questions and requests</h2>
-      <p>Use <strong>Settings → Sync → Letters to the author</strong> inside ZeppBridge to contact the maintainer about this policy or a privacy request. For a problem-report deletion request, include the random report number. Do not include passwords, tokens, serial numbers, precise location, or health records.</p>
+      <p>Use <strong>Settings → Write to the author</strong> inside ZeppBridge, or email <a href="mailto:feedback@zeppbridge.com">feedback@zeppbridge.com</a>, to contact the maintainer about this policy or a privacy request. For a problem-report deletion request, include the random report number. Do not include passwords, tokens, serial numbers, precise location, or health records.</p>
 
       <h2>9. Changes</h2>
       <p>This policy may be updated when the app's data flows change. The date at the top shows the current version of this policy.</p>
@@ -109,11 +109,11 @@
 
     <section class="policy" id="zh-cn-policy" lang="zh-CN">
       <h2>ZeppBridge 隐私政策</h2>
-      <p class="muted">发布者显示名称：Linc Studio · 生效日期：2026 年 11 月 6 日</p>
+      <p class="muted">独立开源项目 · 生效日期：2026 年 12 月 7 日</p>
       <p class="notice"><strong>简要说明：</strong>健康与运动记录保存在你自己的电脑本地 SQLite 数据库里；ZeppBridge 不会加密整库。应用没有自动使用行为埋点或后台崩溃上报。登录与同步会连接 Zepp；授权中转会连接 ZeppBridge 服务；只有你主动确认后，错误报告或写给作者的信才会发送。</p>
 
       <h2>1. 适用范围与负责方</h2>
-      <p>ZeppBridge 由以 Linc Studio 为发布者显示名称的开发者维护。本政策涵盖 ZeppBridge 桌面应用、<a href="https://zeppbridge.com/">zeppbridge.com</a> 网站，以及用于 Zepp 官方授权中转、自愿错误报告和作者来信的 Cloudflare Pages 服务。ZeppBridge 是独立项目，并非 Zepp 或 Amazfit 官方产品。</p>
+      <p>ZeppBridge 是由个人开发者维护的独立开源项目。本政策涵盖 ZeppBridge 桌面应用、<a href="https://zeppbridge.com/">zeppbridge.com</a> 网站，以及用于 Zepp 官方授权中转、自愿错误报告和作者来信的 Cloudflare Pages 服务。ZeppBridge 并非 Zepp 或 Amazfit 官方产品。</p>
 
       <h2>2. 存在你电脑上的数据</h2>
       <p>你连接 Zepp 账号并同步时，ZeppBridge 会获取所选连接方式能够提供的记录，并在本机处理。按数据源和设备能力，记录可能包括睡眠、心率、步数、运动、身体测量值、其他健康指标和精确路线坐标。部分原始服务响应也可能保留在本机，以便检查和重新处理。</p>
@@ -131,13 +131,13 @@
       <p>中转服务会长期保留 Zepp 用户 ID 的 SHA-256 哈希，以及注册时间和最近使用时间，用作已完成授权账号的长期允许清单。这个记录不保存原始用户 ID 或账号名称。目前该哈希没有自动过期机制；你可以通过下文的应用内联系途径申请删除。</p>
 
       <h3>你主动进行的 AI 数据交接</h3>
-      <p>AI 导出在本机按你选择的日期范围和数据类型生成。ZeppBridge 会删除认证字段、账号、设备和序列号等标识；精确 GPS 坐标默认排除。你只有在主动更改设置并再次确认后，才可以包含精确路线。应用会把准备好的内容复制到剪贴板或生成本地文件，再打开你选择的 AI 网站；应用不会替你粘贴、上传或提交。只有你在该网站粘贴或上传内容时，AI 服务才会收到数据；该服务自己的隐私规则随后适用。</p>
+      <p>AI 导出在本机按你选择的日期范围和数据类型生成。ZeppBridge 会删除认证字段、账号、设备和序列号等标识；精确 GPS 坐标默认排除。你只有在主动更改设置并再次确认后，才可以包含精确路线。默认情况下，应用会把准备好的内容复制到剪贴板或生成本地文件，再打开你选择的 AI 网站，不会替你粘贴或提交。在 Windows 上可选择开启「自动交给 AI」开关（默认关闭），开启后会在你打开的 AI 对话框中自动粘贴并发送该文件，随时可按 Esc 中断。只有内容被发送到该网站后，AI 服务才会收到数据，并适用该服务自己的隐私规则。</p>
 
       <h3>地图瓦片</h3>
       <p>运动路线在本机绘制。只有当你明确把路线卡切换到在线地图并同意加载瓦片后，电脑才会向 OpenStreetMap 请求地图瓦片；这些请求可能让地图服务知道你查看的大致区域。关闭地图时不会预取瓦片。</p>
 
       <h3>本地 API 与 MCP</h3>
-      <p>可选的只读本地 API 默认关闭，开启后只监听 <code>127.0.0.1</code>，可向同一台电脑上的软件提供运动序列，其中可能包含健康测量值和精确 GPS。MCP 服务端通过标准输入输出与客户端通信。多数 MCP 工具读取本机数据；另有工具会把训练计划草稿或教练备注提议写入本地数据库。备注会留在收件箱，直到你在 ZeppBridge 中接受。如果你在设置中开启<strong>允许 AI 直接发布</strong>并确认计划，<code>publish_training_plan</code> 会把通过校验的计划发送给 Zepp 官方服务，并在本地记录结果。MCP 客户端可能按对应 AI 服务商的规则将工具请求和结果发送给该服务商。</p>
+      <p>可选的只读本地 API 默认关闭，开启后只监听 <code>127.0.0.1</code>，可向同一台电脑上的软件提供运动序列，其中可能包含健康测量值和精确 GPS。MCP 服务端通过标准输入输出与客户端通信。健康测量数据仅限只读；MCP 写入工具只修改用户自建的本地记录（伤病、生活事件、比赛、跑鞋、运动感受与类型、训练计划草稿及教练笔记），且每一次本地写入都会记在「AI 最近的改动」中供随时撤销。如果你在设置中开启<strong>允许 AI 直接发布</strong>并确认计划，<code>publish_training_plan</code> 会把通过校验的计划发送给 Zepp 官方服务，并在本地记录结果。MCP 客户端可能按对应 AI 服务商的规则将工具请求和结果发送给该服务商。</p>
 
       <h2>4. 你主动发送的报告与来信</h2>
       <h3>错误报告</h3>
@@ -145,7 +145,7 @@
       <p>报告保存在 Cloudflare D1 私有数据库中，没有公开读取接口。应用会返回随机报告编号，方便之后查询。服务会计算请求来源 IP 的每日哈希用于限流；原始 IP 不写入报告记录。目前报告没有自动到期时间，会保留到维护者手动删除为止。你可以在应用内联系开发者，并提供报告编号申请删除。</p>
 
       <h3>给作者的信</h3>
-      <p>如果你在应用中打开<strong>设置 → 同步 → 给作者的信</strong>，应用会使用随机安装 ID，不会关联 Zepp 账号。服务器将该 ID 的加盐哈希与来信内容、应用和来信版本、语言，以及你是否允许匿名引用等信息一起保存。发送前应用会删除本机路径和常见的邮箱、凭据格式；仍请自行检查内容，不要附上健康记录或账号机密。</p>
+      <p>如果你在应用中打开<strong>设置 → 写信告诉作者</strong>（或从信匣、运动详情来源卡进入），应用会使用随机安装 ID，不会关联 Zepp 账号。服务器将该 ID 的加盐哈希与来信内容、应用和来信版本、语言，以及你是否允许匿名引用等信息一起保存。你也可以主动选择附上截图，或附上一份脱敏后的运动结构样本（发送前已剥离定位、设备标识并遮蔽测量数值）。发送前应用会删除本机路径和常见的邮箱、凭据格式；仍请自行检查文字与附件，不要包含账号机密或敏感个人信息。</p>
       <p>私有信箱允许维护者标记处理状态，并按需给你发送一对一回复，应用通过安装 ID 取回。已处理的信件会在处理满 180 天后由维护者运行维护清理删除。你的来信也保存在本机。只有你明确同意匿名引用时，来信才可能被公开引用。</p>
 
       <h2>5. 网站与托管</h2>
@@ -165,7 +165,7 @@
       <p>发送给 Zepp、OpenStreetMap、Cloudflare、GitHub 或你选择的 AI 服务的数据，按照对应服务自己的隐私条款处理。ZeppBridge 不出售健康数据或账号数据。</p>
 
       <h2>8. 隐私问题与请求</h2>
-      <p>如要咨询本政策或提交隐私请求，请在 ZeppBridge 中打开<strong>设置 → 同步 → 给作者的信</strong>联系维护者。申请删除错误报告时请附随机报告编号。请勿发送密码、令牌、序列号、精确位置或健康记录。</p>
+      <p>如要咨询本政策或提交隐私请求，请在 ZeppBridge 中打开<strong>设置 → 写信告诉作者</strong>联系维护者，或发送邮件至 <a href="mailto:feedback@zeppbridge.com">feedback@zeppbridge.com</a>。申请删除错误报告时请附随机报告编号。请勿发送密码、令牌、序列号、精确位置或健康记录。</p>
 
       <h2>9. 政策更新</h2>
       <p>当应用的数据流发生变化时，本政策可能更新。页面顶部日期表示当前政策版本。</p>

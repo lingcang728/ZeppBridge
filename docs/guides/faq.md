@@ -7,6 +7,7 @@
 - [Does it work with the Helio Strap?](#helio)
 - [Windows or my browser says the download is dangerous](#windows-warning)
 - [Can AI read my data directly, without copy and paste?](#ai-direct)
+- [Upgrading from 2.x](#upgrade-from-2x)
 
 <a id="relay"></a>
 
@@ -143,3 +144,9 @@ Two ways:
 
 The full walk-through, training plans to the watch included, is in
 [Handing your data to AI](ai.md).
+
+<a id="upgrade-from-2x"></a>
+
+## Upgrading from 2.x
+
+Keep a separate copy of your 2.x database before upgrading. Once migrated by 3.x, the database schema is one-way and cannot be opened by 2.x again.

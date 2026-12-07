@@ -1,6 +1,6 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { useLoadingAfterMotion } from './useFirstLoad';
-import { open as showOpenDialog } from '@tauri-apps/plugin-dialog';
+import { open as showOpenDialog, save as showSaveDialog } from '@tauri-apps/plugin-dialog';
 import { useSyncController } from './useSyncController';
 import { isTauri, tauriApi, toUserMessage } from './useTauriApi';
 import { createLoadSeq } from '../lib/loadSeq';
@@ -190,6 +190,30 @@ export const useWorkoutDetail = (workoutId: Ref<string>) => {
     finally { exportBusy.value = false; }
   };
 
+  const saveSplitsCsv = async () => {
+    if (!workout.value || exportBusy.value || !isTauri()) return;
+    const exportWorkoutId = workout.value.workout_id;
+    actionError.value = null;
+    exportedNote.value = null;
+    if (seriesError.value) {
+      actionError.value = t.value.exportNeedsSeries;
+      return;
+    }
+    exportBusy.value = true;
+    try {
+      const dateStamp = workout.value.start_time.slice(0, 10) || exportWorkoutId;
+      const path = await showSaveDialog({
+        title: t.value.saveSplitsCsvDialog,
+        defaultPath: `ZeppBridge-${dateStamp}-splits.csv`,
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+      });
+      if (!path || typeof path !== 'string') return;
+      const result = await tauriApi.saveWorkoutSplitsCsv(exportWorkoutId, path);
+      exportedNote.value = t.value.savedSplitsCsv(result.record_count);
+    } catch (cause) { actionError.value = toUserMessage(cause, t.value.exportFailed); }
+    finally { exportBusy.value = false; }
+  };
+
   onMounted(() => {
     // 第一帧用的是先前读好的数据：重读（含设备信息）等形变放完再做，晚到的结果不在形变途中改页面。
     if (preloaded) afterMotion(() => { void loadDetail(); });
@@ -207,6 +231,6 @@ export const useWorkoutDetail = (workoutId: Ref<string>) => {
     workout, series, device, loading: useLoadingAfterMotion(loading), error, actionError, exportedNote, activeFormat, exportBusy, displayType,
     insight, insightLoading, insightError, seriesError,
     typeOverrideBusy, typeOverrideChoices, changeWorkoutOverride,
-    loadDetail, exportRecord,
+    loadDetail, exportRecord, saveSplitsCsv,
   };
 };

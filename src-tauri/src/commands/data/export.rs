@@ -148,6 +148,41 @@ pub async fn save_csv_export(
     })
 }
 
+/// 运动详情「导出分段表格」：把单次运动的每公里分段与计圈/泳池逐趟写成带 BOM 的 CSV，供 Excel 直接打开。
+#[tauri::command]
+pub async fn save_workout_splits_csv(
+    state: tauri::State<'_, AppState>,
+    workout_id: String,
+    path: String,
+) -> std::result::Result<ExportResult, AppError> {
+    let path = validate_csv_path(&path)?;
+    let series = spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.get_workout_series(&workout_id)
+    })
+    .await?;
+    let (text, rows) = zeppbridge_core::export_formats::to_workout_splits_csv(&series)
+        .map_err(|message| AppError::new("err.export.empty_range", message))?;
+    let bytes = text.len();
+    let target = path.clone();
+    crate::commands::join_blocking(
+        tokio::task::spawn_blocking(move || write_file_atomically(&target, text.as_bytes())).await,
+    )?
+    .map_err(|error| {
+        AppError::new(
+            "err.export.write_failed",
+            format!("写入分段 CSV 导出失败: {error}"),
+        )
+        .with_params(serde_json::json!({ "format": "CSV" }))
+    })?;
+    Ok(ExportResult {
+        path: path.to_string_lossy().into_owned(),
+        record_count: rows,
+        bytes,
+        generated_at: Utc::now().to_rfc3339(),
+        file_count: None,
+    })
+}
+
 /// CSV 的保存位置：保存对话框给的绝对路径，扩展名必须是 `.csv`，不能是已有目录。
 pub(super) fn validate_csv_path(value: &str) -> std::result::Result<PathBuf, AppError> {
     let trimmed = value.trim();

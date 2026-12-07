@@ -8,13 +8,14 @@
  */
 import type { DemoData } from './dataset';
 import type { DemoHandler } from './operations';
-import { demoStrengthCatalog } from './strength';
+import { demoStrengthCatalog, demoStrengthDetail } from './strength';
+import { DEMO_ZEPP_SOURCE } from './sports';
 import { createDemoPush } from './push';
 import { demoText } from './texts';
 import { at, dayKey, iso } from './rng';
 import { letterVersions } from '../services/letters';
 import type { AutostartState, CloudCompanionState, CloudConfigInput, CloudSetupCommand } from '../lib/bridge/types';
-import type { SleepStageSlice, Workout, WorkoutCodeLabel, WorkoutFitOverride } from '../types';
+import type { SleepStageSlice, StrengthWorkoutDetail, Workout, WorkoutCodeLabel, WorkoutFitOverride, WorkoutFitSets } from '../types';
 import type { LetterBoxView, LetterReplyInput, StructureSample } from '../types/letters';
 
 const unknownWorkout = (now: Date, back: number, hour: number, code: number, minutes: number, avg: number): Workout => {
@@ -22,7 +23,7 @@ const unknownWorkout = (now: Date, back: number, hour: number, code: number, min
   const end = new Date(start.getTime() + minutes * 60_000);
   return {
     workout_id: String(Math.floor(start.getTime() / 1000)), workout_type: `unknown:${code}`, normalized_type: `unknown:${code}`,
-    type_source: 'unknown_code', user_override: null, effective_type: `unknown:${code}`, custom_label: null, zepp_type: code, zepp_source: null,
+    type_source: 'unknown_code', user_override: null, effective_type: `unknown:${code}`, custom_label: null, zepp_type: code, zepp_source: DEMO_ZEPP_SOURCE,
     start_time: iso(start), end_time: iso(end), moving_seconds: minutes * 60, calories: Math.round(minutes * 7.4),
     avg_hr: avg, max_hr: avg + 31, min_hr: avg - 34, elevation_gain_m: null, elevation_loss_m: null,
     training_load: Math.round(minutes * 1.1), training_effect: 2.6, anaerobic_training_effect: 1.2, rpe: null,
@@ -75,8 +76,9 @@ export const createDemoExtras = (data: DemoData): Record<string, DemoHandler> =>
       .map(([code, records]) => ({ zeppType: code, label: labels.get(code)?.label ?? '', records, updatedAt: labels.get(code)?.updatedAt ?? '' }));
   };
 
-  /* FIT 纠正：一次没 GPS 的跑步，用别的设备录的 FIT 把距离改准了（撤销回到云端给的值）。 */
+  /* FIT 纠正：一次没 GPS 的跑步用 FIT 改准了距离；一次力量训练也导入了 FIT，支持在云端 / 文件逐组明细间切换。 */
   const fits = new Map<string, WorkoutFitOverride>();
+  const fitSetsMode = new Map<string, boolean>();
   const importFit = (workout: Workout, fileName: string, importedAt: string): WorkoutFitOverride => {
     const previous = fits.get(workout.workout_id);
     const originalDistanceM = previous ? previous.originalDistanceM : workout.distance_meters ?? null;
@@ -86,10 +88,37 @@ export const createDemoExtras = (data: DemoData): Record<string, DemoHandler> =>
       distanceM, movingSeconds: originalMovingSeconds, originalDistanceM, originalMovingSeconds };
     if (distanceM != null) workout.distance_meters = distanceM;
     fits.set(workout.workout_id, override);
+    if (workout.effective_type === 'strength' && !fitSetsMode.has(workout.workout_id)) fitSetsMode.set(workout.workout_id, false);
     return override;
   };
   const fitTarget = data.workouts.find(w => w.effective_type === 'running' && !w.gps_available && Date.parse(w.start_time) < at(now, -20).getTime());
   if (fitTarget) importFit(fitTarget, 'phone-run.fit', iso(at(now, -18, 22, 6)));
+  const strengthFitTarget = data.workouts.find(w => w.effective_type === 'strength' && demoStrengthDetail(w).sets.length > 0);
+  if (strengthFitTarget) importFit(strengthFitTarget, 'watch-strength.fit', iso(at(now, -4, 21, 18)));
+  const fitSetsOf = (workout: Workout): WorkoutFitSets | null => {
+    if (!fits.has(workout.workout_id) || workout.effective_type !== 'strength') return null;
+    const cloud = demoStrengthDetail(workout);
+    if (!cloud.sets.length) return null;
+    return { cloudSets: cloud.sets.length, fileSets: cloud.sets.length + 1, fromFile: fitSetsMode.get(workout.workout_id) ?? false };
+  };
+  const fileStrengthOf = (workout: Workout): StrengthWorkoutDetail | null => {
+    const state = fitSetsOf(workout);
+    if (!state?.fromFile) return null;
+    const cloud = demoStrengthDetail(workout);
+    const last = cloud.sets[0];
+    if (!last) return null;
+    const extra = { ...last, set_index: cloud.sets.length + 1, reps: Math.max(6, last.reps - 2) };
+    const sets = [...cloud.sets, extra];
+    const volume = sets.reduce((sum, s) => sum + (s.weight_kg ?? 0) * s.reps, 0);
+    return {
+      ...cloud,
+      total_sets: sets.length,
+      total_reps: sets.reduce((sum, s) => sum + s.reps, 0),
+      total_volume_kg: Math.round(volume * 10) / 10,
+      sets,
+      exercise_groups: cloud.exercise_groups.map((g, idx) => (idx === 0 ? { ...g, sets: g.sets + 1, total_reps: g.total_reps + extra.reps } : g)),
+    };
+  };
   const findWorkout = (id: unknown) => {
     const w = data.workouts.find(item => item.workout_id === id);
     if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' });
@@ -145,6 +174,17 @@ export const createDemoExtras = (data: DemoData): Record<string, DemoHandler> =>
     },
 
     get_workout_fit_override: a => fits.get(String(a.workoutId)) ?? null,
+    get_workout_fit_sets: a => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      return w ? fitSetsOf(w) : null;
+    },
+    set_workout_fit_sets: a => {
+      const w = findWorkout(a.workoutId);
+      if (!fits.has(w.workout_id) || w.effective_type !== 'strength') return null;
+      fitSetsMode.set(w.workout_id, Boolean(a.fromFile));
+      return fitSetsOf(w);
+    },
+    __demo_file_strength: a => fileStrengthOf(findWorkout(a.workoutId)),
     import_workout_fit: a => importFit(findWorkout(a.workoutId), String(a.path ?? 'workout.fit').split(/[\\/]/).pop() || 'workout.fit', new Date().toISOString()),
     remove_workout_fit: a => {
       const fit = fits.get(String(a.workoutId));
@@ -153,6 +193,7 @@ export const createDemoExtras = (data: DemoData): Record<string, DemoHandler> =>
       w.distance_meters = fit.originalDistanceM ?? undefined;
       w.moving_seconds = fit.originalMovingSeconds;
       fits.delete(w.workout_id);
+      fitSetsMode.delete(w.workout_id);
       return true;
     },
 

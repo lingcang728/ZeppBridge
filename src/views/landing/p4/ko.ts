@@ -64,7 +64,7 @@ const pack: P4Copy = {
       { id: 'privacy', title: '개인정보와 보안', text: '자격 증명은 운영체제가 보호합니다. 토큰은 로그에 남지 않습니다.', icon: 'browser-login' },
       { id: 'filename', title: '파일 이름', text: 'AI에 건넬 파일의 이름은 직접 정합니다.', icon: 'document' },
       { id: 'folder', title: '언제든 들고 나가기', text: '데이터는 이 컴퓨터의 폴더에 있고, 여기에 적은 평가, 계획, AI 작업은 JSON 파일 하나로 내보낼 수 있습니다.', icon: 'database' },
-      { id: 'language', title: '열다섯 가지 언어', text: '중국어 간체와 번체, 영어, Español 등. 언제든 바꿀 수 있습니다.', icon: 'profile' },
+      { id: 'language', title: '열여섯 가지 언어', text: '간체 중국어와 번체 중국어, 영어, 스페인어, 일본어 등 16개 언어를 지원하며 언제든 전환할 수 있습니다.', icon: 'profile' },
     ],
   },
   nav: [

@@ -11,6 +11,48 @@ export const createDemoOverlays = (data: DemoData, napStages: (sleepId: string) 
   const key = (sleepId: string, napStart: string) => `${sleepId}|${Date.parse(napStart)}`;
   const shownNaps = (sleepId: string) => groupNaps(napStages(sleepId)).filter(nap => !naps.has(key(sleepId, nap.start))).flatMap(nap => nap.slices);
   const stamp = () => new Date().toISOString();
+
+  const applyTrim = (workout: Workout, startIso: string, endIso: string, trimmedAt: string): WorkoutTrim => {
+    const before = trims.get(workout.workout_id) ?? structuredClone(workout);
+    const start = Math.max(Date.parse(startIso), Date.parse(before.start_time));
+    const end = Math.min(Date.parse(endIso), Date.parse(before.end_time));
+    const whole = Date.parse(before.end_time) - Date.parse(before.start_time);
+    if (end - start < 60_000 || whole - (end - start) < 1000) throw Object.assign(new Error('Invalid range'), { code: 'err.trim.invalid_range' });
+    const share = (end - start) / whole;
+    const distance = before.distance_meters == null ? null : Math.round(before.distance_meters * share);
+    const trim: WorkoutTrim = {
+      workoutId: workout.workout_id, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(), trimmedAt,
+      originalStartTime: before.start_time, originalEndTime: before.end_time, originalDistanceM: before.distance_meters ?? null, distanceM: distance,
+      keptFields: ['calories', 'training_load', 'training_effect', 'anaerobic_training_effect', 'vo2max', 'rpe'],
+    };
+    trims.set(workout.workout_id, before);
+    Object.assign(workout, {
+      start_time: trim.startTime, end_time: trim.endTime, local_trim: trim,
+      distance_meters: distance ?? undefined, moving_seconds: before.moving_seconds == null ? null : Math.round(before.moving_seconds * share),
+      sample_count: Math.floor((before.moving_seconds == null ? (end - start) / 1000 : Math.round(before.moving_seconds * share)) / 10) + 1,
+    });
+    return trim;
+  };
+
+  /* 预置两项清洗状态：藏起最近一次周六傍晚的浅睡小睡；裁掉一场忘了停表的步行尾巴（均可放回 / 撤销）。 */
+  const satSleep = data.sleeps.find(s => new Date(s.end_time).getDay() === 6 && groupNaps(napStages(s.sleep_id)).length >= 2);
+  if (satSleep) {
+    const eveningNap = groupNaps(napStages(satSleep.sleep_id))[1];
+    if (eveningNap) {
+      naps.set(key(satSleep.sleep_id, eveningNap.start), {
+        sleepId: satSleep.sleep_id, napStart: eveningNap.start, startTime: eveningNap.start, endTime: eveningNap.end,
+        hiddenAt: new Date(Date.parse(eveningNap.end) + 25 * 60_000).toISOString(),
+      });
+    }
+  }
+  const trimmedWalk = data.workouts.filter(w => w.effective_type === 'walking' && (w.moving_seconds ?? 0) >= 1200)[1];
+  if (trimmedWalk) {
+    const startMs = Date.parse(trimmedWalk.start_time);
+    const endMs = Date.parse(trimmedWalk.end_time);
+    const cutEnd = new Date(startMs + Math.round((endMs - startMs) * 0.82)).toISOString();
+    applyTrim(trimmedWalk, trimmedWalk.start_time, cutEnd, new Date(endMs + 20 * 60_000).toISOString());
+  }
+
   return {
     get_sleep_nap_stages: a => shownNaps(String(a.sleepId)),
     set_sleep_hidden: a => {
@@ -38,37 +80,16 @@ export const createDemoOverlays = (data: DemoData, napStages: (sleepId: string) 
     trim_workout: a => {
       const workout = data.workouts.find(w => w.workout_id === a.workoutId);
       if (!workout) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' });
-      const before = trims.get(workout.workout_id) ?? structuredClone(workout);
-      const start = Math.max(Date.parse(String(a.start)), Date.parse(before.start_time));
-      const end = Math.min(Date.parse(String(a.end)), Date.parse(before.end_time));
-      const whole = Date.parse(before.end_time) - Date.parse(before.start_time);
-      if (end - start < 60_000 || whole - (end - start) < 1000) throw Object.assign(new Error('Invalid range'), { code: 'err.trim.invalid_range' });
-      const share = (end - start) / whole;
-      const distance = before.distance_meters == null ? null : Math.round(before.distance_meters * share);
-      const trim: WorkoutTrim = {
-        workoutId: workout.workout_id, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(), trimmedAt: stamp(),
-        originalStartTime: before.start_time, originalEndTime: before.end_time, originalDistanceM: before.distance_meters ?? null, distanceM: distance,
-        keptFields: ['calories', 'training_load', 'training_effect', 'anaerobic_training_effect', 'vo2max', 'rpe'],
-      };
-      trims.set(workout.workout_id, before);
-      Object.assign(workout, {
-        start_time: trim.startTime, end_time: trim.endTime, local_trim: trim,
-        distance_meters: distance ?? undefined, moving_seconds: before.moving_seconds == null ? null : Math.round(before.moving_seconds * share),
-      });
-      return trim;
+      return applyTrim(workout, String(a.start), String(a.end), stamp());
     },
     remove_workout_trim: a => {
       const before = trims.get(String(a.workoutId));
       const workout = data.workouts.find(w => w.workout_id === a.workoutId);
       if (!before || !workout) return false;
       delete workout.local_trim;
-      Object.assign(workout, { start_time: before.start_time, end_time: before.end_time, distance_meters: before.distance_meters, moving_seconds: before.moving_seconds });
+      Object.assign(workout, { start_time: before.start_time, end_time: before.end_time, distance_meters: before.distance_meters, moving_seconds: before.moving_seconds, sample_count: before.sample_count });
       trims.delete(before.workout_id);
       return true;
     },
-
-    // 演示里的修正文件只改距离，没有逐组明细。
-    get_workout_fit_sets: () => null,
-    set_workout_fit_sets: () => null,
   };
 };

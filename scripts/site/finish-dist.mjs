@@ -24,23 +24,30 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const site = join(repo, '.site-cache/site-dist');
 if (!existsSync(join(site, 'index.html'))) throw new Error(`No website build at ${site}; run npm run build:web first.`);
 
-// Vite has publicDir disabled for the landing build, so copy the standalone
-// privacy page explicitly into the Pages output.
+// Vite has publicDir disabled for the landing build, so copy standalone static
+// assets (privacy policy, Open Graph cover) explicitly into the Pages output.
 const privacySource = join(repo, 'public/privacy/index.html');
 const privacyTarget = join(site, 'privacy/index.html');
 mkdirSync(dirname(privacyTarget), { recursive: true });
 copyFileSync(privacySource, privacyTarget);
+const ogCoverSource = join(repo, 'public/og-cover.png');
+if (existsSync(ogCoverSource)) copyFileSync(ogCoverSource, join(site, 'og-cover.png'));
 
-writeFileSync(join(site, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\n');
+writeFileSync(join(site, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://zeppbridge.com/sitemap.xml\n');
 writeFileSync(join(site, '_headers'), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n');
 writeFileSync(join(site, '_routes.json'), `${JSON.stringify({ version: 1, include: ['/', '/index.html', '/api/*'], exclude: [] }, null, 2)}\n`);
 writeFileSync(
   join(site, '404.html'),
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<title>ZeppBridge · 404</title>'
-    + '<style>html{color-scheme:dark;background:#05070a;color:#f3f5f0;font:16px/1.6 system-ui,sans-serif}'
-    + 'main{display:grid;min-height:100vh;place-content:center;text-align:center}a{color:#8fc24a}</style></head>'
-    + '<body><main><h1>404</h1><p><a href="/">ZeppBridge</a></p></main></body></html>\n',
+    + '<title>Page not found · ZeppBridge</title><link rel="icon" href="/favicon.png">'
+    + '<style>:root{color-scheme:dark;--bg:#090b0e;--panel:#12161b;--ink:#f0f3ee;--muted:#9aa3ad;--line:#262d36;--accent:#a4d65e}'
+    + '*{box-sizing:border-box}html{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}'
+    + 'body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0,#18241d 0,transparent 48%),var(--bg)}'
+    + 'main{width:min(440px,100%);padding:36px 28px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:center}'
+    + 'h1{margin:0;font-size:48px;line-height:1.1;letter-spacing:-.04em}p{margin:10px 0 22px;color:var(--muted)}'
+    + 'nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px}a{color:var(--accent);text-decoration:none;text-underline-offset:3px}a:hover{text-decoration:underline}</style></head>'
+    + '<body><main><h1>404</h1><p>This page does not exist on zeppbridge.com.</p>'
+    + '<nav><a href="/">Home</a><a href="/changelog/">Changelog</a><a href="/letters/">Letters</a><a href="https://github.com/lingcang728/ZeppBridge">GitHub</a></nav></main></body></html>\n',
 );
 // 作者来信归档（/letters）：每封信一页静态 HTML，不进函数。
 const letters = renderLetterArchive(readLetters(join(repo, 'docs/releases/letters')));
@@ -54,4 +61,14 @@ for (const [path, html] of [...letters, ...changelog]) {
   mkdirSync(dirname(join(site, path)), { recursive: true });
   writeFileSync(join(site, path), html);
 }
-console.log(`Website files ready for production: ${site} (${letters.size} letter pages, ${changelog.size} changelog pages)`);
+const toUrl = (rel) => (rel.endsWith('/index.html') ? `https://zeppbridge.com/${rel.slice(0, -'index.html'.length)}` : `https://zeppbridge.com/${rel}`);
+const sitemapUrls = [
+  'https://zeppbridge.com/',
+  'https://zeppbridge.com/privacy/',
+  ...[...letters.keys(), ...changelog.keys()].sort().map(toUrl),
+];
+writeFileSync(
+  join(site, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((url) => `  <url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`,
+);
+console.log(`Website files ready for production: ${site} (${letters.size} letter pages, ${changelog.size} changelog pages, ${sitemapUrls.length} sitemap URLs)`);

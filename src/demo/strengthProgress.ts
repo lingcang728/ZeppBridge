@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import { at, dayKey, round } from './rng';
 import { demoStrengthDetail } from './strength';
+import { demoText } from './texts';
 
 interface Session { workout: Workout; date: string; sets: StrengthSetRow[]; totalSets: number }
 
@@ -165,12 +166,23 @@ export const demoLifts = (data: DemoData): Map<string, HandLift[]> => {
 };
 
 export const createDemoStrength = (data: DemoData): Record<string, DemoHandler> => {
+  /* 预置一个动作的本地别名（哑铃侧平举）；访客修改前随界面语言显示。 */
+  let defaultAliasActive = true;
   let locals: StrengthActionLocal[] = [];
+  const currentLocals = (): StrengthActionLocal[] => (
+    defaultAliasActive
+      ? [{ actionCode: 40, alias: demoText().strengthAlias, mergeInto: null, muscleGroup: null }, ...locals]
+      : locals
+  );
   return {
-    strength_overview: (a): StrengthOverview => ({ progress: build(data, (a.days as number | null) ?? null, locals), locals }),
+    strength_overview: (a): StrengthOverview => {
+      const active = currentLocals();
+      return { progress: build(data, (a.days as number | null) ?? null, active), locals: active };
+    },
     strength_action_save: (a) => {
       const input = a.input as StrengthActionLocal;
       const alias = input.alias?.trim() || null;
+      if (input.actionCode === 40) defaultAliasActive = false;
       locals = locals.filter((one) => one.actionCode !== input.actionCode);
       if (alias || input.mergeInto || input.muscleGroup) locals = [...locals, { ...input, alias }];
       return null;

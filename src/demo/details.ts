@@ -1,8 +1,9 @@
 import type { DemoData } from './dataset';
 import { at, dayKey, round } from './rng';
 import type { MetricBaseline } from '../lib/bridge/types';
-import type { DailyHeartRateExtreme, HeartRateZoneOptions, HeartRateZonePreference, HourlySteps, TrainingBalancePoint, Workout, WorkoutInsight, WorkoutSeries } from '../types';
+import type { ClimbSegment, DailyHeartRateExtreme, HeartRateDrift, HeartRateZoneOptions, HeartRateZonePreference, HourlySteps, TrainingBalancePoint, Workout, WorkoutInsight, WorkoutSeries } from '../types';
 import { demoStrengthDetail } from './strength';
+import { demoHeartOnlySeries, demoPoolLaps } from './sports';
 
 /** 力量训练：只有心率曲线（组间回落）和逐组明细，没有配速、分段和轨迹。 */
 const strengthSeries = (workout: Workout): WorkoutSeries => {
@@ -15,26 +16,81 @@ const strengthSeries = (workout: Workout): WorkoutSeries => {
     summary: {}, climbs: null, strength: demoStrengthDetail(workout) };
 };
 
+/** 泳池游泳：只有心率和逐趟明细（laps[].pool），没有配速、海拔、公里分段和轨迹。 */
+const poolSwimSeries = (workout: Workout): WorkoutSeries => ({
+  ...demoHeartOnlySeries(workout),
+  laps: demoPoolLaps(workout),
+});
+
+/** 徒步的合成爬坡/下坡段，和海拔曲线的最高点、起终点对得上。 */
+const hikingClimbs = (workout: Workout, start: number, seconds: number, distance: number, gain: number): ClimbSegment[] => {
+  const loss = workout.elevation_loss_m ?? gain;
+  const upStart = 0.08, upEnd = 0.52, downStart = 0.58, downEnd = 0.94;
+  const upDist = (upEnd - upStart) * distance, upSec = Math.round((upEnd - upStart) * seconds);
+  const downDist = (downEnd - downStart) * distance, downSec = Math.round((downEnd - downStart) * seconds);
+  const avgHr = workout.avg_hr ?? 120;
+  return [
+    {
+      kind: 'climb',
+      start_time: new Date(start + Math.round(upStart * seconds) * 1000).toISOString(),
+      end_time: new Date(start + Math.round(upEnd * seconds) * 1000).toISOString(),
+      start_distance_m: Math.round(upStart * distance),
+      end_distance_m: Math.round(upEnd * distance),
+      elevation_change_m: gain,
+      average_grade_pct: round((gain / Math.max(1, upDist)) * 100, 1),
+      moving_seconds: upSec,
+      vertical_speed_m_per_h: Math.round(gain / (upSec / 3600)),
+      average_hr: avgHr + 9,
+      average_pace_min_per_km: round((upSec / 60) / (upDist / 1000), 2),
+    },
+    {
+      kind: 'descent',
+      start_time: new Date(start + Math.round(downStart * seconds) * 1000).toISOString(),
+      end_time: new Date(start + Math.round(downEnd * seconds) * 1000).toISOString(),
+      start_distance_m: Math.round(downStart * distance),
+      end_distance_m: Math.round(downEnd * distance),
+      elevation_change_m: -loss,
+      average_grade_pct: -round((loss / Math.max(1, downDist)) * 100, 1),
+      moving_seconds: downSec,
+      vertical_speed_m_per_h: null,
+      average_hr: avgHr - 7,
+      average_pace_min_per_km: round((downSec / 60) / (downDist / 1000), 2),
+    },
+  ];
+};
+
 /** All detail views derive from the same sample records, never an unrelated set of totals. */
 export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
   if (workout.effective_type === 'strength') return strengthSeries(workout);
+  if (workout.effective_type === 'pool_swimming') return poolSwimSeries(workout);
+  if (!workout.distance_meters) return demoHeartOnlySeries(workout);
   const start = Date.parse(workout.start_time), seconds = workout.moving_seconds ?? 1;
-  const distance = workout.distance_meters ?? 1, pace = seconds / distance * 1000;
-  const running = workout.effective_type === 'running';
-  const samples = Array.from({ length: Math.floor(seconds / 10) + 1 }, (_, i) => ({
-    timestamp: new Date(start + i * 10_000).toISOString(),
-    heart_rate: Math.round((workout.avg_hr ?? 140) + Math.sin(i / 13) * 6 - Math.max(0, 12 - i)),
-    speed: distance / seconds * (1 + Math.sin(i / 15) * .035),
-    pace: pace / 60 * (1 - Math.sin(i / 15) * .035),
-    cadence: running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i / 8) * 3) : null,
-    stride_cm: running ? round(workout.avg_stride_cm ?? 98, 1) : null,
-    altitude_m: round(38 + Math.sin(i / 38) * 14, 1),
-    power_watts: running ? Math.round(234 + Math.sin(i / 12) * 16) : null,
-    ground_contact_ms: running ? Math.round(241 + Math.sin(i / 8) * 8) : null,
-    vertical_oscillation_mm: running ? round(79 + Math.sin(i / 15) * 4, 1) : null,
-    vertical_ratio_pct: running ? 8.1 : null,
-    equivalent_pace_s_per_km: pace,
-  }));
+  const distance = workout.distance_meters, pace = seconds / distance * 1000;
+  const running = workout.effective_type === 'running' || workout.effective_type === 'treadmill';
+  const indoor = workout.effective_type === 'treadmill' || workout.effective_type === 'indoor_cycling';
+  const hiking = workout.effective_type === 'hiking';
+  const totalSamples = Math.floor(seconds / 10) + 1;
+  const gain = workout.elevation_gain_m ?? 0;
+  const samples = Array.from({ length: totalSamples }, (_, i) => {
+    const progress = totalSamples > 1 ? i / (totalSamples - 1) : 0;
+    const altitude = indoor ? null : hiking
+      ? round(180 + Math.sin(progress * Math.PI) * gain + Math.sin(i / 22) * 12, 1)
+      : round(38 + Math.sin(i / 38) * 14, 1);
+    return {
+      timestamp: new Date(start + i * 10_000).toISOString(),
+      heart_rate: Math.round((workout.avg_hr ?? 140) + Math.sin(i / 13) * 6 - Math.max(0, 12 - i)),
+      speed: distance / seconds * (1 + Math.sin(i / 15) * .035),
+      pace: pace / 60 * (1 - Math.sin(i / 15) * .035),
+      cadence: running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i / 8) * 3) : null,
+      stride_cm: running ? round(workout.avg_stride_cm ?? 98, 1) : null,
+      altitude_m: altitude,
+      power_watts: running ? Math.round(234 + Math.sin(i / 12) * 16) : null,
+      ground_contact_ms: running ? Math.round(241 + Math.sin(i / 8) * 8) : null,
+      vertical_oscillation_mm: running ? round(79 + Math.sin(i / 15) * 4, 1) : null,
+      vertical_ratio_pct: running ? 8.1 : null,
+      equivalent_pace_s_per_km: pace,
+    };
+  });
   const splits = Array.from({ length: Math.ceil(distance / 1000) }, (_, i) => {
     const meters = Math.min(1000, distance - i * 1000);
     const from = round(seconds * i * 1000 / distance, 1), to = round(seconds * Math.min(distance, (i + 1) * 1000) / distance, 1);
@@ -60,7 +116,7 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
       average_power_watts: running ? 234 : null, max_power_watts: running ? 250 : null,
       average_ground_contact_ms: running ? 241 : null, average_vertical_oscillation_mm: running ? 79 : null,
       average_vertical_ratio_pct: running ? 8.1 : null, best_equivalent_pace_s_per_km: pace },
-    climbs: { method: { smoothing_window_s: 30, reversal_m: 8, min_change_m: 10, min_grade_pct: 1, moving_speed_m_s: 1 }, segments: [] } };
+    climbs: indoor ? null : { method: { smoothing_window_s: 30, reversal_m: 8, min_change_m: 10, min_grade_pct: 1, moving_speed_m_s: 1 }, segments: hiking && gain > 0 ? hikingClimbs(workout, start, seconds, distance, gain) : [] } };
 };
 
 export const demoBaselines = (data: DemoData, names: string[]): MetricBaseline[] => names.flatMap(metric => {
@@ -134,14 +190,39 @@ export const demoZones = (data: DemoData, preference: HeartRateZonePreference, d
   return { bases, models, preference, windowDays: days, report: preference.model ? { model: preference.model, modelLabel: preference.model, formula: preference.model, bases, zones, belowZone1Seconds: below, aboveZone5Seconds: above, totalSeconds: zones.reduce((s, z) => s + z.seconds, below + above), windowDays: days, source: 'workouts', weeks } : null };
 };
 
+const demoHeartRateDrift = (workout: Workout): HeartRateDrift | null => {
+  const seconds = workout.moving_seconds ?? 0, distance = workout.distance_meters ?? 0, avgHr = workout.avg_hr ?? 0;
+  if (workout.effective_type !== 'running' || seconds < 1800 || distance < 5000 || avgHr < 90) return null;
+  const seed = Math.floor(Number(workout.workout_id) / 60) % 100;
+  const rise = 4.2 + (seed % 5) * 0.9;
+  const firstHr = round(avgHr - rise / 2, 1), secondHr = round(avgHr + rise / 2, 1);
+  const speed = distance / seconds;
+  const firstSpeed = round(speed * 1.008, 3), secondSpeed = round(speed * 0.992, 3);
+  const firstMpb = round((firstSpeed * 60) / firstHr, 3), secondMpb = round((secondSpeed * 60) / secondHr, 3);
+  const halfSamples = Math.max(10, Math.floor((workout.sample_count ?? Math.floor(seconds / 10)) / 2));
+  return {
+    first_half_metres_per_beat: firstMpb,
+    second_half_metres_per_beat: secondMpb,
+    drift_percent: round(((secondMpb - firstMpb) / firstMpb) * 100, 1),
+    first_half_avg_hr: firstHr,
+    second_half_avg_hr: secondHr,
+    first_half_avg_speed_mps: firstSpeed,
+    second_half_avg_speed_mps: secondSpeed,
+    first_half_samples: halfSamples,
+    second_half_samples: halfSamples,
+    speed_cv: round(0.032 + (seed % 4) * 0.005, 3),
+  };
+};
+
 export const demoInsight = (data: DemoData, workout: Workout): WorkoutInsight => {
   if (workout.effective_type !== 'running') return { workout_id: workout.workout_id, workout_type: workout.effective_type, supported: false, unsupported_reason: null, unsupported_code: 'unsupported_workout_type', facts: [], baseline_included: [], baseline_excluded: [] };
   // 「距离相近」：和真应用一样只拿距离差 20% 以内的往次比（insight::baseline::DISTANCE_TOLERANCE）（以前不筛，12 公里长距离拿去和 6 公里比）。
   const near = (w: Workout) => Math.abs((w.distance_meters ?? 0) - (workout.distance_meters ?? 0)) <= (workout.distance_meters ?? 0) * 0.2;
   const peers = data.workouts.filter(w => w.workout_id !== workout.workout_id && w.effective_type === workout.effective_type && w.start_time < workout.start_time && near(w)).slice(0, 8);
+  const drift = demoHeartRateDrift(workout);
   return { workout_id: workout.workout_id, workout_type: workout.effective_type, supported: true, unsupported_reason: null,
     baseline_included: peers.map(w => ({ workout_id: w.workout_id, start_time: w.start_time, distance_meters: w.distance_meters ?? 0 })), baseline_excluded: [],
-    heart_rate_drift: null, heart_rate_drift_unavailable: 'not_enough_samples',
+    heart_rate_drift: drift, heart_rate_drift_unavailable: drift ? null : 'too_short',
     facts: ['avg_hr', 'distance', 'duration'].map(metric => {
       const key = metric === 'distance' ? 'distance_meters' : metric === 'duration' ? 'moving_seconds' : metric;
       const read = (w: Workout) => Number(w[key as keyof Workout]);

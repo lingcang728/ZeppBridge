@@ -35,8 +35,17 @@ export const demoDevices = (data: DemoData) => ({
     image_key: 'amazfit-balance-2', kind: 'watch', match_status: 'exact', has_local_data: true,
     last_data_at: iso(new Date(data.now.getTime() - 8 * 60_000)), firmware: '3.8.2.1', serial: 'DEMO-0000', device_id: DEMO_DEVICE_ID,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }, {
+    name: 'Amazfit GTR 3 46mm', canonical_name: 'Amazfit GTR 3 46mm', display_name: 'Amazfit GTR 3 46mm', catalog_id: 'amazfit-gtr-3-46mm',
+    image_key: 'amazfit-gtr-3-46mm', kind: 'watch', match_status: 'exact', has_local_data: true, legacy: true,
+    last_data_at: iso(at(data.now, -420, 19, 12)), firmware: '7.42.5.1', serial: 'DEMO-GTR3', device_id: 'DEMO0000GTR301',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }] as DeviceProfile[],
-  hidden_profiles: [] as DeviceProfile[],
+  hidden_profiles: [{
+    name: 'Mi Body Composition Scale 2', canonical_name: 'Mi Body Composition Scale 2', display_name: 'Mi Body Composition Scale 2',
+    catalog_id: 'mi-body-composition-scale-2', image_key: null, kind: 'scale', match_status: 'exact', has_local_data: true, hidden: true,
+    last_data_at: iso(at(data.now, -2, 7, 15)), serial: 'DEMO-SC02', device_id: 'DEMO0000SCALE2',
+  }] as DeviceProfile[],
   cache: { status: 'fresh', cached_at: iso(data.now), age_seconds: 120, refreshed: false },
 });
 
@@ -114,9 +123,13 @@ export const demoCapabilities = (data: DemoData) => {
       return { stream, status: dates.length ? 'available' : 'no_records', ingested: true, source: 'derived', windowDays,
         records: dates.length, recordsUnit: '条', recordsUnitCode: 'records', latestDate: dates[dates.length - 1] ?? null, note: null };
     }),
-    ...['food'].map((stream) => ({
-      stream, status: 'no_records', ingested: true, source: 'derived', windowDays: 365, records: 0, recordsUnit: '条', recordsUnitCode: 'records', latestDate: null, note: null,
-    })),
+    (() => {
+      const dates = (data.metrics.intake_calories ?? []).map((p) => p.date).sort();
+      return {
+        stream: 'food', status: dates.length ? 'available' : 'no_records', ingested: true, source: 'derived', windowDays: 365,
+        records: dates.length, recordsUnit: '条', recordsUnitCode: 'records', latestDate: dates[dates.length - 1] ?? null, note: null,
+      };
+    })(),
     { stream: 'blood_pressure', status: 'available', ingested: true, source: 'derived', windowDays: 365,
       records: data.metrics.blood_pressure_systolic.length, recordsUnit: '条', recordsUnitCode: 'records', latestDate: data.metrics.blood_pressure_systolic[data.metrics.blood_pressure_systolic.length - 1]?.date ?? null, note: null },
     ...['emotion'].map((stream) => ({

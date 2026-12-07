@@ -7,7 +7,7 @@ import { newTaskDraft } from '../lib/aiTask/draft';
 import { demoText } from './texts';
 import { at, dayKey, iso } from './rng';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
-import type { AiTask, AiTaskTemplate } from '../lib/bridge/types';
+import type { AiTask, AiTaskTemplate, McpWrite } from '../lib/bridge/types';
 import type { BackupManifest, LifeEvent, PendingRestore, DataHealth } from '../types';
 import type { AiExchange } from '../types/timeBridge';
 import type { DemoPlan } from './plan';
@@ -19,6 +19,11 @@ export const createDemoOperations = (data: DemoData, plan: DemoPlan) => {
   let pending: PendingRestore | null = null;
   const devices = demoDevices(data);
   const initial = { ...newTaskDraft(), id: 'demo-task-1', title: demoTaskList(data)[0].title, created_at: now(), updated_at: now() };
+  const mcpWrites: Array<{ id: number; tool: string; kind: McpWrite['kind']; target_id: string; textKey: 'mcpWriteNote' | 'mcpWriteTrip'; action: McpWrite['action']; source_name: string | null; created_at: string; undone_at: string | null }> = [
+    { id: 1, tool: 'propose_coach_note', kind: 'coach_note', target_id: '2', textKey: 'mcpWriteNote', action: 'created', source_name: 'Claude', created_at: iso(at(data.now, -3, 9, 15)), undone_at: null },
+    { id: 2, tool: 'save_life_event', kind: 'life_event', target_id: '2', textKey: 'mcpWriteTrip', action: 'created', source_name: 'Claude', created_at: iso(at(data.now, -11, 20, 40)), undone_at: null },
+  ];
+  const renderMcpWrites = (): McpWrite[] => mcpWrites.map(({ textKey, ...row }) => ({ ...row, label: demoText()[textKey] }));
   const tasks = new Map<string, AiTask>([[initial.id, initial]]), pinned = new Set<string>([initial.id]);
   const templates = new Map<string, AiTaskTemplate>();
   const events: LifeEvent[] = [
@@ -81,8 +86,12 @@ export const createDemoOperations = (data: DemoData, plan: DemoPlan) => {
     },
     get_local_api_status: () => ({ ...localApi }),
     get_mcp_sidecar: () => ({ path: 'C:\\Demo\\ZeppBridge\\zeppbridge-mcp.exe', data_dir_env: null, task_only: mcpTaskOnly }),
-    mcp_writes_list: () => [],
-    mcp_write_undo: () => [],
+    mcp_writes_list: () => renderMcpWrites(),
+    mcp_write_undo: a => {
+      const row = mcpWrites.find(item => item.id === Number(a.id));
+      if (row && !row.undone_at) row.undone_at = new Date().toISOString();
+      return renderMcpWrites();
+    },
     set_mcp_task_only: a => { mcpTaskOnly = !!a.on; return mcpTaskOnly; },
     save_mcp_bundle: () => 'Demo/ZeppBridge.mcpb',
     set_local_api_enabled: a => { localApi = { ...localApi, enabled: !!a.enabled, running: !!a.enabled, token_present: !!a.enabled }; return { ...localApi }; },

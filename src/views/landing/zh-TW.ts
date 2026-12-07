@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   meta: {
     title: 'ZeppBridge · 手錶記錄，自己的檔案',
-    description: '把 Amazfit / Zepp 的心率、睡眠與運動儲存為本機健康檔案。查看合成 v3 範例，下載公開穩定版。免費、開源。',
+    description: '把 Amazfit / Zepp 的心率、睡眠與運動儲存為本機健康檔案。線上試玩互動示範，下載公開穩定版。免費、開源。',
     ogTitle: 'ZeppBridge · 手錶記錄，自己的檔案',
-    ogDescription: '把 Amazfit / Zepp 的心率、睡眠與運動儲存為本機健康檔案。查看合成 v3 範例，下載公開穩定版。免費、開源。',
+    ogDescription: '把 Amazfit / Zepp 的心率、睡眠與運動儲存為本機健康檔案。線上試玩互動示範，下載公開穩定版。免費、開源。',
   },
   copy: {
     nav: {

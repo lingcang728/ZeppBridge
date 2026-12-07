@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   meta: {
     title: 'ZeppBridge · 腕が記録したものを、あなただけのアーカイブに。',
-    description: 'Amazfit と Zepp のデータをローカルに保存。合成データを使った ZeppBridge 3 のデモを試すか、公開中の安定版をダウンロードできます。無料・オープンソース。',
+    description: 'Amazfit と Zepp のデータをローカルに保存。ZeppBridge 3 のインタラクティブデモをオンラインで試すか、公開中の安定版をダウンロードできます。無料・オープンソース。',
     ogTitle: 'ZeppBridge · 腕が記録したものを、あなただけのアーカイブに。',
-    ogDescription: 'Amazfit と Zepp のデータをローカルに保存。合成データを使った ZeppBridge 3 のデモを試すか、公開中の安定版をダウンロードできます。無料・オープンソース。',
+    ogDescription: 'Amazfit と Zepp のデータをローカルに保存。ZeppBridge 3 のインタラクティブデモをオンラインで試すか、公開中の安定版をダウンロードできます。無料・オープンソース。',
   },
   copy: {
     nav: {

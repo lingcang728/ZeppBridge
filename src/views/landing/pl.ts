@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   meta: {
     "title": "ZeppBridge · Twoje dane z zegarka. Twoje własne archiwum.",
-    "description": "Przechowuj tętno, sen i treningi z Amazfit / Zepp w lokalnym archiwum zdrowotnym. Wypróbuj wersję demonstracyjną v3 na danych syntetycznych lub pobierz oficjalne stabilne wydanie. Bezpłatne i otwartoźródłowe.",
+    "description": "Przechowuj tętno, sen i treningi z Amazfit / Zepp w lokalnym archiwum zdrowotnym. Wypróbuj interaktywną wersję demonstracyjną lub pobierz oficjalne stabilne wydanie. Bezpłatne i otwartoźródłowe.",
     "ogTitle": "ZeppBridge · Twoje dane z zegarka. Twoje własne archiwum.",
-    "ogDescription": "Przechowuj tętno, sen i treningi z Amazfit / Zepp w lokalnym archiwum zdrowotnym. Wypróbuj wersję demonstracyjną v3 na danych syntetycznych lub pobierz oficjalne stabilne wydanie. Bezpłatne i otwartoźródłowe."
+    "ogDescription": "Przechowuj tętno, sen i treningi z Amazfit / Zepp w lokalnym archiwum zdrowotnym. Wypróbuj interaktywną wersję demonstracyjną lub pobierz oficjalne stabilne wydanie. Bezpłatne i otwartoźródłowe."
   },
   copy: {
     "nav": {

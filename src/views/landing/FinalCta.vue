@@ -6,9 +6,14 @@ import { GITHUB_URL, RELEASES_URL, isMobileVisitor } from './useDownloads';
 import type { LandingCopy } from './types';
 import type { JourneyCopy } from './journeyCopy';
 import type { LandingLocale } from '../../composables/useLandingLocale';
-const props = defineProps<{ copy: LandingCopy; journey: JourneyCopy; windows: { label: string; hint: string; href: string }; macos: { label: string; hint: string; href: string }; linux: Array<{label: string; url: string}>; available: boolean; unreachable?: boolean; version?: string | null; locale: LandingLocale }>();
+const props = defineProps<{ copy: LandingCopy; journey: JourneyCopy; windows: { label: string; hint: string; href: string }; macos: { label: string; hint: string; href: string }; linux: Array<{label: string; url: string}>; available: boolean; unreachable?: boolean; version?: string | null; locale?: LandingLocale }>();
 /* 更新日志是 finish-dist.mjs 生成的静态页：英文在 /changelog/，其余语言 /changelog/<locale>.html。 */
-const changelogHref = computed(() => (props.locale === 'en' ? '/changelog/' : `/changelog/${props.locale}.html`));
+const changelogHref = computed(() => (!props.locale || props.locale === 'en' ? '/changelog/' : `/changelog/${props.locale}.html`));
+const docsHref = computed(() => (
+  props.locale === 'zh' || props.locale === 'zh-TW'
+    ? `${GITHUB_URL}/blob/main/docs/README.md#%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87`
+    : `${GITHUB_URL}/blob/main/docs/README.md#english`
+));
 const platform = ref('windows');
 onMounted(() => { if (!isMobileVisitor()) { if (/Mac/i.test(navigator.platform)) platform.value = 'macos'; else if (/Linux/i.test(navigator.platform)) platform.value = 'linux'; } });
 const selected = computed(() => platform.value === 'macos' ? props.macos : props.windows);
@@ -37,7 +42,7 @@ async function copyCommand() {
       <button v-else class="lp-btn download-button unavailable-download" type="button" disabled><Icon name="download" :size="22" />{{ journey.downloadPending }}</button>
       <a class="star-button lp-btn" :href="GITHUB_URL" target="_blank" rel="noopener noreferrer"><Icon name="star" :size="20" /><span>{{ journey.starOnGithub }}</span><Icon name="external" :size="16" /></a>
     </div>
-    <p class="version-line"><span v-if="version">v{{ version }} · </span><a :href="changelogHref">{{ journey.changelog }}</a><span aria-hidden="true"> · </span><a href="/privacy/">{{ copy.rebuild.privacyDoc }}</a></p>
+    <p class="version-line"><span v-if="version">v{{ version }} · </span><a :href="changelogHref">{{ journey.changelog }}</a><span aria-hidden="true"> · </span><a href="/letters/">{{ journey.letters }}</a><span aria-hidden="true"> · </span><a :href="docsHref" target="_blank" rel="noopener noreferrer">{{ journey.docs }}</a><span aria-hidden="true"> · </span><a href="/privacy/">{{ copy.rebuild.privacyDoc }}</a></p>
     <p v-if="platform === 'windows'" class="blocked-line">{{ journey.windowsBlocked }}</p>
     <div v-else-if="platform === 'macos'" class="mac-line">
       <p class="blocked-line">{{ journey.macInstall }}</p>

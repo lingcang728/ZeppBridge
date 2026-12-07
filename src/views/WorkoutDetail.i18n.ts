@@ -127,11 +127,14 @@ export const workoutDetailMessages = defineMessages(
 
     exportAria: '导出与分享',
     exportTitle: '导出与分享',
-    exportSub: '复制 JSON、CSV、GPX，或选择文件夹保存这条运动的 FIT 文件。',
+    exportSub: '复制 JSON、CSV、GPX，或保存这条运动的 FIT 文件与分段表格（CSV）。',
     exportFormatAria: '导出格式',
     exportGo: (format: string) => `复制 ${format} 数据`,
     saveFit: '保存 FIT 文件',
     savedFit: 'FIT 文件已保存',
+    saveSplitsCsv: '保存分段表格 (.csv)',
+    saveSplitsCsvDialog: '保存分段与计圈 CSV',
+    savedSplitsCsv: (rows: number) => `分段表格已保存（${rows} 行），可直接用 Excel 打开`,
     exportFailed: '导出失败',
 
     preparing: '正在准备…',
@@ -292,11 +295,14 @@ export const workoutDetailMessages = defineMessages(
 
     exportAria: 'Export and share',
     exportTitle: 'Export and share',
-    exportSub: 'Copy JSON, CSV or GPX, or choose a folder to save this workout as FIT.',
+    exportSub: 'Copy JSON, CSV or GPX, or save this workout as FIT or an Excel-ready splits CSV.',
     exportFormatAria: 'Export format',
     exportGo: (format: string) => `Copy ${format} data`,
     saveFit: 'Save FIT file',
     savedFit: 'FIT file saved',
+    saveSplitsCsv: 'Save splits table (.csv)',
+    saveSplitsCsvDialog: 'Save splits & laps CSV',
+    savedSplitsCsv: (rows: number) => `Splits CSV saved (${rows} rows) — ready for Excel`,
     exportFailed: 'Export failed',
 
     preparing: 'Preparing…',
@@ -457,11 +463,14 @@ export const workoutDetailMessages = defineMessages(
 
     exportAria: 'Exportar y compartir',
     exportTitle: 'Exportar y compartir',
-    exportSub: 'Copia JSON, CSV o GPX, o elige una carpeta para guardar este entrenamiento como FIT.',
+    exportSub: 'Copia JSON, CSV o GPX, o guarda este entrenamiento como FIT o tabla CSV de parciales para Excel.',
     exportFormatAria: 'Formato de exportación',
     exportGo: (format: string) => `Copiar datos en ${format}`,
     saveFit: 'Guardar archivo FIT',
     savedFit: 'Archivo FIT guardado',
+    saveSplitsCsv: 'Guardar tabla de parciales (.csv)',
+    saveSplitsCsvDialog: 'Guardar CSV de parciales y vueltas',
+    savedSplitsCsv: (rows: number) => `CSV de parciales guardado (${rows} filas), listo para Excel`,
     exportFailed: 'La exportación falló',
 
     preparing: 'Preparando…',

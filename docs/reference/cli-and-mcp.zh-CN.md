@@ -311,6 +311,17 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 不需要 token 或 API key。库不在可执行文件旁边时加 `"env": {"ZEPPBRIDGE_DATA_DIR": "…"}`。
 工具包里的 `mcp-config-example.json` 是同一段内容。
 
+使用 YAML 配置的客户端（例如 [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp) 的 `~/.hermes/config.yaml`）可填写相同的 `command` / `args` / `env`：
+
+```yaml
+mcp_servers:
+  zeppbridge:
+    command: "/opt/zeppbridge/zeppbridge-mcp"   # 工具解压的位置
+    args: []                                     # 改成 ["--scope", "task"] 只开放应用任务页共享的部分
+    env:
+      ZEPPBRIDGE_DATA_DIR: "/home/you/zeppbridge/data"   # 数据目录的绝对路径
+```
+
 ### 访问范围（`--scope`）
 
 进程接受 `--scope` 和 `--version`（打印版本后退出）。其他一切——不认识的参数或值、缺值、

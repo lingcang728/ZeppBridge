@@ -18,9 +18,10 @@ import { createDemoPlan } from './plan';
 import { demoDayStrip } from './bridge';
 import { demoCapabilities, demoDevices, demoLedger, demoLocalApi, demoOverview, demoPrefs, demoStatus, demoWeeklyReport } from './facts';
 import { connectData, connectStatus, demoConnect } from './connect';
-import { dayKey } from './rng';
+import { at, dayKey, iso } from './rng';
 import { hostPost } from './host';
 import { demoText } from './texts';
+import { demoHeartRateRecovery, demoSwimSummary, demoZeppNotes } from './sports';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
 import type { AiTask } from '../lib/bridge/types';
 import type { PlanPublishAction } from '../types/trainingPlan';
@@ -37,7 +38,8 @@ import { createDemoStrength } from './strengthProgress';
 import { createDemoAlbum } from './album';
 import { createDemoSleepJournal } from './sleepJournal';
 import { demoPlanHistory } from './plan';
-import type { HeartRateZonePreference, SleepStageSlice } from '../types';
+import type { HeartRateZonePreference, SleepStageSlice, StrengthWorkoutDetail, Workout, WorkoutWriteBack } from '../types';
+import type { UnstrapFolder } from '../types/imports';
 
 type Handler = (args: Record<string, unknown>) => unknown;
 type Callback = (event: { event: string; id: number; payload: unknown }) => void;
@@ -72,6 +74,33 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   let excludedMetrics: string[] = [];
   let demoPicks: unknown[] = [];
   const feedbackDone = new Set<string>();
+  const zeppNotes = demoZeppNotes(data.workouts);
+  const zeppMemoOverrides = new Map<string, string | null>();
+  let unstrapFolder: UnstrapFolder = {
+    path: 'Documents/unstrap-backups',
+    paused: false,
+    last: {
+      stamp: { file: 'unstrap-2026-10-01.zip', size: 184_320, modified: Math.floor(at(now, -1, 8, 10).getTime() / 1000) },
+      at: iso(at(now, -1, 8, 10)),
+      added: 2,
+      health_added: 148,
+      failed: false,
+    },
+  };
+  const decorateWorkout = (w: Workout, detail: boolean): Workout => {
+    const notes = zeppNotes(w.workout_id);
+    const memo = zeppMemoOverrides.has(w.workout_id) ? (zeppMemoOverrides.get(w.workout_id) ?? undefined) : notes.memo;
+    const base: Workout = { ...w, ...(notes.sport_title ? { sport_title: notes.sport_title } : {}) };
+    if (!detail) return base;
+    const swim = demoSwimSummary(w);
+    const heartRateRecovery = demoHeartRateRecovery(w);
+    return {
+      ...base,
+      ...(memo != null ? { memo } : {}),
+      ...(swim ? { swim } : {}),
+      ...(heartRateRecovery ? { heart_rate_recovery: heartRateRecovery } : {}),
+    };
+  };
   /* 教练档案：演示里收件箱有一条 AI 的提议、档案里有一条自己写的。 */
   const coachNotes: import('../types/coachNotes').CoachNote[] = [
     { id: 1, text: demoText().noteMine, state: 'accepted', source: 'user', source_name: null, created_at: '2026-10-12T12:00:00Z', updated_at: '2026-10-12T12:00:00Z', decided_at: '2026-10-12T12:00:00Z' },
@@ -176,10 +205,43 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       const found = data.sleeps.find((item) => item.sleep_id === args.sleepId);
       return found ? nightTracks(found) : [];
     },
-    get_recent_workouts: (args) => data.workouts.slice(0, Number(args.limit ?? 20)),
-    get_workout_page: (args) => page(data.workouts, args),
-    get_workout_detail: a => data.workouts.find(w => w.workout_id === a.workoutId) ?? null,
-    get_workout_series: a => { const w = data.workouts.find(w => w.workout_id === a.workoutId); if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' }); return demoWorkoutSeries(w); },
+    get_recent_workouts: (args) => data.workouts.slice(0, Number(args.limit ?? 20)).map(w => decorateWorkout(w, false)),
+    get_workout_page: (args) => {
+      const paged = page(data.workouts, args);
+      return { items: paged.items.map(w => decorateWorkout(w, false)), total: paged.total };
+    },
+    get_workout_detail: a => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      return w ? decorateWorkout(w, true) : null;
+    },
+    get_workout_series: a => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' });
+      const series = demoWorkoutSeries(w);
+      if (w.effective_type === 'strength') {
+        const fileStrength = extras.__demo_file_strength({ workoutId: w.workout_id }) as StrengthWorkoutDetail | null;
+        if (fileStrength) return { ...series, strength: fileStrength };
+      }
+      return series;
+    },
+    write_back_workout: (a): WorkoutWriteBack => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' });
+      const rpe = a.rpe == null ? null : Number(a.rpe);
+      const memo = a.memo == null ? null : String(a.memo);
+      if (rpe != null) w.rpe = rpe;
+      if (memo != null) zeppMemoOverrides.set(w.workout_id, memo || null);
+      const currentMemo = zeppMemoOverrides.has(w.workout_id) ? zeppMemoOverrides.get(w.workout_id) ?? null : (zeppNotes(w.workout_id).memo ?? null);
+      return { refetch: 'updated', rpe: w.rpe ?? null, memo: currentMemo, rpe_confirmed: true, memo_confirmed: true };
+    },
+    copy_workout_gpx: a => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' });
+      const series = demoWorkoutSeries(w);
+      const pts = series.route.slice(0, 60).map(p => `<trkpt lat="${p.latitude.toFixed(5)}" lon="${p.longitude.toFixed(5)}"><time>${p.timestamp}</time></trkpt>`).join('');
+      clipboard = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ZeppBridge Demo"><trk><name>${w.effective_type}</name><trkseg>${pts}</trkseg></trk></gpx>`;
+      return null;
+    },
     get_workout_insight: a => { const w = data.workouts.find(w => w.workout_id === a.workoutId); if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' }); return demoInsight(data, w); },
     set_workout_type_override: a => { const w = data.workouts.find(w => w.workout_id === a.workoutId); if (!w) throw Object.assign(new Error('Unknown sample workout'), { code: 'err.workout.not_found' }); w.user_override = a.userOverride as string | null; w.effective_type = w.user_override || w.normalized_type; return w; },
     get_weekly_report: () => demoWeeklyReport(data),
@@ -241,7 +303,32 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,
     save_csv_export: () => ({ path: 'ZeppBridge.csv', record_count: 2480, bytes: 196000, generated_at: new Date().toISOString() }),
-    unstrap_folder: () => ({ path: null, paused: false, last: null }),
+    save_workout_splits_csv: (a: Record<string, unknown>) => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      const s = w ? demoWorkoutSeries(w) : null;
+      const rows = (s?.splits.length ?? 0) + (s?.laps.length ?? 0);
+      return { path: String(a.path || 'ZeppBridge-splits.csv'), record_count: Math.max(rows, 1), bytes: Math.max(rows, 1) * 96 + 180, generated_at: new Date().toISOString() };
+    },
+    unstrap_folder: (a: Record<string, unknown>) => {
+      const action = String(a.action ?? 'state');
+      if (action === 'clear') unstrapFolder = { path: null, paused: false, last: null };
+      else if (action === 'set') unstrapFolder = { path: String(a.path ?? 'Documents/unstrap-backups'), paused: false, last: null };
+      else if (action === 'resume') unstrapFolder = { ...unstrapFolder, paused: false };
+      else if (action === 'check' && unstrapFolder.path) {
+        unstrapFolder = {
+          ...unstrapFolder,
+          paused: false,
+          last: {
+            stamp: { file: 'unstrap-latest.zip', size: 192_400, modified: Math.floor(Date.now() / 1000) },
+            at: new Date().toISOString(),
+            added: 0,
+            health_added: 0,
+            failed: false,
+          },
+        };
+      }
+      return structuredClone(unstrapFolder);
+    },
     export_for_unstrap: () => ({ path: 'exports/zeppbridge-for-unstrap-demo.zip', workouts: 12, heart_rate_points: 8400 }),
     clear_auth: () => { status = { ...status, configured: false, connection_state: 'not_configured' }; return status; },
     manual_auth: () => { status = demoStatus(data); return status; },
@@ -252,8 +339,8 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     check_official_login_now: () => handlers.get_official_status({}),
     disconnect_official: () => ({ state: 'disconnected', message: null, message_code: null, user_id_masked: null, nickname: null, connected_at: null, authorize_url: null }),
     cancel_sync: () => null,
-    get_workout_type_options: () => ['running', 'cycling', 'walking', 'hiking', 'pool_swim', 'strength', 'yoga'].map(key => ({ key, label: key, family: key })),
-    'plugin:dialog|open': () => 'Demo/ZeppBridge', 'plugin:dialog|save': () => 'Demo/ZeppBridge.md',
+    get_workout_type_options: () => ['running', 'cycling', 'walking', 'hiking', 'pool_swimming', 'strength', 'yoga', 'padel', 'free_training', 'indoor_cycling', 'treadmill', 'elliptical', 'jump_rope'].map(key => ({ key, label: key, family: key })),
+    'plugin:dialog|open': () => 'Demo/ZeppBridge', 'plugin:dialog|save': (a: Record<string, unknown>) => String((a.options as { defaultPath?: string } | undefined)?.defaultPath || a.defaultPath || 'Demo/ZeppBridge.md'),
     'plugin:dialog|message': () => true, 'plugin:process|restart': () => null,
     'plugin:window|is_maximized': () => false, 'plugin:window|is_focused': () => true,
   });

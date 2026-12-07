@@ -12,7 +12,7 @@
 | 官方开放平台授权与拉取 | ✓ | ✓ 授权经 Cloudflare 中转 | ✓ 使用桌面授权同步和续期：`sync`、`sleep-history`、`workout-details` | `sync_now` 走 CLI | — | 不适用 |
 | 导入（保留轨迹分段的 GPX、包含多场运动或力量组的 FIT、Strava 导出包、Apple 健康；Beta 实验室里的 unstrap 备份，手动或从关联的文件夹自动导入） | ✓ | ✓ | ✗ | — | — | 不适用 |
 | 本地重解析 | ✓ | ✓ 启动时按修订号自动、设置里手动 | ✓ `reprocess` | — | — | 不适用 |
-| 数据导出（JSON / CSV / 带分段的 GPX / 含力量组的 FIT；设置页按时段导出 CSV；「带走我的一切」；Beta 实验室里的 unstrap zip） | ✓ | ✓ | ✓ `export`（JSON / CSV / GPX / FIT） | ✓ `export_data`（JSON，最多 366 天） | — | 拒绝 |
+| 数据导出（JSON / CSV / 带分段的 GPX / 含力量组的 FIT；单次运动分段与计圈 CSV；设置页按时段导出 CSV；「带走我的一切」；Beta 实验室里的 unstrap zip） | ✓ | ✓ | ✓ `export`（JSON / CSV / GPX / FIT） | ✓ `export_data`（JSON，最多 366 天） | — | 拒绝 |
 | 本地修正：用改好的 FIT 替换一场运动（逐组可选用文件或云端的）、裁掉运动的头尾、隐藏误判的小睡；都能撤销，入库的记录不动 | ✓ | ✓ | ✓ `fit-override`（整份文件）；`export --include-hidden` | 读到的就是修正后的 | 读到的就是修正后的 | 不适用 |
 | 交给 AI（单个 `.md` 任务包；范围超过 120 天按周汇总、超过 730 天按月，最后 14 天仍逐条） | ✓ | ✓ | ✗ | 和任务范围共享任务定义 | — | 是它的来源 |
 | 只读查询：运动 / 指标 / 睡眠 / 饮食 / 生活事件 / 数据健康 / 基线 | ✓ | ✓ 各页面 | `status` 只给概况 | ✓ 16 个工具 | 部分：`/health`、`/workouts/{id}/series` | 只管 MCP |

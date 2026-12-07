@@ -587,6 +587,8 @@ export interface BridgeBackend {
   saveFitExport(selection: ExportSelection, directory: string): Promise<ExportResult>;
   /** 按时段导出 CSV（设置页「导出表格」），`path` 是保存对话框给的 .csv 文件。 */
   saveCsvExport(selection: ExportSelection, path: string): Promise<ExportResult>;
+  /** 导出单次运动的每公里分段与计圈/逐趟 CSV（UTF-8 BOM，Excel 直接打开）。 */
+  saveWorkoutSplitsCsv(workoutId: string, path: string): Promise<ExportResult>;
   prepareAiHandoff(
     selection: ExportSelection,
     prompt: string,

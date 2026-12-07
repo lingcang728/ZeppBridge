@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { buildDemoData, DAYS, metricSeries, sleepStageSlices } from '../dataset';
-import { demoWorkoutSeries, demoTrainingBalance } from '../details';
-import { demoCapabilities, demoLedger } from '../facts';
+import { demoInsight, demoWorkoutSeries, demoTrainingBalance } from '../details';
+import { demoCapabilities, demoDevices, demoLedger } from '../facts';
 import { demoPreview, demoTemplates } from '../ai';
+import { demoHeartRateRecovery, demoPoolLaps, demoSwimSummary, demoZeppNotes } from '../sports';
 import { createDemoPlan } from '../plan';
 import { dayKey, at } from '../rng';
 import { newTaskDraft } from '../../lib/aiTask/draft';
+import { FOOD_EXCLUSION } from '../../lib/aiTask/categories';
 import { demoDayStrip } from '../bridge';
 import { createDemoOperations } from '../operations';
+import { createDemoExtras } from '../extras';
+import { createDemoOverlays } from '../overlays';
+import { createDemoStrength } from '../strengthProgress';
+import type { SleepStageSlice } from '../../types';
 
 const NOW = new Date(2026, 9, 2, 12, 0, 0);
 
@@ -117,14 +123,98 @@ describe('演示数据集', () => {
   });
 
   it('运动详情分段累计与总距离和总时长相符，步幅对应总步数', () => {
-    for (const workout of data.workouts.filter(w => w.effective_type !== 'strength').slice(0, 12)) {
+    const withDistance = data.workouts.filter(w => w.distance_meters && w.effective_type !== 'pool_swimming');
+    expect(withDistance.length).toBeGreaterThanOrEqual(12);
+    for (const workout of withDistance.slice(0, 12)) {
       const series = demoWorkoutSeries(workout);
       expect(series.splits.reduce((s, split) => s + split.distance_m, 0)).toBe(workout.distance_meters);
       expect(series.splits.reduce((s, split) => s + split.duration_seconds, 0)).toBeCloseTo(workout.moving_seconds!, 0);
-      if (workout.total_steps) expect(workout.avg_stride_cm! * workout.total_steps / 100).toBeCloseTo(workout.distance_meters!, -1);
+      if (workout.total_steps && workout.avg_stride_cm) expect(workout.avg_stride_cm * workout.total_steps / 100).toBeCloseTo(workout.distance_meters!, -1);
       expect(series.samples.length).toBe(workout.sample_count);
       expect(series.route.length > 0).toBe(workout.gps_available);
     }
+  });
+
+  it('补齐运动种类：泳池游泳逐趟合计等于总距离，徒步有爬坡段，无距离运动只有心率', () => {
+    const types = new Set(data.workouts.map(w => w.effective_type));
+    for (const kind of ['pool_swimming', 'hiking', 'yoga', 'padel', 'free_training', 'indoor_cycling', 'treadmill', 'elliptical', 'jump_rope']) {
+      expect(types.has(kind)).toBe(true);
+    }
+    const swims = data.workouts.filter(w => w.effective_type === 'pool_swimming');
+    expect(swims.length).toBeGreaterThan(20);
+    for (const swim of swims.slice(0, 6)) {
+      const summary = demoSwimSummary(swim)!;
+      const laps = demoPoolLaps(swim);
+      const series = demoWorkoutSeries(swim);
+      expect(summary.lengths).toBe(laps.length);
+      expect(laps.reduce((sum, lap) => sum + lap.distance_m, 0)).toBe(swim.distance_meters);
+      const lapTotal = laps.reduce((sum, lap) => sum + lap.duration_seconds + (lap.pool?.rest_after_seconds ?? 0), 0);
+      expect(Math.round(lapTotal)).toBe(swim.moving_seconds);
+      expect(series.splits).toHaveLength(0);
+      expect(series.route).toHaveLength(0);
+      expect(series.laps).toHaveLength(laps.length);
+    }
+    const hike = data.workouts.find(w => w.effective_type === 'hiking')!;
+    const hikeSeries = demoWorkoutSeries(hike);
+    expect(hikeSeries.route.length).toBeGreaterThan(10);
+    expect(hikeSeries.climbs?.segments.length).toBeGreaterThanOrEqual(2);
+    for (const kind of ['yoga', 'padel', 'free_training', 'elliptical', 'jump_rope']) {
+      const w = data.workouts.find(item => item.effective_type === kind)!;
+      const s = demoWorkoutSeries(w);
+      expect(s.splits).toHaveLength(0);
+      expect(s.route).toHaveLength(0);
+      expect(s.samples.every(sample => sample.heart_rate != null && sample.pace == null)).toBe(true);
+    }
+  });
+
+  it('心率回落有缺口、心率漂移仅稳态长跑给、标题备注按四类代表运动挂上', () => {
+    const recoveries = data.workouts.map(w => demoHeartRateRecovery(w));
+    expect(recoveries.some(Boolean)).toBe(true);
+    expect(recoveries.some(r => r === undefined)).toBe(true);
+    const steadyRun = data.workouts.find(w => w.effective_type === 'running' && (w.moving_seconds ?? 0) >= 1800 && (w.distance_meters ?? 0) >= 5000)!;
+    const insight = demoInsight(data, steadyRun);
+    expect(insight.heart_rate_drift).not.toBeNull();
+    expect(insight.heart_rate_drift!.drift_percent).toBeLessThan(0);
+    const notes = demoZeppNotes(data.workouts);
+    const noted = data.workouts.map(w => notes(w.workout_id)).filter(n => n.sport_title || n.memo);
+    expect(noted.length).toBe(4);
+    expect(data.workouts.every(w => w.zepp_source === 'run.66.huami.com')).toBe(true);
+  });
+
+  it('饮食四项、夜间缺氧指数、旧设备与隐藏设备以及演示满血状态均就绪', () => {
+    const food = metricSeries(data, 180, ['intake_calories', 'intake_protein_g', 'intake_fat_g', 'intake_carbs_g']);
+    expect(food.every(s => s.days_with_data > 60 && s.days_with_data < 120)).toBe(true);
+    expect(demoCapabilities(data).items.find(i => i.stream === 'food')?.status).toBe('available');
+    const odi = metricSeries(data, 30, ['spo2_odi'])[0]!;
+    expect(odi.days_with_data).toBeGreaterThan(20);
+    expect(odi.points.every(p => p.value >= 0.5 && p.value <= 4.0)).toBe(true);
+
+    const devices = demoDevices(data);
+    expect(devices.profiles.some(d => d.legacy)).toBe(true);
+    expect(devices.hidden_profiles).toHaveLength(1);
+
+    const clone = buildDemoData(NOW);
+    const extras = createDemoExtras(clone);
+    const overlays = createDemoOverlays(clone, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]);
+    expect((overlays.list_hidden_sleep({}) as unknown[]).length).toBeGreaterThan(0);
+    expect(clone.workouts.some(w => w.local_trim != null)).toBe(true);
+    const strengthWithFit = clone.workouts.find(w => w.effective_type === 'strength' && extras.get_workout_fit_override({ workoutId: w.workout_id }))!;
+    expect(strengthWithFit).toBeDefined();
+    const setsBefore = extras.get_workout_fit_sets({ workoutId: strengthWithFit.workout_id }) as { fromFile: boolean; fileSets: number; cloudSets: number };
+    expect(setsBefore.fromFile).toBe(false);
+    expect(setsBefore.fileSets).toBe(setsBefore.cloudSets + 1);
+    const setsAfter = extras.set_workout_fit_sets({ workoutId: strengthWithFit.workout_id, fromFile: true }) as { fromFile: boolean };
+    expect(setsAfter.fromFile).toBe(true);
+
+    const strengthHandlers = createDemoStrength(clone);
+    const overview = strengthHandlers.strength_overview({ days: null }) as { locals: unknown[] };
+    expect(overview.locals.length).toBeGreaterThan(0);
+
+    const { handlers: ops } = createDemoOperations(clone, createDemoPlan(NOW));
+    const writes = ops.mcp_writes_list({}) as Array<{ id: number; undone_at: string | null }>;
+    expect(writes.length).toBeGreaterThanOrEqual(2);
+    const undone = ops.mcp_write_undo({ id: writes[0]!.id }) as Array<{ id: number; undone_at: string | null }>;
+    expect(undone[0]!.undone_at).not.toBeNull();
   });
 
   it('训练负荷的日值为七天滚动和，平衡报告从运动记录计算且不重复累计', () => {
@@ -165,6 +255,10 @@ describe('演示的 AI 预览', () => {
     const off = demoPreview(data, { ...task, categories: task.categories.map((c) => (c.category === 'sleep' ? { ...c, enabled: false } : c)) });
     expect(off.coverage.some((row) => row.category === 'sleep')).toBe(false);
     expect(off.estimated_bytes).toBeLessThan(full.estimated_bytes);
+    const noFood = demoPreview(data, { ...task, categories: task.categories.map((c) => (c.category === 'body' ? { ...c, excluded_metrics: [FOOD_EXCLUSION] } : c)) });
+    expect(noFood.estimated_bytes).toBeLessThan(full.estimated_bytes);
+    expect(noFood.coverage.find((row) => row.category === 'body')?.units).not.toHaveProperty('intake_calories');
+    expect(full.coverage.find((row) => row.category === 'body')?.units).toHaveProperty('intake_calories');
   });
 
   it('内置方向齐全，ID 与界面分组一致', () => {

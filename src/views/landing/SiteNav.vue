@@ -5,6 +5,7 @@ import Icon from '../../components/Icon.vue';
 import SegmentTrack from '../../components/SegmentTrack.vue';
 import CapsuleWheel from '../../components/CapsuleWheel.vue';
 import LandingIcon from './LandingIcon.vue';
+import { GITHUB_URL } from './useDownloads';
 import { landingThemeMode, pickLandingTheme } from './theme';
 import { LANDING_LOCALES, LOCALE_LABELS, ensureLandingCopy, type LandingLocale } from '../../composables/useLandingLocale';
 import { locale as appLocale, setLocale } from '../../i18n';
@@ -69,6 +70,11 @@ const themes = computed(() => [
   { value: 'system' as ThemeMode, label: props.journey.themes[2], icon: 'monitor' as const },
 ]);
 const productOn = computed(() => ['connection', 'records', 'ai', 'ai-plan', 'connect'].includes(props.active));
+const docsHref = computed(() => (
+  props.locale === 'zh' || props.locale === 'zh-TW'
+    ? `${GITHUB_URL}/blob/main/docs/README.md#%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87`
+    : `${GITHUB_URL}/blob/main/docs/README.md#english`
+));
 
 const go = (id: string) => { product.value = false; menu.value = false; languages.value = false; emit('go', id); };
 const theme = (value: string | number) => {
@@ -117,8 +123,11 @@ watch(() => props.away, (away) => { if (away) { product.value = false; menu.valu
         </div>
         <a class="lp-link" href="#motion" :aria-current="active === 'motion' ? 'true' : undefined" @pointerenter="light" @focus="light" @click.prevent="go('motion')">{{ journey.nav.motion }}</a>
         <a class="lp-link" href="#try-app" :aria-current="active === 'try-app' ? 'true' : undefined" @pointerenter="light" @focus="light" @click.prevent="go('try-app')">{{ journey.nav.try }}</a>
+        <a class="lp-link nav-ext-link" href="/letters/" @pointerenter="light" @focus="light">{{ journey.letters }}</a>
+        <a class="lp-link nav-ext-link" :href="docsHref" target="_blank" rel="noopener noreferrer" @pointerenter="light" @focus="light">{{ journey.docs }}</a>
       </nav>
       <div class="lp-nav-actions">
+        <a class="lp-icon-btn nav-github" :href="GITHUB_URL" target="_blank" rel="noopener noreferrer" :aria-label="copy.nav.github" :title="copy.nav.github"><LandingIcon name="github" :size="17" /></a>
         <div class="site-preferences">
           <SegmentTrack ref="themeTrack" class="site-theme" variant="bare" icon-only :items="themes" :model-value="landingThemeMode" :aria-label="journey.system" @update:model-value="theme" />
           <span class="preference-divider" aria-hidden="true"></span>
@@ -136,6 +145,9 @@ watch(() => props.away, (away) => { if (away) { product.value = false; menu.valu
         <a v-for="link in column.links" :key="link.id" :href="'#' + link.id" @click.prevent="go(link.id)">{{ link.label }}</a>
       </template>
       <a href="#download" @click.prevent="go('download')">{{ journey.nav.download }}</a>
+      <a href="/letters/">{{ journey.letters }}</a>
+      <a :href="docsHref" target="_blank" rel="noopener noreferrer">{{ journey.docs }}</a>
+      <a :href="GITHUB_URL" target="_blank" rel="noopener noreferrer">{{ copy.nav.github }}</a>
     </nav></Transition>
   </header>
 </template>
@@ -167,7 +179,11 @@ watch(() => props.away, (away) => { if (away) { product.value = false; menu.valu
 .nav-download { height: 36px; min-height: 36px; padding: 0 18px; gap: 6px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent); transition: filter 180ms ease, transform 240ms var(--lp-ease); }
 .nav-download:hover:not(:disabled) { transform: none; filter: brightness(1.08); }
 .nav-download:active:not(:disabled) { transform: scale(.96); }
+.nav-github { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--muted); transition: color 180ms ease, border-color 180ms ease; }
+.nav-github:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+@media(max-width:980px) { .nav-ext-link { display: none; } }
 @media(max-width:720px) { .nav-download { padding: 0 12px; } }
+@media(max-width:540px) { .nav-github { display: none; } }
 @media(max-width:480px) { .nav-download { width: 36px; min-width: 36px; padding: 0; } }
 @media(max-width:720px) { .lp-brand strong { display: none; } }
 @media(max-width:380px) { .site-theme :deep(.segment-item) { width: 27px; } .lp-nav-actions { gap: 3px; } }

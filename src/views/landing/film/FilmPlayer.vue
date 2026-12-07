@@ -48,7 +48,7 @@ const playerControls = computed(() => filmPlayerLabels(props.locale));
 /** 标题逐字（中文）/ 逐词（西文）模糊入焦，像样片里的大字。 */
 const glyphs = computed(() => {
   const title = text.value?.title ?? '';
-  return lang.value === 'zh' ? [...title] : title.split(/(\s+)/).filter(Boolean);
+  return ['zh', 'zh-TW', 'ja'].includes(lang.value) ? [...title] : title.split(/(\s+)/).filter(Boolean);
 });
 
 let controller: AbortController | undefined, clock: PlaybackClock | undefined, resize: ResizeObserver | undefined;

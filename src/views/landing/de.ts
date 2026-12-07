@@ -3,9 +3,9 @@ import type { LandingPack } from '../../composables/useLandingLocale';
 const pack: LandingPack = {
   "meta": {
     "title": "ZeppBridge · Deine Uhr zeichnet auf. Dein eigenes Archiv.",
-    "description": "Speichere Amazfit- und Zepp-Daten in einem lokalen Archiv. Erkunde das synthetische v3-Beispiel oder lade die öffentliche stabile Version. Kostenlos und quelloffen.",
+    "description": "Speichere Amazfit- und Zepp-Daten in einem lokalen Archiv. Probiere die interaktive Demo aus oder lade die öffentliche stabile Version herunter. Kostenlos und quelloffen.",
     "ogTitle": "ZeppBridge · Deine Uhr zeichnet auf. Dein eigenes Archiv.",
-    "ogDescription": "Speichere Amazfit- und Zepp-Daten in einem lokalen Archiv. Erkunde das synthetische v3-Beispiel oder lade die öffentliche stabile Version. Kostenlos und quelloffen."
+    "ogDescription": "Speichere Amazfit- und Zepp-Daten in einem lokalen Archiv. Probiere die interaktive Demo aus oder lade die öffentliche stabile Version herunter. Kostenlos und quelloffen."
   },
   "copy": {
     "nav": {

@@ -7,12 +7,12 @@
 - Added: **A pool swimming card**. Workout detail shows pool length, lengths, SWOLF, pace, stroke rate, distance per stroke type, and each length's stroke, stroke count and rest at the wall.
 - Added: **Night tracks in sleep detail**. Below the stage chart, heart rate, HRV, blood oxygen and breathing rate share one time axis, and pointing at a moment shows all four readings; a segment wrongly taken for a nap can be hidden and restored in place.
 - Added: **Heart rate recovery**. Workout detail shows your heart rate in minutes 1, 2 and 3 after you stopped and how far it dropped, taken from the all-day heart rate the watch keeps recording.
-- Added: **CSV export by date range**. In Settings › Archive & storage, pick the last 30 days, 90 days or a year, tick daily summary, sleep, heart rate and workouts, and save one table that opens straight in Excel.
+- Added: **CSV export by date range and per-workout splits table**. In Settings › Archive & storage, pick the last 30 days, 90 days or a year, tick daily summary, sleep, heart rate and workouts, and save one table that opens straight in Excel; in Workout detail › Export & share, you can also save a workout's per-kilometre splits, watch laps or pool lengths directly as an Excel-ready `.csv` table.
 - Added: **Active days in the workout list's month view**. Each month's summary row gains a column; two workouts on one day count as one day.
 - Added: **A food topic in Hand to AI**. It looks at how food relates to weight, sleep and recovery; you can also leave food out on its own.
 - Added: **Analysis tools and prompt templates over MCP**. AI tools can call strength progress, same-route comparison, weekly heart rate zones and period-to-period comparison directly, with the source, unit and coverage of every number; ten ready-made prompt templates come with them.
 - Added: **Automatic import from an unstrap backup folder**. Link unstrap's backup folder in the Lab and new files are imported as they appear; undoing an import pauses it.
-- Added: **Catalan**. The interface now comes in 15 languages.
+- Added: **Catalan and Japanese**. The interface now comes in 16 languages.
 - Improved: **What each connection gives you, before you connect**. The account page and Home list side by side what official authorization and advanced data can fetch, so nothing is missing as a surprise later.
 - Improved: **Home explains when official authorization returns only PAI (#181)**. It says the official API itself came back empty and suggests connecting advanced data or sending a diagnostic.
 - Improved: **A clear reason when a workout has no route (#177)**. When the cloud record has no GPS points at all, the hint says so: in some regions routes are kept only on the phone. Thanks to beakws.

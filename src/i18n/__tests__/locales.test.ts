@@ -75,15 +75,15 @@ describe('pickLocale：navigator.languages 逐条匹配', () => {
 
   it('依序取第一条能匹配的', () => {
     expect(pickLocale(['xx-YY', 'de-DE'])).toBe('de');
-    expect(pickLocale(['ja-JP', 'fr-FR', 'de-DE'])).toBe('fr');
+    expect(pickLocale(['sv-SE', 'fr-FR', 'de-DE'])).toBe('fr');
   });
 
   it('都不认识 → en', () => {
-    expect(pickLocale(['ja-JP'])).toBe('en');
-    // 日语还在翻译（草稿语言）：日文系统先落到它列表里的下一种。
-    expect(pickLocale(['ja-JP', 'de-DE'])).toBe('de');
+    expect(pickLocale(['sv-SE'])).toBe('en');
+    expect(pickLocale(['ja-JP'])).toBe('ja');
+    expect(pickLocale(['ja-JP', 'de-DE'])).toBe('ja');
     // 中文只认排在第一位的：系统界面语言不是中文，就不因为列表里挂着一条中文而满屏中文。
-    expect(pickLocale(['ja-JP', 'zh-CN'])).toBe('en');
+    expect(pickLocale(['sv-SE', 'zh-CN'])).toBe('en');
     expect(pickLocale(['cs-CZ', 'zh-TW', 'en-US'])).toBe('en');
     expect(pickLocale(['sv-SE', 'zh-CN', 'de-DE'])).toBe('de');
     expect(pickLocale(['zh-CN', 'en-US'])).toBe('zh');
@@ -210,26 +210,23 @@ describe('语言包合并：pack → en → zh', () => {
     }
   });
 
-  it('lets the website select the Japanese draft and load the workout translations', async () => {
+  it('offers Japanese in the menu, remembers the choice, and loads workout translations', async () => {
     const setItem = vi.fn();
     vi.stubGlobal('window', { localStorage: { setItem } });
     vi.stubGlobal('document', { documentElement: {} });
     try {
-      expect(LOCALES).not.toContain('ja');
+      expect(LOCALES).toContain('ja');
       const recovery = useHrRecoveryText();
       const pool = useSwimCardText();
       const note = useZeppNoteText();
       setLocale('en');
       setItem.mockClear();
-      const english = [recovery.value.title, pool.value.title, note.value.heading];
       await switchLocaleWithAsh('ja');
-      expect([recovery.value.title, pool.value.title, note.value.heading]).toEqual(english);
-      await switchLocaleWithAsh('ja', undefined, undefined, { allowDraft: true });
       await ensureLocalePack('ja');
       for (const title of [recovery.value.title, pool.value.title, note.value.heading]) {
         expect(title).toMatch(/[一-鿿぀-ヿ]/u);
       }
-      expect(setItem).not.toHaveBeenCalled();
+      expect(setItem).toHaveBeenCalledWith('zeppbridge-locale', 'ja');
     } finally {
       vi.unstubAllGlobals();
     }
