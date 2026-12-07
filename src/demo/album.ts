@@ -50,6 +50,7 @@ export const createDemoAlbum = (data: DemoData) => {
       const longest = list.filter((w) => w.gps_available).sort((a, b) => (b.distance_meters ?? 0) - (a.distance_meters ?? 0))[0];
       return {
         month, count: list.length,
+        active_days: new Set(list.map((w) => new Date(w.start_time).toDateString())).size,
         distance_m: list.reduce((sum, w) => sum + (w.distance_meters ?? 0), 0),
         duration_s: Math.round(list.reduce((sum, w) => sum + seconds(w), 0)),
         cover: longest ? shape(longest) : null,

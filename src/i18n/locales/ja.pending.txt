@@ -712,6 +712,7 @@ components/ai/stage/stage.viewWeek
 components/ai/stage/stage.weekShort
 components/ai/stage/stage.workoutShort
 components/ai/stage/stage.year1
+components/album/album.activeDays
 components/album/album.avgDuration
 components/album/album.avgOnset
 components/album/album.avgScore

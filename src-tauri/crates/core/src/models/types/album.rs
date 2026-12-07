@@ -19,6 +19,9 @@ pub struct WorkoutMonth {
     /// `YYYY-MM`, the local month the workouts started in.
     pub month: String,
     pub count: i64,
+    /// 这个月有几天动过（按开始时间的本地日期去重；一天两练算一天）。
+    #[serde(default)]
+    pub active_days: i64,
     /// Sum of the distances that were recorded (workouts without one add nothing).
     pub distance_m: f64,
     /// Sum of start-to-end durations.

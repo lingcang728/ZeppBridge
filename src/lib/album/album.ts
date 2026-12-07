@@ -78,6 +78,8 @@ export interface WorkoutPeriod {
   /** YYYY 或 YYYY-MM。 */
   key: string;
   count: number;
+  /** 有几天动过；旧版后端没给时为 null，界面写「—」。 */
+  active_days: number | null;
   distance_m: number;
   duration_s: number;
 }
@@ -95,7 +97,7 @@ export interface SleepPeriod {
 }
 
 export const workoutMonthPeriods = (months: WorkoutMonth[]): WorkoutPeriod[] =>
-  months.map((month) => ({ key: month.month, count: month.count, distance_m: month.distance_m, duration_s: month.duration_s }));
+  months.map((month) => ({ key: month.month, count: month.count, active_days: month.active_days ?? null, distance_m: month.distance_m, duration_s: month.duration_s }));
 
 export const sleepMonthPeriods = (months: SleepMonth[]): SleepPeriod[] => months.map((month) => ({
   key: month.month,
