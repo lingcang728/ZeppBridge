@@ -2227,8 +2227,10 @@ i18n/errors.err.ai_task.attachment_missing
 i18n/errors.err.ai_task.bad_prompt_file
 i18n/errors.err.ai_task.invalid
 i18n/errors.err.ai_task.not_found
+i18n/errors.err.ai_task.note_too_long
 i18n/errors.err.ai_task.prompt_export
 i18n/errors.err.ai_task.prompt_import
+i18n/errors.err.ai_task.prompt_too_long
 i18n/errors.err.ai_task.workout_not_found
 i18n/errors.err.ai_task.write_failed
 i18n/errors.err.ai_template.builtin_readonly

@@ -183,7 +183,7 @@ defineExpose({ front, body, turn });
         <template v-if="face === 'question'">
           <label class="question">
             <span>{{ t.composer }}</span>
-            <textarea ref="input" :value="ctl.draft.value.prompt" :placeholder="t.placeholder" :disabled="disabled" @input="ctl.setPrompt(($event.target as HTMLTextAreaElement).value)"></textarea>
+            <textarea ref="input" maxlength="16000" :value="ctl.draft.value.prompt" :placeholder="t.placeholder" :disabled="disabled" @input="ctl.setPrompt(($event.target as HTMLTextAreaElement).value)"></textarea>
           </label>
           <div class="templates">
             <CapsuleWheel class="intent-wheel" loop :span="wheelSpan" :items="wheelItems" :model-value="intent" :disabled="disabled" :aria-label="t.composer" @update:model-value="pick" />

@@ -284,6 +284,8 @@ const messages = defineMessages(
     'err.update.install_failed': '安装新版本失败',
     /* —— ai_tasks（P3 命令与附件/授权） —— */
     'err.ai_task.invalid': '任务内容不符合要求，检查输入',
+    'err.ai_task.note_too_long': '「关于你」的备注太长了（最多 4000 字），删短一些再试',
+    'err.ai_task.prompt_too_long': '问题太长了（最多 16000 字），删短一些再试',
     'err.ai_task.not_found': '分析任务不存在或已删除',
     'err.ai_task.workout_not_found': '选中的运动在本机不存在',
     'err.ai_task.write_failed': '交接文件写入失败',
@@ -605,6 +607,8 @@ const messages = defineMessages(
     'err.update.install_failed': "Couldn't install the new version",
     /* —— ai_tasks (P3 commands & attachment/grant errors) —— */
     'err.ai_task.invalid': "Task input invalid — check the fields",
+    'err.ai_task.note_too_long': 'Your “About you” note is too long (at most 4,000 characters). Shorten it and try again',
+    'err.ai_task.prompt_too_long': 'The question is too long (at most 16,000 characters). Shorten it and try again',
     'err.ai_task.not_found': "Analysis task does not exist or was deleted",
     'err.ai_task.workout_not_found': "The selected workout does not exist locally",
     'err.ai_task.write_failed': "Could not write handoff files",
@@ -939,6 +943,8 @@ const messages = defineMessages(
     'err.update.install_failed': 'No se pudo instalar la versión nueva',
     /* —— ai_tasks (comandos P3 y adjuntos/concesiones) —— */
     'err.ai_task.invalid': 'Entrada de tarea no válida: revisa los campos',
+    'err.ai_task.note_too_long': 'Tu nota «Sobre ti» es demasiado larga (máximo 4000 caracteres). Acórtala y vuelve a intentarlo',
+    'err.ai_task.prompt_too_long': 'La pregunta es demasiado larga (máximo 16 000 caracteres). Acórtala y vuelve a intentarlo',
     'err.ai_task.not_found': 'La tarea no existe o fue eliminada',
     'err.ai_task.workout_not_found': 'El entrenamiento seleccionado no existe localmente',
     'err.ai_task.write_failed': 'Error al escribir los archivos de entrega',

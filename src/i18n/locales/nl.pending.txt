@@ -49,6 +49,8 @@ components/workout/zeppNote.writeBack
 components/workout/zeppNote.writeHint
 components/workout/zeppNote.writing
 composables/useDevices.stateLegacy
+i18n/errors.err.ai_task.note_too_long
+i18n/errors.err.ai_task.prompt_too_long
 lib/trainingLoadTier.aboveOptimal
 lib/trainingLoadTier.belowOptimal
 lib/trainingLoadTier.optimal

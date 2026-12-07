@@ -171,7 +171,11 @@ impl Database {
         Ok(self.get_app_meta("ai_profile_note")?.unwrap_or_default())
     }
 
+    /// 存「关于你」的备注。超过任务允许的长度就不存：存下去之后每次交给 AI 都会被挡。
     pub fn set_ai_profile_note(&self, note: &str) -> Result<()> {
+        if note.chars().count() > crate::ai_tasks::store::MAX_NOTE_CHARS {
+            return Err(crate::ai_tasks::AiTaskError::note_too_long());
+        }
         self.set_app_meta("ai_profile_note", note)
     }
 
