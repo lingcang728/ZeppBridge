@@ -53,7 +53,7 @@ const messages = defineMessages(
 );
 const t = useMessages(messages);
 
-const { models: deviceModels, loading: devicesLoading, error: devicesError, load: loadDevices } = useDevices();
+const { currentModels: deviceModels, loading: devicesLoading, error: devicesError, load: loadDevices } = useDevices();
 const { appStatus } = useSyncController();
 
 const accountRecognized = computed(() =>

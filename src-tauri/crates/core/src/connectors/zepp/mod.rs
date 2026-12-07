@@ -369,6 +369,19 @@ impl ZeppConnector {
         .await
     }
 
+    /// 按 `deviceSource` 查型号元数据（产品名、型号、族码），一次可查多个（逗号分隔）。
+    /// 账户里已经解绑的旧表不在 [`Self::fetch_devices`] 里，只在运动历史的 `source`
+    /// （`run.25.huami.com` → 25）里留了编号，靠它才能叫出名字（#178）。
+    pub async fn fetch_device_meta(&self, device_sources: &[i64]) -> Result<Value> {
+        let joined = device_sources
+            .iter()
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        self.get_json("/device/settings/meta", vec![("deviceSources", joined)])
+            .await
+    }
+
     /// Real Zepp endpoint: `/users/{id}/heartRate`.
     pub async fn fetch_heart_rate(
         &self,

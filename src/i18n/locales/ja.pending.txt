@@ -2145,6 +2145,7 @@ composables/useDevices.notFetchedYet
 composables/useDevices.notProvided
 composables/useDevices.stateAccount
 composables/useDevices.stateCached
+composables/useDevices.stateLegacy
 composables/useDevices.stateRecentData
 composables/useDevices.stateUnknown
 composables/useDevices.stateUserAssigned

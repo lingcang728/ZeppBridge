@@ -200,7 +200,7 @@ onMounted(() => {
           <p class="hero-eyebrow">{{ t.heroEyebrow }}</p>
           <h1 id="device-detail-title">{{ model.canonicalName }}</h1>
           <p class="hero-sub">{{ model.displayName }}</p>
-          <span :class="['hero-state', { on: model.state !== 'unknown' }]"><i></i>{{ deviceStateLabel(model.state) }}</span>
+          <span :class="['hero-state', { on: model.state !== 'unknown' && model.state !== 'legacy' }]"><i></i>{{ deviceStateLabel(model.state) }}</span>
         </div>
       </section>
 

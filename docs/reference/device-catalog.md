@@ -53,10 +53,21 @@ GTS 4, `8454401` = Bip 5).
 Before 3.1.1, numbers came from users assigning a model by hand in the app and
 opting in to share it. That upload has been removed. The few numbers accepted
 that way that the official table does not list (Helio Strap / Strap Pro / Ring,
-Balance 2 XT, Balance 2's `10486017` and others) are **frozen**: kept, never
+Balance 2 XT and others) are **frozen**: kept, never
 extended. Feedback reports now carry only the `deviceSource` numbers the catalog
 cannot resolve, as a way to notice when the official table has moved on; see
 [feedback triage](../../scripts/feedback/README.md) for the tooling.
+
+Numbers the official table does not list yet but that keep showing up in
+feedback are checked against Zepp's own device metadata service,
+`/device/settings/meta?deviceSources=…` (the Zepp app uses it to show model
+names). On 2026-12-07 that settled `11403520` = T-Rex Dual Solar, `102` = Mi
+Body Composition Scale 2, `104` = Amazfit Smart Scale, `12` = Bip and `246` =
+GTS 4 Mini, and corrected the crowd table: `10486017` is the Balance 2 XT, not
+the Balance 2. When devices are refreshed online, numbers the catalog cannot
+resolve are looked up there first and the returned model name joins the match;
+devices that appear in workout history but are no longer paired to the account
+get their names the same way and are marked as previously used (#178).
 
 Rules, enforced by
 [`scripts/assets/build-device-catalog.py`](../../scripts/assets/build-device-catalog.py)

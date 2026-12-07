@@ -43,6 +43,7 @@ components/workout/zeppNote.whatRpe
 components/workout/zeppNote.writeBack
 components/workout/zeppNote.writeHint
 components/workout/zeppNote.writing
+composables/useDevices.stateLegacy
 lib/trainingLoadTier.aboveOptimal
 lib/trainingLoadTier.belowOptimal
 lib/trainingLoadTier.optimal

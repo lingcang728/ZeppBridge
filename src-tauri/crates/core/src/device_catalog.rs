@@ -32,8 +32,8 @@ pub struct CatalogEntry {
     ///
     /// * 只收 `deviceSource`，**绝不收 `deviceType`** —— 后者是族码（0 = 表 / 手环、
     ///   1 = 体脂秤），光是 0 一个值就横跨二十款表；
-    /// * 低位段（< 1_000_000）只收官方表列出的（老表本来就是低位，如 418 = T-Rex 2）；
-    ///   官方表没有的 15 / 101 / 102 / 104 一律不收。
+    /// * 低位段（< 1_000_000）只收官方给的：官方表列出的（老表本来就是低位，如 418 = T-Rex 2），
+    ///   或 Zepp 设备元数据接口核过的（102 = 小米体脂秤 2、104 = Amazfit 体脂秤）。
     ///
     /// 同一款表有多个相邻数字是正常的：低位是配色 / 尺寸 / 国行变体。
     #[serde(default)]
@@ -251,7 +251,7 @@ mod tests {
             assert_eq!(matched.entry.catalog_id, id);
             assert!(matched.entry.device_source_codes.is_empty());
         }
-        for code in [62, 102, 400, 9699584] {
+        for code in [62, 400, 9699584] {
             assert!(match_catalog(&CatalogMatchInput {
                 device_source_codes: vec![code],
                 ..Default::default()
@@ -355,7 +355,7 @@ mod tests {
                 );
             }
         }
-        for code in [0_i64, 1, 7, 15, 101, 102, 104] {
+        for code in [0_i64, 1, 7, 15, 101] {
             assert!(
                 match_catalog(&CatalogMatchInput {
                     device_source_codes: vec![code],
@@ -364,6 +364,27 @@ mod tests {
                 .is_none(),
                 "{code} 不该匹配到任何型号"
             );
+        }
+    }
+
+    /// Zepp 自己的设备元数据接口（`/device/settings/meta`，2026-12-07 逐个核对）
+    /// 给出的编号：体脂秤两款、Bip、GTS 4 Mini，以及官方表还没列的 T-Rex Dual Solar。
+    #[test]
+    fn codes_confirmed_by_the_device_metadata_service() {
+        for (code, catalog_id) in [
+            (102_i64, "mi-body-composition-scale-2"),
+            (104, "amazfit-smart-scale"),
+            (12, "amazfit-bip"),
+            (246, "amazfit-gts-4-mini"),
+            (11_403_520, "amazfit-t-rex-dual-solar"),
+            (10_486_017, "amazfit-balance-2-xt"),
+        ] {
+            let matched = match_catalog(&CatalogMatchInput {
+                device_source_codes: vec![code],
+                ..CatalogMatchInput::default()
+            })
+            .unwrap_or_else(|| panic!("{code} 应当匹配到 {catalog_id}"));
+            assert_eq!(matched.entry.catalog_id, catalog_id, "{code}");
         }
     }
 
@@ -403,8 +424,7 @@ mod tests {
     #[test]
     fn frozen_crowd_codes_still_resolve() {
         for (code, catalog_id) in [
-            (10_486_017_i64, "amazfit-balance-2"),
-            (9_978_112, "amazfit-cheetah-2-ultra"),
+            (9_978_112_i64, "amazfit-cheetah-2-ultra"),
             (10_289_411, "amazfit-helio-strap"),
             (8_651_008, "amazfit-helio-ring"),
             (11_145_475, "amazfit-balance-3"),
@@ -466,7 +486,8 @@ mod tests {
             entry.canonical_device_key.as_deref(),
             Some("amazfit-balance-2")
         );
-        assert_eq!(entry.device_source_codes, vec![10_486_019]);
+        // 10486017 以前众包记在 Balance 2 名下；Zepp 的元数据接口说它是 Balance 2 XT（A2546）。
+        assert_eq!(entry.device_source_codes, vec![10_486_017, 10_486_019]);
 
         let matched = match_catalog(&CatalogMatchInput {
             device_names: vec!["Amazfit Balance 2 XT"],
