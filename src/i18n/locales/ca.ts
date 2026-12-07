@@ -4858,7 +4858,6 @@ Regles:
       "myCorrection": 'La meva correcció',
       "evidenceSummary": 'Detalls del tipus i de la font',
       "missingMetrics": (list: string) => `Dades que falten al registre: ${list}`,
-      "routeMissing": 'No es pot dibuixar cap recorregut: el registre té massa pocs punts GPS.',
       "correctionAria": 'La meva correcció del tipus d’entrenament',
       "metricListAria": 'Resum del rendiment de l’entrenament',
       "routeAria": 'Traçat GPS complet',

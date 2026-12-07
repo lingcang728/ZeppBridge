@@ -2528,7 +2528,6 @@ export default {
       zeppRawCode: (code: number) => `Zepp रॉ कोड: ${code}`,
       evidenceSummary: "वर्कआउट प्रकार का आधार और स्रोत",
       missingMetrics: (list: string) => `इस रिकॉर्ड में ये जानकारी नहीं दी गई: ${list}`,
-      routeMissing: "रूट नहीं है: इस रिकॉर्ड में GPS बिंदु पर्याप्त नहीं हैं, इसलिए मार्ग नहीं दिखाया जाएगा।",
     },
 
     'components/workout/ElevationFacts': {

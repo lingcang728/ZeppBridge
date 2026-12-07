@@ -54,6 +54,8 @@ tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
 zeppbridge-core = { workspace = true }
+# core 的 warn 写进 logs/zeppbridge.log（src/diagnostics.rs 的 install_tracing）。
+tracing = { workspace = true }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2.7.2"

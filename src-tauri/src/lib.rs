@@ -401,6 +401,7 @@ pub fn run() {
     #[cfg(not(target_os = "linux"))]
     let rendering_script = "";
     diagnostics::install_panic_hook();
+    diagnostics::install_tracing();
     diagnostics::log("Startup: building Tauri runtime");
     let builder = tauri::Builder::default()
         .append_invoke_initialization_script(rendering_script)

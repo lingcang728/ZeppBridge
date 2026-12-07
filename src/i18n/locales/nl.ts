@@ -2675,7 +2675,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       pageFootNoRoute: 'Gedecodeerd op deze machine en nooit ergens anders naartoe gestuurd.',
       evidenceSummary: "Onderbouwing en bron van het type",
       missingMetrics: (list: string) => `Niet beschikbaar in deze registratie: ${list}`,
-      routeMissing: "Geen route: deze registratie bevat niet genoeg GPS-punten om een route te tekenen.",
       axisFixed: 'Vaste verticale as',
       axisFit: 'Verticale as volgt de gegevens; klik om hem vast te zetten',
       refetch: 'Opnieuw uit de cloud halen',

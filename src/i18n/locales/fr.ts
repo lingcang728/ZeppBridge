@@ -2701,7 +2701,6 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       provenanceImportedAt: 'Importé',
       evidenceSummary: "Justification du type et sources",
       missingMetrics: (list: string) => `Non fourni dans cet enregistrement : ${list}`,
-      routeMissing: "Pas de parcours : cet enregistrement ne contient pas assez de points GPS pour tracer un itinéraire.",
       provenanceFit: 'Correction locale',
       fitCloudDistance: 'Distance dans le cloud',
       fitReplace: 'Remplacer par un .fit corrigé',

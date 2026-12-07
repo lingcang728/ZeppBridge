@@ -2282,7 +2282,6 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         'Processado localmente nesta máquina e nunca enviado para outro local.',
       evidenceSummary: "Fundamento e origem do tipo de treino",
       missingMetrics: (list: string) => `Não fornecido neste registo: ${list}`,
-      routeMissing: "Sem percurso: este registo não contém pontos GPS suficientes para desenhar um percurso.",
     },
     'components/workout/ElevationFacts': {
       aria: 'Resumo da altitude',

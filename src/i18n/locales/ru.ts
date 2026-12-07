@@ -2777,7 +2777,6 @@ export default {
       pageFootNoRoute: 'Данные декодируются локально и никуда не отправляются.',
       evidenceSummary: "Основание и источник определения типа тренировки",
       missingMetrics: (list: string) => `В этой записи нет данных: ${list}`,
-      routeMissing: "Маршрута нет: в этой записи недостаточно точек GPS, поэтому маршрут не отображается.",
       statLow: 'Минимум',
       statHigh: 'Максимум',
       chartZoneShare: 'Время по зонам',

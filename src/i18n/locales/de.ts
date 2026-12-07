@@ -3071,7 +3071,6 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       zeppRawCode: (code: string) => `Zepp-Rohcode: ${code}`,
       evidenceSummary: "Grundlage und Quelle des Trainingstyps",
       missingMetrics: (list: string) => `In dieser Aufzeichnung nicht enthalten: ${list}`,
-      routeMissing: "Keine Route: Diese Aufzeichnung enthält nicht genug GPS-Punkte, daher wird keine Strecke gezeichnet.",
       routeNote: 'Lokale Zeichnung · offline',
       routeModeAria: 'Routenansicht',
       routeModeLocal: 'Lokal',

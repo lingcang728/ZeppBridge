@@ -4392,7 +4392,6 @@ export default {
       routeLegendNoPace: '有效配速不足 3 個 · 未按速度著色',
       routeLegendPace: (count: number) => `有效配速 ${count} 點 · P10–P90`,
       routeMapAria: '線上地圖上的 GPS 軌跡',
-      routeMissing: '沒有軌跡：本次記錄沒有足夠的 GPS 點，不繪製路線。',
       routeModeAria: '軌跡顯示方式',
       routeModeLocal: '本機',
       routeModeMap: '地圖',

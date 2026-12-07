@@ -47,3 +47,4 @@ lib/trainingLoadTier.aboveOptimal
 lib/trainingLoadTier.belowOptimal
 lib/trainingLoadTier.optimal
 lib/trainingLoadTier.overreaching
+views/WorkoutDetail.routeMissing

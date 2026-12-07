@@ -4357,7 +4357,6 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     refetchFailed: 'Impossibile recuperarlo',
     evidenceSummary: 'Giustificazione del tipo e origini',
     missingMetrics: (list: string) => `Non fornito in questa registrazione: ${list}`,
-    routeMissing: 'Nessun percorso: questa registrazione non contiene abbastanza punti GPS per tracciare un itinerario.',
     provenanceImported: 'Importato da un file',
     provenanceImportedAt: 'Importato',
   },

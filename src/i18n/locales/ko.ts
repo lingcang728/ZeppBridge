@@ -4483,7 +4483,6 @@ export default {
           zeppRawCode: (code: string) => `Zepp 원본 코드: ${code}`,
           evidenceSummary: '운동 유형의 근거와 출처',
           missingMetrics: (list: string) => `이 기록에 포함되지 않음: ${list}`,
-          routeMissing: '경로 없음: 이 기록에는 경로를 그리기에 충분한 GPS 지점이 없습니다.',
           routeNote: '로컬에서 그림 · 오프라인',
           routeModeAria: '경로 보기 방식',
           routeModeLocal: '로컬',

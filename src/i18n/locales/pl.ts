@@ -5037,7 +5037,6 @@ Zasady:
     myCorrection: 'Moja korekta',
     evidenceSummary: 'Szczegóły typu i źródła',
     missingMetrics: (list: string) => `Brak w tym zapisie: ${list}`,
-    routeMissing: 'Brak trasy: ten wpis zawiera zbyt mało punktów GPS, aby wyrysować trasę.',
     correctionAria: 'Moja korekta dla tego typu treningu',
     metricListAria: 'Podsumowanie wyników treningu',
 

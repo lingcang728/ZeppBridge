@@ -1880,7 +1880,6 @@ export default {
       pageFootNoRoute: 'Os dados são decodificados localmente e nunca são enviados a outro lugar.',
       evidenceSummary: "Base e fonte do tipo de treino",
       missingMetrics: (list: string) => `Não informado neste registro: ${list}`,
-      routeMissing: "Sem rota: este registro não contém pontos GPS suficientes para desenhar um percurso.",
       axisFixed: 'Eixo fixo',
       axisFit: 'O eixo acompanha os dados; clique para fixar',
       refetch: 'Buscar de novo na nuvem',

@@ -82,7 +82,7 @@ export const workoutDetailMessages = defineMessages(
     myCorrection: '我的纠正',
     evidenceSummary: '类型依据与来源',
     missingMetrics: (list: string) => `这次记录未提供：${list}`,
-    routeMissing: '没有轨迹：本次记录没有足够的 GPS 点，不画路线。',
+    routeMissing: '没有轨迹：Zepp 云端这一场没有 GPS 点。有些地区的轨迹只留在手机上、不上传云端，手表记了也拿不到。',
     correctionAria: '我对这条运动类型的纠正',
     metricListAria: '运动表现总结',
 
@@ -247,7 +247,7 @@ export const workoutDetailMessages = defineMessages(
     myCorrection: 'My correction',
     evidenceSummary: 'Type and source details',
     missingMetrics: (list: string) => `Not in this record: ${list}`,
-    routeMissing: 'No route: this record has too few GPS points to draw one.',
+    routeMissing: 'No route: Zepp’s cloud has no GPS points for this workout. In some regions the route stays on the phone and is never uploaded, so it cannot be fetched even when the watch recorded it.',
     correctionAria: 'My correction for this workout type',
     metricListAria: 'Workout performance summary',
 
@@ -412,7 +412,7 @@ export const workoutDetailMessages = defineMessages(
     myCorrection: 'Mi corrección',
     evidenceSummary: 'Tipo y origen',
     missingMetrics: (list: string) => `Este registro no incluye: ${list}`,
-    routeMissing: 'Sin ruta: este registro no tiene suficientes puntos GPS para dibujarla.',
+    routeMissing: 'Sin ruta: la nube de Zepp no tiene puntos GPS de este entrenamiento. En algunas regiones la ruta se queda en el teléfono y no se sube, así que no se puede obtener aunque el reloj la haya grabado.',
     correctionAria: 'Mi corrección para este tipo de entrenamiento',
     metricListAria: 'Resumen del rendimiento del entrenamiento',
 
