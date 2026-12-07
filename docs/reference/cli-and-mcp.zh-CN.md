@@ -397,7 +397,7 @@ stdio 传输，**不监听任何端口**。只有被调用的工具需要时才�
 
 `get_food_data` 返回每日合计和已存的饮食明细（名称、描述、餐次、时间、上报重量、含纤维的营养
 成分）。上报重量的单位未经验证。明细按时间倒序，`limit` 默认 200、最多 1000，带 `totalEntries`
-和 `truncated`；`mealDetailsAvailable` 表示是否有明细。摄入热量和消耗热量是两回事。饮食随同步
+和 `truncated`；`mealDetailsAvailable` 表示是否有明细。`detailCoverage` 逐天列出热量合计和明细之和，`complete: false` 表示那天有一部分记录云端没给逐条明细，摄入仍以合计为准。摄入热量和消耗热量是两回事。饮食随同步
 进来（桌面应用、`zeppbridge-cli sync` 或 `sync_now`）。四个 `intake_*` 指标也能用
 `get_metric_series` 读。
 

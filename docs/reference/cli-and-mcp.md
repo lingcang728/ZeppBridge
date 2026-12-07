@@ -484,7 +484,9 @@ data. Nothing is deleted; the user's own exports are not affected.
 description, meal type, time, reported weight, nutrients including fiber).
 Reported weight has no verified unit. Entries are newest first, limited by
 `limit` (default 200, maximum 1000), with `totalEntries` and `truncated`;
-`mealDetailsAvailable` says whether entries exist at all. Intake calories are
+`mealDetailsAvailable` says whether entries exist at all. `detailCoverage` lists each day's
+calorie total next to the sum of its entries; `complete: false` means part of that day was
+logged without per-item detail in the cloud, and the daily total is still the one to use. Intake calories are
 separate from calories burned. Food comes in with a sync (the desktop app,
 `zeppbridge-cli sync` or `sync_now`). The four `intake_*` metrics are also
 available through `get_metric_series`.

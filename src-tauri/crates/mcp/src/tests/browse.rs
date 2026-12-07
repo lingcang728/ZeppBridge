@@ -289,3 +289,38 @@ fn a_task_without_workouts_still_opens_its_recent_window() {
     assert_eq!(series["window_days"], 15);
     assert_eq!(series["points"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn food_detail_coverage_flags_days_whose_entries_fall_short_of_the_total() {
+    let series: Vec<zeppbridge_core::models::MetricSeries> = serde_json::from_value(json!([{
+        "metric": "intake_calories", "unit": "kcal", "source": "daily_metrics",
+        "points": [
+            {"date": "2026-11-29", "value": 2348.0, "min": null, "max": null},
+            {"date": "2026-11-30", "value": 1801.0, "min": null, "max": null}
+        ],
+        "latest": null, "average": null, "minimum": null, "maximum": null,
+        "days_with_data": 2, "window_days": 2
+    }]))
+    .unwrap();
+    let entry = |date: &str, kcal: f64| zeppbridge_core::models::FoodEntry {
+        date: date.into(),
+        food_log_id: None,
+        food_name: Some("x".into()),
+        food_text: None,
+        meal_type: None,
+        mealtime: None,
+        measure_weight: None,
+        nutrients: [("intake_calories".to_string(), kcal)]
+            .into_iter()
+            .collect(),
+    };
+    let entries = [
+        entry("2026-11-29", 1000.0),
+        entry("2026-11-29", 826.0),
+        entry("2026-11-30", 1801.0),
+    ];
+    let coverage = crate::browse::food_detail_coverage(&series, &entries);
+    assert_eq!(coverage[0]["itemizedKcal"], 1826.0);
+    assert_eq!(coverage[0]["complete"], false);
+    assert_eq!(coverage[1]["complete"], true);
+}
