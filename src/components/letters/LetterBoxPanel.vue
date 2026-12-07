@@ -20,6 +20,7 @@ import SegmentTrack from '../SegmentTrack.vue';
 import PostageStamp from './PostageStamp.vue';
 import EnvelopeTile from './EnvelopeTile.vue';
 import LetterEnvelope from './LetterEnvelope.vue';
+import MarkdownText from './MarkdownText.vue';
 import FirstLetterTile from './FirstLetterTile.vue';
 import { useFirstLetter } from './useFirstLetter';
 import { openAuthorCompose, prefetchAuthorCompose, useAuthorCompose, type AuthorComposePreset } from '../../composables/useAuthorCompose';
@@ -289,12 +290,13 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
     <LetterEnvelope v-if="mine" :versions="[]" :current="mine.version" :custom="mine.custom" :origin="mine.origin" @done="mine = null">
       <template #sheet="{ sheet }">
         <div v-if="sheet.id === 'author' && authorOf(mine.reply)" class="author-sheet">
-          <p class="author-text no-indent">{{ authorOf(mine.reply)!.author_reply }}</p>
+          <MarkdownText class="author-text" :source="authorOf(mine.reply)!.author_reply!" />
           <p class="author-sign no-indent">{{ t.authorSign }}</p>
           <p v-if="authorOf(mine.reply)!.author_reply_at" class="mine-date no-indent">{{ t.authorRepliedOn(day(authorOf(mine.reply)!.author_reply_at!)) }}</p>
         </div>
         <div v-else class="mine-sheet">
-          <p class="mine-text no-indent">{{ mine.reply.text || t.alsoAttached(mine.reply.also_hit.length) }}</p>
+          <MarkdownText v-if="mine.reply.text" class="mine-text" :source="mine.reply.text" />
+          <p v-else class="mine-text no-indent">{{ t.alsoAttached(mine.reply.also_hit.length) }}</p>
           <p v-if="mine.reply.text && mine.reply.also_hit.length" class="mine-also no-indent">{{ t.alsoAttached(mine.reply.also_hit.length) }}</p>
           <p class="mine-date no-indent">{{ mine.sentAt ? t.sentOn(day(mine.sentAt)) : t.outbox }}</p>
           <span v-if="mineVerdict" class="verdict on-paper"><b>{{ mineVerdict.status }}</b><small v-if="mineVerdict.filed">{{ mineVerdict.filed }}</small></span>
@@ -347,7 +349,7 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
 .verdict.paired b { font-size: var(--fs-xs); letter-spacing: .02em; text-wrap: balance; }
 .answered.fresh { border-color: rgb(36 70 126 / .9); color: rgb(36 70 126); box-shadow: 0 0 0 3px rgb(36 70 126 / .12); }
 .author-sheet { color: #1f2328; }
-.author-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.author-text { margin: 0; overflow-wrap: anywhere; }
 .author-sign { margin: var(--paper-line) 0 0; text-align: right; }
 
 .stamp-count { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
