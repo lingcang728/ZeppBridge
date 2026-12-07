@@ -30,8 +30,7 @@ const restore = () => {
   if (!shown.value || suggestMorph.value !== 'idle') return;
   if (!reducedMotion()) { suggestMorphKind.value = props.kind; suggestMorph.value = 'from-chip'; }
   if (isWeek.value) { weekUp.value = true; return; }
-  // 位置上摆着每周卡的话先让开：一次只有一张。
-  weekUp.value = false;
+  // 概览上两张并排、各占一个位置：长回今日一问不动每周卡。
   prefs.restore();
 };
 </script>

@@ -5243,7 +5243,6 @@ Regeln:
       summary: 'Funktionen, die noch erprobt werden; standardmäßig deaktiviert',
       lead:
         'Alles hier ist experimentell: Es kann sich ändern oder wieder entfernt werden. Wenn etwas hakt, schreibe dem Autor über den Briefkasten.',
-      badge: 'Experimentell',
       unstrapImportTitle: 'unstrap-Backup importieren',
       unstrapImportSub:
         'Wähle eine unstrap-Backup-ZIP: Die vom Brustgurt und Telefon aufgezeichneten Trainings (Herzfrequenz, Strecke, Pausen) werden übernommen, eins pro Einheit, zusammen mit allen noch nicht auf diesem Rechner vorhandenen Herzfrequenz-, SpO₂-, HRV-, Schritt-, Ruheherzfrequenz- und Schlafdaten. Von Zepp synchronisierte Daten bleiben unberührt. Von unstrap selbst berechnete Werte werden weggelassen. Importe werden auf der Trainings-Seite aufgeführt und können einzeln rückgängig gemacht werden.',
@@ -5383,7 +5382,6 @@ Regeln:
       badge: 'Gekürzt',
       original: 'Vor dem Kürzen',
       title: 'Enden kürzen',
-      hint: 'Nur auf diesem Computer, jederzeit rückgängig. Kalorien, Trainingsbelastung und Trainingseffekt gelten weiter für die ganze Aufzeichnung.',
       startHandle: 'Anfang',
       endHandle: 'Ende',
       kept: 'Behalten',

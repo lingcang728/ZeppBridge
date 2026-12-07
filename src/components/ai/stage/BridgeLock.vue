@@ -103,28 +103,30 @@ watch(() => props.provider.id, async (next, prev) => {
 
 <template>
   <div class="bridge-lock" :style="{ '--r': `${r}px` }">
-    <button type="button" :class="['lock', { busy, disabled, near, charging, launching }]" :style="{ '--charge': charge.toFixed(3) }" :disabled="disabled"
-      :title="`${title}\n${s.ringHint}`" :aria-label="busy ? s.lockBusy : s.lock(provider.label)"
-      @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="onPointerUp" @keydown="onKeyDown" @keyup="onKeyUp" @click.prevent>
-      <span class="halo" aria-hidden="true"></span>
-      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="lock-charge-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="var(--accent)" stop-opacity=".55" />
-            <stop offset="1" stop-color="var(--accent)" />
-          </linearGradient>
-        </defs>
-        <circle class="track" cx="50" cy="50" :r="RING_R" />
-        <circle v-if="(hold.progress.value > 0 || launching) && !busy" class="meter" cx="50" cy="50" :r="RING_R" :stroke-dasharray="meter" stroke="url(#lock-charge-grad)" />
-      </svg>
-      <svg v-if="busy" class="spin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" :r="RING_R" :stroke-dasharray="`${RING * 0.18} ${RING}`" /></svg>
-      <span class="wave" aria-hidden="true"></span>
-      <span class="disc" :style="{ translate: tremble }"><img ref="icon" :src="provider.localIcon" alt="" /></span>
-    </button>
+    <div class="lock-box">
+      <button type="button" :class="['lock', { busy, disabled, near, charging, launching }]" :style="{ '--charge': charge.toFixed(3) }" :disabled="disabled"
+        :title="`${title}\n${s.ringHint}`" :aria-label="busy ? s.lockBusy : s.lock(provider.label)"
+        @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="onPointerUp" @keydown="onKeyDown" @keyup="onKeyUp" @click.prevent>
+        <span class="halo" aria-hidden="true"></span>
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="lock-charge-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="var(--accent)" stop-opacity=".55" />
+              <stop offset="1" stop-color="var(--accent)" />
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="50" cy="50" :r="RING_R" />
+          <circle v-if="(hold.progress.value > 0 || launching) && !busy" class="meter" cx="50" cy="50" :r="RING_R" :stroke-dasharray="meter" stroke="url(#lock-charge-grad)" />
+        </svg>
+        <svg v-if="busy" class="spin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" :r="RING_R" :stroke-dasharray="`${RING * 0.18} ${RING}`" /></svg>
+        <span class="wave" aria-hidden="true"></span>
+        <span class="disc" :style="{ translate: tremble }"><img ref="icon" :src="provider.localIcon" alt="" /></span>
+      </button>
+      <span :class="['badge', { paid: subscribed }]" aria-hidden="true">{{ subscribed ? t.planPaid : t.planFree }}</span>
+    </div>
     <div class="lock-wheel">
       <CapsuleWheel class="wheel" loop activatable :span="196" :items="items" :model-value="provider.id" :disabled="disabled"
         :aria-label="`${t.go(provider.label)} · ${subscribed ? t.planPaid : t.planFree}`" @update:model-value="emit('pick', $event)" @activate="go" />
-      <span :class="['badge', { paid: subscribed }]" aria-hidden="true">{{ subscribed ? t.planPaid : t.planFree }}</span>
       <button type="button" class="export-only" :disabled="disabled || busy" :title="t.exportOnly" :aria-label="t.exportOnly" @click="emit('exportOnly')"><Icon name="export" :size="15" /></button>
     </div>
     <RouterLink to="/ai/check" class="ready-line" data-sheet="check" :title="t.checkHint">
@@ -139,7 +141,8 @@ watch(() => props.provider.id, async (next, prev) => {
 </template>
 
 <style scoped>
-.bridge-lock { display: grid; justify-items: center; gap: 12px; width: 260px; }
+.bridge-lock { display: grid; justify-items: center; gap: 16px; width: 260px; }
+.lock-box { position: relative; display: grid; place-items: center; }
 .lock { position: relative; display: grid; place-items: center; width: calc(var(--r) * 2); height: calc(var(--r) * 2); padding: 0; border: 0; border-radius: 50%;
   background: none; cursor: pointer; transition: scale 220ms cubic-bezier(.3, 1.3, .5, 1); }
 .lock:hover:not(:disabled) { scale: 1.04; }
@@ -195,8 +198,8 @@ watch(() => props.provider.id, async (next, prev) => {
 .wheel :deep(.wheel-item) { padding: 0 10px; font-size: var(--fs-sm); }
 .wheel :deep(.wheel-label) { font-weight: 700; }
 .wheel :deep(.wheel-image) { width: 18px; height: 18px; flex-basis: 18px; border-radius: 5px; }
-.badge { position: absolute; top: -8px; right: 30px; z-index: 2; padding: 1px 7px; border-radius: 999px; background: var(--mat-glass-strong); box-shadow: var(--glass-rim);
-  color: var(--muted); font-size: 10px; font-weight: 700; line-height: 15px; pointer-events: none; }
+.badge { position: absolute; bottom: -10px; left: 50%; translate: -50% 0; z-index: 2; padding: 1px 8px; border-radius: 999px; background: var(--mat-glass-strong); box-shadow: var(--glass-rim);
+  color: var(--muted); font-size: 10px; font-weight: 700; line-height: 15px; white-space: nowrap; pointer-events: none; }
 .badge.paid { color: var(--accent); }
 .export-only { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
 .export-only:hover:not(:disabled) { background: var(--glass-press); color: var(--ink); }

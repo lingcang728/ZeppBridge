@@ -3,7 +3,7 @@
    （StageBar 的 tracks 插槽，直接是它那张网格的行，左列写名字、右列画线）。
    指针在分期图或任何一条轨上，所有轨一起亮出那一刻：一根细线、一个点、左边换成那一刻的读数，那一块分期的
    底色从上到下铺开。只动 transform / opacity。 */
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { metricLabel, unitLabel } from '../lib/aiTask/metrics';
 import { syncStreamLabel } from '../lib/syncStreams';
 import { metricColor } from '../lib/metricTone';
@@ -35,11 +35,31 @@ const rows = computed(() => props.tracks.flatMap((track) => {
   return [{ metric: track.metric, name: nameOf(track.metric), unit, shape, color: metricColor(track.metric), range: low === high ? `${low}` : `${low}–${high}` }];
 }));
 const readings = computed(() => rows.value.map((row) => (props.cursor === null ? null : cellAt(row.shape, props.cursor))));
+/* 左边那一刻的读数不硬换：从上一个数滚到新的数（160ms，先快后慢）。刚出现时直接是那个数，不从 0 滚上来。 */
+const shown = ref<(number | null)[]>([]);
+let frame = 0;
+watch(() => readings.value.map((cell) => (cell ? cell.value : null)), (target) => {
+  cancelAnimationFrame(frame);
+  const from = shown.value;
+  const begin = performance.now();
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const step = (now: number) => {
+    const k = reduce ? 1 : Math.min(1, (now - begin) / 160);
+    const ease = 1 - (1 - k) ** 3;
+    shown.value = target.map((to, i) => (to === null || from[i] == null ? to : from[i]! + (to - from[i]!) * ease));
+    if (k < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+}, { immediate: true });
+onBeforeUnmount(() => cancelAnimationFrame(frame));
 const left = computed(() => (props.cursor === null ? 0 : ((props.cursor - props.from) / props.span) * 100));
+/* 分期块的底色：换块时从上一块滑过去；指针离开时只淡出、留在原处（不然下次进来会从整条宽缩过去）。 */
+let lastBand: { tone: string; transform: string } | null = null;
 const band = computed(() => {
   const { slice, span, from } = props;
-  if (slice?.start === undefined || slice.end === undefined) return null;
-  return { tone: slice.tone, transform: `translateX(${((slice.start - from) / span) * 100}%) scaleX(${(slice.end - slice.start) / span})` };
+  if (slice?.start === undefined || slice.end === undefined) return lastBand && { ...lastBand, hidden: true };
+  lastBand = { tone: slice.tone, transform: `translateX(${((slice.start - from) / span) * 100}%) scaleX(${(slice.end - slice.start) / span})` };
+  return { ...lastBand, hidden: false };
 });
 </script>
 
@@ -49,7 +69,7 @@ const band = computed(() => {
       <span class="track-name"><i :style="{ background: row.color }" aria-hidden="true" />{{ row.name }}</span>
       <span class="track-value">
         <span class="track-range">{{ row.range }}<small>{{ row.unit }}</small></span>
-        <span class="track-now" aria-hidden="true">{{ readings[index] ? Math.round(readings[index]!.value) : '—' }}<small v-if="readings[index]">{{ row.unit }}</small></span>
+        <span class="track-now" aria-hidden="true">{{ shown[index] != null ? Math.round(shown[index]!) : '—' }}<small v-if="readings[index]">{{ row.unit }}</small></span>
       </span>
     </div>
     <div
@@ -62,7 +82,7 @@ const band = computed(() => {
       @pointerleave="emit('leave')"
     >
       <span v-for="tick in ticks" :key="tick" class="track-grid" :style="{ left: `${tick}%` }" aria-hidden="true" />
-      <span class="track-band" :class="band?.tone" :style="{ transform: band?.transform, opacity: band ? 1 : 0 }" aria-hidden="true" />
+      <span class="track-band" :class="band?.tone" :style="{ transform: band?.transform, opacity: band && !band.hidden ? 1 : 0 }" aria-hidden="true" />
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
         <path class="track-area" :d="row.shape.area" :fill="row.color" />
         <path class="track-line" :d="row.shape.line" :stroke="row.color" />
@@ -76,9 +96,9 @@ const band = computed(() => {
 
 <style scoped>
 .track-label { display: flex; max-width: 9em; flex-direction: column; align-items: flex-end; justify-content: center; justify-self: end; gap: 3px; min-width: 0; text-align: end; }
-.track-name { color: var(--muted); font-size: var(--fs-xs); line-height: 1.15; overflow-wrap: anywhere; }
+.track-name { color: var(--ink); font-size: var(--fs-sm); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .track-name i { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; }
-.track-value { display: grid; justify-items: end; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.track-value { display: grid; justify-items: end; color: var(--muted); font-family: 'Inter', var(--font-sans); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
 .track-value > * { grid-area: 1 / 1; transition: opacity .18s ease; }
 .track-value small { margin-inline-start: 3px; color: var(--subtle); font-size: var(--fs-2xs); font-weight: 500; }
 .track-now, .reading .track-range { opacity: 0; }
@@ -93,7 +113,7 @@ const band = computed(() => {
 .track-line { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .track-area { opacity: .14; }
 .track-grid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed color-mix(in srgb, var(--ink) 12%, transparent); }
-.track-band { position: absolute; inset: 0; transform-origin: 0 0; transition: opacity .18s ease; }
+.track-band { position: absolute; inset: 0; transform-origin: 0 0; transition: opacity .2s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
 .track-band.deep { background: color-mix(in srgb, var(--sleep-deep) 22%, transparent); }
 .track-band.light { background: color-mix(in srgb, var(--sleep-light) 18%, transparent); }
 .track-band.rem { background: color-mix(in srgb, var(--sleep-rem) 18%, transparent); }
@@ -101,7 +121,7 @@ const band = computed(() => {
 .track-cursor { position: absolute; inset: 0; opacity: 0; transition: opacity .18s ease; }
 .track-cursor::before { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: color-mix(in srgb, var(--ink) 42%, transparent); content: ''; }
 .reading .track-cursor { opacity: 1; }
-.track-dot { position: absolute; inset: 0; }
+.track-dot { position: absolute; inset: 0; transition: transform .12s ease-out; }
 .track-dot::before { position: absolute; top: -4px; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 2px var(--surface); content: ''; }
 @media (max-width: 760px) {
   .track-label { grid-column: 1 / -1; max-width: none; flex-direction: row; align-items: baseline; justify-content: space-between; justify-self: stretch; text-align: start; }
@@ -109,6 +129,6 @@ const band = computed(() => {
   .track-plot { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .track-value > *, .track-band, .track-cursor, .track-plot.develop svg { transition: none; }
+  .track-value > *, .track-band, .track-cursor, .track-dot, .track-plot.develop svg { transition: none; }
 }
 </style>

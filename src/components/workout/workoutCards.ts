@@ -27,8 +27,9 @@ export const GROW_CARDS: ReadonlyMap<string, number> = new Map([
 /** 横向的宽卡：组里打头的是它时默认让它占整行（3 张主卡在上、4 张上一下三），不被塞进窄列。 */
 export const WIDE_CARDS: ReadonlySet<string> = new Set(['summary', 'insight', 'strength-sets', 'swim', 'route', 'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence']);
 
-/** 窄窗口里同组时缩成舞台右上角画中画的卡（翻逐组明细时肌肉图一直看得见）。 */
-export const PIP_CARDS: ReadonlySet<string> = new Set(['strength-map']);
+/** 窄窗口里同组时缩成舞台角上画中画的卡。现在一张都没有：肌肉图缩在角上会压住前卡的内容（概要那排最后一格、
+ *  逐组明细的重量列），窄窗口里它和别的卡一样做成一个标签页。机制留着，layout 的测试还在用。 */
+export const PIP_CARDS: ReadonlySet<string> = new Set();
 
 /**
  * 老版两栏（「全部卡片」）里各卡的栏位，照 2026-11-13 之前的页面：概要（原头图）、洞察通栏；

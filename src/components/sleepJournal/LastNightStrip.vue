@@ -44,7 +44,7 @@ const toggle = (code: BedtimeCode) => {
 
 <style scoped>
 /* 一张小卡（和牌桌上的牌同一种质感）：睡眠的蓝从左边晕开，描边 + 一层柔和的投影，不是一块灰底框。 */
-.last-night { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px 12px 12px; border-radius: 20px;
+.last-night { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px 12px 12px; border-radius: 20px;
   background: linear-gradient(100deg, color-mix(in srgb, var(--sleep) 13%, transparent), transparent 46%), var(--mat-raised);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sleep) 22%, var(--mat-line)), 0 12px 24px -20px rgb(0 0 0 / .5); }
 .ln-who { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }

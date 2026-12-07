@@ -9,6 +9,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import BodyMap from '../journal/BodyMap.vue';
 import GlyphTile from '../GlyphTile.vue';
+import ModalDialog from '../ModalDialog.vue';
 import WorkoutZeppNote from './WorkoutZeppNote.vue';
 import { useFeelText } from './feel.i18n';
 import { backend, isDesktop, toUserMessage } from '../../lib/bridge';
@@ -23,7 +24,14 @@ const feel = ref<WorkoutFeel | null>(null);
 const error = ref<string | null>(null);
 const savedAt = ref(0);
 const mapOpen = ref(false);
+const mapOrigin = ref<HTMLElement | null>(null);
 let seq = 0;
+/* 标酸痛部位：不在卡里就地撑开（撑开、收起整张卡的下半截都跟着跳），从按钮长出一块浮层，人形图在里面点；
+   关掉时缩回按钮，卡上只留标好的那几枚部位胶囊。 */
+function openMap(event: MouseEvent) {
+  mapOrigin.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  mapOpen.value = true;
+}
 
 async function load() {
   if (!isDesktop() || !props.workoutId) return;
@@ -87,14 +95,16 @@ const RPE_MARKS = [1, 5, 10] as const;
     </div>
 
     <div class="block">
-      <div class="block-head"><span>{{ t.rpe }}</span><small v-if="feel.watch_rpe !== null">{{ t.watchRpe(feel.watch_rpe) }}</small>
-        <button v-if="feel.rpe !== null" type="button" class="link" @click="save({ rpe: null })">{{ t.clear }}</button></div>
-      <div class="rpe" role="radiogroup" :aria-label="t.rpe">
-        <button v-for="value in 10" :key="value" type="button" role="radio" :aria-checked="feel.rpe === value"
-          :class="[{ on: feel.rpe === value, below: feel.rpe !== null && value < feel.rpe }, watchClass(value)]" :style="{ '--rpe': rpeTone(value) }" @click="setRpe(value)">{{ value }}</button>
+      <div class="block-head"><span>{{ t.rpe }}</span><small v-if="feel.watch_rpe !== null" class="watch-tag">{{ t.watchRpe(feel.watch_rpe) }}</small>
+        <button v-if="feel.rpe !== null" type="button" class="pill-button quiet head-action" @click="save({ rpe: null })">{{ t.clear }}</button></div>
+      <div class="rpe-scale">
+        <div class="rpe" role="radiogroup" :aria-label="t.rpe">
+          <button v-for="value in 10" :key="value" type="button" role="radio" :aria-checked="feel.rpe === value"
+            :class="[{ on: feel.rpe === value, below: feel.rpe !== null && value < feel.rpe }, watchClass(value)]" :style="{ '--rpe': rpeTone(value) }" @click="setRpe(value)">{{ value }}</button>
+        </div>
+        <div class="rpe-track" aria-hidden="true"><i v-for="mark in RPE_MARKS" :key="mark" :style="{ left: `${((mark - 1) / 9) * 100}%`, '--rpe': rpeTone(mark) }"></i></div>
+        <div class="rpe-ends" aria-hidden="true"><span>{{ t.rpeEasy }}</span><span>{{ t.rpeHard }}</span><span>{{ t.rpeMax }}</span></div>
       </div>
-      <div class="rpe-track" aria-hidden="true"><i v-for="mark in RPE_MARKS" :key="mark" :style="{ left: `${((mark - 1) / 9) * 100}%`, '--rpe': rpeTone(mark) }"></i></div>
-      <div class="rpe-ends" aria-hidden="true"><span>{{ t.rpeEasy }}</span><span>{{ t.rpeHard }}</span><span>{{ t.rpeMax }}</span></div>
     </div>
 
     <WorkoutZeppNote v-if="writable || memo" :workout-id="workoutId" :memo="memo ?? null" :writable="!!writable"
@@ -102,10 +112,18 @@ const RPE_MARKS = [1, 5, 10] as const;
 
     <div class="block">
       <div class="block-head"><span>{{ t.soreness }}</span>
-        <button type="button" class="link" @click="mapOpen = !mapOpen">{{ mapOpen ? t.fold : t.markSore }}</button></div>
-      <BodyMap v-if="mapOpen" :model-value="feel.soreness" @update:model-value="setSoreness" />
-      <BodyMap v-else-if="feel.soreness.length" :model-value="feel.soreness" readonly class="chips-only" @update:model-value="setSoreness" />
+        <button type="button" class="pill-button head-action" aria-haspopup="dialog" :aria-expanded="mapOpen" @click="openMap">{{ t.markSore }}</button></div>
+      <BodyMap v-if="feel.soreness.length" :model-value="feel.soreness" readonly class="chips-only" @update:model-value="setSoreness" />
     </div>
+    <ModalDialog v-if="mapOpen" :max-width="560" labelledby="sore-map-title" :origin="mapOrigin" @close="mapOpen = false">
+      <div class="sore-pop">
+        <div class="sore-pop-head">
+          <h2 id="sore-map-title">{{ t.soreness }}</h2>
+          <button type="button" class="pill-button sore-done" @click="mapOpen = false">{{ t.fold }}</button>
+        </div>
+        <BodyMap :model-value="feel.soreness" @update:model-value="setSoreness" />
+      </div>
+    </ModalDialog>
 
     <div v-if="feel.footwear" class="block">
       <div class="block-head"><span>{{ t.shoe }}</span></div>
@@ -128,21 +146,26 @@ const RPE_MARKS = [1, 5, 10] as const;
 </template>
 
 <style scoped>
-.feel-card { display: grid; gap: 14px; padding: 16px 18px 18px; border-radius: var(--radius-lg); }
+.feel-card { display: grid; gap: 20px; padding: 16px 18px 18px; border-radius: var(--radius-lg); }
 .feel-head { display: flex; align-items: center; gap: 10px; }
 .feel-head h2 { margin: 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.feel-card.is-embedded { gap: 12px; padding: 0; border-radius: 0; }
+.feel-card.is-embedded { gap: 22px; padding: 0; border-radius: 0; }
 .is-embedded .feel-head h2 { color: var(--ink); font-size: var(--fs-md, var(--fs-base)); font-weight: 700; letter-spacing: 0; }
 .saved { margin-left: auto; color: var(--accent); font-size: var(--fs-xs); animation: saved-fade 1.6s ease forwards; }
 @keyframes saved-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
-.block { display: grid; gap: 8px; }
-.block-head { display: flex; align-items: baseline; gap: 10px; color: var(--muted); font-size: var(--fs-sm); }
-.block-head small { color: var(--subtle); font-size: var(--fs-xs); }
-.link { margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
-.link:hover { color: var(--ink); }
+.block { display: grid; gap: 10px; }
+.block-head { display: flex; align-items: center; gap: 10px; min-height: 30px; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
+/* 手表记的分：一枚小标签，不是一行灰字。 */
+.watch-tag { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand); font-size: var(--fs-2xs); font-weight: 600; }
+.head-action { margin-left: auto; min-height: 30px; padding: 0 13px; }
+/* 刻度整体限宽：卡铺宽时十个圈不跟着长成大圆盘。 */
+.rpe-scale { display: grid; gap: 8px; width: 100%; max-width: 680px; }
 .rpe { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
-.rpe button { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 50%; background: var(--cap-track); box-shadow: var(--cap-track-shadow);
-  color: var(--muted); font: inherit; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.rpe button { aspect-ratio: 1; min-width: 0; max-width: 46px; justify-self: center; width: 100%; padding: 0; border: 0; border-radius: 50%; background: var(--cap-track); box-shadow: var(--cap-track-shadow);
+  color: var(--muted); font: inherit; font-family: 'Inter', var(--font-sans); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background .16s ease, color .16s ease, scale .2s var(--ease-spring); }
+.rpe button:active { scale: .9; }
+.rpe button.on { scale: 1.08; }
 .rpe button:hover { color: var(--ink); }
 .rpe button.below { background: color-mix(in srgb, var(--rpe) 28%, var(--cap-track)); color: var(--ink); }
 .rpe button.on { background: var(--rpe); color: var(--bg); font-weight: 700; }
@@ -153,17 +176,22 @@ const RPE_MARKS = [1, 5, 10] as const;
 /* 轨道从第 1 格圆心画到第 10 格圆心：两头各缩进半格（10 列、9 道 4px 间距）。 */
 .rpe-track { position: relative; height: 3px; margin: 0 calc((100% - 36px) / 20); border-radius: 999px; background: linear-gradient(90deg, var(--training), var(--heart)); }
 .rpe-track i { position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--rpe); transform: translate(-50%, -50%); }
-.rpe-ends { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: -2px; color: var(--subtle); font-size: var(--fs-2xs); white-space: nowrap; }
+.rpe-ends { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: -2px; color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
 .rpe-ends span:nth-child(1) { grid-column: 1; justify-self: start; }
 .rpe-ends span:nth-child(2) { grid-column: 5; justify-self: center; }
 .rpe-ends span:nth-child(3) { grid-column: 10; justify-self: end; }
 .modes, .choices { display: flex; flex-wrap: wrap; gap: 6px; }
-.modes button, .choices button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--muted); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
-.modes button.on, .choices button.on { background: color-mix(in srgb, var(--pace) 22%, transparent); color: var(--ink); }
+.modes button, .choices button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--cap-track); box-shadow: var(--cap-track-shadow); color: var(--muted); font: inherit; font-size: var(--fs-sm); font-weight: 550; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.modes button:hover, .choices button:hover { color: var(--ink); }
+.modes button.on, .choices button.on { background: var(--cap-thumb); box-shadow: var(--cap-thumb-rim); color: var(--ink); font-weight: 650; }
 .choices button.retired { opacity: .7; }
 .note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 .note a { color: var(--accent); }
 .note.bad { color: var(--warning); }
 .chips-only :deep(.figures) { display: none; }
+.sore-pop { display: grid; gap: 14px; }
+.sore-pop-head { display: flex; align-items: center; gap: 12px; }
+.sore-pop-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
+.sore-done { margin-left: auto; min-height: 32px; padding: 0 16px; background: var(--accent); color: var(--accent-ink); }
 @media (prefers-reduced-motion: reduce) { .rpe button { transition: none; } .saved { animation: none; } }
 </style>

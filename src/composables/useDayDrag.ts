@@ -108,6 +108,7 @@ export const useDayDrag = (options: {
     start = null;
     if (!began || !moved) return;
     swallowClick = true;
+    window.setTimeout(() => { swallowClick = false; }, 80);
     const target = drop.value;
     drop.value = null;
     dragging.value = null;

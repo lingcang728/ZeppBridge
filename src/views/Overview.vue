@@ -476,7 +476,11 @@ useSectionTour('home');
     <FeedbackCard />
     <CoachInboxCard />
     <!-- 建议卡：刚练完 / 昨晚睡得差 / 很久没动 + 「帮我排明天」，点了发好牌交给 AI。 -->
-    <SuggestCards />
+    <!-- 每周卡和今日一问并排（各占半行，和上面四格指标的两格对齐）；只剩一张时铺满一行。 -->
+    <div class="ask-pair">
+      <SuggestCards kind="week" />
+      <SuggestCards kind="today" />
+    </div>
 
     <Transition name="skeleton-out" @before-leave="holdInPlace">
       <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria">
@@ -531,6 +535,11 @@ useSectionTour('home');
 
 <style scoped>
 .overview-backfill { margin: 0; }
+.ask-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.ask-pair:empty { display: none; }
+.ask-pair > :only-child { grid-column: 1 / -1; }
+.ask-pair:has(> .ask.wide) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) { .ask-pair { grid-template-columns: minmax(0, 1fr); } }
 .overview-page { display: grid; gap: 18px; align-content: start; max-width: 1540px; margin: 0 auto; }
 .overview-header { flex-wrap: wrap; min-height: 58px; align-items: center; margin-bottom: 0; }
 .overview-header h1 { margin-bottom: 0; }

@@ -268,19 +268,28 @@ const sliceAt = (event: PointerEvent): BarSegment | null => {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   return pickSlice(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), rect.width);
 };
+/* 指针在分期图和下面几条轨之间上下挪时，会先离开一块再进下一块：离开晚一点再算数，中间那一下不清空，
+   不然所有块先全亮、再变暗，上下一挪就闪。两块之间的空隙里也不清空，留着上一块。 */
+let leaveTimer: number | undefined;
 const trackPoint = (event: PointerEvent) => {
+  window.clearTimeout(leaveTimer);
   if (pinned.value) return;
-  hovered.value = sliceAt(event);
+  hovered.value = sliceAt(event) ?? hovered.value;
   cursorAt.value = timeAt(event);
 };
 const togglePin = (event: PointerEvent) => {
+  window.clearTimeout(leaveTimer);
   const slice = sliceAt(event);
   cursorAt.value = timeAt(event);
   if (pinned.value && slice === hovered.value) { pinned.value = false; return; }
   hovered.value = slice;
   pinned.value = slice !== null;
 };
-const leaveTrack = () => { if (!pinned.value) { hovered.value = null; cursorAt.value = null; } };
+const leaveTrack = () => {
+  window.clearTimeout(leaveTimer);
+  leaveTimer = window.setTimeout(() => { if (!pinned.value) { hovered.value = null; cursorAt.value = null; } }, 160);
+};
+onBeforeUnmount(() => window.clearTimeout(leaveTimer));
 const stepSlice = (direction: -1 | 1) => {
   const list = timeline.value;
   if (!list.length || !range.value) return;
@@ -408,7 +417,7 @@ const tooltip = computed(() => {
 /* 顶上的时长汇总，兼当图例：圆点 + 名字 + 时长 + 占比，一行排开，窄了自动折行。 */
 .stage-summary { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 10px; }
 .summary-item { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
-.summary-name { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.summary-name { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
 .summary-name i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 .summary-item strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .summary-item :deep(.duration-text small) { display: inline; font-size: .74em; }
@@ -417,20 +426,17 @@ const tooltip = computed(() => {
 /* 阶段图：左列是纵轴名字，右列是泳道 + 横轴。 */
 .sleep-timeline { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 8px; margin-top: 18px; }
 .lane-labels { display: flex; flex-direction: column; max-width: 9em; }
-.lane-labels span { display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font-size: var(--fs-xs); line-height: 1.1; text-align: end; overflow-wrap: anywhere; }
+.lane-labels span { display: flex; align-items: center; justify-content: flex-end; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; line-height: 1.1; text-align: end; overflow-wrap: anywhere; }
 .timeline-tracks { position: relative; min-width: 0; border-radius: 6px; cursor: pointer; touch-action: pan-y; }
 .timeline-tracks:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .lane-rule { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; }
-.timeline-slice { position: absolute; min-width: 2px; border-radius: 4px; pointer-events: none; transition: opacity .18s ease; }
-/* 指到的那块跳一下再停在半空，其余的退半步，像从一排积木里拎起一块。只动 transform / opacity。 */
-.timeline-tracks.has-current .timeline-slice:not(.is-current) { opacity: .45; }
-.timeline-slice.is-current { z-index: 1; animation: slice-hop .42s cubic-bezier(.34, 1.56, .64, 1) forwards; }
-@keyframes slice-hop {
-  0% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-5px) scale(1.04, 1.18); }
-  100% { transform: translateY(-2px) scale(1.02, 1.08); }
-}
-.slice-label { position: absolute; z-index: 3; display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong); box-shadow: 0 4px 12px rgba(0,0,0,.2); color: var(--ink); white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); animation: label-in .2s ease-out both; }
+.timeline-slice { position: absolute; min-width: 2px; border-radius: 4px; pointer-events: none; transition: opacity .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
+/* 指到的那块轻轻抬起，其余的退半步。拖着扫过去时一块接一块平滑地抬起、放下（以前每块都弹跳一下，扫快了一路跳）。
+   只动 transform / opacity。 */
+.timeline-tracks.has-current .timeline-slice:not(.is-current) { opacity: .55; }
+.timeline-slice.is-current { z-index: 1; transform: translateY(-2px) scale(1.02, 1.1); }
+.slice-label { position: absolute; z-index: 3; display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong); box-shadow: 0 4px 12px rgba(0,0,0,.2); color: var(--ink); white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); animation: label-in .2s ease-out both;
+  transition: left .2s cubic-bezier(.2, .8, .2, 1), top .2s cubic-bezier(.2, .8, .2, 1); }
 .slice-label.below { transform: translate(-50%, 8px); }
 .slice-label-head { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
 .slice-label-head i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
@@ -438,8 +444,8 @@ const tooltip = computed(() => {
 .slice-label small { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 @keyframes label-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .timeline-slice.is-current { animation: none; }
-  .slice-label { animation: none; }
+  .timeline-slice { transition: none; }
+  .slice-label { animation: none; transition: none; }
 }
 .timeline-grid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent); pointer-events: none; }
 .sleep-timeline .stage-axis { grid-column: 2; margin-top: 0; color: var(--subtle); font-size: var(--fs-xs); white-space: nowrap; }

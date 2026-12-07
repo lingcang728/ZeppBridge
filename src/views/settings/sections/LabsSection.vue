@@ -11,6 +11,7 @@ import { useMessages } from '../../../i18n';
 import { labFlag, setLabFlag } from '../../../lib/labs';
 import { cloudMessages } from './cloud.i18n';
 import { labsMessages } from './labs.i18n';
+import LabRowText from './LabRowText.vue';
 import PushSection from './PushSection.vue';
 import UnstrapRows from './UnstrapRows.vue';
 
@@ -34,8 +35,7 @@ const toggle = async (on: boolean) => {
       <UnstrapRows />
       <div class="s-row">
         <div class="s-row-main">
-          <span class="s-row-title">{{ c.labTitle }} <span class="lab-badge">{{ t.badge }}</span></span>
-          <span class="s-row-sub">{{ c.labSub }}</span>
+          <LabRowText :title="c.labTitle" :detail="c.labSub" />
         </div>
         <div class="s-row-control">
           <GlassSwitch data-setting="labs-cloud" :model-value="lab" :aria-label="c.labTitle" :disabled="!!push.busy.value"
@@ -44,8 +44,8 @@ const toggle = async (on: boolean) => {
       </div>
     </div>
   </section>
-  <PushSection v-if="lab" />
+  <!-- 开关一开，推送那一节淡入（不一帧弹出来）。 -->
+  <Transition name="list-swap"><PushSection v-if="lab" /></Transition>
 </template>
 
 <style scoped src="../settings-local.css"></style>
-<style scoped src="./labs.css"></style>

@@ -30,10 +30,12 @@ import { useHandsText } from '../cards/hands.i18n';
 import { handQuestion, handSport, handSubtitle, handWorkout, useHandDeal } from '../../composables/useHandDeal';
 import { bucketOf, currentIndex, rankSuggestions, sportOf, weekDays, weekReview, type Hand, type RankedSuggestion, type Sport, type SuggestTemplate } from '../../lib/cards/hands';
 import { afterMotion } from '../../lib/motion/budget';
+import { growInPlace } from '../../lib/motion/reflow';
 import { suggestAvailable, suggestCard, suggestChip, suggestMorph, suggestMorphKind, suggestSleepReady, useSuggestCards, weekChip, weekKey, weekUp } from '../../composables/useSuggestCards';
 import { riseIn } from '../../lib/motion/rise';
 import { MOOD_BY_CODE, TAG_BY_CODE } from '../sleepJournal/journalCodes';
 import { flyCardChip } from '../../lib/motion/chipFlight';
+import { ringFocus } from '../../lib/motion/focusTarget';
 import HoldSendButton from './HoldSendButton.vue';
 import { CLOSE_EASE, OPEN_EASE, paced } from '../../lib/motion/timing';
 import { useRevisionReload } from '../../composables/useRevisionReload';
@@ -58,6 +60,13 @@ import { useWeeklyFactText } from '../weeklyFactText';
 import type { InsightFact } from '../../types';
 import type { Suggestion } from '../../types/hands';
 
+/**
+ * `kind`：概览把每周卡和今日一问并排放（`.ask-pair` 里各一张，各占半行），这一张只管其中一种；
+ * 不给就是旧的一个位置轮流放。并排时：
+ * - 两张同时在；一张缩成胶囊，另一张从半行平滑铺满一行；胶囊点回来，铺满的那张让出半行；
+ * - 点开（发牌）的那张占满一行排到前面，另一张让到下面，都从原位置平移过去（只动 translate / clip-path）。
+ */
+const props = defineProps<{ kind?: 'week' | 'today' }>();
 const loadTable = () => import('../cards/HandTable.vue');
 const HandTable = defineAsyncComponent(loadTable);
 const t = useSuggestText();
@@ -85,7 +94,7 @@ const ranked = computed<RankedSuggestion[]>(() => {
   return rankSuggestions(facts, signals.value.filter((s) => prefs.visible(s.code, s.key)));
 });
 /* 有没有能问的：胶囊据此决定出不出（缩小着时这张卡不画，但排序照算）。 */
-watch(() => ranked.value.length > 0, (has) => { suggestAvailable.value = has; }, { immediate: true });
+watch(() => ranked.value.length > 0, (has) => { if (props.kind !== 'week') suggestAvailable.value = has; }, { immediate: true });
 const mini = computed(() => prefs.minimized());
 const index = computed(() => currentIndex(ranked.value, prefs.picked(), !isBlank(lastNight.value)));
 
@@ -101,15 +110,20 @@ const week = computed<WeekCard | null>(() => {
 });
 /* 换了一周（或头一次读到）：没看过就占上位置。没有每周卡就让开。 */
 watch(() => week.value?.suggestion.key ?? null, (key) => {
+  if (props.kind === 'today') return;
   weekKey.value = key;
   weekUp.value = key !== null && !prefs.weekSeen(key);
 }, { immediate: true });
-const onWeek = computed(() => weekUp.value && week.value !== null);
-/* 今天能不能问睡眠（且每周卡不在占位）：能的话首页打卡记好后并进这张卡。 */
-watch(() => !onWeek.value && ranked.value.some((s) => s.template === 'sleep_review'), (ready) => { suggestSleepReady.value = ready; }, { immediate: true });
-const current = computed<ShownCard | null>(() => (onWeek.value ? week.value : ranked.value[index.value] ?? null));
+const onWeek = computed(() => props.kind !== 'today' && weekUp.value && week.value !== null);
+/* 今天能不能问睡眠（且每周卡不在占位）：能的话首页打卡记好后并进这张卡。并排时每周卡不占今日一问的位置。 */
+watch(() => !onWeek.value && ranked.value.some((s) => s.template === 'sleep_review'), (ready) => { if (props.kind !== 'week') suggestSleepReady.value = ready; }, { immediate: true });
+const current = computed<ShownCard | null>(() => (onWeek.value ? week.value : props.kind === 'week' ? null : ranked.value[index.value] ?? null));
 /** 位置上有没有牌可画：每周卡占着就画它，否则看今日一问缩没缩。 */
-const present = computed(() => onWeek.value || (!mini.value && ranked.value.length > 0));
+const present = computed(() => {
+  if (props.kind === 'week') return onWeek.value;
+  if (props.kind === 'today') return !mini.value && ranked.value.length > 0;
+  return onWeek.value || (!mini.value && ranked.value.length > 0);
+});
 const COUNTED = new Set(['sleep_duration', 'workout_count']);
 const weekTitle = (card: WeekCard): string => {
   const h = card.suggestion.headline;
@@ -224,8 +238,8 @@ const journalRow = computed(() => {
     tags: entry!.behaviors.map((code) => TAG_BY_CODE.get(code)).filter((tag): tag is NonNullable<typeof tag> => !!tag),
   };
 });
-/** 「改」只在首页打卡卡还能展开回来时出（今天的问还在）。 */
-const canEditJournal = computed(() => !!journalRow.value && !!sleepJournal.prompt.value);
+/** 卡面记了昨晚的心情和标签就有「改」。 */
+const canEditJournal = computed(() => !!journalRow.value);
 /** 扇形最后那张睡前牌：画第一个睡前标签，只记了心情就画那张脸。 */
 const journalMini = computed(() => {
   const entry = lastNight.value;
@@ -260,8 +274,47 @@ const next = () => {
 /* ---------- 展开：牌从卡面那叠小牌里抽出来 ---------- */
 const root = ref<HTMLElement | null>(null);
 /* 首页打卡记好后要飞进这张卡：挂着时告诉它在哪。 */
-watch(root, (el) => { suggestCard.value = el; });
+watch(root, (el) => { if (props.kind !== 'week') suggestCard.value = el; });
 onBeforeUnmount(() => { if (suggestCard.value === root.value) suggestCard.value = null; });
+
+/* ---------- 并排的两张（概览的 .ask-pair） ---------- */
+/** 展开（发牌）时占满一行。 */
+const wide = ref(false);
+const pairHost = (): HTMLElement | null => {
+  const host = root.value?.parentElement;
+  return host?.classList.contains('ask-pair') ? host : null;
+};
+const pairCards = (host = pairHost()) => (host ? [...host.querySelectorAll<HTMLElement>(':scope > .ask')] : []);
+const snapPair = (host = pairHost()) => new Map(pairCards(host).map((card) => [card, card.getBoundingClientRect()] as const));
+/** 版面换过之后（一张走了 / 回来了 / 占满一行），各张从原来的位置和宽高过渡过去：只动 translate 和 clip-path，内容不缩放。 */
+const reflowPair = (before: Map<HTMLElement, DOMRect>): Animation[] => {
+  if (instant) return [];
+  const out: Animation[] = [];
+  for (const [card, a] of before) {
+    if (!card.isConnected || card.style.visibility === 'hidden' || card.style.display === 'none') continue;
+    const b = card.getBoundingClientRect();
+    const dx = a.left - b.left;
+    const dy = a.top - b.top;
+    const cutX = Math.max(0, b.width - a.width);
+    const cutY = Math.max(0, b.height - a.height);
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && cutX < 1 && cutY < 1) continue;
+    const r = radiusOf(card);
+    out.push(card.animate([
+      { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px`, clipPath: `inset(0 ${cutX.toFixed(1)}px ${cutY.toFixed(1)}px 0 round ${r}px)` },
+      { translate: '0px 0px', clipPath: `inset(0 0 0 0 round ${r}px)` },
+    ], { duration: FLY_MS, easing: OPEN_EASE }));
+  }
+  return out;
+};
+/** 并排时换排法：整块（连同下面的行）平滑让位，两张各自滑到新位置。只有一张时什么都不做。 */
+const rearrange = async (change: () => unknown) => {
+  const host = pairHost();
+  if (!host || pairCards(host).length < 2 || instant) { await change(); await nextTick(); return; }
+  const before = snapPair(host);
+  let moves: Animation[] = [];
+  const grown = await growInPlace(host, change, { afterLayout: () => { moves = reflowPair(before); } });
+  await Promise.all([...moves, ...grown.animations].map((a) => a.finished.catch(() => undefined)));
+};
 /* 卡面没换问题、只是那一行心情和标签变了（打卡记好 / 改过）：那一行重新浮上来。 */
 watch(() => journalRow.value && JSON.stringify(journalRow.value), (now, before) => {
   if (!now || now === before || instant) return;
@@ -319,9 +372,10 @@ const toggle = async () => {
   const s = current.value;
   if (!s || opening || suggestMorph.value !== 'idle') return;
   opening = true;
-  // 展开就算看过：这次还在位置上，离开首页再回来就让给今日一问。
-  if (s.template === 'week_review') prefs.markWeekSeen(s.suggestion.key);
+  // 展开就算看过：单独一个位置时，离开首页再回来就让给今日一问。并排时两张一直都在，直到点 ×。
+  if (s.template === 'week_review' && !props.kind) prefs.markWeekSeen(s.suggestion.key);
   try {
+    // 牌和牌桌先备好（不动画面），再一步到位：并排的话占满一行、另一张同时铺满下一行，卡跟着长开，不先挪再停再发。
     const [refined] = await Promise.all([deal.refineRoute({ ok: true, hand: s.hand }), loadTable()]);
     hand.value = refined.ok ? refined.hand : s.hand;
     void deal.loadLines(hand.value);
@@ -331,7 +385,13 @@ const toggle = async () => {
     const el = root.value;
     const from = el?.getBoundingClientRect().height ?? 0;
     if (el && !instant) el.style.height = `${from}px`;
-    open.value = true;
+    const host = pairHost();
+    if (host && !wide.value && pairCards(host).length > 1 && !instant) {
+      const before = snapPair(host);
+      await growInPlace(host, () => { wide.value = true; open.value = true; }, { afterLayout: () => { reflowPair(before); } });
+    } else {
+      open.value = true;
+    }
     await tableMounted();
     if (!el || instant) return;
     const to = await settledHeight(el);
@@ -370,11 +430,35 @@ const onReturning = () => {
   gatherThenSpread();
 };
 const onChange = (next: Hand) => { hand.value = next; };
+/**
+ * 卡面的「改」：不再把首页上面那张打卡卡展开回来（同一件事在两处出现，上面那块一出来卡的位置也跟着跳）。
+ * 这张卡展开后问题上面就有「昨晚」那一行（LastNightStrip），点一下就改：没展开就先展开，再在那一行上圈一下绿框，
+ * 和「我的指标」点进详情停在那张卡上同一个绿框。
+ */
+const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
+const editJournal = async () => {
+  if (!open.value) {
+    await toggle();
+    // 卡还在长开：等它长到了再滚，不然那一行的位置还没定，滚过去时它又往下挪了。
+    if (!instant) await (sizing?.finished.catch(() => undefined) ?? wait(OPEN_MS));
+  }
+  const strip = root.value?.querySelector<HTMLElement>('.last-night');
+  if (!strip) return;
+  const view = strip.getBoundingClientRect();
+  const offscreen = view.top < 80 || view.bottom > window.innerHeight - 24;
+  if (offscreen) {
+    strip.scrollIntoView({ block: 'center', behavior: instant ? 'auto' : 'smooth' });
+    if (!instant) await wait(420);
+  }
+  ringFocus(strip);
+};
 const onClose = async () => {
   open.value = false;
   showBench.value = false;
   await nextTick();
   releaseSize();
+  // 收好了：回到半行，另一张从下面回到旁边。
+  if (wide.value) await rearrange(() => { wide.value = false; });
 };
 /* 换到别的一问（或数据刷新后这一问没了）：先收起。 */
 watch(() => current.value?.template, () => { if (open.value) onClose(); });
@@ -473,7 +557,10 @@ const shifted = (rect: DOMRect, delta: number) => ({ left: rect.left, top: rect.
  * 卡在概览网格里占的那一格收拢 / 让开：卡高在原高和 0 之间过渡。网格的行距收不掉（0 高的一行照样夹着上下两道行距），
  * 所以下一行同时借走一道行距（负的上外边距）；收完卡撤掉、借的还回去，前后版面一样，下面的行一路平滑、最后不跳。
  */
-const slotMotion = (el: HTMLElement, closing: boolean): Animation[] => {
+const slotMotion = (card: HTMLElement, closing: boolean): Animation[] => {
+  // 并排的位置上只剩这一张：收拢 / 让开的是整排。
+  const host = pairHost();
+  const el = host && pairCards(host).length <= 1 ? host : card;
   const gap = Number.parseFloat(getComputedStyle(el.parentElement ?? el).rowGap) || 0;
   const timing = { duration: FLY_MS, easing: OPEN_EASE, fill: 'forwards' as const };
   const order = <T,>(frames: [T, T]) => (closing ? frames : [frames[1], frames[0]]);
@@ -503,7 +590,23 @@ const minimize = async () => {
   const delta = scrollNeed(chipRect);
   const flight = flyCardChip({ from: el, to: chip, toRect: shifted(chipRect, delta), radius: radiusOf(el), duration: FLY_MS, easing: OPEN_EASE });
   glideScroll(delta, FLY_MS);
-  if (isWeek && !mini.value && ranked.value.length) {
+  // 并排着、旁边还有一张：这张一起飞就让出位置，旁边那张从半行平滑铺满一行。
+  const host = pairHost();
+  if (host && pairCards(host).length > 1) {
+    el.style.visibility = 'hidden';
+    void rearrange(() => { el.style.display = 'none'; });
+    await flight.finished;
+    open.value = false;
+    showBench.value = false;
+    wide.value = false;
+    leave();
+    await nextTick();
+    suggestMorph.value = 'idle';
+    await nextTick();
+    flight.remove();
+    return;
+  }
+  if (!props.kind && isWeek && !mini.value && ranked.value.length) {
     // 位置还给今日一问：它当场接上、淡进来，占的高度从每周卡此刻那么高平滑过渡过去，下面的行不跳。
     const tall = el.getBoundingClientRect().height;
     open.value = false;
@@ -538,6 +641,13 @@ const minimize = async () => {
 };
 /* 点胶囊换牌之前，位置上那张此刻有多高（没有就是 0）。开着的牌桌跟着那张一起撤。 */
 let replaced = 0;
+/* 并排：这张从胶囊长回来之前，旁边那张此刻在哪（铺满一行的）；挂上后它让出半行，从这里滑过去。 */
+let pairBefore: Map<HTMLElement, DOMRect> | null = null;
+watch(present, (now) => {
+  if (!now || suggestMorph.value !== 'from-chip') return;
+  const host = document.querySelector<HTMLElement>(`.ask-pair`);
+  pairBefore = host ? snapPair(host) : null;
+}, { flush: 'pre' });
 watch(onWeek, () => {
   replaced = suggestMorph.value === 'from-chip' && root.value ? root.value.getBoundingClientRect().height : 0;
   if (suggestMorph.value === 'to-chip') return;
@@ -560,7 +670,11 @@ watch(root, (el) => {
   const flight = flyCardChip({ from: chip, to: el, toRect: shifted(cardRect, delta), radius: radiusOf(el), duration: FLY_MS, easing: OPEN_EASE });
   glideScroll(delta, FLY_MS);
   el.style.visibility = 'hidden';
-  const slot = swapped ? [] : slotMotion(el, false);
+  const neighbours = pairBefore;
+  pairBefore = null;
+  const paired = !!neighbours && neighbours.size > 0;
+  if (paired) reflowPair(neighbours!);
+  const slot = swapped || paired ? [] : slotMotion(el, false);
   const grow = swapped ? resize(el.offsetHeight, FLY_MS, OPEN_EASE, swapped) : null;
   void flight.finished.then(() => {
     for (const motion of slot) motion.cancel();
@@ -568,6 +682,8 @@ watch(root, (el) => {
     el.style.visibility = '';
     suggestMorph.value = 'idle';
     flight.remove();
+    // 长回来了：圈一下，和点「我的指标」进详情页停在那张卡上同一个绿框。
+    ringFocus(el);
   });
 }, { flush: 'post' });
 /* 离开概览（去交给 AI 细调、切到别的页）：概览是缓存页，牌桌就地收掉，回来时卡是合上的。 */
@@ -576,7 +692,7 @@ watch(root, (el) => {
 let away = false;
 onActivated(() => { away = false; });
 /* 展开过的每周卡：离开首页再回来就让出位置（已经在胶囊里了）。 */
-const yieldWeek = () => { if (week.value && prefs.weekSeen(week.value.suggestion.key) && suggestMorph.value === 'idle') weekUp.value = false; };
+const yieldWeek = () => { if (props.kind !== 'week' && week.value && prefs.weekSeen(week.value.suggestion.key) && suggestMorph.value === 'idle') weekUp.value = false; };
 onDeactivated(() => {
   away = true;
   const el = root.value;
@@ -597,7 +713,7 @@ onDeactivated(() => {
 
 <template>
   <Transition name="ask-card" :css="suggestMorph === 'idle'">
-    <section v-if="face && present" :key="onWeek ? 'week' : 'today'" ref="root" :class="['ask', { open, week: onWeek }]" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="onWeek ? t.week.aria : t.aria">
+    <section v-if="face && present" :key="onWeek ? 'week' : 'today'" ref="root" :class="['ask', { open, week: onWeek, wide }]" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="onWeek ? t.week.aria : t.aria">
       <div ref="faceEl" class="ask-face">
         <button type="button" class="ask-main" :aria-expanded="open" :aria-label="open ? t.collapse : t.expand" @click="toggle">
           <Transition :name="instant ? 'ask-fade' : 'ask-swap'" mode="out-in" @enter="onSwapEnter">
@@ -628,7 +744,7 @@ onDeactivated(() => {
           </Transition>
         </button>
         <div class="ask-tools">
-          <button v-if="canEditJournal" type="button" class="ask-tool" :aria-label="jt.edit" :title="jt.edit" @click="sleepJournal.requestEdit()"><Icon name="edit" :size="14" /></button>
+          <button v-if="canEditJournal" type="button" class="ask-tool" :aria-label="jt.edit" :title="jt.edit" @click="editJournal"><Icon name="edit" :size="14" /></button>
           <button v-if="!onWeek" type="button" class="ask-tool" :disabled="open || ranked.length < 2" :aria-label="t.refresh" :title="t.refresh" @click="next">
             <span class="ask-refresh-icon" :style="{ rotate: `${-360 * spins}deg` }"><Icon name="refresh" :size="15" /></span>
           </button>
@@ -665,9 +781,13 @@ onDeactivated(() => {
 
 <style scoped>
 /* 主角牌：首页「我的指标」下面整行一张卡，问题当标题；右上角一抹这一问的色调。 */
-.ask { position: relative; border-radius: var(--radius-lg); overflow: hidden;
+.ask { position: relative; container-type: inline-size; border-radius: var(--radius-lg); overflow: hidden;
   background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ask-tone) 18%, transparent), transparent 62%), var(--mat-card);
   box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, 0 24px 40px -28px rgb(0 0 0 / .6)); }
+/* 并排时展开的那张：占满一行，但不换顺序——上一周永远在上、今日一问在下，哪张展开就在自己那一行原地长开
+   （以前展开的那张排到最前面，点哪张哪张就飞到顶上，两张的上下关系一直在变）。 */
+.ask.wide { z-index: 1; grid-column: 1 / -1; }
+/* 展开的那张占满一行时另一张也铺满下一行（概览的 .ask-pair 按 :has 换成一列），不挤在半行里。 */
 .ask-face { position: relative; }
 .ask-main { display: flex; width: 100%; min-height: 148px; padding: 22px 26px 22px 24px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ask-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: var(--radius-lg); }
@@ -745,11 +865,18 @@ onDeactivated(() => {
 .ask-card-enter-active { transition: opacity 360ms ease; }
 .ask-card-enter-from { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ask-refresh-icon { transition-duration: 1ms; } .ask-shadow mark { animation: none; } }
-@container (max-width: 560px) {
+/* 半行宽（并排）：标题小一号，扇牌收紧一点。 */
+@container (max-width: 700px) {
+  .ask-main { padding: 20px 20px 20px 22px; }
+  .ask-text { padding-right: 8px; }
+  .ask-text strong { font-size: var(--fs-2xl); }
+  .ask-body { gap: 12px; }
+  .ask-fan { margin: 34px 4px 0 0; scale: .9; transform-origin: 100% 100%; }
+}
+@container (max-width: 440px) {
   .ask-main { min-height: 0; padding: 18px 18px 16px; }
   .ask-fan { display: none; }
   .ask-text { padding-right: 70px; }
-  .ask-text strong { font-size: var(--fs-2xl); }
   .ask-actions { justify-content: stretch; }
   .ask-action { flex: 1 1 auto; justify-content: center; }
 }

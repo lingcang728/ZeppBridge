@@ -2070,7 +2070,6 @@ export default {
     badge: 'Tagliato',
     original: 'Prima del taglio',
     title: 'Taglia gli estremi',
-    hint: 'Solo su questo computer, e puoi annullare quando vuoi. Calorie, carico di allenamento ed effetto dell’allenamento restano quelli dell’intera registrazione.',
     startHandle: 'Inizio',
     endHandle: 'Fine',
     kept: 'Tenuto',
@@ -5269,7 +5268,6 @@ Regole:
     summary: 'Funzionalità ancora in fase di prova, disattivate per impostazione predefinita',
     lead:
       'Tutto qui è sperimentale: potrebbe cambiare o essere rimosso. Se qualcosa non va, scrivi all’autore dalla cassetta delle lettere.',
-    badge: 'Sperimentale',
     unstrapImportTitle: 'Importa un backup di unstrap',
     unstrapImportSub:
       'Scegli un file zip di backup di unstrap: gli allenamenti registrati dalla fascia e dal telefono (frequenza cardiaca, percorso, pause) vengono importati, uno per sessione, insieme a tutti i dati di frequenza cardiaca, SpO₂, HRV, passi, frequenza a riposo e sonno non ancora presenti su questo computer. Nessun dato sincronizzato da Zepp viene modificato. I punteggi calcolati da unstrap non vengono importati. Gli elementi importati compaiono nella pagina Allenamenti, dove ognuno può essere annullato.',

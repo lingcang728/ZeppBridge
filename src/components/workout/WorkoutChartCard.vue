@@ -157,7 +157,7 @@ const clearCursor = () => setRouteCursor(null);
 .chart-extra { flex: none; margin: 10px 2px 2px; }
 .chart-extra.thin { margin: 4px 2px 0; }
 /* 图下面接的一节（心率卡的「你的感受」）：一道细线隔开，不再是另一张卡。 */
-.chart-tail { flex: none; margin: 14px 2px 2px; padding-top: 14px; border-top: 1px solid var(--mat-line); }
+.chart-tail { flex: none; margin: 18px 2px 2px; padding-top: 20px; border-top: 1px solid var(--mat-line); }
 /* 感受还没读回来（或不在桌面端）时里面只有一个注释节点：整节连同分隔线都不画。 */
 .chart-tail:empty { display: none; }
 /* 卡宽了图也高一点（舞台上单独一张时不是一条扁线）；窗口拉高时图吃掉多出来的高；

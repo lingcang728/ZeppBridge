@@ -23,8 +23,21 @@ const clock = (at: number) => displayDateTimeFormatter({ hour: '2-digit', minute
 const changed = computed(() => isTrimmed(range.value, whole));
 const kept = computed(() => formatDuration(Math.round((range.value.end - range.value.start) / 60_000)));
 
+/* 曲线下的面积：每一段折线补上底边闭合成多边形。 */
+const areas = computed(() => curve.value.map((line) => {
+  const pts = line.trim().split(' ');
+  const firstX = pts[0]!.split(',')[0];
+  const lastX = pts[pts.length - 1]!.split(',')[0];
+  return `${line} ${lastX},100 ${firstX},100`;
+}));
+/* 留下的那一段：亮色曲线只在两把手之间露出来，外面是一层淡的。 */
+const keptClip = computed(() => `inset(0 ${100 - percent(range.value.end)}% 0 ${percent(range.value.start)}%)`);
+
 const track = ref<HTMLElement | null>(null);
 const dragging = ref<'start' | 'end' | null>(null);
+/* 点在轨道上离把手较远时，把手滑过去（一小段弹簧），不是瞬移；拖动途中紧跟指针。 */
+const gliding = ref(false);
+let glideTimer: number | undefined;
 const timeAt = (event: PointerEvent) => {
   const box = track.value!.getBoundingClientRect();
   return whole.start + (event.clientX - box.left) / box.width * span;
@@ -37,6 +50,11 @@ const onDown = (event: PointerEvent) => {
   dragging.value = Math.abs(at - range.value.start) <= Math.abs(at - range.value.end) ? 'start' : 'end';
   track.value.setPointerCapture(event.pointerId);
   track.value.querySelector<HTMLElement>(`[data-handle="${dragging.value}"]`)?.focus({ preventScroll: true });
+  if (Math.abs(at - range.value[dragging.value]) > span * 0.03) {
+    gliding.value = true;
+    window.clearTimeout(glideTimer);
+    glideTimer = window.setTimeout(() => { gliding.value = false; }, 320);
+  }
   set(dragging.value, at);
   event.preventDefault();
 };
@@ -59,23 +77,27 @@ const confirm = () => {
   <ModalDialog labelledby="workout-trim-title" :origin="origin" :max-width="620" @close="emit('close')">
     <form class="trim" @submit.prevent="confirm">
       <h2 id="workout-trim-title">{{ t.title }}</h2>
-      <div ref="track" :class="['trim-track', { 'is-dragging': dragging }]" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
-        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      <div ref="track" :class="['trim-track', { 'is-dragging': dragging, 'is-gliding': gliding }]" :style="{ '--a': `${percent(range.start)}%`, '--b': `${percent(range.end)}%` }"
+        @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
+        <svg class="curve is-dim" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
           <polyline v-for="(line, i) in curve" :key="i" :points="line" />
         </svg>
-        <span class="cut is-head" :style="{ width: `${percent(range.start)}%` }"></span>
-        <span class="cut is-tail" :style="{ width: `${100 - percent(range.end)}%` }"></span>
-        <span class="handle" data-handle="start" role="slider" :tabindex="busy ? -1 : 0" :aria-label="t.startHandle" :aria-valuemin="whole.start" :aria-valuemax="range.end"
-          :aria-valuenow="range.start" :aria-valuetext="clock(range.start)" :style="{ left: `${percent(range.start)}%` }" @keydown="onKey($event, 'start')"></span>
-        <span class="handle" data-handle="end" role="slider" :tabindex="busy ? -1 : 0" :aria-label="t.endHandle" :aria-valuemin="range.start" :aria-valuemax="whole.end"
-          :aria-valuenow="range.end" :aria-valuetext="clock(range.end)" :style="{ left: `${percent(range.end)}%` }" @keydown="onKey($event, 'end')"></span>
+        <svg class="curve is-kept" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" :style="{ clipPath: keptClip }">
+          <defs><linearGradient id="trim-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="fill-top" /><stop offset="1" class="fill-bottom" /></linearGradient></defs>
+          <polygon v-for="(area, i) in areas" :key="`a${i}`" :points="area" fill="url(#trim-fill)" />
+          <polyline v-for="(line, i) in curve" :key="i" :points="line" />
+        </svg>
+        <span class="cut is-left" aria-hidden="true"></span><span class="cut is-right" aria-hidden="true"></span>
+        <span :class="['handle', 'is-start', { 'is-active': dragging === 'start' }]" data-handle="start" role="slider" :tabindex="busy ? -1 : 0" :aria-label="t.startHandle" :aria-valuemin="whole.start" :aria-valuemax="range.end"
+          :aria-valuenow="range.start" :aria-valuetext="clock(range.start)" @keydown="onKey($event, 'start')"><i></i><b class="bubble" aria-hidden="true">{{ clock(range.start) }}</b></span>
+        <span :class="['handle', 'is-end', { 'is-active': dragging === 'end' }]" data-handle="end" role="slider" :tabindex="busy ? -1 : 0" :aria-label="t.endHandle" :aria-valuemin="range.start" :aria-valuemax="whole.end"
+          :aria-valuenow="range.end" :aria-valuetext="clock(range.end)" @keydown="onKey($event, 'end')"><i></i><b class="bubble" aria-hidden="true">{{ clock(range.end) }}</b></span>
       </div>
       <dl>
         <div><dt>{{ t.startHandle }}</dt><dd>{{ clock(range.start) }}</dd></div>
-        <div><dt>{{ t.kept }}</dt><dd>{{ kept }}</dd></div>
+        <div class="kept"><dt>{{ t.kept }}</dt><dd>{{ kept }}</dd></div>
         <div><dt>{{ t.endHandle }}</dt><dd>{{ clock(range.end) }}</dd></div>
       </dl>
-      <p class="hint">{{ t.hint }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <footer>
         <button type="button" class="button button-secondary" :disabled="busy" @click="emit('close')">{{ t.cancel }}</button>
@@ -86,26 +108,44 @@ const confirm = () => {
 </template>
 
 <style scoped>
-.trim { display: grid; gap: 14px; }
+.trim { display: grid; gap: 18px; }
 .trim h2, .trim p { margin: 0; }
 .trim h2 { font-size: var(--fs-xl); }
-.trim-track { position: relative; height: 132px; border-radius: 14px; background: var(--cap-track); box-shadow: var(--cap-track-shadow); cursor: ew-resize; touch-action: none; user-select: none; }
-.trim-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
-.trim-track polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.cut { position: absolute; top: 0; bottom: 0; background: var(--mat-card-solid); opacity: .74; pointer-events: none; }
-.cut.is-head { left: 0; border-radius: 14px 0 0 14px; }
-.cut.is-tail { right: 0; border-radius: 0 14px 14px 0; }
-.handle { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; outline: none; }
-.handle::before { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; content: ''; border-radius: 2px; background: var(--accent); }
-.handle::after { position: absolute; top: 50%; left: 50%; width: 14px; height: 34px; margin: -17px 0 0 -7px; content: ''; border-radius: 8px; background: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .28); }
-.handle:focus-visible::after { box-shadow: 0 0 0 3px var(--focus); }
+/* 剪辑条：留下的那段是彩色曲线和一层淡淡的底色；剪掉的两头盖一层薄纱、曲线退成灰。
+   两头各一根细竖线加一枚小圆角把手（不是一圈粗黑框），拖的时候把手头上浮出时刻。 */
+.trim-track { --a: 0%; --b: 100%; position: relative; height: 128px; margin: 26px 14px 0; border-radius: 14px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); cursor: ew-resize; touch-action: none; user-select: none; }
+.curve { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.curve polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.curve.is-dim polyline { stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
+.curve.is-kept polyline { stroke: var(--accent); }
+.fill-top { stop-color: var(--accent); stop-opacity: .28; }
+.fill-bottom { stop-color: var(--accent); stop-opacity: 0; }
+.cut { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--bg) 42%, transparent); pointer-events: none; }
+.cut.is-left { left: 0; width: var(--a); border-radius: 14px 0 0 14px; }
+.cut.is-right { left: var(--b); right: 0; border-radius: 0 14px 14px 0; }
+.handle { position: absolute; top: -6px; bottom: -6px; left: var(--a); z-index: 1; display: grid; place-items: center; width: 28px; margin-left: -14px; outline: none; cursor: ew-resize; }
+.handle.is-end { left: var(--b); }
+.handle::before { position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px; content: ''; border-radius: 2px; background: var(--accent); translate: -1px 0; }
+.handle i { position: relative; width: 12px; height: 38px; border-radius: 999px; background: var(--mat-card-solid, var(--bg)); box-shadow: 0 0 0 2px var(--accent), 0 4px 12px rgba(0, 0, 0, .22);
+  transition: scale .28s var(--ease-spring), box-shadow .2s ease; }
+.handle.is-active i { scale: 1.15; box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0, 0, 0, .3); }
+.handle:focus-visible i { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--focus); }
+/* 拖着的时候把手头上浮出当前时刻，松手收回。 */
+.bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+  font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
+  opacity: 0; translate: -50% 6px; scale: .9; pointer-events: none; transition: opacity .16s ease, translate .3s var(--ease-spring), scale .3s var(--ease-spring); }
+.handle.is-active .bubble, .handle:focus-visible .bubble { opacity: 1; translate: -50% 0; scale: 1; }
+/* 点在离把手远的地方：把手和薄纱滑过去，不瞬移。 */
+.trim-track.is-gliding .handle, .trim-track.is-gliding .cut { transition: left .3s var(--ease-out), width .3s var(--ease-out); }
+.trim-track.is-gliding .curve.is-kept { transition: clip-path .3s var(--ease-out); }
 dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; font-variant-numeric: tabular-nums; }
-dl > div { display: grid; gap: 2px; min-width: 0; }
+dl > div { display: grid; gap: 3px; min-width: 0; }
 dl > div:nth-child(2) { justify-items: center; text-align: center; }
 dl > div:nth-child(3) { justify-items: end; text-align: right; }
-dt { color: var(--subtle); font-size: var(--fs-xs); }
-dd { margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 650; }
-.hint { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
+dt { color: var(--muted); font-size: var(--fs-xs); font-weight: 550; }
+dd { margin: 0; color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-lg); font-weight: 650; }
+.kept dd { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .handle i, .bubble { transition: none; } .trim-track.is-gliding .handle, .trim-track.is-gliding .cut, .trim-track.is-gliding .curve.is-kept { transition: none; } }
 .error { color: var(--danger); font-size: var(--fs-sm); }
 footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 </style>

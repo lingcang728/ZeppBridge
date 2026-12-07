@@ -68,6 +68,7 @@ useSectionTour('journal');
 </template>
 
 <style scoped>
+.journal-body { padding-bottom: 76px; }
 .journal-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; container: journal / inline-size; align-items: start; }
 .span-full { grid-column: 1 / -1; }
 .span-half { grid-column: span 6; }

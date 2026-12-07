@@ -8,7 +8,7 @@ import type { StrengthExerciseProgress, StrengthExerciseSession, StrengthWeek } 
 /** 4 周 / 12 周 / 6 个月 / 1 年 / 全部（0 = 不限）。 */
 export const STRENGTH_RANGES = [28, 84, 182, 365, 0] as const;
 export type StrengthRange = (typeof STRENGTH_RANGES)[number];
-export const DEFAULT_STRENGTH_RANGE: StrengthRange = 84;
+export const DEFAULT_STRENGTH_RANGE: StrengthRange = 182;
 
 /** 单动作曲线画哪一样。没录过重量的动作只有「最多次数」。 */
 export type CurveKind = 'top_weight' | 'reps_at_weight' | 'volume' | 'one_rep_max' | 'max_reps';

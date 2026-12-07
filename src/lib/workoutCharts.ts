@@ -59,6 +59,34 @@ export interface LineOptionOpts {
   highlights?: readonly ChartPoint[];
 }
 
+/**
+ * 平滑折线：点与点之间走直线（不画样条，样条会在尖峰两侧冲出数据里没有的鼓包），
+ * 只把逐点的毛刺用前后各一两个点的均值抹平。极值点和指定的高亮点保持原值，卡头统计和标注才对得上。
+ */
+const easeNoise = (points: ChartPoint[], keep: Set<number>): ChartPoint[] => {
+  if (points.length < 5) return points;
+  const radius = points.length > 240 ? 2 : 1;
+  return points.map((point, index) => {
+    if (keep.has(point.t)) return point;
+    let sum = 0;
+    let count = 0;
+    for (let j = Math.max(0, index - radius); j <= Math.min(points.length - 1, index + radius); j += 1) {
+      sum += points[j]!.v;
+      count += 1;
+    }
+    return { t: point.t, v: sum / count };
+  });
+};
+
+/** 标注小牌：图上的数字都带一块底，压在网格线和面积上也读得清。 */
+const tag = (palette: ChartPalette) => ({
+  backgroundColor: palette.tooltipBg,
+  borderColor: palette.tooltipBorder,
+  borderWidth: 1,
+  borderRadius: 6,
+  padding: [2, 6],
+});
+
 /** 一张带均值虚线的面积折线图；少于两个点时返回 null（不画图，不编数据）。 */
 export const lineOption = (points: ChartPoint[], opts: LineOptionOpts) => {
   const { color, unit, palette, axis, inverse = false, format } = opts;
@@ -74,6 +102,7 @@ export const lineOption = (points: ChartPoint[], opts: LineOptionOpts) => {
     }
     plotted = [...byTime.values()].sort((a, b) => a.t - b.t);
   }
+  plotted = easeNoise(plotted, new Set([stats.low.t, stats.high.t, ...(opts.highlights ?? []).map((point) => point.t)]));
   // 时间轴的刻度间隔钉在「整分钟、大约四格」：短短几分钟的记录里 ECharts 会按秒
   // 切刻度，「19:44 19:46 19:48」挤成一串，hideOverlap 管不到时间轴的两级标签。
   const span = points[points.length - 1]!.t - points[0]!.t;
@@ -94,7 +123,8 @@ export const lineOption = (points: ChartPoint[], opts: LineOptionOpts) => {
     yAxis: {
       type: 'value',
       scale: true,
-      ...(axis ? { min: axis.min, max: axis.max, interval: axis.interval } : {}),
+      // 自己定轴时：上下各留一截，峰值和它的标注牌不顶着图边；刻度四格左右，字不挤成一串。
+      ...(axis ? { min: axis.min, max: axis.max, interval: axis.interval } : { boundaryGap: ['10%', '16%'], splitNumber: 4 }),
       inverse,
       axisLine: { show: false },
       axisTick: { show: false },
@@ -106,22 +136,34 @@ export const lineOption = (points: ChartPoint[], opts: LineOptionOpts) => {
       backgroundColor: palette.tooltipBg,
       borderColor: palette.tooltipBorder,
       borderWidth: 1,
-      textStyle: { color: palette.tooltipText, fontSize: 15.5 },
-      formatter: (params: Array<{ value: [number, number] }>) => {
+      padding: [8, 12],
+      textStyle: { color: palette.tooltipText, fontSize: 14 },
+      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
+      axisPointer: { type: 'line', lineStyle: { color: palette.axis, width: 1, type: 'solid', opacity: 0.55 } },
+      formatter: (params: Array<{ value: [number, number]; color?: string }>) => {
         const point = Array.isArray(params) ? params[0] : params;
         if (!point) return '';
         const time = displayDateTimeFormatter({ hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(point.value[0]));
-        const value = format ? format(point.value[1]) : String(Math.round(point.value[1] * 10) / 10);
-        return `${time}　<b>${value}</b> ${unit}`;
+        const value = format ? format(point.value[1]) : String(Math.round(point.value[1]));
+        const dot = typeof point.color === 'string' ? point.color : color;
+        return `<div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap">`
+          + `<span style="align-self:center;width:8px;height:8px;border-radius:50%;background:${dot}"></span>`
+          + `<b style="font-size:17px;font-weight:650;font-variant-numeric:tabular-nums">${value}</b>`
+          + `<span style="opacity:.7">${unit}</span>`
+          + `<span style="margin-left:6px;opacity:.6;font-variant-numeric:tabular-nums">${time}</span></div>`;
       },
     },
     series: [{
       type: 'line',
       data: plotted.map((point) => [point.t, point.v]),
-      smooth: 0.2,
+      smooth: false,
       showSymbol: false,
+      symbol: 'circle',
+      symbolSize: 9,
+      itemStyle: { color, borderColor: palette.surface, borderWidth: 2 },
+      emphasis: { scale: false },
       clip: true,
-      lineStyle: { width: 2, color },
+      lineStyle: { width: 2, color, join: 'round', cap: 'round' },
       areaStyle: {
         // 面积从线往「差」的那一头填：倒过来的配速轴里差（慢）在下面，所以填到轴最大值那一端
         // （曾经填到最小值，也就是顶上——用户截图里配速像倒挂着）。
@@ -248,7 +290,7 @@ export const withDetail = (option: LineOption, tier: ChartTier, detail: ChartDet
   const tick = Math.max(60_000, Math.ceil(span / parts / 60_000) * 60_000);
   const fmt = (value: number) => (detail.format ? detail.format(value) : String(Math.round(value)));
   const { palette, color } = detail;
-  const label = { color: palette.axis, fontSize: 12.5, fontWeight: 600 };
+  const label = { color: palette.tooltipText, fontSize: 12.5, fontWeight: 600, ...tag(palette) };
   const areas: Array<[AreaEdge, AreaEdge]> = [];
   for (const pause of detail.pauses ?? []) {
     areas.push([{ xAxis: pause.start, itemStyle: { color: `${palette.axis}1f` } }, { xAxis: pause.end }]);
@@ -267,8 +309,8 @@ export const withDetail = (option: LineOption, tier: ChartTier, detail: ChartDet
     lineStyle: bands.length ? { width: series.lineStyle.width } : series.lineStyle,
     markLine: {
       ...series.markLine,
-      // 均值的数标在左端：右端是区间名的位置。
-      label: { show: true, position: bands.length ? 'insideStartTop' : 'insideEndTop', ...label, formatter: (p: { value: number }) => fmt(p.value) },
+      // 均值的数挂在线的右端、绘图区里面：左端紧挨纵轴刻度，压在一起读不清；区间名在绘图区外的槽里，不会撞上。
+      label: { show: true, position: 'insideEndTop', distance: 4, ...label, color: palette.axis, formatter: (p: { value: number }) => fmt(p.value) },
     },
     ...(areas.length ? {
       markArea: {
@@ -281,7 +323,7 @@ export const withDetail = (option: LineOption, tier: ChartTier, detail: ChartDet
   const next = {
     ...option,
     // 区间名放在绘图区右侧的槽里，不压在折线上；大档顶上多留一点给最高点的标注（曾被裁掉半截）。
-    grid: { ...option.grid, top: tier === 'lg' ? 28 : option.grid.top, right: bands.length ? 44 : option.grid.right },
+    grid: { ...option.grid, top: tier === 'lg' ? 36 : option.grid.top, right: bands.length ? 44 : option.grid.right },
     xAxis: { ...option.xAxis, splitNumber: parts, minInterval: tick, maxInterval: tick },
     series: [line],
   } as unknown as LineOption & Record<string, unknown>;
@@ -290,13 +332,24 @@ export const withDetail = (option: LineOption, tier: ChartTier, detail: ChartDet
     next.visualMap = zoneLine(detail, bands);
   }
   if (tier === 'lg') {
-    const points = detail.extremes?.length ? detail.extremes.map((p) => ({ coord: [p.t, p.v], value: p.v })) : [{ type: 'max' }, { type: 'min' }];
+    /* 极值的数字带底牌挂在点上方；离左右边太近时朝里对齐，不压纵轴刻度、不伸出卡外。 */
+    const first = data[0]![0];
+    const edge = (t: number) => {
+      const at = span > 0 ? (t - first) / span : 0.5;
+      return at < 0.12 ? 'left' : at > 0.88 ? 'right' : 'center';
+    };
+    const raw = detail.extremes?.length ? detail.extremes : (() => {
+      let lo = data[0]!;
+      let hi = lo;
+      for (const d of data) { if (d[1] < lo[1]) lo = d; if (d[1] > hi[1]) hi = d; }
+      return [{ t: hi[0], v: hi[1] }, { t: lo[0], v: lo[1] }];
+    })();
     line.markPoint = {
       symbol: 'circle',
       symbolSize: 8,
       itemStyle: { color, borderColor: palette.surface, borderWidth: 2 },
-      label: { show: true, position: 'top', distance: 6, ...label, color: palette.tooltipText, formatter: (p: { value: number }) => fmt(p.value) },
-      data: points,
+      label: { show: true, position: 'top', distance: 8, ...label, formatter: (p: { value: number }) => fmt(p.value) },
+      data: raw.map((p) => ({ coord: [p.t, p.v], value: p.v, label: { align: edge(p.t) } })),
     };
   }
   return next;

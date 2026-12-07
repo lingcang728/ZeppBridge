@@ -2083,7 +2083,6 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       badge: 'Rogné',
       original: 'Avant rognage',
       title: 'Rogner les extrémités',
-      hint: 'Uniquement sur cet ordinateur, et vous pouvez annuler à tout moment. Les calories, la charge d’entraînement et l’effet d’entraînement restent ceux de l’enregistrement entier.',
       startHandle: 'Début',
       endHandle: 'Fin',
       kept: 'Conservé',
@@ -4722,7 +4721,6 @@ Règles :
       summary: 'Fonctionnalités en cours d’expérimentation, désactivées par défaut',
       lead:
         'Tout ici est expérimental : cela peut changer ou être retiré. En cas de problème, écrivez à l’auteur depuis la boîte aux lettres.',
-      badge: 'Expérimental',
       unstrapImportTitle: 'Importer une sauvegarde unstrap',
       unstrapImportSub:
         'Choisissez un zip de sauvegarde unstrap : les séances enregistrées par la ceinture et le téléphone (fréquence cardiaque, tracé, pauses) sont importées, une par session, ainsi que les données de fréquence cardiaque, SpO₂, HRV, pas, fréquence au repos et sommeil qui ne sont pas encore sur cet ordinateur. Rien de ce qui est synchronisé depuis Zepp n’est modifié. Les scores calculés par unstrap ne sont pas importés. Les imports figurent sur la page Entraînements et peuvent être annulés un par un.',

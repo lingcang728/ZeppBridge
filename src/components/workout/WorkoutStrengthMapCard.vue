@@ -42,9 +42,6 @@ const { load, mapRow, mapShape, mapShapes, hoverOn, pin } = props.detail;
 .muscle-figure { padding: 10px 6px 8px; border-radius: var(--radius-md); background: var(--mat-inset); }
 /* 自己一张卡时人形跟着卡宽长大（以前拼在力量卡里每面最多 132px）。 */
 .muscle-figure :deep(.figure) { max-width: 200px; }
-/* 画中画（窄窗口舞台右上角，排版宽 300、缩成一半画）：只留人形和色例。 */
-@container (max-width: 320px) {
-  .strength-map-card { padding: 8px; gap: 0; }
-  .section-head { display: none; }
-}
+/* 画中画（窄窗口舞台右下角）只留人形和色例：按窗口的 mode-pip 收（StageWindow.css）。以前按卡宽 ≤320 收，
+   舞台上并排的窄卡（1080 宽时 275）也被当成画中画，标题没了。 */
 </style>

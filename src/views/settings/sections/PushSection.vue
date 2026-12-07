@@ -17,7 +17,7 @@ import { useMessages } from '../../../i18n';
 import { errorTextFor } from '../../../i18n/errors';
 import { formatWhen } from '../../../lib/format';
 import CloudReaderRows from './CloudReaderRows.vue';
-import PushFlow from './PushFlow.vue';
+import LabRowText from './LabRowText.vue';
 import { pushMessages } from './push.i18n';
 
 const t = useMessages(pushMessages);
@@ -89,9 +89,8 @@ const askRemove = async () => {
 
 <template>
   <section id="push" class="s-section" aria-labelledby="push-title">
-    <div class="s-section-head"><h3 id="push-title">{{ t.secTitle }}</h3></div>
-    <p class="s-note">{{ t.lead }}</p>
-    <PushFlow v-if="!configured" class="push-flow" />
+    <!-- 这是什么、数据去哪：收进标题旁的「?」，不在标题底下铺一段小字和流程图。 -->
+    <div class="s-section-head"><h3 id="push-title"><LabRowText heading :title="t.secTitle" :detail="t.lead" /></h3></div>
 
     <div class="s-list">
       <!-- 设过了：状态、开关、立即推送 -->
@@ -145,7 +144,8 @@ const askRemove = async () => {
       <!-- 没设过：两条路 -->
       <template v-if="!configured && !formOpen">
         <div class="s-row">
-          <div class="s-row-main"><span class="s-row-title">{{ t.haveSite }}</span><span class="s-row-sub">{{ t.codeHint }}</span></div>
+          <!-- 说明收进「?」浮层（和实验室其余几行同一枚），行里只留一句标题。 -->
+          <div class="s-row-main"><LabRowText :title="t.haveSite" :detail="t.codeHint" /></div>
           <div class="s-row-control">
             <button class="button secondary" type="button" data-setting="push-have-site" :disabled="!!busy" @click="openForm">
               <Icon name="key" :size="14" />{{ t.fill }}
@@ -155,9 +155,7 @@ const askRemove = async () => {
         <div class="s-row is-block push-ask" data-setting="push-ask-ai">
           <div class="push-ask-head">
             <div class="s-row-main">
-              <span class="s-row-title">{{ t.noSite }} · {{ t.askTitle }}</span>
-              <span class="s-row-sub">{{ t.askSub }}</span>
-              <span class="s-row-sub">{{ t.askNeeds }}</span>
+              <LabRowText :title="`${t.noSite} · ${t.askTitle}`" :detail="[t.askSub, t.askNeeds]" />
             </div>
             <div class="s-row-control">
               <button class="button primary" type="button" @click="copy(prompt, t.copied)"><Icon name="copy" :size="14" />{{ t.copyPrompt }}</button>
@@ -166,7 +164,10 @@ const askRemove = async () => {
           <button class="push-more" type="button" :aria-expanded="showPrompt" @click="showPrompt = !showPrompt">
             <Icon name="chevron-right" :size="14" :class="['push-chevron', { open: showPrompt }]" />{{ t.showPrompt }}
           </button>
-          <pre v-if="showPrompt" class="push-prompt" tabindex="0">{{ prompt }}</pre>
+          <!-- 展开 / 收起：高度从 0 滑开（grid 行 0fr ↔ 1fr），字随后淡入；不再一帧弹出来。 -->
+          <div :class="['push-prompt-fold', { open: showPrompt }]" :inert="!showPrompt || undefined">
+            <div class="push-prompt-inner"><pre class="push-prompt" :tabindex="showPrompt ? 0 : -1">{{ prompt }}</pre></div>
+          </div>
         </div>
       </template>
 
@@ -189,7 +190,9 @@ const askRemove = async () => {
         </div>
       </div>
     </div>
-    <p v-if="note && !formOpen" :class="note.ok ? 'hint-line ok push-note' : 'api-error push-note'" :role="note.ok ? 'status' : 'alert'">{{ note.text }}</p>
+    <Transition name="notice">
+      <p v-if="note && !formOpen" :key="note.text" :class="note.ok ? 'hint-line ok push-note' : 'api-error push-note'" :role="note.ok ? 'status' : 'alert'">{{ note.text }}</p>
+    </Transition>
   </section>
 </template>
 

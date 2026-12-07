@@ -26,6 +26,12 @@ const rows = computed(() => {
   });
 });
 const summary = computed(() => `${props.title}: ${rows.value.map((row) => `${row.label} ${row.percent}`).join(', ')}`);
+/* 展开版每段一行：名字拆成「Z3」这样的短签和后面的范围；条长按占比最大的那段归一，最大的那段铺满。 */
+const most = computed(() => Math.max(0.0001, ...rows.value.map((row) => row.share)));
+const split = (label: string) => {
+  const at = label.indexOf(' · ');
+  return at < 0 ? { tag: label, rest: '' } : { tag: label.slice(0, at), rest: label.slice(at + 3) };
+};
 
 /* 细条上指着哪一段（按横向位置换算成段）：浮层里那一行加亮。 */
 const pointed = ref<string | null>(null);
@@ -62,15 +68,13 @@ const onMove = (event: PointerEvent) => {
       </ul>
     </div>
   </div>
-  <div v-else class="share-bar" role="group" :aria-label="title">
+  <div v-else class="share-bar is-rows" role="group" :aria-label="title">
     <p class="share-title">{{ title }}</p>
-    <div class="bar" aria-hidden="true">
-      <span v-for="row in rows" v-show="row.share > 0" :key="row.key" :style="{ flexGrow: row.share, background: row.color }" />
-    </div>
-    <ul class="legend">
-      <li v-for="row in rows" :key="row.key">
-        <i :style="{ background: row.color }" />
-        <span class="name">{{ row.label }}</span>
+    <ul class="rows">
+      <li v-for="row in rows" :key="row.key" :class="{ empty: row.share <= 0 }" :style="{ '--tone': row.color }">
+        <span class="tag">{{ split(row.label).tag }}</span>
+        <span class="range">{{ split(row.label).rest }}</span>
+        <span class="track" aria-hidden="true"><i :style="{ width: `${(row.share / most) * 100}%` }" /></span>
         <strong>{{ row.percent }}</strong>
         <span class="time">{{ row.time }}</span>
       </li>
@@ -83,12 +87,26 @@ const onMove = (event: PointerEvent) => {
 .share-title { margin: 0; color: var(--subtle); font-size: var(--share-label, var(--fs-2xs)); font-weight: 600; }
 .bar { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--mat-line); }
 .bar span { flex-basis: 0; min-width: 3px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-.legend li { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
-.legend i { flex: none; width: 8px; height: 8px; border-radius: 2px; transform: translateY(-1px); }
 .name { color: var(--muted); font-size: var(--share-label, var(--fs-2xs)); }
-.legend strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--share-value, var(--fs-xs)); font-weight: 600; }
 .time { color: var(--subtle); font-family: var(--font-mono); font-size: var(--share-label, var(--fs-2xs)); }
+
+/* 展开版：每段一行（短签 · 范围 · 占比条 · 百分比 · 时长）；卡够宽时排成两栏。 */
+.share-bar.is-rows { container-type: inline-size; gap: 10px; }
+.is-rows .share-title { color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 28px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+@container (min-width: 620px) { .rows:has(li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(3, auto); } }
+.rows li { display: grid; grid-template-columns: 2.6em minmax(5.5em, auto) minmax(40px, 1fr) 3.2em 3.6em; align-items: center; gap: 10px; min-width: 0; min-height: 26px; }
+.rows .tag { justify-self: start; padding: 2px 7px; border-radius: 7px; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-weight: 700; }
+.rows .range { overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.rows .track { height: 8px; overflow: hidden; border-radius: 999px; background: var(--mat-line); }
+.rows .track i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--tone); }
+.rows strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-md, var(--fs-base)); font-weight: 650; text-align: end; }
+.rows .time { color: var(--muted); font-size: var(--fs-sm); text-align: end; }
+.rows li.empty .tag, .rows li.empty .range, .rows li.empty strong, .rows li.empty .time { opacity: .45; }
+.rows li.empty .track i { display: none; }
+/* 没有「 · 范围」的（坡度分布：上坡 / 平地 / 下坡）：短签那一栏放全名，范围栏让出来。 */
+.rows li:has(.range:empty) { grid-template-columns: minmax(3.2em, auto) minmax(40px, 1fr) 3.2em 3.6em; }
+.rows li:has(.range:empty) .range { display: none; }
 
 /* 细条：上下各留几像素给指针（条本身只有 5px 高），浮层贴在条的上方。 */
 .compact { position: relative; padding-block: 5px; border-radius: 6px; outline: none; cursor: default; }

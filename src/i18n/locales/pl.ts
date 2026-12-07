@@ -5770,7 +5770,6 @@ Zasady:
     summary: 'Funkcje w fazie testów, domyślnie wyłączone',
     lead:
       'Wszystko tutaj jest eksperymentalne: może się zmienić lub zostać usunięte. Jeśli coś pójdzie nie tak, napisz do twórcy ze skrzynki na listy.',
-    badge: 'Eksperymentalne',
     unstrapImportTitle: 'Importuj kopię zapasową unstrap',
     unstrapImportSub:
       'Wybierz plik zip kopii zapasowej unstrap: treningi zarejestrowane przez pas i telefon (tętno, trasa, pauzy) zostaną zaimportowane, po jednym na sesję, wraz z wszelkimi danymi tętna, SpO₂, HRV, kroków, tętna spoczynkowego i snu, których jeszcze nie ma na tym komputerze. Żadne dane zsynchronizowane z Zepp nie zostaną zmienione. Wyniki obliczone przez unstrap nie są importowane. Importy znajdują się na stronie Treningi, gdzie każdy można cofnąć.',
@@ -5993,7 +5992,6 @@ Zasady:
     badge: 'Przycięty',
     original: 'Przed przycięciem',
     title: 'Przytnij końce',
-    hint: 'Tylko na tym komputerze i można to w każdej chwili cofnąć. Kalorie, obciążenie treningowe i efekt treningu nadal liczą się z całego treningu.',
     startHandle: 'Początek',
     endHandle: 'Koniec',
     kept: 'Zostaje',

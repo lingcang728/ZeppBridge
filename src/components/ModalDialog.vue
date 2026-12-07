@@ -10,6 +10,10 @@ const props = defineProps<{
   origin?: HTMLElement | null;
   /** 不画玻璃面板、不留内边距：信封这类自己就是「物件」的浮层用（components/letters/LetterEnvelope.vue）。 */
   bare?: boolean;
+  /** 面板本身就是一块凹槽输入框（底色、圆角和页面里的输入框一样，没有内边距）：从一段文字原地展开成输入框用，
+      比如运动详情里的 Zepp 备注（workout/WorkoutZeppNote.vue）。面板里不再套第二个带圆角的框，形变时窗口裁切
+      只裁到这一个圆角矩形，不会把里面那块框的下沿切成一条直边、长够了才冒出圆角。 */
+  field?: boolean;
 }>();
 const emit = defineEmits<{ (event: 'close'): void }>();
 const panel = ref<HTMLElement | null>(null);
@@ -85,7 +89,7 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <div ref="backdrop" class="dialog-backdrop" @click.self="emit('close')">
-      <section ref="panel" :class="['dialog-panel', { 'is-bare': bare }]" :style="maxWidth ? { maxWidth: `${maxWidth}px` } : undefined" data-modal-dialog role="dialog" aria-modal="true"
+      <section ref="panel" :class="['dialog-panel', { 'is-bare': bare, 'is-field': field }]" :style="maxWidth ? { maxWidth: `${maxWidth}px` } : undefined" data-modal-dialog role="dialog" aria-modal="true"
         :aria-labelledby="labelledby" tabindex="-1">
         <span class="dialog-glass" aria-hidden="true"></span>
         <div class="dialog-scroll"><slot /></div>
@@ -122,6 +126,13 @@ onUnmounted(() => {
 /* 来处比面板宽 / 高（跑鞋那一行）：飞行时窗口裁切伸出面板盒子，底跟着撑大，不然收回途中右下角缺一块（dialogFlight.ts 设变量）。 */
 .is-flying > .dialog-glass, .dialog-panel.is-flying::after { right: auto; bottom: auto; width: var(--flight-w, 100%); height: var(--flight-h, 100%); }
 .is-bare::after { display: none; }
+/* 输入框面板：底色是凹槽色（和来处那段备注同色，飞行期间垫的实底也是），圆角取中号（和来处同一个，形变整段一个圆角），
+   外面一层浮起的投影；背后的遮罩照样虚化。 */
+.dialog-panel.is-field { border-radius: var(--radius-md); }
+.is-field > .dialog-glass { border-color: transparent; background: var(--mat-inset); -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: var(--mat-inset-shadow), 0 18px 44px -16px rgb(0 0 0 / .35); }
+.dialog-panel.is-field::after { background: var(--mat-inset); }
+.is-field > .dialog-scroll { padding: 0; }
 </style>
 
 <style>

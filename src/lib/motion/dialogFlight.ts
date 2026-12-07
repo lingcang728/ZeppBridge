@@ -20,9 +20,9 @@
  * 关的时候面板已经被 Vue 卸载了：ModalDialog 把摘下来的节点交过来，这里挂回 body、放完再移除——
  * 节点还是原来那个（输入框里的字不会在收起的一瞬间变空），开的那组动画也还在，可以直接掉头。
  */
-import { createFlight, NEARLY_HIDDEN, whileShown, type Flight } from './flight';
+import { createFlight, handoffFrames, NEARLY_HIDDEN, whileShown, type Flight } from './flight';
 import { onMotionEscape } from './interrupt';
-import { easeAt, OPEN_EASE as WINDOW_EASE, OPEN_MS, timeAt, turnedEase } from './timing';
+import { easeAt, HANDOFF_SPAN, OPEN_EASE as WINDOW_EASE, OPEN_MS, timeAt, turnedEase } from './timing';
 import { lessMotion } from './lessMotion';
 import { settleCssAnimations } from './settle';
 import { belowLine, bleedRect, cardReplica, visibleWindow, windowInset, windowPoses, WINDOW_OFFSETS, type WindowPose, type WindowRect } from './window';
@@ -365,7 +365,10 @@ const alphaOf = (color: string): number => {
 };
 const fillBehind = (source: HTMLElement): string | null => {
   const own = getComputedStyle(source);
-  if (own.backgroundImage !== 'none' || alphaOf(own.backgroundColor) >= 0.98) return null;
+  if (own.backgroundImage !== 'none') return null;
+  // 来处自己是一块不透明的底（运动详情里那段 Zepp 备注，浅色下是一块浅灰）：整个飞行窗口铺它的底色。
+  // 不铺的话收回时内容淡掉后露的是面板自己的白底，白板一路缩到备注上，最后一下才换成灰色（2026-12-07 录屏）。
+  if (alphaOf(own.backgroundColor) >= 0.98) return own.backgroundColor;
   const layers: string[] = [];
   const tint = (color: string) => `linear-gradient(${color}, ${color})`;
   if (alphaOf(own.backgroundColor) > 0) layers.push(tint(own.backgroundColor));
@@ -388,10 +391,15 @@ const radiusFor = (origin: FlightOrigin | null, panel: HTMLElement) => {
 /**
  * 这段飞行的裁切圆角。没有底板的纸打开时用纸自己的圆角：第一帧窗口里只有来处的拷贝（它自己带圆角），纸从露面到落定是同一个角。
  * 收回时用来处的圆角，落在那颗圆钮上严丝合缝；开到一半掉头接着用这段开的圆角（`corner`），不在半路换一个。
+ *
+ * 普通弹窗（玻璃面板）开和关都用面板自己的圆角。以前用来处的圆角（Zepp 备注是 12px），整段飞完落地时裁切让给面板的 26px，
+ * 最后一段看得见四个角从直往圆变（2026-12-07 录屏）。半径整段不变（变了 clip-path 动画就退回主线程），
+ * 窗口还小的时候浏览器把半径压到边长的一半：从一颗胶囊按钮飞出来时圆角跟着窗口长大，落回去还是胶囊。
  */
 const cornerFor = (origin: FlightOrigin | null, windowEl: HTMLElement | null, panel: HTMLElement, closing: boolean, corner?: number) => {
   if (corner !== undefined) return corner;
   if (windowEl && !closing) return parseFloat(getComputedStyle(windowEl).borderTopLeftRadius) || 0;
+  if (!windowEl && !panel.classList.contains('is-bare')) return parseFloat(getComputedStyle(panel).borderTopLeftRadius) || radiusFor(origin, panel);
   return radiusFor(origin, windowEl ?? panel);
 };
 
@@ -461,6 +469,17 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     const replica = source ? whileShown(source, () => cardReplica(source).el) : null;
     /** 替身和垫在它底下的那层底：一起淡入淡出。 */
     const replicaLayers: HTMLElement[] = [];
+    /*
+     * 替身、垫底、正文的透明度每个元素只挂一条动画：要换时间表（换手、关的淡入淡出）就改这条的关键帧，不再叠第二条。
+     * 同一个元素上两条透明度动画，Chromium 两条都不上合成器（追踪里 compositeFailed = 64，目标上有不兼容的动画），
+     * 整段飞行每一帧回主线程重算样式、重画，连着开关几次就排成一串长任务——「点多了会卡」（2026-12-07 录屏）。
+     */
+    const fades = new Map<Element, Animation>();
+    const fade = (el: Element, frames: Keyframe[]) => {
+      const held = fades.get(el);
+      if (held?.effect instanceof KeyframeEffect) held.effect.setKeyframes(frames);
+      else fades.set(el, flight.add(el, frames));
+    };
     if (replica) {
       replica.querySelectorAll('[data-dialog-source]').forEach((node) => node.removeAttribute('data-dialog-source'));
       replica.dataset.dialogReplica = '';
@@ -477,7 +496,7 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
         Object.assign(backing.style, { position: 'absolute', left: '0', top: '0', width: 'var(--flight-w, 100%)', height: 'var(--flight-h, 100%)', zIndex: '3', borderRadius: 'inherit', background: fill, pointerEvents: 'none' });
         panel.appendChild(backing);
         flight.own(() => backing.remove());
-        flight.add(backing, [{ opacity: 1 }, { opacity: 1 }]);
+        fade(backing, [{ opacity: 1 }, { opacity: 1 }]);
         replicaLayers.push(backing);
       }
       panel.appendChild(replica);
@@ -485,7 +504,7 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       // 拷贝里的 CSS 入场动画（描线、条形长出来）别从头再放（settle.ts）。
       settleCssAnimations(replica);
       flight.own(() => replica.remove());
-      flight.add(replica, [{ opacity: 1 }, { opacity: 1 }]);
+      fade(replica, [{ opacity: 1 }, { opacity: 1 }]);
       // 来处比面板宽 / 高：窗口裁切会伸出面板的盒子，伸出去那块没有底（白底只画在面板自己的盒子里），
       // 收回途中窗口右下角缺一块。垫一层和面板同色的底，盖满两者的并集。
       // 面板跟着窗口左上角平移（dialogWindowFrames），窗口在面板自己的坐标里总从 (0,0) 起，所以底也从 (0,0) 铺。
@@ -502,7 +521,7 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
         flight.add(panel, frames, { ...shape, pseudoElement: '::after' });
       }
     }
-    if (content) flight.add(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN }]);
+    if (content) fade(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN }]);
     hideSource(backdrop, source);
     if (closing && source) {
       // 真按钮在面板底下提前亮起来（[data-dialog-source="fading"] 不再被样式表压成透明，透明度交给这一段）。
@@ -521,16 +540,29 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       const landed = (span: readonly [number, number]): readonly [number, number] => [onShape(span[0]), onShape(span[1])];
       const contentOut = bare ? BARE_PAPER_OUT : landed(CLOSE_CONTENT_OUT);
       const replicaIn = bare ? BARE_REPLICA_IN : landed(CLOSE_REPLICA_IN);
-      if (content) flight.add(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: contentOut[0] }, { opacity: 1, offset: contentOut[1] }, { opacity: 1 }]);
+      if (content) fade(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: contentOut[0] }, { opacity: 1, offset: contentOut[1] }, { opacity: 1 }]);
       // 底层比替身早亮：内容一开始淡就铺上来源那块底（盖在淡掉的内容上），不留面板自己的深色实底在中间露一下。
       for (const layer of replicaLayers) {
         const [at, until] = layer === replica ? replicaIn : landed([CLOSE_CONTENT_OUT[0] + 0.06, CLOSE_CONTENT_OUT[1]]);
-        flight.add(layer, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
+        fade(layer, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
       }
     } else {
       // 开：内容画好了（下一帧以后）才和替身换手，最早在 earliest。
+      // 先后交替、不叠影（和关的那一段对称）：替身先淡掉，垫在底下的来处底色撑着，内容再淡进来、底色同时退给面板。
+      // 以前替身和内容同时交叉淡入淡出，来处是一段文字时（Zepp 备注）同一句话叠成两行（2026-12-07 录屏）。
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (flight.running()) flight.handoff({ show: content ? [content] : [], hide: replicaLayers }, earliest);
+        if (!flight.running()) return;
+        const step = HANDOFF_SPAN * 0.75;
+        const at = Math.max(earliest, flight.progress());
+        if (at + step * 2 >= 1) {
+          flight.handoff({ show: content ? [content] : [], hide: replicaLayers }, earliest);
+          return;
+        }
+        const below = replicaLayers.filter((layer) => layer !== replica);
+        if (replica) fade(replica, handoffFrames(1, 0, at, step));
+        const next = replica && below.length ? at + step : at;
+        for (const layer of below) fade(layer, handoffFrames(1, 0, next, step));
+        if (content) fade(content, handoffFrames(NEARLY_HIDDEN, 1, next, step));
       }));
     }
   }

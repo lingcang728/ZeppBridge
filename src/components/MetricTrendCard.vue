@@ -93,6 +93,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => resize?.disconnect());
 const EPOCH_FONT_PX = 10;
+/** 图区上沿外每行纪元名占的高。 */
+const EPOCH_LANE_PX = 14;
 let measureContext: CanvasRenderingContext2D | null = null;
 const measureEpoch = (text: string): number => {
   measureContext ??= document.createElement('canvas').getContext('2d');
@@ -213,6 +215,13 @@ const option = computed(() => {
   const plotWidth = Math.max(0, cardWidth.value - 42 - 24);
   const epochSlots = new Map(layoutEpochLabels(epochSpans, axisDates.length, plotWidth, measureEpoch)
     .map((slot, index) => [epochSpans[index].id, slot]));
+  /* 纪元名写在图区上沿外面的一两行里（图区往下让出这几行），不压在曲线上：写在区带里面时，
+     曲线一走高就和字叠在一起。 */
+  const lanesUsed = Math.max(0, ...[...epochSlots.values()].map((slot) => (slot ? slot.lane + 1 : 0)));
+  if (lanesUsed) {
+    const grid = result.grid as { top?: number };
+    grid.top = (grid.top ?? 16) + lanesUsed * EPOCH_LANE_PX;
+  }
   for (const event of lifeEvents.value) {
     const covered = axisDates.filter((date) => overlapsEvent(event, date, date));
     if (!covered.length) continue;
@@ -228,12 +237,14 @@ const option = computed(() => {
       /* 纪元（批次 7）：一整段更淡的底色，名字小字写在区带里面的左上角（在画布内，不会被裁）。
          几段纪元挨着时名字分两行排，排不下的不写（见 layoutEpochLabels）。 */
       const slot = epochSlots.get(event.id);
+      // 悬停时名字照常显示（以前悬停把它藏掉，另一段的名字跟着变淡，像留了个残影）。
+      const named = slot
+        ? { show: true, position: [0, -(lanesUsed - slot.lane) * EPOCH_LANE_PX + 2], align: 'left', verticalAlign: 'top', formatter: event.title,
+            color: palette.axis, fontSize: EPOCH_FONT_PX, padding: [0, 6, 0, 6], width: slot.width, overflow: 'truncate', ellipsis: '…' }
+        : label;
       areas.push([
-        { xAxis: covered[0], name: event.title, eventId: event.id, emphasis,
-          label: slot
-            ? { show: true, position: 'insideTopLeft', formatter: event.title, color: palette.axis, fontSize: EPOCH_FONT_PX,
-                padding: [4 + slot.lane * 14, 6, 0, 6], width: slot.width, overflow: 'truncate', ellipsis: '…' }
-            : label,
+        { xAxis: covered[0], name: event.title, eventId: event.id, emphasis: { label: named }, blur: { label: named },
+          label: named,
           itemStyle: { color, opacity: lit ? 0.22 : 0.07 } },
         { xAxis: covered[covered.length - 1] },
       ]);
@@ -249,7 +260,9 @@ const option = computed(() => {
   const last = chartSeries[chartSeries.length - 1];
   if (areas.length) Object.assign(last, { markArea: { silent: false, data: areas } });
   if (lines.length) Object.assign(last, { markLine: { silent: false, symbol: 'none', data: lines } });
-  const tooltip = result.tooltip as { formatter?: (params: Array<{ axisValue: string }>) => string } | undefined;
+  const tooltip = result.tooltip as { formatter?: (params: Array<{ axisValue: string }>) => string; confine?: boolean } | undefined;
+  // 小卡上的读数浮层关在图里：不越过卡边去盖「30 天里 30 天有记录」那几行，也不被卡的圆角裁掉一半。
+  if (tooltip) tooltip.confine = true;
   const base = tooltip?.formatter;
   if (tooltip && base && marked.length) {
     tooltip.formatter = (params) => {

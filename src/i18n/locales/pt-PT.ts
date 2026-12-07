@@ -2558,7 +2558,6 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       badge: 'Aparado',
       original: 'Antes de aparar',
       title: 'Aparar as pontas',
-      hint: 'Só neste computador, e podes anular quando quiseres. As calorias, a carga de treino e o efeito do treino continuam a contar a gravação toda.',
       startHandle: 'Início',
       endHandle: 'Fim',
       kept: 'Mantido',
@@ -4068,7 +4067,6 @@ Regras:
       cardTitle: 'Laboratório Beta',
       summary: 'Funcionalidades ainda em teste, desativadas por predefinição',
       lead: 'Tudo aqui é experimental: pode mudar ou ser removido. Se algo falhar, escreve ao autor através da caixa de correio.',
-      badge: 'Experimental',
       unstrapImportTitle: 'Importar uma cópia de segurança do unstrap',
       unstrapImportSub:
         'Escolhe um zip de cópia de segurança do unstrap: os treinos gravados pela banda e pelo telemóvel (frequência cardíaca, trajeto, pausas) entram, um por sessão, juntamente com quaisquer dados de frequência cardíaca, SpO₂, HRV, passos, frequência em repouso e sono ainda não presentes neste computador. Nada do que foi sincronizado do Zepp é alterado. As pontuações calculadas pelo unstrap não são importadas. As importações aparecem na página de Treinos, onde podes anular cada uma.',

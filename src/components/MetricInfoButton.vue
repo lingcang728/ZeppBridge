@@ -16,6 +16,7 @@ import GlassSwitch from './GlassSwitch.vue';
 import { isDesktop } from '../lib/bridge';
 import { useMetricExclusions } from '../composables/useMetricExclusions';
 import { useMetricInfoText } from './MetricInfo.i18n';
+import { sentencesOf } from '../lib/readableText';
 
 const props = defineProps<{
   /** 指标 id：`lib/metricInfo` 注册表里的键。 */
@@ -71,29 +72,30 @@ const titleId = computed(() => `metric-info-${props.metric}`);
     v-if="open && info"
     :anchor="button"
     :labelledby="titleId"
+    :width="380"
     @close="open = false"
   >
-    <h2 :id="titleId" class="info-title" data-pop-item>{{ label }}</h2>
+    <h2 :id="titleId" class="info-title" data-pop-item><span class="info-mark"><Icon name="help" :size="15" /></span>{{ label }}</h2>
     <section class="info-section" data-pop-item>
       <h3>{{ t.sectionWhat }}</h3>
-      <p>{{ info.what }}</p>
+      <p v-for="(line, i) in sentencesOf(info.what)" :key="i">{{ line }}</p>
     </section>
     <section class="info-section" data-pop-item>
       <h3>{{ t.sectionChart }}</h3>
-      <p>{{ info.chart }}</p>
+      <p v-for="(line, i) in sentencesOf(info.chart)" :key="i">{{ line }}</p>
     </section>
     <section class="info-section" data-pop-item>
       <h3>{{ t.sectionHow }}</h3>
-      <p>{{ info.how }}</p>
+      <p v-for="(line, i) in sentencesOf(info.how)" :key="i">{{ line }}</p>
     </section>
     <section v-if="trust" class="info-section" data-pop-item>
       <h3>{{ t.sectionTrust }}</h3>
-      <p>{{ trustText }}</p>
+      <p v-for="(line, i) in sentencesOf(trustText)" :key="i">{{ line }}</p>
     </section>
     <section v-if="isDesktop()" class="info-section use-row" data-pop-item>
       <div class="use-copy">
         <h3>{{ t.useInAnalysis }}</h3>
-        <p>{{ t.useInAnalysisHint }}</p>
+        <p v-for="(line, i) in sentencesOf(t.useInAnalysisHint)" :key="i">{{ line }}</p>
       </div>
       <GlassSwitch :model-value="!excluded" :aria-label="t.useInAnalysis" @update:model-value="toggleUse" />
     </section>
@@ -140,16 +142,19 @@ const titleId = computed(() => `metric-info-${props.metric}`);
 .metric-info[data-flag='excluded']::after {
   background: linear-gradient(135deg, transparent 42%, var(--mat-card-solid) 42% 58%, transparent 58%), var(--subtle);
 }
-.use-row { display: flex; align-items: center; gap: 12px; }
 .use-copy { flex: 1; min-width: 0; }
 
-.info-title { margin: 0; color: var(--ink); font-size: var(--fs-md); line-height: 1.3; }
-.info-section h3 {
-  margin: 0 0 2px;
-  color: var(--subtle);
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.info-section p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; }
+.info-section.use-row { display: flex; align-items: center; gap: 14px; margin-top: 4px; padding: 12px 14px; border-radius: 14px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
+.info-section.use-row + .info-section, .info-section + .use-row { border-top: 0; }
+
+/* 浮层的版式：标题一行带一枚小图标，下面几节之间一道细线；小标题用正文色加粗，不是一排小灰字。 */
+.info-title { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.info-mark { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+/* 每节正文一句一行（lib/readableText.ts），句与句之间留一点空，不挤成一整块。 */
+.info-section { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--mat-line); }
+.info-section h3 + p { margin-top: 1px; }
+.info-section h3 { margin: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
+.info-section p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.62; }
+.use-row h3 { margin-bottom: 2px; }
+.use-row p { font-size: var(--fs-xs); line-height: 1.5; }
 </style>

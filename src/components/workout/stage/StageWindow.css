@@ -140,3 +140,6 @@
 @media (prefers-reduced-motion: reduce) {
   .window-grip, .handle-bl::after, .handle-br::after { transition: none; }
 }
+/* 画中画里的肌肉人形卡只留人形和色例（卡自己不知道在不在画中画里）。 */
+.mode-pip :deep(.strength-map-card) { padding: 8px; gap: 0; }
+.mode-pip :deep(.strength-map-card .section-head) { display: none; }

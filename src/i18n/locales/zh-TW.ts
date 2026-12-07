@@ -2531,7 +2531,6 @@ export default {
       badge: '已裁剪',
       original: '裁剪前',
       title: '裁掉頭尾',
-      hint: '只改本機，隨時能復原。卡路里、訓練負荷、訓練效果仍按整場算。',
       startHandle: '開始',
       endHandle: '結束',
       kept: '留下',
@@ -4778,7 +4777,6 @@ export default {
       ruleTask: '任務名稱 + 時間',
     },
     'views/settings/sections/labs': {
-      badge: '實驗性',
       cardTitle: 'Beta 實驗室',
       lead: '這裡的項目皆為實驗性質：隨時可能調整或移除。若遇到問題，可至信匣寫信告訴作者。',
       summary: '還在測試的功能，預設關閉',

@@ -14,6 +14,7 @@ import type { UnstrapFolder } from '../../../types/imports';
 import { workoutImportMessages } from '../../../components/workout/workoutImport.i18n';
 import { importReportText } from '../../../lib/importReportText';
 import { labsMessages } from './labs.i18n';
+import LabRowText from './LabRowText.vue';
 
 const t = useMessages(labsMessages);
 const w = useMessages(workoutImportMessages);
@@ -102,10 +103,9 @@ const showExport = async () => {
 <template>
   <div class="s-row">
     <div class="s-row-main">
-      <span class="s-row-title">{{ t.unstrapImportTitle }} <span class="lab-badge">{{ t.badge }}</span></span>
-      <span class="s-row-sub">{{ t.unstrapImportSub }}</span>
-      <span v-if="note" class="s-row-sub unstrap-note" role="status">{{ note }}</span>
-      <span v-if="error" class="api-error" role="alert">{{ error }}</span>
+      <LabRowText :title="t.unstrapImportTitle" :detail="t.unstrapImportSub" />
+      <Transition name="notice"><span v-if="note" class="s-row-sub unstrap-note" role="status">{{ note }}</span></Transition>
+      <Transition name="notice"><span v-if="error" class="api-error" role="alert">{{ error }}</span></Transition>
     </div>
     <div class="s-row-control">
       <button class="button secondary" type="button" data-setting="labs-unstrap-import" :disabled="busy" @click="importBackup">{{ t.unstrapImportButton }}</button>
@@ -113,30 +113,34 @@ const showExport = async () => {
   </div>
   <div class="s-row unstrap-row">
     <div class="s-row-main">
-      <span class="s-row-title">{{ t.unstrapFolderTitle }} <span class="lab-badge">{{ t.badge }}</span></span>
-      <span class="s-row-sub">{{ t.unstrapFolderSub }}</span>
-      <span v-if="folder?.path" class="s-row-sub unstrap-path">{{ folder.path }}</span>
-      <span v-if="folderStatus" class="s-row-sub unstrap-note" role="status">{{ folderStatus }}</span>
-      <span v-if="folderError" class="api-error" role="alert">{{ folderError }}</span>
+      <LabRowText :title="t.unstrapFolderTitle" :detail="t.unstrapFolderSub" />
+      <Transition name="notice"><span v-if="folder?.path" class="s-row-sub unstrap-path">{{ folder.path }}</span></Transition>
+      <Transition name="notice"><span v-if="folderStatus" class="s-row-sub unstrap-note" role="status">{{ folderStatus }}</span></Transition>
+      <Transition name="notice"><span v-if="folderError" class="api-error" role="alert">{{ folderError }}</span></Transition>
     </div>
     <div class="s-row-control unstrap-export">
-      <template v-if="folder?.path">
-        <button v-if="folder.paused" class="button secondary" type="button" :disabled="folderBusy" @click="runFolder('resume')">{{ t.unstrapFolderResume }}</button>
-        <button v-else class="button secondary" type="button" :disabled="folderBusy" @click="runFolder('check')">{{ t.unstrapFolderCheck }}</button>
-        <button class="button secondary" type="button" :disabled="folderBusy" @click="runFolder('clear')">{{ t.unstrapFolderClear }}</button>
-      </template>
-      <button v-else class="button secondary" type="button" data-setting="labs-unstrap-folder" :disabled="folderBusy" @click="pickFolder">{{ t.unstrapFolderButton }}</button>
+      <!-- 关联 / 取消关联时两组按钮交叉淡换。 -->
+      <Transition name="list-swap" mode="out-in">
+        <span v-if="folder?.path" key="linked" class="unstrap-export">
+          <button v-if="folder.paused" class="button secondary" type="button" :disabled="folderBusy" @click="runFolder('resume')">{{ t.unstrapFolderResume }}</button>
+          <button v-else class="button secondary" type="button" :disabled="folderBusy" @click="runFolder('check')">{{ t.unstrapFolderCheck }}</button>
+          <button class="button secondary" type="button" :disabled="folderBusy" @click="runFolder('clear')">{{ t.unstrapFolderClear }}</button>
+        </span>
+        <button v-else key="pick" class="button secondary" type="button" data-setting="labs-unstrap-folder" :disabled="folderBusy" @click="pickFolder">{{ t.unstrapFolderButton }}</button>
+      </Transition>
     </div>
   </div>
   <div class="s-row unstrap-row">
     <div class="s-row-main">
-      <span class="s-row-title">{{ t.unstrapExportTitle }} <span class="lab-badge">{{ t.badge }}</span></span>
-      <span class="s-row-sub">{{ t.unstrapExportSub }}</span>
-      <span v-if="exported" class="s-row-sub unstrap-note" role="status">
-        {{ t.unstrapExported(exported.workouts) }}
-        <button class="why-link" type="button" @click="showExport">{{ t.unstrapShow }}</button>
-      </span>
-      <span v-if="exportError" class="api-error" role="alert">{{ exportError }}</span>
+      <LabRowText :title="t.unstrapExportTitle" :detail="t.unstrapExportSub" />
+      <!-- 结果、报错、状态行出现 / 消失时高度跟着收放、淡入淡出（全局的 notice 过渡），不一帧顶开下面的行。 -->
+      <Transition name="notice">
+        <span v-if="exported" class="s-row-sub unstrap-note" role="status">
+          {{ t.unstrapExported(exported.workouts) }}
+          <button class="why-link" type="button" @click="showExport">{{ t.unstrapShow }}</button>
+        </span>
+      </Transition>
+      <Transition name="notice"><span v-if="exportError" class="api-error" role="alert">{{ exportError }}</span></Transition>
     </div>
     <div class="s-row-control unstrap-export">
       <SegmentTrack compact :items="rangeItems" :model-value="range" :aria-label="t.unstrapRange" :disabled="busy"
@@ -147,7 +151,6 @@ const showExport = async () => {
 </template>
 
 <style scoped src="../settings-local.css"></style>
-<style scoped src="./labs.css"></style>
 <style scoped>
 /* 按钮一多就换到下一行，不把说明挤成窄窄一条。 */
 .unstrap-row { flex-wrap: wrap; }

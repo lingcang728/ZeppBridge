@@ -13,6 +13,7 @@ import { isDesktop, toUserMessage } from '../../lib/bridge';
 import { pageQuery } from '../../lib/pageQueries';
 import { cached, forgetReads, peek } from '../../lib/readCache';
 import { afterMotion } from '../../lib/motion/budget';
+import { announceChartSwap } from '../../lib/chartSwap';
 import { createLoadSeq } from '../../lib/loadSeq';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { DEFAULT_STRENGTH_RANGE, STRENGTH_RANGES, type StrengthRange } from '../../lib/strength/progress';
@@ -48,7 +49,13 @@ const load = async () => {
 onMounted(() => { if (preloaded) afterMotion(() => { void load(); }); else void load(); });
 useRevisionReload(() => { void load(); });
 
-const pickRange = (value: StrengthRange) => { range.value = value; void load(); };
+/* 换范围：两张图交叉溶解（SwapChart），范围变长往右收、变短往外放；「全部」当最长。 */
+const span = (value: StrengthRange) => (value === 0 ? Number.MAX_SAFE_INTEGER : value);
+const pickRange = (value: StrengthRange) => {
+  announceChartSwap(span(range.value), span(value));
+  range.value = value;
+  void load();
+};
 const ranges = computed(() => STRENGTH_RANGES.map((value) => ({ value, label: t.value.range[`d${value}` as const] })));
 const progress = computed(() => overview.value?.progress ?? null);
 /** 一场都没有（这段时间、以前都没有）：不占地方。换到一段空的范围时卡片留着。 */

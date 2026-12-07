@@ -85,15 +85,17 @@ const mixHex = (a: string, b: string, ratio: number): string => {
   return `#${[1, 3, 5].map((at) => Math.round(channel(a, at) * ratio + channel(b, at) * (1 - ratio)).toString(16).padStart(2, '0')).join('')}`;
 };
 
-/** 九大肌群的颜色：运动详情的肌群胶囊、训练页每周肌群图同一份。 */
+/** 九大肌群的颜色：运动详情的肌群胶囊、训练页每周肌群图同一份。
+ *  各占一个色相（以前背、腿、肩三块都是绿，叠在一根柱子里分不开）：背蓝、腿绿、胸红、肩黄、三头青、核心橙；
+ *  二头紫、臀粉、前臂灰蓝是调出来的色，和前面六种都隔开。 */
 const MUSCLE_TONES: Record<string, MetricTone> = {
-  chest: 'heart', back: 'brand', shoulders: 'training', biceps: 'pace', triceps: 'stride',
-  forearms: 'altitude', core: 'calories', glutes: 'sleepLight',
+  chest: 'heart', back: 'pace', legs: 'training', shoulders: 'altitude', triceps: 'stride', core: 'calories',
 };
 export const muscleColor = (group: string): string => {
   const colors = chartPalettes[resolvedTheme.value].series;
-  // 腿和肩同是绿色系：腿往品牌色靠一截。
-  if (group === 'legs') return mixHex(colors.training, colors.brand, 0.65);
+  if (group === 'biceps') return mixHex(colors.sleep.deep, colors.heart, 0.35);
+  if (group === 'glutes') return mixHex(colors.heart, colors.sleep.light, 0.35);
+  if (group === 'forearms') return mixHex(colors.brand, colors.sleep.deep, 0.55);
   return toneColor(MUSCLE_TONES[group] ?? 'brand', colors);
 };
 

@@ -2842,7 +2842,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       badge: 'Ingekort',
       original: 'Voor het inkorten',
       title: 'Einden inkorten',
-      hint: 'Alleen op deze computer, en je kunt het altijd ongedaan maken. Calorieën, trainingsbelasting en trainingseffect blijven voor de hele opname gelden.',
       startHandle: 'Begin',
       endHandle: 'Einde',
       kept: 'Behouden',
@@ -5019,7 +5018,6 @@ Regels:
       summary: 'Functies die nog worden uitgeprobeerd, standaard uitgeschakeld',
       lead:
         'Alles hier is experimenteel: het kan veranderen of verdwijnen. Als er iets misgaat, schrijf de auteur vanuit de brievenbus.',
-      badge: 'Experimenteel',
       unstrapImportTitle: 'Een unstrap-back-up importeren',
       unstrapImportSub:
         'Kies een unstrap-back-up-zip: de trainingen die de band en de telefoon hebben vastgelegd (hartslag, route, pauzes) worden geïmporteerd, één per sessie, plus eventuele hartslag, SpO₂, HRV, stappen, rusthartslag en slaap die nog niet op deze computer staan. Aan gegevens gesynchroniseerd vanuit Zepp verandert niets. Scores die unstrap zelf berekent worden overgeslagen. Geïmporteerde sessies staan op de pagina Trainingen, waar ze per stuk ongedaan kunnen worden gemaakt.',

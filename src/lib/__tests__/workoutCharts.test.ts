@@ -14,7 +14,7 @@ describe('pace chart', () => {
     // 面积填到轴最大值（慢）那一端，不是顶上。
     expect(option.series[0].areaStyle.origin).toBe('end');
     expect((option.yAxis.axisLabel as { formatter?: (v: number) => string }).formatter?.(330)).toBe('5\'30"');
-    expect(option.tooltip.formatter([{ value: [0, 285] }])).toContain('<b>4\'45"</b> /km');
+    expect(option.tooltip.formatter([{ value: [0, 285] }])).toMatch(/>4'45"<\/b>.*\/km/);
   });
 
   it('draws the given average, not the mean of the plotted points', () => {
@@ -26,7 +26,7 @@ describe('pace chart', () => {
     const option = lineOption(pts(120, 150), { color: '#f00', unit: 'bpm', palette })!;
     expect(option.yAxis.inverse).toBe(false);
     expect(option.series[0].areaStyle.origin).toBe('start');
-    expect(option.tooltip.formatter([{ value: [0, 150] }])).toContain('<b>150</b> bpm');
+    expect(option.tooltip.formatter([{ value: [0, 150] }])).toMatch(/>150<\/b>.*bpm/);
   });
 
   it.each([799, 800, 801, 160_000])('keeps the actual peak with %i input samples', (length) => {
@@ -116,7 +116,7 @@ describe('withDetail', () => {
     const lg = withDetail(base, 'lg', { color: '#ff0000', palette, pauses: [{ start: 60_000, end: 120_000 }], extremes: [{ t: 0, v: 121 }, { t: 60_000, v: 128 }] }) as Rich;
     const areas = lg.series[0].markArea as { data: Array<[{ xAxis: number }, { xAxis: number }]> };
     expect(areas.data).toEqual([[expect.objectContaining({ xAxis: 60_000 }), { xAxis: 120_000 }]]);
-    expect((lg.series[0].markPoint as { data: unknown[] }).data).toEqual([{ coord: [0, 121], value: 121 }, { coord: [60_000, 128], value: 128 }]);
+    expect((lg.series[0].markPoint as { data: unknown[] }).data).toEqual([expect.objectContaining({ coord: [0, 121], value: 121 }), expect.objectContaining({ coord: [60_000, 128], value: 128 })]);
   });
 });
 

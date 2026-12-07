@@ -220,7 +220,10 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
     const contentOf = (id: string, cap: number) => Math.min(cap, Math.max(120, input.contentH[id] ?? DEFAULT_H));
     const pipH = pips.map((id) => contentOf(id, H * 0.8));
     const pad = pips.length ? Math.max(...pipH) * (PIP_W / PIP_LAYOUT_W) + PIP_INSET * 2 : 0;
-    const frontH = Math.min(H - top, Math.max(120, (input.contentH[front] ?? DEFAULT_H) + pad));
+    // 没有画中画时前卡按内容高、不夹在舞台高以内：页面本来就在滚，窗口里再滚一层，逐组明细的表格看着像被切了一截。
+    // 有画中画时它钉在前卡右下角，前卡得留在一屏以内。
+    const natural = Math.max(120, (input.contentH[front] ?? DEFAULT_H) + pad);
+    const frontH = pips.length ? Math.min(H - top, natural) : natural;
     out.set(front, { x: 0, y: top, w: input.width, h: frontH, mode: 'stage', pad: pad || undefined });
     for (const id of ids) {
       if (id === front) continue;
@@ -257,21 +260,27 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
     return out;
   }
   if ((ids.length === 3 && snap === TOP_SNAP) || (ids.length === 4 && snap === ROW_SNAP)) {
-    // 主卡在上 / 上一下三：主卡占上面整行（内容高最多舞台高的六成，拉的最多八成），其余在下面一排；
-    // 下面没有能伸的卡、主卡能伸时，主卡把剩下的高吃掉（最多八成）。画布不够高就往下长，页面接着滚。
+    // 主卡在上 / 上一下三：主卡占上面整行，其余在下面一排；没拉过的卡按内容高（最多到舞台高），拉过的主卡最多八成。
+    // 下面没有能伸的卡、主卡能伸时，主卡把剩下的高吃掉（最多八成）。画布不够高就往下长，页面接着滚：
+    // 以前内容高夹在舞台的六成，概要卡和力量卡被拦腰截断、只能在窗口里滚（看着像卡被切了一半）。
     const [top, ...bottom] = ids;
-    const nat0 = heightOf(input, top, H * 0.6, H * 0.8);
-    const bottomNat = Math.max(...bottom.map((id) => heightOf(input, id, H * 0.6, H)));
+    const nat0 = heightOf(input, top, H, H * 0.8);
+    const bottomNat = Math.max(...bottom.map((id) => heightOf(input, id, H, H)));
     const h0 = grows(input, top) && !bottom.some((id) => grows(input, id))
       ? Math.max(nat0, Math.min(H * 0.8, H - GAP - bottomNat))
       : nat0;
     const y1 = h0 + GAP;
-    const cap = Math.max(H - y1, H * 0.6);
+    // 下面一排：能伸的卡铺到舞台底（至少六成高），其余按内容高，不截（反正页面在滚，不夹在舞台高以内）。
+    const fill = Math.max(H - y1, H * 0.6);
+    const below = (id: string): Box => {
+      const nat = heightOf(input, id, Infinity, H);
+      return grows(input, id) && nat < fill ? { h: fill, extra: fill - nat } : { h: nat, extra: 0 };
+    };
     put(top, gx, 0, groupW, { h: h0, extra: h0 - nat0 }, 'outer', 'outer');
     if (bottom.length === 2) {
       const w1 = span * ratio;
-      put(bottom[0], gx, y1, w1, fitColumn(input, [bottom[0]], cap, H)[0], 'outer', 'seam');
-      put(bottom[1], gx + w1 + GAP, y1, span - w1, fitColumn(input, [bottom[1]], cap, H)[0], 'seam', 'outer');
+      put(bottom[0], gx, y1, w1, below(bottom[0]), 'outer', 'seam');
+      put(bottom[1], gx + w1 + GAP, y1, span - w1, below(bottom[1]), 'seam', 'outer');
       return out;
     }
     const row = groupW - 2 * GAP;
@@ -279,7 +288,7 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
     const widths = [c1 * row, (c2 - c1) * row, (1 - c2) * row];
     let x = gx;
     bottom.forEach((id, i) => {
-      put(id, x, y1, widths[i], fitColumn(input, [id], cap, H)[0], i === 0 ? 'outer' : 'seam', i === 2 ? 'outer' : 'seam');
+      put(id, x, y1, widths[i], below(id), i === 0 ? 'outer' : 'seam', i === 2 ? 'outer' : 'seam');
       x += widths[i] + GAP;
     });
     return out;

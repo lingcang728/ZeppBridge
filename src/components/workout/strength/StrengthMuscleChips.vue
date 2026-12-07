@@ -86,6 +86,6 @@ const emit = defineEmits<{
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
 .hollow .dot { box-sizing: border-box; border: 2px solid; background: transparent; }
 .c-name { color: var(--ink); font-weight: 500; }
-.c-sets { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--subtle); }
+.c-sets { font-family: 'Inter', var(--font-sans); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
 </style>
