@@ -936,3 +936,14 @@ fn device_metadata_names_unknown_and_legacy_devices() {
         Some("amazfit-helio-strap")
     );
 }
+
+#[test]
+fn csv_export_needs_an_absolute_csv_file() {
+    let dir = std::env::temp_dir();
+    assert!(validate_csv_path(dir.join("zb.csv").to_str().unwrap()).is_ok());
+    assert!(validate_csv_path(dir.join("zb.CSV").to_str().unwrap()).is_ok());
+    assert!(validate_csv_path(dir.join("zb.json").to_str().unwrap()).is_err());
+    assert!(validate_csv_path("zb.csv").is_err());
+    assert!(validate_csv_path("   ").is_err());
+    assert!(validate_csv_path(dir.to_str().unwrap()).is_err());
+}

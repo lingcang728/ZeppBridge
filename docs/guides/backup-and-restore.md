@@ -11,6 +11,7 @@ complete copy".
 | | What it is | Who can read it | What it is for |
 |---|---|---|---|
 | **JSON / CSV / GPX / FIT** | An interchange file for the selected range or workout | Any tool | Handing data to other software, analysing it yourself |
+| **Export a spreadsheet (CSV)** | Daily summary, sleep, heart rate and workouts for the last 30 days, 90 days or year, as one long table; in Settings → Archive and storage | Excel, any spreadsheet | Your own tables and charts |
 | **Take everything with you** | One JSON of everything you wrote in the app: ratings, notes, shoes, races, plans, AI tasks, letters | Any tool | Keeping your own entries |
 | **Database snapshot** | A complete copy of the whole `zepp.db` | ZeppBridge only | Disaster recovery |
 | **AI hand-off package** | Material you picked, with redaction applied | The model you chose | Getting an AI to explain your data |

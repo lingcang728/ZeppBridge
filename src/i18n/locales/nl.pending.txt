@@ -53,3 +53,10 @@ lib/trainingLoadTier.belowOptimal
 lib/trainingLoadTier.optimal
 lib/trainingLoadTier.overreaching
 views/WorkoutDetail.routeMissing
+views/settings/sections/archive.csvDaily
+views/settings/sections/archive.csvDone
+views/settings/sections/archive.csvHeart
+views/settings/sections/archive.csvSleep
+views/settings/sections/archive.csvSub
+views/settings/sections/archive.csvTitle
+views/settings/sections/archive.csvWorkouts

@@ -4192,6 +4192,13 @@ views/settings/sections/archive.backupLatest
 views/settings/sections/archive.backupNone
 views/settings/sections/archive.backupTitle
 views/settings/sections/archive.cellAria
+views/settings/sections/archive.csvDaily
+views/settings/sections/archive.csvDone
+views/settings/sections/archive.csvHeart
+views/settings/sections/archive.csvSleep
+views/settings/sections/archive.csvSub
+views/settings/sections/archive.csvTitle
+views/settings/sections/archive.csvWorkouts
 views/settings/sections/archive.details
 views/settings/sections/archive.fill
 views/settings/sections/archive.fillTitle

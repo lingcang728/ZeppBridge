@@ -585,6 +585,8 @@ export interface BridgeBackend {
   copyWorkoutGpx(workoutId: string): Promise<void>;
   /** FIT 一次运动一个文件，所以收的是目录而不是文件路径。 */
   saveFitExport(selection: ExportSelection, directory: string): Promise<ExportResult>;
+  /** 按时段导出 CSV（设置页「导出表格」），`path` 是保存对话框给的 .csv 文件。 */
+  saveCsvExport(selection: ExportSelection, path: string): Promise<ExportResult>;
   prepareAiHandoff(
     selection: ExportSelection,
     prompt: string,
