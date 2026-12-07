@@ -189,6 +189,7 @@ export default {
         other: `${count} nocy`,
       }),
     count: 'Treningi',
+    activeDays: 'Dni aktywności',
     distance: 'Dystans',
     duration: 'Czas',
     avgDuration: 'Śr. czas snu',
@@ -1458,6 +1459,7 @@ export default {
     text: 'Połączono tylko oficjalną autoryzację Zepp: tętno, sen, kroki, bieganie i marsz, PAI oraz waga są synchronizowane. Oficjalne API nie udostępnia HRV, tlenu we krwi, stresu, gotowości, obciążenia treningowego, jazdy na rowerze ani innych treningów, jak i rozpoznawania urządzeń — połącz „Dane zaawansowane”, aby je uzyskać.',
     short: 'Połączono tylko oficjalną autoryzację. Jazda na rowerze i inne treningi oraz rozpoznawanie urządzeń wymagają też Danych zaawansowanych.',
     workouts: 'Połączono tylko oficjalną autoryzację: oficjalny interfejs API zwraca tylko bieganie, marsz i nieliczne inne treningi; jazda na rowerze, trening siłowy, sporty rakietowe i pozostałe wymagają „Danych zaawansowanych”.',
+    empty: 'Połączono tylko oficjalną autoryzację Zepp, a oficjalne API zwróciło wyłącznie PAI; brakuje danych snu, tętna, kroków i treningów. Jeśli są widoczne w aplikacji Zepp, oficjalne API nie udostępnia ich dla tego konta; połączenie „Danych zaawansowanych” zwykle pozwala je pobrać. Jeśli nadal ich nie ma, wyślij diagnostykę przez „Napisz do autora”.',
     action: 'Połącz',
   },
 // Source: src/components/overview/HeartRateCard.vue
@@ -2125,6 +2127,7 @@ export default {
       insight: 'Wnioski',
       'strength-sets': 'Serie',
       'strength-map': 'Mięśnie',
+      swim: 'Basen',
       route: 'Trasa',
       climbs: 'Przewyższenia',
       'hr-zones': 'Strefy tętna',
@@ -2204,6 +2207,7 @@ export default {
     stateUserAssigned: 'Model wybrany przez Ciebie',
     stateRecentData: 'Zawiera niedawne dane',
     stateCached: 'Z pamięci podręcznej',
+    stateLegacy: 'Używane wcześniej',
     stateUnknown: 'Niezidentyfikowane',
     notFetchedYet: 'Jeszcze nie pobrano',
     timeUnknown: 'Czas nieznany',
@@ -2569,6 +2573,8 @@ export default {
 
     /* —— ai_tasks (P3 commands & attachment/grant errors) —— */
     'err.ai_task.invalid': 'Nieprawidłowe dane wejściowe zadania — sprawdź pola',
+    'err.ai_task.note_too_long': 'Notatka w sekcji „O Tobie” jest zbyt długa (maksymalnie 4000 znaków). Skróć ją i spróbuj ponownie.',
+    'err.ai_task.prompt_too_long': 'Pytanie jest zbyt długie (maksymalnie 16 000 znaków). Skróć je i spróbuj ponownie.',
     'err.ai_task.not_found': 'Zadanie analizy nie istnieje lub zostało usunięte',
     'err.ai_task.workout_not_found': 'Wybrany trening nie istnieje lokalnie',
     'err.ai_task.write_failed': 'Nie udało się zapisać plików przekazania',
@@ -3244,6 +3250,10 @@ export default {
     high: 'wysokie',
     veryHigh: 'bardzo wysokie',
     reference: (band: string) => `${band} (odniesienie)`,
+    belowOptimal: 'poniżej zakresu optymalnego',
+    optimal: 'zakres optymalny',
+    aboveOptimal: 'powyżej zakresu optymalnego',
+    overreaching: 'przeciążenie',
   },
 
   // Source: src/lib/trainingPlan/issues.ts
@@ -4615,6 +4625,19 @@ Jeśli potrzebujesz ode mnie jakichkolwiek dodatkowych informacji (z jakiego kli
         other: 'rekordu',
       })}`,
     takeFailed: 'Eksport nie powiódł się. Spróbuj ponownie.',
+    csvTitle: 'Eksportuj arkusz kalkulacyjny (CSV)',
+    csvSub: 'Otwiera się bezpośrednio w Excelu',
+    csvDaily: 'Podsumowanie dzienne',
+    csvSleep: 'Sen',
+    csvHeart: 'Tętno',
+    csvWorkouts: 'Treningi',
+    csvDone: (n: number) =>
+      plural(n, {
+        one: 'Wyeksportowano ' + n + ' wiersz',
+        few: 'Wyeksportowano ' + n + ' wiersze',
+        many: 'Wyeksportowano ' + n + ' wierszy',
+        other: 'Wyeksportowano ' + n + ' wiersza',
+      }),
   },
 
   // Source: src/views/settings/sections/cloud.i18n.ts
@@ -5037,6 +5060,7 @@ Zasady:
     myCorrection: 'Moja korekta',
     evidenceSummary: 'Szczegóły typu i źródła',
     missingMetrics: (list: string) => `Brak w tym zapisie: ${list}`,
+    routeMissing: 'Brak trasy: w chmurze Zepp nie ma punktów GPS dla tego treningu. W niektórych regionach trasa pozostaje w telefonie i nie jest przesyłana do chmury, więc nie można jej pobrać, nawet jeśli zarejestrował ją zegarek.',
     correctionAria: 'Moja korekta dla tego typu treningu',
     metricListAria: 'Podsumowanie wyników treningu',
 
@@ -5967,6 +5991,66 @@ Zasady:
     strength_weeksWhat: 'Tygodniowe serie i objętość każdej grupy mięśniowej; obciążenie fizjologiczne to coś innego i jest pokazane osobno.',
     strength_weeksChart: 'Serie i objętość liczą tylko główną grupę mięśniową; serie, w których mięsień jest pomocniczy, widać jako puste kapsułki i ukośne kreski na sylwetce, a nie w słupkach. Odcień sylwetki jest względem mięśnia trenowanego najmocniej w tym okresie.',
     strength_weeksHow: 'ZeppBridge liczy to lokalnie: seria wlicza się do swojej głównej grupy mięśniowej, a tydzień zaczyna się w poniedziałek. Obciążenie fizjologiczne to obciążenie treningowe, które zegarek podaje dla sesji, szacowane z tętna; nie przelicza się ono na ciężar ani na serie.',
+  },
+  // Source: src/components/workout/hrRecovery.i18n.ts
+  'components/workout/hrRecovery': {
+    title: 'Tętno po treningu',
+    atEnd: (bpm: string) => 'Na koniec: ' + bpm,
+    after: (minutes: number) => minutes + ' min później',
+    source: 'Dane z całodobowego pomiaru tętna (jeden odczyt na minutę)',
+  },
+
+  // Source: src/components/workout/swimCard.i18n.ts
+  'components/workout/swimCard': {
+    eyebrow: 'BASEN',
+    title: 'Basen',
+    pool: (meters: string) => 'Basen ' + meters + ' m',
+    lengths: 'Długości',
+    mainStroke: 'Dominujący styl',
+    swolf: 'Średni SWOLF',
+    avgPace: 'Średnie tempo',
+    bestPace: 'Najlepsze tempo',
+    strokeRate: 'Tempo ruchów',
+    perStroke: 'Dystans na ruch',
+    strokes: 'Liczba ruchów',
+    per100: '/100 m',
+    spm: 'ruchów/min',
+    meters: 'm',
+    byStroke: 'Dystans według stylu',
+    perLength: 'Długości',
+    colIndex: '#',
+    colStroke: 'Styl',
+    colTime: 'Czas',
+    colStrokes: 'Ruchy',
+    colSwolf: 'SWOLF',
+    colRest: 'Przerwa',
+    stroke: {
+      freestyle: 'Dowolny',
+      breaststroke: 'Klasyczny',
+      backstroke: 'Grzbietowy',
+      butterfly: 'Motylkowy',
+      medley: 'Zmienny',
+      other: 'Inny',
+    },
+  },
+
+  // Source: src/components/workout/zeppNote.i18n.ts
+  'components/workout/zeppNote': {
+    heading: 'Notatka w Zepp',
+    empty: 'Brak notatki',
+    edit: 'Edytuj',
+    cancel: 'Anuluj',
+    placeholder: 'Jak poszło?',
+    writeBack: 'Zapisz w Zepp',
+    writeHint: (rpe: number | null) => (rpe === null
+      ? 'Po zapisaniu ZeppBridge ponownie pobierze ten trening z chmury, aby potwierdzić, że Zepp zachował notatkę.'
+      : 'Zapisze również podane wyżej RPE (' + rpe + ') i ponownie pobierze trening z chmury, aby potwierdzić zapis w Zepp.'),
+    writing: 'Zapisywanie w Zepp…',
+    done: 'Zapisano w Zepp',
+    notTaken: (what: string) => 'Wysłano do Zepp, ale ponownie pobrane z chmury dane (' + what + ') nadal się nie zmieniły. Za chwilę spróbuj ponownie użyć opcji „Pobierz ponownie z chmury”.',
+    whatRpe: 'RPE',
+    whatNote: 'notatka',
+    whatBoth: 'RPE i notatka',
   },
   },
 } satisfies LocalePack;

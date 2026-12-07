@@ -204,6 +204,7 @@ export default {
       short: 'अभी सिर्फ़ Zepp की आधिकारिक अनुमति जुड़ी है। साइक्लिंग व अन्य वर्कआउट और डिवाइस पहचान के लिए उन्नत डेटा भी जोड़ें।',
       workouts: 'केवल आधिकारिक अनुमति जुड़ी है: आधिकारिक API दौड़ना, टहलना जैसे कुछ वर्कआउट ही देता है; साइक्लिंग, स्ट्रेंथ ट्रेनिंग, रैकेट खेल और बाकी के लिए "उन्नत डेटा" जोड़ना होगा।',
       action: 'जोड़ें',
+      empty: 'केवल Zepp की आधिकारिक अनुमति जुड़ी है और आधिकारिक API ने सिर्फ़ PAI दिया है; नींद, हार्ट रेट, कदम और वर्कआउट का डेटा नहीं आया। अगर ये Zepp App में दिखते हैं, तो इस खाते के लिए आधिकारिक API इन्हें उपलब्ध नहीं करा रही है। "उन्नत डेटा" जोड़ने से आम तौर पर ये मिल जाते हैं। फिर भी न मिलें, तो "लेखक को लिखें" में डायग्नोस्टिक रिपोर्ट संलग्न करें।',
     },
 
     'views/Settings': {
@@ -690,6 +691,7 @@ export default {
       worstMonth: 'सबसे खराब नींद वाला महीना',
       scoreOf: (score: number) => `${score} अंक`,
       scoreLabel: (score: number) => `स्कोर ${score}`,
+      activeDays: 'सक्रिय दिन',
     },
 
     'components/cards/hands': {
@@ -1387,6 +1389,7 @@ export default {
       unidentifiedDevice: 'अज्ञात डिवाइस',
       genericScale: 'बॉडी कंपोज़िशन स्केल',
       hideFailed: 'इस डिवाइस को छिपाया या बहाल नहीं किया जा सका',
+      stateLegacy: 'पहले इस्तेमाल किया गया',
     },
 
     'composables/useSyncController': {
@@ -2528,6 +2531,7 @@ export default {
       zeppRawCode: (code: number) => `Zepp रॉ कोड: ${code}`,
       evidenceSummary: "वर्कआउट प्रकार का आधार और स्रोत",
       missingMetrics: (list: string) => `इस रिकॉर्ड में ये जानकारी नहीं दी गई: ${list}`,
+      routeMissing: 'GPS ट्रैक नहीं मिला: Zepp के क्लाउड में इस वर्कआउट के GPS पॉइंट नहीं हैं। कुछ क्षेत्रों में ट्रैक फ़ोन पर ही रहता है और क्लाउड पर अपलोड नहीं होता, इसलिए घड़ी में रिकॉर्ड होने पर भी इसे यहाँ नहीं लाया जा सकता।',
     },
 
     'components/workout/ElevationFacts': {
@@ -2741,6 +2745,7 @@ export default {
         export: 'एक्सपोर्ट',
         feel: 'कैसा लगा',
         provenance: 'स्रोत',
+        swim: 'पूल',
       },
     },
     'views/WorkoutList': {
@@ -3504,6 +3509,13 @@ export default {
           other: `${n} रिकॉर्ड निर्यात हुए`,
         }),
       takeFailed: 'निर्यात विफल रहा, कृपया पुनः प्रयास करें',
+      csvTitle: 'CSV स्प्रेडशीट एक्सपोर्ट करें',
+      csvSub: 'सीधे Excel में खुलती है',
+      csvDaily: 'दैनिक सारांश',
+      csvSleep: 'नींद',
+      csvHeart: 'हार्ट रेट',
+      csvWorkouts: 'वर्कआउट',
+      csvDone: (n: number) => 'CSV की ' + n + ' पंक्तियाँ एक्सपोर्ट हुईं',
     },
 
     'views/settings/sections/maintenance': {
@@ -3693,6 +3705,10 @@ export default {
       high: 'उच्च',
       veryHigh: 'बहुत उच्च',
       reference: (band: string) => `${band} (संदर्भ)`,
+      belowOptimal: 'इष्टतम सीमा से नीचे',
+      optimal: 'इष्टतम सीमा',
+      aboveOptimal: 'इष्टतम सीमा से ऊपर',
+      overreaching: 'अत्यधिक ट्रेनिंग लोड',
     },
 
     'components/MetricInfo': {
@@ -4675,6 +4691,52 @@ export default {
       working: 'प्रोसेस हो रहा है…',
       failed: 'सफल नहीं हुआ',
     },
+    'components/workout/hrRecovery': {
+      title: 'वर्कआउट के बाद हार्ट रेट',
+      atEnd: (bpm: string) => 'समाप्ति पर ' + bpm,
+      after: (minutes: number) => minutes + ' मिनट बाद',
+      source: 'पूरे दिन के हार्ट रेट से, हर मिनट का एक माप',
+    },
+    'components/workout/swimCard': {
+      eyebrow: 'तैराकी',
+      title: 'पूल',
+      pool: (meters: string) => meters + ' मीटर का पूल',
+      lengths: 'लैप की संख्या',
+      mainStroke: 'मुख्य शैली',
+      swolf: 'औसत SWOLF',
+      avgPace: 'औसत पेस',
+      bestPace: 'सबसे तेज़ पेस',
+      strokeRate: 'स्ट्रोक दर',
+      perStroke: 'प्रति स्ट्रोक दूरी',
+      strokes: 'स्ट्रोक',
+      per100: '/100 मीटर',
+      spm: 'स्ट्रोक/मिनट',
+      meters: 'मीटर',
+      byStroke: 'शैली के अनुसार दूरी',
+      perLength: 'लैपवार',
+      colIndex: '#',
+      colStroke: 'शैली',
+      colTime: 'समय',
+      colStrokes: 'स्ट्रोक',
+      colSwolf: 'SWOLF',
+      colRest: 'आराम',
+      stroke: { freestyle: 'फ्रीस्टाइल', breaststroke: 'ब्रेस्टस्ट्रोक', backstroke: 'बैकस्ट्रोक', butterfly: 'बटरफ़्लाई', medley: 'मेडले', other: 'अन्य' },
+    },
+    'components/workout/zeppNote': {
+      heading: 'Zepp में नोट',
+      empty: 'अभी कोई नोट नहीं',
+      edit: 'संपादित करें',
+      cancel: 'रद्द करें',
+      placeholder: 'वर्कआउट कैसा रहा?',
+      writeBack: 'Zepp में सहेजें',
+      writeHint: (rpe: number | null) => rpe === null ? 'Zepp में सहेजने के बाद, ZeppBridge पुष्टि के लिए इस वर्कआउट को क्लाउड से फिर लाएगा।' : 'ऊपर दिया गया RPE ' + rpe + ' भी नोट के साथ Zepp में सहेजा जाएगा; पुष्टि के लिए इस वर्कआउट को क्लाउड से फिर लाया जाएगा।',
+      writing: 'Zepp में सहेजा जा रहा है…',
+      done: 'Zepp में सहेजा गया',
+      notTaken: (what: string) => 'Zepp को भेज दिया गया, लेकिन क्लाउड से दोबारा लाने पर ' + what + ' में बदलाव नहीं दिखा। थोड़ी देर बाद “क्लाउड से फिर लाएँ” आज़माएँ।',
+      whatRpe: 'RPE',
+      whatNote: 'नोट',
+      whatBoth: 'RPE और नोट',
+    },
   },
   errors: {
     /* —— core —— */
@@ -4990,6 +5052,8 @@ export default {
     'err.cloud.label_invalid':
       'नाम में केवल अक्षर, अंक, - और _ का उपयोग किया जा सकता है (अधिकतम 32 वर्ण)',
     'err.cloud.open_failed': 'खोला नहीं जा सका',
+    'err.ai_task.note_too_long': '“आपके बारे में” नोट बहुत लंबा है (अधिकतम 4,000 अक्षर)। इसे छोटा करके फिर कोशिश करें।',
+    'err.ai_task.prompt_too_long': 'सवाल बहुत लंबा है (अधिकतम 16,000 अक्षर)। इसे छोटा करके फिर कोशिश करें।',
   },
   backendText: {
     'ui.backup.file_missing': 'बैकअप फ़ाइल नहीं मिली',

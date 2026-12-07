@@ -14,7 +14,7 @@ export const LETTER_LANGUAGES = [
   ['en', 'en', 'English'], ['zh', 'zh-CN', '简'], ['es', 'es', 'Español'], ['nl', 'nl', 'Nederlands'],
   ['pt-BR', 'pt-BR', 'Português (Brasil)'], ['pt-PT', 'pt-PT', 'Português (Portugal)'], ['de', 'de', 'Deutsch'],
   ['ru', 'ru', 'Русский'], ['hi-IN', 'hi-IN', 'हिन्दी'], ['fr', 'fr', 'Français'], ['it', 'it', 'Italiano'], ['pl', 'pl', 'Polski'],
-  ['ko', 'ko', '한국어'], ['ca', 'ca', 'Català'], ['zh-TW', 'zh-Hant', '繁'],
+  ['ko', 'ko', '한국어'], ['ca', 'ca', 'Català'], ['ja', 'ja', '日本語'], ['zh-TW', 'zh-Hant', '繁'],
 ];
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -87,6 +87,8 @@ export function renderLetterArchive(letters) {
   for (const v of versions) {
     const texts = letters.get(v);
     for (const [code, lang] of LETTER_LANGUAGES) {
+      const label = code === 'ca' ? 'Carta' : code === 'ja' ? '著者からの手紙' : 'Letter';
+      const archiveLabel = code === 'ca' ? 'Cartes' : code === 'ja' ? '手紙の一覧' : 'Letters';
       if (!texts[code]) continue;
       const { paragraphs, signature } = parseLetter(texts[code]);
       const href = (c) => (c === 'en' ? `/letters/${v}/` : `/letters/${v}/${c}.html`);
@@ -94,8 +96,8 @@ export function renderLetterArchive(letters) {
         .map(([c, l, name]) => `<a href="${href(c)}" hreflang="${l}"${c === code ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('');
       files.set(code === 'en' ? `letters/${v}/index.html` : `letters/${v}/${code}.html`, page({
         lang,
-        title: `ZeppBridge ${v} · ${code === 'ca' ? 'Carta' : 'Letter'}`,
-        body: `<nav><a href="/">ZeppBridge</a> · <a href="/letters/">${code === 'ca' ? 'Cartes' : 'Letters'}</a></nav><article class="sheet">`
+        title: `ZeppBridge ${v} · ${label}`,
+        body: `<nav><a href="/">ZeppBridge</a> · <a href="/letters/">${archiveLabel}</a></nav><article class="sheet">`
           + `<h1>ZEPPBRIDGE ${v}</h1>${paragraphs.map((p) => `<p>${strong(p)}</p>`).join('')}`
           + (signature ? `<p class="signature">— ${strong(signature)}</p>` : '')
           + `</article><div class="langs">${langs}</div>`,

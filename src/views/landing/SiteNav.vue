@@ -76,19 +76,21 @@ const theme = (value: string | number) => {
   pickLandingTheme(value as ThemeMode, box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined);
 };
 const language = async (value: string | number) => {
-  await ensureLandingCopy(value as LandingLocale);
+  const next = value as LandingLocale;
+  await ensureLandingCopy(next);
   const box = localeWheel.value?.$el.getBoundingClientRect();
   const { switchLocaleWithAsh } = await import('../../lib/motion/ashSwitch');
-  await switchLocaleWithAsh(value as LandingLocale, box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined);
+  const origin = box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined;
+  await switchLocaleWithAsh(next, origin, undefined, { allowDraft: true });
   languages.value = false;
 };
 const outside = (event: MouseEvent) => {
   if (!root.value?.contains(event.target as Node)) { product.value = false; languages.value = false; }
 };
 
-onMounted(() => { setLocale(props.locale); document.addEventListener('pointerdown', outside); narrowQuery?.addEventListener('change', onNarrow); });
+onMounted(() => { setLocale(props.locale, { allowDraft: true }); document.addEventListener('pointerdown', outside); narrowQuery?.addEventListener('change', onNarrow); });
 onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); narrowQuery?.removeEventListener('change', onNarrow); });
-watch(() => props.locale, (value) => { if (appLocale.value !== value) setLocale(value); });
+watch(() => props.locale, (value) => { if (appLocale.value !== value) setLocale(value, { allowDraft: true }); });
 watch(appLocale, (value) => {
   const landingLocale = LANDING_LOCALES.find((candidate) => candidate === value);
   if (landingLocale && landingLocale !== props.locale) emit('locale', landingLocale);

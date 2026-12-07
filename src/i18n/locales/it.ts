@@ -707,6 +707,7 @@ export default {
     short: 'È collegata solo l’autorizzazione ufficiale. Anche ciclismo e altri allenamenti, oltre al riconoscimento dei dispositivi, richiedono «Dati avanzati».',
     workouts: 'È collegata solo l’autorizzazione ufficiale: l’API ufficiale restituisce solo corsa, camminata e pochi altri allenamenti; ciclismo, allenamento della forza, sport con racchetta e il resto richiedono «Dati avanzati».',
     action: 'Connetti',
+    empty: 'È collegata solo l’autorizzazione ufficiale di Zepp e l’API ufficiale ha restituito solo PAI: sonno, frequenza cardiaca, passi e allenamenti sono vuoti. Se l’app Zepp mostra questi dati, l’API ufficiale non li fornisce per questo account; collegando «Dati avanzati» di solito diventano disponibili. Se il problema persiste, invia una diagnostica da «Scrivi all’autore».',
   },
 
   'components/StageBar': {
@@ -1153,6 +1154,7 @@ export default {
     workouts: (count: number) => (count === 1 ? '1 allenamento' : `${count} allenamenti`),
     nights: (count: number) => (count === 1 ? '1 notte' : `${count} notti`),
     count: 'Allenamenti',
+    activeDays: 'Giorni attivi',
     distance: 'Distanza',
     duration: 'Durata',
     avgDuration: 'Durata media del sonno',
@@ -2050,6 +2052,7 @@ export default {
       insight: 'Analisi',
       'strength-sets': 'Serie',
       'strength-map': 'Muscoli',
+      swim: 'Piscina',
       route: 'Traccia',
       climbs: 'Salite',
       'hr-zones': 'Zone FC',
@@ -2131,6 +2134,7 @@ export default {
     stateAccount: 'Riconosciuto tramite l’account',
     stateCached: 'Dalla cache locale',
     stateRecentData: 'Dati recenti disponibili',
+    stateLegacy: 'Usato in passato',
     stateUnknown: 'Non identificato',
     stateUserAssigned: 'Modello indicato da te',
     unidentifiedDevice: 'Dispositivo non identificato',
@@ -3116,6 +3120,10 @@ export default {
     medium: "moderato",
     high: "alto",
     veryHigh: "molto alto",
+    belowOptimal: "Sotto la fascia ottimale",
+    optimal: "Fascia ottimale",
+    aboveOptimal: "Sopra la fascia ottimale",
+    overreaching: "Sovraccarico",
     reference: (band: string) => `${band} (riferimento)`,
   },
 
@@ -4306,6 +4314,7 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
 
     typeEvidenceAria: 'Come è stato determinato il tipo di allenamento',
     myCorrection: 'La mia correzione',
+    routeMissing: 'Nessuna traccia: il cloud Zepp non contiene punti GPS per questo allenamento. In alcune regioni la traccia rimane sul telefono e non viene caricata, quindi non si può recuperare anche se l’orologio l’ha registrata.',
     correctionAria: 'La mia correzione del tipo di questo allenamento',
     noCorrection: 'Nessuna correzione',
     customName: (code: string, name: string) => `Il tuo nome per il codice ${code}: ${name}`,
@@ -4608,6 +4617,13 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     takeButton: 'Esporta',
     takeDone: (n: number) => (n === 1 ? '1 registrazione esportata' : `${n} registrazioni esportate`),
     takeFailed: 'Esportazione non riuscita, riprova',
+    csvTitle: 'Esporta un foglio di calcolo (CSV)',
+    csvSub: 'Si apre direttamente in Excel',
+    csvDaily: 'Riepilogo giornaliero',
+    csvSleep: 'Sonno',
+    csvHeart: 'Frequenza cardiaca',
+    csvWorkouts: 'Allenamenti',
+    csvDone: (n: number) => (n === 1 ? '1 riga esportata' : `${n} righe esportate`),
   },
 
   'views/settings/sections/cloud': {
@@ -5266,6 +5282,63 @@ Regole:
       }),
     unstrapShow: 'Mostra nella cartella',
   },
+  'components/workout/hrRecovery': {
+    title: 'Frequenza cardiaca dopo l’allenamento',
+    atEnd: (bpm: string) => `Al termine: ${bpm}`,
+    after: (minutes: number) => `${minutes} min dopo`,
+    source: 'Dai dati giornalieri di frequenza cardiaca, un valore al minuto',
+  },
+
+  'components/workout/swimCard': {
+    eyebrow: 'PISCINA',
+    title: 'Piscina',
+    pool: (meters: string) => `Vasca da ${meters} m`,
+    lengths: 'Vasche',
+    mainStroke: 'Stile principale',
+    swolf: 'SWOLF medio',
+    avgPace: 'Ritmo medio',
+    bestPace: 'Ritmo migliore',
+    strokeRate: 'Frequenza di bracciata',
+    perStroke: 'Distanza per bracciata',
+    strokes: 'Bracciate',
+    per100: '/100 m',
+    spm: 'bracciate/min',
+    meters: 'm',
+    byStroke: 'Distanza per stile',
+    perLength: 'Vasche',
+    colIndex: '#',
+    colStroke: 'Stile',
+    colTime: 'Tempo',
+    colStrokes: 'Bracciate',
+    colSwolf: 'SWOLF',
+    colRest: 'Pausa',
+    stroke: {
+      freestyle: 'Stile libero',
+      breaststroke: 'Rana',
+      backstroke: 'Dorso',
+      butterfly: 'Farfalla',
+      medley: 'Misti',
+      other: 'Altro',
+    },
+  },
+
+  'components/workout/zeppNote': {
+    heading: 'Nota su Zepp',
+    empty: 'Nessuna nota',
+    edit: 'Modifica',
+    cancel: 'Annulla',
+    placeholder: 'Com’è andata?',
+    writeBack: 'Salva su Zepp',
+    writeHint: (rpe: number | null) => (rpe === null
+      ? 'Dopo il salvataggio, ZeppBridge scarica di nuovo questo allenamento dal cloud per verificare che Zepp abbia conservato la nota.'
+      : `La nota viene salvata su Zepp insieme all’RPE ${rpe} indicato sopra; poi ZeppBridge scarica di nuovo questo allenamento dal cloud per verificare che Zepp l’abbia conservata.`),
+    writing: 'Salvataggio su Zepp…',
+    done: 'Salvato su Zepp',
+    notTaken: (what: string) => `Zepp ha ricevuto ${what}, ma i dati recuperati dal cloud sono ancora quelli precedenti. Tra poco prova di nuovo «Recupera dal cloud».`,
+    whatRpe: 'l’RPE',
+    whatNote: 'la nota',
+    whatBoth: 'l’RPE e la nota',
+  },
   },
 
   errors: {
@@ -5613,6 +5686,8 @@ Regole:
   /* —— ai_tasks —— */
   'err.ai_task.invalid':
     'I dati dell’attività non sono validi: controlla i campi inseriti',
+  'err.ai_task.note_too_long': 'La nota «Su di te» è troppo lunga (massimo 4.000 caratteri). Accorciala e riprova.',
+  'err.ai_task.prompt_too_long': 'La domanda è troppo lunga (massimo 16.000 caratteri). Accorciala e riprova.',
   'err.ai_task.not_found':
     'L’attività di analisi non esiste o è stata eliminata',
   'err.ai_task.workout_not_found':

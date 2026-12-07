@@ -37,6 +37,9 @@ const SKIP_FILES = [
   'views/landing/zh-TW.ts', // 繁体中文落地页语言包
   'views/landing/p4/zh-TW.ts', // 繁体中文 P4 章节语言包
   'views/landing/film/locales/zh-TW.ts', // 繁体中文演示片字幕语言包
+  'views/landing/ja.ts', // 日语落地页语言包
+  'views/landing/p4/ja.ts', // 日语 P4 章节语言包
+  'views/landing/film/locales/ja.ts', // 日语演示片字幕语言包
   'demo/dialogueCopy.ts', // Typed ten-language demo dialogue strings.
 ];
 

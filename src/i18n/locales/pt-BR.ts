@@ -286,6 +286,7 @@ export default {
       worstMonth: 'Pior mês de sono',
       scoreOf: (score: number) => score + ' pts',
       scoreLabel: (score: number) => 'Pontuação ' + score,
+      activeDays: "Dias ativos",
     },
     'components/MissingMetricsRow': {
       summary: (list: string) => `Sem leituras nos últimos 6 meses: ${list}`,
@@ -372,6 +373,7 @@ export default {
       short: 'Apenas a autorização oficial está conectada. Para acessar ciclismo e outros treinos, além da identificação de dispositivos, conecte também os Dados avançados.',
       workouts: 'Apenas a autorização oficial está conectada. A API oficial retorna corridas, caminhadas e poucos outros treinos; ciclismo, treino de força, esportes com raquete e os demais precisam de «Dados avançados».',
       action: 'Conectar',
+      empty: "Apenas a autorização oficial da Zepp está conectada, e a API oficial retornou somente o PAI: os dados de sono, frequência cardíaca, passos e treinos não vieram. Se o app Zepp mostra esses dados, a API oficial não os disponibiliza para esta conta; conectar os Dados avançados costuma trazê-los. Se ainda não funcionar, envie um diagnóstico em “Escrever ao autor”.",
     },
     'components/BackfillOffer': {
       offer: (date: string) => `Este computador só vai até ${date}. Deseja recuperar o histórico anterior da nuvem?`,
@@ -1019,6 +1021,7 @@ export default {
       assignmentSaved: 'Seleção salva e marcada como manual — sem identificação automática falsa.',
       assignmentFailed: 'Falha ao salvar a seleção do modelo',
       hideFailed: 'Não foi possível ocultar ou restaurar este dispositivo',
+      stateLegacy: "Usado antes",
     },
 
     'composables/useSyncController': {
@@ -1891,6 +1894,7 @@ export default {
       fitSetsCloud: 'Nuvem',
       fitSetsFile: 'Arquivo',
       fitSetsFailed: 'Não foi possível trocar as séries',
+      routeMissing: "Sem trajeto: a nuvem da Zepp não tem pontos de GPS deste treino. Em algumas regiões, o trajeto fica apenas no celular e não é enviado à nuvem; por isso, não dá para obtê-lo mesmo que o relógio o tenha registrado.",
     },
 
     'components/workout/ElevationFacts': {
@@ -2014,6 +2018,7 @@ export default {
         export: 'Exportar',
         feel: 'Como foi',
         provenance: 'Origem',
+        swim: "Piscina",
       },
     },
     'components/workout/workoutImport': {
@@ -3498,6 +3503,13 @@ Se precisar de alguma informação minha (qual cliente uso, onde o arquivo está
       takeButton: 'Exportar',
       takeDone: (n: number) => `${n} registros exportados`,
       takeFailed: 'Falha na exportação. Tente novamente.',
+      csvTitle: "Exportar planilha (CSV)",
+      csvSub: "Abre direto no Excel",
+      csvDaily: "Resumo diário",
+      csvSleep: "Sono",
+      csvHeart: "Frequência cardíaca",
+      csvWorkouts: "Treinos",
+      csvDone: (n: number) => plural(n, { one: `${n} linha exportada`, other: `${n} linhas exportadas` }),
     },
 
     'views/settings/sections/maintenance': {
@@ -3789,6 +3801,10 @@ Regras:
       high: 'alta',
       veryHigh: 'muito alta',
       reference: (band: string) => `${band} (referência)`,
+      belowOptimal: "Abaixo da faixa ideal",
+      optimal: "Faixa ideal",
+      aboveOptimal: "Acima da faixa ideal",
+      overreaching: "Sobrecarga",
     },
 
     'components/MetricInfo': {
@@ -4630,6 +4646,61 @@ Regras:
       strength_weeksChart: 'Séries e tonelagem só contam o músculo principal; as séries em que um músculo entra como secundário aparecem em cápsulas ocas e em linhas diagonais na figura, nunca nas barras. O tom da figura segue o músculo mais trabalhado neste período.',
       strength_weeksHow: 'Calculado aqui: cada série conta para o músculo principal e a semana começa na segunda-feira. A carga fisiológica é a carga de treino que o relógio dá a cada treino, estimada pela frequência cardíaca; não se converte em peso nem em séries.',
     },
+    "components/workout/hrRecovery": {
+      title: "Frequência cardíaca após o treino",
+      atEnd: (bpm: string) => `${bpm} ao terminar`,
+      after: (minutes: number) => `${minutes} min depois`,
+      source: "Com base na frequência cardíaca ao longo do dia, com uma leitura por minuto.",
+    },
+    "components/workout/swimCard": {
+      eyebrow: "PISCINA",
+      title: "Piscina",
+      pool: (meters: string) => `Piscina de ${meters} m`,
+      lengths: "Voltas",
+      mainStroke: "Estilo principal",
+      swolf: "SWOLF médio",
+      avgPace: "Ritmo médio",
+      bestPace: "Melhor ritmo",
+      strokeRate: "Frequência de braçadas",
+      perStroke: "Distância por braçada",
+      strokes: "Braçadas",
+      per100: "/100 m",
+      spm: "braçadas/min",
+      meters: "m",
+      byStroke: "Distância por estilo",
+      perLength: "Por volta",
+      colIndex: "#",
+      colStroke: "Estilo",
+      colTime: "Tempo",
+      colStrokes: "Braçadas",
+      colSwolf: "SWOLF",
+      colRest: "Descanso",
+      stroke: {
+        freestyle: "Livre",
+        breaststroke: "Peito",
+        backstroke: "Costas",
+        butterfly: "Borboleta",
+        medley: "Medley",
+        other: "Outro",
+      },
+    },
+    "components/workout/zeppNote": {
+      heading: "Observação no Zepp",
+      empty: "Nenhuma observação ainda",
+      edit: "Editar",
+      cancel: "Cancelar",
+      placeholder: "Como foi o treino?",
+      writeBack: "Salvar no Zepp",
+      writeHint: (rpe: number | null) => (rpe === null
+      ? 'Depois de salvar, o ZeppBridge busca este treino novamente na nuvem para confirmar se o Zepp manteve a alteração.'
+      : `O ZeppBridge salva a observação e o RPE ${rpe} acima no Zepp, depois carrega este treino novamente da nuvem para confirmar.`),
+      writing: "Salvando no Zepp…",
+      done: "Salvo no Zepp",
+      notTaken: (what: string) => `Enviado ao Zepp, mas a nuvem ainda não reflete ${what}. Tente “Buscar novamente na nuvem” daqui a pouco.`,
+      whatRpe: "o RPE",
+      whatNote: "a observação",
+      whatBoth: "o RPE e a observação",
+    },
   },
   errors: {
     'err.app.starting': 'Os dados locais ainda estão sendo preparados; a tela será atualizada automaticamente em instantes',
@@ -4894,6 +4965,8 @@ Regras:
     'err.ai_task.bad_prompt_file': 'Este não é um arquivo .zbprompt válido (formato incorreto, de uma versão mais nova ou sem prompt).',
     'err.ai_task.prompt_export': 'Não foi possível exportar o .zbprompt. Verifique se a área de trabalho tem permissão de gravação.',
     'err.ai_task.prompt_import': 'Não foi possível ler esse arquivo (grande demais ou não pode ser aberto).',
+    "err.ai_task.note_too_long": "Sua observação “Sobre você” é longa demais (máximo de 4.000 caracteres). Reduza o texto e tente novamente.",
+    "err.ai_task.prompt_too_long": "A pergunta é longa demais (máximo de 16.000 caracteres). Encurte e tente novamente.",
   },
   backendText: {
     'ui.backup.file_missing': 'Arquivo de backup não encontrado na pasta de backups.',

@@ -77,6 +77,7 @@ const messages = defineMessages(
     colRest: 'Descanso',
     stroke: { freestyle: 'Libre', breaststroke: 'Braza', backstroke: 'Espalda', butterfly: 'Mariposa', medley: 'Estilos', other: 'Otro' },
   },
+  'components/workout/swimCard',
 );
 
 export const useSwimCardText = () => useMessages(messages);

@@ -40,6 +40,12 @@ const CA: TrayLabels = TrayLabels {
     quit: "Sortir",
 };
 
+const JA: TrayLabels = TrayLabels {
+    show: "ZeppBridge を開く",
+    sync: "今すぐ同期",
+    quit: "終了",
+};
+
 const ES: TrayLabels = TrayLabels {
     show: "Abrir ZeppBridge",
     sync: "Sincronizar ahora",
@@ -112,6 +118,15 @@ const KO: TrayLabels = TrayLabels {
 /// 这类输入：小写归一、`_`→`-`，先精确匹配再逐段砍地区子标签，最后按
 /// 基础语言落桶；认不出一律英文。
 pub fn tray_labels(locale: &str) -> TrayLabels {
+    labels_for_locale(locale, true)
+}
+
+/// The startup tray follows the published UI languages.
+pub fn system_tray_labels(locale: &str) -> TrayLabels {
+    labels_for_locale(locale, false)
+}
+
+fn labels_for_locale(locale: &str, allow_draft: bool) -> TrayLabels {
     let mut tag = locale.trim().to_ascii_lowercase().replace('_', "-");
     // env 形参里可能带 `de_DE.UTF-8` 的后缀。
     if let Some(dot) = tag.find('.') {
@@ -123,6 +138,7 @@ pub fn tray_labels(locale: &str) -> TrayLabels {
             "zh-tw" | "zh-hk" | "zh-mo" | "zh-hant" => return ZH_TW,
             "en" => return EN,
             "ca" => return CA,
+            "ja" if allow_draft => return JA,
             "es" => return ES,
             "nl" => return NL,
             "pt-br" => return PT_BR,
@@ -185,9 +201,17 @@ mod tests {
     }
 
     #[test]
+    fn system_tray_skips_draft_japanese() {
+        assert_eq!(system_tray_labels("ja").quit, "Quit");
+        assert_eq!(system_tray_labels("ja_JP.UTF-8").quit, "Quit");
+        assert_eq!(system_tray_labels("pt-BR").show, "Abrir ZeppBridge");
+    }
+
+    #[test]
     fn env_style_and_unknown_fall_to_english() {
         assert_eq!(tray_labels("de_DE.UTF-8").quit, "Beenden");
-        assert_eq!(tray_labels("ja-JP").quit, "Quit");
+        assert_eq!(tray_labels("ja-JP").quit, "終了");
+        assert_eq!(tray_labels("ja_JP.UTF-8").sync, "今すぐ同期");
         assert_eq!(tray_labels("").quit, "Quit");
     }
 }

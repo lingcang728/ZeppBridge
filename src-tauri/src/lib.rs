@@ -253,7 +253,7 @@ struct TrayMenuItems {
 
 /// 系统的界面语言码，形如 `zh-CN` / `de_DE.UTF-8`。取不到返回 `None`。
 ///
-/// 只在前端还没告诉我们语言之前用一次（托盘首建）。`tray_i18n::tray_labels`
+/// 只在前端还没告诉我们语言之前用一次（托盘首建）。`tray_i18n::system_tray_labels`
 /// 负责归一与回落，这里把原始语言码原样交出去。
 fn system_ui_locale() -> Option<String> {
     for key in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
@@ -693,7 +693,7 @@ pub fn run() {
             // 托盘菜单是原生的，界面那套 i18n 到不了这里，而它又是英文用户
             // 一定会右键点开的东西。托盘在前端加载之前就要建起来，所以先按
             // 系统语言给一份，前端确定语言后再用 `set_tray_locale` 校正。
-            let labels = tray_i18n::tray_labels(&system_ui_locale().unwrap_or_default());
+            let labels = tray_i18n::system_tray_labels(&system_ui_locale().unwrap_or_default());
             let show = MenuItem::with_id(app, "show", labels.show, true, None::<&str>)?;
             let sync = MenuItem::with_id(app, "sync", labels.sync, true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", labels.quit, true, None::<&str>)?;

@@ -382,6 +382,7 @@ export default {
       workouts: 'Подключена только официальная авторизация: официальный API возвращает только бег, ходьбу и некоторые другие тренировки; для велоспорта, силовых тренировок, игровых видов спорта и остального нужны «Расширенные данные».',
       short: 'Подключена только официальная авторизация. Велоспорт и другие тренировки, а также распознавание устройств доступны только с «Расширенными данными».',
       action: 'Подключить',
+      empty: 'Подключена только официальная авторизация Zepp, а официальный API на этот раз вернул только PAI: сон, пульс, шаги и тренировки пусты. Если в приложении Zepp эти данные есть, значит, официальный API не предоставляет их этому аккаунту; подключение «Расширенных данных» обычно помогает. Если проблема останется, отправьте диагностику через «Написать автору».',
     },
 
     'views/Settings': {
@@ -1034,6 +1035,7 @@ export default {
       nights: (count: number) =>
         plural(count, { one: `${count} ночь`, few: `${count} ночи`, many: `${count} ночей`, other: `${count} ночи` }),
       count: 'Количество тренировок',
+      activeDays: 'Дни с тренировками',
       distance: 'Дистанция',
       duration: 'Время',
       avgDuration: 'Средняя длительность сна',
@@ -1563,6 +1565,7 @@ export default {
       stateUserAssigned: 'Указано вручную',
       stateRecentData: 'Есть свежие данные',
       stateCached: 'Из локального кэша',
+      stateLegacy: 'Использовалось раньше',
       stateUnknown: 'Не определено',
       notFetchedYet: 'Ещё не получено',
       timeUnknown: 'Время неизвестно',
@@ -2777,6 +2780,7 @@ export default {
       pageFootNoRoute: 'Данные декодируются локально и никуда не отправляются.',
       evidenceSummary: "Основание и источник определения типа тренировки",
       missingMetrics: (list: string) => `В этой записи нет данных: ${list}`,
+      routeMissing: 'Маршрута нет: в облаке Zepp для этой тренировки нет GPS-точек. В некоторых регионах маршрут остаётся на телефоне и не загружается, поэтому получить его нельзя, даже если часы его записали.',
       statLow: 'Минимум',
       statHigh: 'Максимум',
       chartZoneShare: 'Время по зонам',
@@ -3013,6 +3017,7 @@ export default {
         insight: 'Анализ',
         'strength-sets': 'Подходы',
         'strength-map': 'Мышцы',
+        swim: 'Бассейн',
         route: 'Маршрут',
         climbs: 'Подъёмы',
         'hr-zones': 'Зоны ЧСС',
@@ -3023,6 +3028,64 @@ export default {
         provenance: 'Источник',
       },
     },
+    'components/workout/hrRecovery': {
+      title: 'Пульс после тренировки',
+      atEnd: (bpm: string) => `В конце: ${bpm}`,
+      after: (minutes: number) => `Через ${minutes} мин`,
+      source: 'По данным пульса за весь день, одна точка в минуту',
+    },
+
+    'components/workout/swimCard': {
+      eyebrow: 'БАССЕЙН',
+      title: 'Бассейн',
+      pool: (meters: string) => `Бассейн ${meters} м`,
+      lengths: 'Отрезки',
+      mainStroke: 'Основной стиль',
+      swolf: 'Средний SWOLF',
+      avgPace: 'Средний темп',
+      bestPace: 'Лучший темп',
+      strokeRate: 'Частота гребков',
+      perStroke: 'Дистанция на гребок',
+      strokes: 'Гребки',
+      per100: '/100 м',
+      spm: 'гребков/мин',
+      meters: 'м',
+      byStroke: 'Дистанция по стилям',
+      perLength: 'По отрезкам',
+      colIndex: '#',
+      colStroke: 'Стиль',
+      colTime: 'Время',
+      colStrokes: 'Гребки',
+      colSwolf: 'SWOLF',
+      colRest: 'Отдых у бортика',
+      stroke: {
+        freestyle: 'Вольный стиль',
+        breaststroke: 'Брасс',
+        backstroke: 'На спине',
+        butterfly: 'Баттерфляй',
+        medley: 'Комплексное плавание',
+        other: 'Другой стиль',
+      },
+    },
+
+    'components/workout/zeppNote': {
+      heading: 'Заметка в Zepp',
+      empty: 'Пока нет заметки',
+      edit: 'Изменить',
+      cancel: 'Отмена',
+      placeholder: 'Как прошла тренировка?',
+      writeBack: 'Сохранить в Zepp',
+      writeHint: (rpe: number | null) => (rpe === null
+        ? 'После сохранения ZeppBridge повторно загрузит эту тренировку из облака, чтобы проверить, что Zepp сохранил заметку.'
+        : `Вместе с заметкой сохранится указанный выше RPE ${rpe}; затем ZeppBridge снова загрузит тренировку для проверки.`),
+      writing: 'Сохранение в Zepp…',
+      done: 'Сохранено в Zepp',
+      notTaken: (what: string) => `Отправлено в Zepp, но после повторной загрузки (${what}) данные остались прежними. Попробуйте чуть позже нажать «Загрузить из облака ещё раз».`,
+      whatRpe: 'RPE',
+      whatNote: 'заметка',
+      whatBoth: 'RPE и заметка',
+    },
+
     'components/workout/feel': {
       title: 'Ваши ощущения',
       rpe: 'Воспринимаемое усилие (RPE)',
@@ -4291,6 +4354,10 @@ export default {
       high: 'высокая',
       veryHigh: 'очень высокая',
       reference: (band: string) => `${band} (справочно)`,
+      belowOptimal: 'Ниже оптимального диапазона',
+      optimal: 'Оптимальный диапазон',
+      aboveOptimal: 'Выше оптимального диапазона',
+      overreaching: 'Перегрузка',
     },
 
     'lib/metricInfo/vitals': {
@@ -4651,6 +4718,18 @@ export default {
         other: `Экспортировано ${n} записей`,
       }),
       takeFailed: 'Не удалось экспортировать. Попробуйте снова.',
+      csvTitle: 'Экспорт таблицы (CSV)',
+      csvSub: 'Откроется прямо в Excel',
+      csvDaily: 'Ежедневная сводка',
+      csvSleep: 'Сон',
+      csvHeart: 'Пульс',
+      csvWorkouts: 'Тренировки',
+      csvDone: (n: number) => plural(n, {
+        one: `Экспортирована ${n} строка`,
+        few: `Экспортированы ${n} строки`,
+        many: `Экспортировано ${n} строк`,
+        other: `Экспортированы ${n} строки`,
+      }),
     },
 
     'views/settings/sections/maintenance': {
@@ -5415,6 +5494,8 @@ export default {
 
     /* ai_tasks */
     'err.ai_task.invalid': 'Содержимое задачи некорректно: проверьте поля',
+    'err.ai_task.note_too_long': 'Заметка «О себе» слишком длинная (максимум 4000 символов). Сократите её и попробуйте снова',
+    'err.ai_task.prompt_too_long': 'Вопрос слишком длинный (максимум 16 000 символов). Сократите его и попробуйте снова',
     'err.ai_task.not_found': 'Задача анализа не найдена',
     'err.ai_task.workout_not_found': 'Часть выбранных тренировок отсутствует на этом компьютере',
     'err.ai_task.write_failed': 'Не удалось записать файлы задачи',

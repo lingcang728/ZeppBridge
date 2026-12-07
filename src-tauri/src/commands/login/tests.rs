@@ -469,7 +469,8 @@ fn native_login_title_follows_the_interface_locale() {
     assert_eq!(login_window_title("fr"), "Se connecter à Zepp");
     assert_eq!(login_window_title("nl"), "Inloggen bij Zepp");
     assert_eq!(login_window_title("pl-PL"), "Zaloguj się do Zepp");
-    assert_eq!(login_window_title("ja-JP"), "Sign in to Zepp");
+    assert_eq!(login_window_title("ja-JP"), "Zepp にログイン");
+    assert_eq!(login_window_title("sv-SE"), "Sign in to Zepp");
 }
 
 #[test]

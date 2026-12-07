@@ -20,6 +20,7 @@ const messages = defineMessages(
     after: (minutes: number) => `${minutes} min después`,
     source: 'Del pulso de todo el día, un punto por minuto',
   },
+  'components/workout/hrRecovery',
 );
 
 export const useHrRecoveryText = () => useMessages(messages);

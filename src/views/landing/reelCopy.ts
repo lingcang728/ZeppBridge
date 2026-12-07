@@ -10,6 +10,14 @@ export interface ReelCopy {
 }
 
 const COPY: Record<LandingLocale, ReelCopy> = {
+  ja: {
+    preparing: 'デモを準備しています',
+    failed: 'デモを続行できませんでした',
+    retry: '再試行',
+    replay: 'もう一度再生',
+    pause: '一時停止',
+    play: '再生',
+  },
   ca: {
     preparing: 'Preparant la demostració',
     failed: 'No s’ha pogut continuar la demostració',

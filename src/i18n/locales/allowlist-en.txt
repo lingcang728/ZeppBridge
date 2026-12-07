@@ -445,3 +445,16 @@ views/HeartRateDetail.window48h
 views/HeartRateDetail.window7d
 lib/aiTask/fileName.cat_personal_note
 lib/workoutNames.jujitsu
+
+# Swimming table symbols, scoring and units
+components/workout/swimCard.colIndex
+components/workout/swimCard.colSwolf
+components/workout/swimCard.meters
+components/workout/swimCard.per100
+
+# Shared confirmation label and exertion abbreviation
+components/feedback/feedback.done
+components/workout/zeppNote.whatRpe
+
+# Brazilian swimming event name
+components/workout/swimCard.stroke.medley

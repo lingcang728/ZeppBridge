@@ -53,6 +53,7 @@ const messages = defineMessages(
     whatNote: 'la nota',
     whatBoth: 'el RPE y la nota',
   },
+  'components/workout/zeppNote',
 );
 
 export const useZeppNoteText = () => useMessages(messages);

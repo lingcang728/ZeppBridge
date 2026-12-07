@@ -141,6 +141,7 @@ export interface PlayerLabels { replay: string; pause: string; play: string; mut
 
 export const FILM_PLAYER_LABELS: Record<LandingLocale, PlayerLabels> = {
   pl: { replay: 'Odtwórz ponownie', pause: 'Wstrzymaj', play: 'Odtwórz', mute: 'Wycisz', soundOn: 'Włącz dźwięk', skip: 'Pomiń' },
+  ja: { replay: 'もう一度再生', pause: '一時停止', play: '再生', mute: 'ミュート', soundOn: '音声をオン', skip: 'スキップ' },
   ca: { replay: 'Tornar a reproduir', pause: 'Posar en pausa', play: 'Reproduir', mute: 'Silenciar', soundOn: 'Activar el so', skip: 'Ometre' },
 
   zh: { replay: '重播', pause: '暂停', play: '播放', mute: '静音', soundOn: '开启声音', skip: '跳过' },

@@ -13,6 +13,10 @@ import {
 } from '../index';
 import { errorTextFor } from '../errors';
 import { uiTextFor } from '../backendText';
+import { switchLocaleWithAsh } from '../../lib/motion/ashSwitch';
+import { useHrRecoveryText } from '../../components/workout/hrRecovery.i18n';
+import { useSwimCardText } from '../../components/workout/swimCard.i18n';
+import { useZeppNoteText } from '../../components/workout/zeppNote.i18n';
 
 /**
  * 语言注册表 / 检测 / 复数 / 语言包合并的覆盖。
@@ -201,6 +205,31 @@ describe('语言包合并：pack → en → zh', () => {
       setLocale('ca');
       expect(messagesOf(bundle).hello).toBe('Hola');
       expect(setItem).toHaveBeenCalledWith('zeppbridge-locale', 'ca');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('lets the website select the Japanese draft and load the workout translations', async () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('window', { localStorage: { setItem } });
+    vi.stubGlobal('document', { documentElement: {} });
+    try {
+      expect(LOCALES).not.toContain('ja');
+      const recovery = useHrRecoveryText();
+      const pool = useSwimCardText();
+      const note = useZeppNoteText();
+      setLocale('en');
+      setItem.mockClear();
+      const english = [recovery.value.title, pool.value.title, note.value.heading];
+      await switchLocaleWithAsh('ja');
+      expect([recovery.value.title, pool.value.title, note.value.heading]).toEqual(english);
+      await switchLocaleWithAsh('ja', undefined, undefined, { allowDraft: true });
+      await ensureLocalePack('ja');
+      for (const title of [recovery.value.title, pool.value.title, note.value.heading]) {
+        expect(title).toMatch(/[一-鿿぀-ヿ]/u);
+      }
+      expect(setItem).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }

@@ -65,7 +65,7 @@ const defaultOrigin = (): AshOrigin => {
 };
 
 /** 放一圈：从 origin 扩散到 value。返回时这一圈的换场已经结束（灰可能还在飘）。 */
-const ripple = async (value: Locale, origin: AshOrigin, scope?: Element) => {
+const ripple = async (value: Locale, origin: AshOrigin, scope: Element | undefined, applyLocale: () => void) => {
   const doc = document as ViewTransitionDocument;
   // 语言包先到：换上去的第一帧就是新语言，不会先露出英文兜底、过一会儿再变（那又是一跳）。
   await Promise.race([ensureLocalePack(value), new Promise((resolve) => window.setTimeout(resolve, 600))]);
@@ -90,7 +90,7 @@ const ripple = async (value: Locale, origin: AshOrigin, scope?: Element) => {
   if (scope) root.dataset.ashScoped = '';
   openSweep(origin, reach);
   const transition = doc.startViewTransition!(async () => {
-    setLocale(value);
+    applyLocale();
     if (batch) layer!.mount();
     // 顶栏换语言后要重新量档位（AppTopBar 的 refit，一串 nextTick）：等它落定再拍新快照，换场途中顶栏不再变。
     for (let i = 0; i < 6; i += 1) await nextTick();
@@ -132,16 +132,21 @@ const ripple = async (value: Locale, origin: AshOrigin, scope?: Element) => {
 };
 
 let busy = false;
-let queued: { value: Locale; origin?: AshOrigin; scope?: Element } | null = null;
+let queued: { value: Locale; origin?: AshOrigin; scope?: Element; allowDraft: boolean } | null = null;
 
 /**
  * 换语言并放「响指」。`origin` 是被拨的那只语言轮（视口坐标），不给就用顶栏的语言轮。
  * 上一圈还没放完又拨：记下最后拨到的那一项（语言轮先停在那儿），这一圈放完再从语言轮放一圈过去。
  * 放不了（减少动效、内核不支持）就直接换。`scope`：盖满整屏的浮层，只动它里面的字（见上面）。
  */
-export const switchLocaleWithAsh = async (value: Locale, origin?: AshOrigin, scope?: Element): Promise<void> => {
+export const switchLocaleWithAsh = async (
+  value: Locale,
+  origin?: AshOrigin,
+  scope?: Element,
+  { allowDraft = false } = {},
+): Promise<void> => {
   if (busy) {
-    queued = { value, origin, scope };
+    queued = { value, origin, scope, allowDraft };
     localeTarget.value = value;
     return;
   }
@@ -150,26 +155,27 @@ export const switchLocaleWithAsh = async (value: Locale, origin?: AshOrigin, sco
     return;
   }
   const doc = document as ViewTransitionDocument;
+  const applyLocale = () => setLocale(value, { allowDraft });
   /* 别的重特效（信纸化灰）正在放：这次不放涟漪，直接换。 */
   const release = !canUseViewTransitions() || !doc.startViewTransition || reducedMotion() ? null : claimHeavy('ash-locale');
   if (!release) {
     localeTarget.value = null;
-    setLocale(value);
+    applyLocale();
     return;
   }
   busy = true;
   beginFrameLog();
   localeTarget.value = value;
   try {
-    await ripple(value, origin ?? defaultOrigin(), scope);
+    await ripple(value, origin ?? defaultOrigin(), scope, applyLocale);
   } catch {
-    if (locale.value !== value) setLocale(value);
+    if (locale.value !== value) applyLocale();
   } finally {
     release(endFrameLog());
     busy = false;
     const next = queued;
     queued = null;
-    if (next) void switchLocaleWithAsh(next.value, next.origin, next.scope);
+    if (next) void switchLocaleWithAsh(next.value, next.origin, next.scope, { allowDraft: next.allowDraft });
     else localeTarget.value = null;
   }
 };
