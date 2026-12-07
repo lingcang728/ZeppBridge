@@ -243,6 +243,30 @@ fn tenth_kg_rows_are_scaled_per_row_and_watch_rows_are_left_alone() {
     assert_eq!(detail.total_reps, 72);
 }
 
+/// #170 报告者 12-01 给的一场：十倍和改没改过无关——没改过的深蹲照样是十倍写法，改过的小腿
+/// 提踵照样是千克。解码只看每一行的记法码，所以两种情况都要对（数值照报告，其余虚构）。
+#[test]
+fn the_tenth_kg_notation_is_read_per_row_whether_or_not_the_set_was_edited() {
+    let lap = [
+        // 没在 Zepp 里改过，记成 1025.0（应为 102.5）。
+        synthetic_62_col_row(0, 30, 110, 3.0, 1_025.0, 5, 11, 61, 30_000),
+        // 改过，记成 850.0（应为 85）。
+        synthetic_62_col_row(1, 30, 110, 3.0, 850.0, 8, 11, 61, 30_000),
+        // 改过（补了次数），重量格是千克原值。
+        synthetic_62_col_row(2, 30, 110, 3.0, 100.0, 12, 0, 61, 30_000),
+        // 另一场的卧推：十倍写法 925.0；划船是千克原值 80。
+        synthetic_62_col_row(3, 30, 110, 3.0, 925.0, 6, 11, 61, 30_000),
+        synthetic_62_col_row(4, 30, 110, 3.0, 80.0, 8, -1, 61, 30_000),
+    ]
+    .join(";");
+    let data = json!({ "lap": lap, "type": 52 });
+    let sets = parse_strength_sets(data.as_object().unwrap());
+    assert_eq!(
+        sets.iter().map(|s| s.weight_kg).collect::<Vec<_>>(),
+        vec![Some(102.5), Some(85.0), Some(100.0), Some(92.5), Some(80.0)]
+    );
+}
+
 /// 十倍写法的量程按换算后的千克判断；记法码 15 是自重，重量格里有数也不当重量。
 #[test]
 fn tenth_kg_range_is_checked_after_scaling_and_bodyweight_rows_carry_no_weight() {
