@@ -18,6 +18,8 @@ pub struct OfficialSyncAttempt {
 
 /// 新手引导看到第几版，见 [`Database::tour_version`]。
 const TOUR_VERSION_KEY: &str = "tour_version";
+/// 哪一版的更新来信点过「知道了」，见 [`Database::update_notice_seen`]。
+const UPDATE_NOTICE_SEEN_KEY: &str = "update_notice_seen";
 
 impl Database {
     /// 这个库在此之前用过没有：同步成功过、存着云端报文，或信匣里已经有信。
@@ -78,6 +80,23 @@ impl Database {
         let latest = self.tour_version()?.max(version);
         self.set_app_meta(TOUR_VERSION_KEY, &latest.to_string())?;
         Ok(latest)
+    }
+
+    /// 哪一版的更新来信已经点过「知道了」。界面那份记在 WebView 的 localStorage 里，
+    /// 存储写不进去或被还原时，每次开机都会再弹一遍；库里这份让它认得出来。
+    pub fn update_notice_seen(&self) -> Result<Option<String>> {
+        Ok(self
+            .get_app_meta(UPDATE_NOTICE_SEEN_KEY)?
+            .filter(|value| !value.trim().is_empty()))
+    }
+
+    /// 记下点过「知道了」的版本；空串不记。
+    pub fn record_update_notice_seen(&self, version: &str) -> Result<Option<String>> {
+        let version = version.trim();
+        if !version.is_empty() {
+            self.set_app_meta(UPDATE_NOTICE_SEEN_KEY, version)?;
+        }
+        self.update_notice_seen()
     }
 
     pub(crate) fn set_app_meta(&self, key: &str, value: &str) -> Result<()> {

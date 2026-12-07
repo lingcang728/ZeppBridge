@@ -465,6 +465,8 @@ export interface BridgeBackend {
   getUserPrefs(): Promise<UserPrefs>;
   /** 新手引导看到第几版（0 = 没看过）；给了 `seen` 就先记下，只进不退。 */
   tourProgress(seen?: number): Promise<number>;
+  /** 哪一版的更新来信点过「知道了」；给了 `seen` 就先记下。 */
+  updateNoticeSeen(seen?: string): Promise<string | null>;
 
   getDailyHeartRateExtremes(days: number): Promise<DailyHeartRateExtreme[]>;
   getRecentSleep(limit?: number): Promise<SleepSession[]>;

@@ -445,6 +445,26 @@ pub async fn tour_progress(
     }
 }
 
+/// 哪一版的更新来信点过「知道了」。给了 `seen` 就记下，不给只读。
+#[tauri::command]
+pub async fn update_notice_seen(
+    state: tauri::State<'_, AppState>,
+    seen: Option<String>,
+) -> std::result::Result<Option<String>, AppError> {
+    match seen {
+        None => spawn_independent_read(state.data_dir.clone(), |db| db.update_notice_seen()).await,
+        Some(version) => {
+            with_write(
+                &state.data_dir,
+                &state.db,
+                WritePurpose::Metadata,
+                move |db| db.record_update_notice_seen(&version),
+            )
+            .await
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn set_user_prefs(
     state: tauri::State<'_, AppState>,

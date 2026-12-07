@@ -64,6 +64,25 @@ describe('release notes after a successful restart', () => {
     restoreUpdateNotice('3.0.2');
     expect(updateNotice.receipt?.version).toBe('3.0.2');
   });
+  it('stays closed when WebView storage reverts after a reboot but the library remembers the acknowledgement', () => {
+    rememberUpdate(receipt);
+    const before = new Map(storage);
+    restoreUpdateNotice('3.0.1');
+    acknowledgeUpdate();
+    storage = before; // the acknowledgement never reached disk: next boot sees the old receipt again
+    vi.stubGlobal('window', { localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    } });
+    restoreUpdateNotice('3.0.1', '3.0.1');
+    expect(updateNotice.receipt).toBeNull();
+    expect(storage.has('zeppbridge.update.receipt')).toBe(false);
+    // the library remembering an older version does not hide a newer letter
+    rememberUpdate({ from: '3.0.1', version: '3.0.2', notes: '' });
+    restoreUpdateNotice('3.0.2', '3.0.1');
+    expect(updateNotice.receipt?.version).toBe('3.0.2');
+  });
   it('does not introduce an update dialog on a fresh installation or a same-version rebuild', () => {
     restoreUpdateNotice('3.0.1');
     expect(updateNotice.receipt).toBeNull();

@@ -374,6 +374,10 @@ export const tauriBackend: BridgeBackend = {
     return call<number>('tour_progress', { seen: seen ?? null });
   },
 
+  updateNoticeSeen(seen?: string) {
+    return call<string | null>('update_notice_seen', { seen: seen ?? null });
+  },
+
   getUserPrefs() {
     return call<UserPrefs>('get_user_prefs');
   },

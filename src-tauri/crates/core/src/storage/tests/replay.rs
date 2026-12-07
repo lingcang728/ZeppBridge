@@ -1149,3 +1149,19 @@ fn the_tour_version_survives_in_the_library_and_never_goes_back() {
     assert_eq!(db.record_tour_version(1).unwrap(), 2);
     assert_eq!(db.tour_version().unwrap(), 2);
 }
+
+/// 更新来信点过「知道了」的版本记在库里；空串不会把已记的抹掉。
+#[test]
+fn the_acknowledged_update_letter_is_remembered_in_the_library() {
+    let db = Database::in_memory().unwrap();
+    assert_eq!(db.update_notice_seen().unwrap(), None);
+    assert_eq!(
+        db.record_update_notice_seen("3.4.0").unwrap().as_deref(),
+        Some("3.4.0")
+    );
+    assert_eq!(
+        db.record_update_notice_seen("  ").unwrap().as_deref(),
+        Some("3.4.0")
+    );
+    assert_eq!(db.update_notice_seen().unwrap().as_deref(), Some("3.4.0"));
+}
