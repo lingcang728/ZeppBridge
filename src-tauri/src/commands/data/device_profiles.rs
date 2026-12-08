@@ -42,6 +42,10 @@ pub async fn get_device_profiles(
         }
     }
 
+    for profile in &mut profiles {
+        fill_cached_device_image(profile);
+    }
+
     // 本机数据补全（「有没有本地数据」「最近一条」）读不了库时不连累整张列表：
     // 3.1.1 反馈里「重新识别设备」立刻报「本地数据库暂不可用」，其实云端那一步
     // 已经成功、缓存也写好了；设置页却因此一台设备都不显示。
@@ -379,6 +383,28 @@ pub(super) fn profile_matches(profile: &DeviceProfile, needle: &str) -> bool {
         .any(|value| value.eq_ignore_ascii_case(needle))
 }
 
+/// Older caches already identify the model but can have no image key. Use
+/// the catalog's exact variant name when several entries share a model key.
+pub(super) fn fill_cached_device_image(profile: &mut DeviceProfile) {
+    let Some(catalog_id) = profile.catalog_id.as_deref() else {
+        return;
+    };
+    if profile.image_key.is_some() {
+        return;
+    }
+    profile.image_key = crate::device_catalog::catalog_entries()
+        .iter()
+        .find(|entry| match profile.canonical_name.as_deref() {
+            Some(name) => {
+                entry.canonical_name == name
+                    && (entry.catalog_id == catalog_id
+                        || entry.canonical_device_key.as_deref() == Some(catalog_id))
+            }
+            None => entry.catalog_id == catalog_id,
+        })
+        .and_then(|entry| entry.image_key.clone());
+}
+
 /// SQLite's identity index intentionally stores only stable lookup fields and
 /// the user-facing name. Keep that nickname as the primary value while
 /// recovering the versioned catalog fields from the richer devices.json cache
@@ -478,6 +504,7 @@ pub(super) async fn enrich_profile_with_local_data(
     if profile.display_name.is_none() {
         profile.display_name = profile.name.clone();
     }
+    fill_cached_device_image(&mut profile);
     if profile.match_status == DeviceMatchStatus::Unknown {
         let model_codes = profile.device_id.as_deref().into_iter().collect::<Vec<_>>();
         let names = profile.name.as_deref().into_iter().collect::<Vec<_>>();

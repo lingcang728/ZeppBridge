@@ -21,12 +21,11 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOG_PATH = ROOT / "src" / "assets" / "devices" / "catalog.json"
 ASSET_DIR = CATALOG_PATH.parent
 AUDIT_PATH = ROOT / "scripts" / "assets" / "device-catalog-audit.json"
-EXPECTED_ENTRY_COUNT = 66
-EXPECTED_SUPPORTED_COUNT = 65
-EXPECTED_CANONICAL_COUNT = 63
-# Colour variants share art; name-only additions such as Pace have no art.
-# Their paired null image_key/asset_hash is checked below.
-EXPECTED_ASSET_COUNT = 52
+EXPECTED_ENTRY_COUNT = 67
+EXPECTED_SUPPORTED_COUNT = 66
+EXPECTED_CANONICAL_COUNT = 64
+# The GTR 4 colour variants share one image pair.
+EXPECTED_ASSET_COUNT = 66
 
 
 def normalized(value: str) -> str:
@@ -86,10 +85,9 @@ def check_image_quality(path: Path, *, kind: str, catalog_id: str) -> None:
         fail(f"{catalog_id} saturated noise ratio={tiny_ratio:.3f}")
 
     # Watches should not have a large enclosed alpha hole; strap/ring/band
-    # products intentionally contain openings and are exempt. The GTS 4 Mini
-    # is a watch-shaped strap whose central opening is also intentional after
-    # removing the source card's white background.
-    intentional_opening = catalog_id in {"amazfit-gts-4-mini"}
+    # products intentionally contain openings and are exempt. The photos of
+    # GTS 4 Mini, Zepp E Round and Zepp E Square also show an enclosed strap gap.
+    intentional_opening = catalog_id in {"amazfit-gts-4-mini", "zepp-e-round", "zepp-e-square"}
     if kind not in {"strap", "ring", "band"} and not intentional_opening:
         holes = (alpha == 0).astype(np.uint8)
         count, labels, stats, _ = cv2.connectedComponentsWithStats(holes, 8)
@@ -142,8 +140,7 @@ def main() -> None:
         if key is None or entry.get("asset_hash") is None:
             if key is not None or entry.get("asset_hash") is not None:
                 fail(f"{catalog_id} has half of an image pair (image_key={key!r} asset_hash={entry.get('asset_hash')!r})")
-            # 型号是真的，只是官方还没有可下载的产品图；界面渲染内联 SVG 占位。
-            # 见 build-device-catalog.py 里 Balance 2 XT 那条的注释。
+            # 尚未取得可核对的产品图时，目录保留设备型号和占位状态。
             if entry.get("asset_source") != "pending-official-art":
                 fail(f"{catalog_id} has no art but asset_source={entry.get('asset_source')!r}, expected pending-official-art")
             continue
@@ -167,7 +164,7 @@ def main() -> None:
             alpha = image.getchannel("A")
             if alpha.getbbox() is None:
                 fail(f"{path.name} has no visible pixels")
-            if all(value > 0 for value in alpha.getdata()):
+            if alpha.getextrema()[0] > 0:
                 fail(f"{path.name} has no transparent background")
         check_image_quality(webp, kind=str(entry.get("kind", "")), catalog_id=catalog_id)
 

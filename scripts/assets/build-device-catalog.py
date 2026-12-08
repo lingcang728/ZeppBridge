@@ -1,9 +1,8 @@
 """Build the local Amazfit device catalog and transparent product art.
 
 The 48 Japanese-store cards are the audit baseline.  Product cards are cropped
-from the supplied official-store captures; four additional currently listed
-products are downloaded from the official US Shopify CDN so the canonical
-model count is not inflated by the repeated GTR 4 colour card.
+from the supplied official-store captures. Additional products use individually
+verified manufacturer or retailer images.
 """
 
 from __future__ import annotations
@@ -319,9 +318,9 @@ EXTRAS: list[dict[str, Any]] = [
         "aliases": ["Amazfit Pace", "Pace"],
         "region": ["global"], "official_page": "https://support.amazfit.com/it/amazfit_pace/user-guide",
         "official_url": "https://support.amazfit.com/it/amazfit_pace/user-guide",
-        "image_source_url": None, "asset_key": None, "asset_source": "pending-official-art",
+        "image_source_url": "https://in.amazfit.com/cdn/shop/files/amazfit_pace.jpg?v=1702723894", "asset_key": "amazfit-pace", "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-pace", "checked_at": "2026-09-21",
-        "provenance": "Amazfit Pace name verified against official Amazfit support on 2026-09-21; requested in feedback 5bf0a448-dec6-40eb-816b-691097cda1f4. Name matching and manual identification only; source 400 is deliberately unmapped. Product art pending verification.",
+        "provenance": "Amazfit India product render for the original Amazfit Pace.",
     },
     {
         "catalog_id": "amazfit-bip", "canonical_name": "Amazfit Bip",
@@ -330,9 +329,9 @@ EXTRAS: list[dict[str, Any]] = [
         "aliases": ["Amazfit Bip", "Bip", "Amazfit Bip 1", "Bip 1", "米动手表青春版"],
         "region": ["global"], "official_page": "https://support.amazfit.com/en/amazfit_bip/user-guide",
         "official_url": "https://support.amazfit.com/en/amazfit_bip/user-guide",
-        "image_source_url": None, "asset_key": None, "asset_source": "pending-official-art",
+        "image_source_url": "https://support.amazfit.com/en/index/imgs/RDE1dKWUHo8KHnxtyT2c5l7Rnld.jpeg", "asset_key": "amazfit-bip", "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-bip", "checked_at": "2026-09-12",
-        "provenance": "Original Amazfit Bip confirmed by the official Amazfit Bip user manual. Issue #78 requests Bip 1 in the picker; no unverified cloud source number or borrowed product image is assigned.",
+        "provenance": "Original Amazfit Bip product render from the official Amazfit support catalog.",
     },
 
     {
@@ -405,18 +404,8 @@ EXTRAS: list[dict[str, Any]] = [
         "canonical_device_key": "amazfit-helio-ring",
         "provenance": "Official Amazfit US product page/CDN checked 2026-08-15; downloaded at maintenance time and background-removed to local RGBA WebP. Bundled as internal/local product-reference art pending release-license review.",
     },
-    # issue #42：Balance 2 XT 在型号列表里根本找不到，用户连手动指认都做不了。
-    #
-    # `asset_key` 是 None —— 这是目录里第一个**没有产品图**的条目。它目前只在
-    # Best Buy / Target 这类零售渠道上架（SKU W2547GL4N），us.amazfit.com 和
-    # amazfit.jp 都没有独立产品页，所以既没有官方 CDN 图可下，也没有店面截图可
-    # 裁。拿 Balance 2 的图顶上去是给用户看一张**错的表**，比没有图更糟；
-    # `deviceImageFor` 在查不到资源时会退到 DeviceVisual 的内联 SVG 兜底，那条
-    # 路本来就存在。有官方图之后，把 asset_key 和 image_source_url 填上再跑一次
-    # `--refresh-official` 就够了，条目本身不用动。
-    #
     # `canonical_device_key` 指向 amazfit-balance-2：它是 Balance 2 的 47mm 零售
-    # 变体，不是一款新的规范型号，所以 canonical 计数不该因为它 +1。
+    # 变体，共用统计键，产品图仍使用 XT 的独立素材。
     {
         "catalog_id": "amazfit-balance-2-xt",
         "canonical_name": "Amazfit Balance 2 XT",
@@ -428,15 +417,49 @@ EXTRAS: list[dict[str, Any]] = [
         "region": ["global", "us"],
         "official_page": "https://us.amazfit.com/products/balance-2",
         "official_url": "https://us.amazfit.com/products/balance-2",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "image_source_url": "https://target.scene7.com/is/image/Target/GUEST_315ed6af-f042-4606-af9e-fe82722d33dc?wid=1200&hei=1200&qlt=95",
+        "asset_key": "amazfit-balance-2-xt",
+        "asset_source": "retailer-cdn",
         "canonical_device_key": "amazfit-balance-2",
         "checked_at": "2026-09-03",
-        "provenance": "Reported missing from the model picker in GitHub issue #42 (2026-09-02). 47mm retail variant of the Balance 2, SKU W2547GL4N, currently listed only through US retailers; no dedicated official product page or CDN image exists yet, so the entry ships without art and the interface falls back to its inline placeholder. Its deviceSource number comes from the frozen pre-3.1.1 crowd list (CROWD_DEVICE_SOURCE_CODES); the official table does not list it.",
+        "provenance": "Product image for the 47 mm Balance 2 XT, SKU W2547GL4N, listed at https://www.target.com/p/-/A-94675547. Model A2546 is also identified as the Balance 2 XT in the EMVCo approval record.",
     },
-    # issue #137：Cheetah Square 不在目录里，用户连「这款不对？手动指认」都选不到。
-    # 和上面的 Balance 2 XT 一样先不带图；编号 8257793 来自官方对照表（3.1.1）。
+    {
+        "catalog_id": "amazfit-smart-scale",
+        "canonical_name": "Amazfit Smart Scale",
+        "display_name": "Amazfit Smart Scale",
+        "name_zh": "Amazfit 智能体脂秤",
+        "kind": "scale",
+        "model_codes": ["A2003"],
+        "aliases": ["Amazfit Smart Scale", "Amazfit Scale", "Smart Scale", "A2003"],
+        "region": ["global", "us"],
+        "official_page": "https://amazfit-en.cdn.bcebos.com/smart-scale.html",
+        "official_url": "https://amazfit-en.cdn.bcebos.com/smart-scale.html",
+        "image_source_url": "https://site-cdn.huami.com/files/amazfit/amazfit-en/mobile/smart-scale/1-1.jpg",
+        "asset_source": "official-cdn-ai-assisted",
+        "asset_key": "amazfit-smart-scale",
+        "canonical_device_key": "amazfit-smart-scale",
+        "checked_at": "2026-09-04",
+        "provenance": "Amazfit's Smart Scale product image with AI-assisted transparent padding. Zepp device metadata identifies device source 104 as Amazfit Smart Scale.",
+    },
+    {
+        "catalog_id": "mi-body-composition-scale-2",
+        "canonical_name": "Mi Body Composition Scale 2",
+        "display_name": "Mi Body Composition Scale 2",
+        "name_zh": "小米体脂秤 2",
+        "kind": "scale",
+        "model_codes": ["XMTZC05HM"],
+        "aliases": ["Mi Body Composition Scale 2", "Xiaomi Body Composition Scale 2", "小米體脂計2", "小米体脂秤2", "XMTZC05HM"],
+        "region": ["global", "cn"],
+        "official_page": "https://www.mi.com/uk/product/mi-body-composition-scale-2/buy/",
+        "official_url": "https://www.mi.com/uk/product/mi-body-composition-scale-2/buy/",
+        "image_source_url": "https://i01.appmifile.com/v1/MI_18455B3E4DA706226CF7535A58E875F0267/pms_1673617955.15276744.png",
+        "asset_source": "official-cdn",
+        "asset_key": "mi-body-composition-scale-2",
+        "canonical_device_key": "mi-body-composition-scale-2",
+        "checked_at": "2026-12-08",
+        "provenance": "Xiaomi's product listing links this Mi Body Composition Scale 2 image. The Xiaomi manual identifies model XMTZC05HM, and Zepp device metadata identifies device source 102.",
+    },
     {
         "catalog_id": "amazfit-cheetah-square",
         "canonical_name": "Amazfit Cheetah Square",
@@ -448,15 +471,13 @@ EXTRAS: list[dict[str, Any]] = [
         "region": ["global"],
         "official_page": "https://support.amazfit.com/en/amazfit_cheetah(square)/user-guide",
         "official_url": "https://support.amazfit.com/en/amazfit_cheetah(square)/user-guide",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "image_source_url": "https://support.amazfit.com/en/index/imgs/P9MEd1yfWoKlATxXoYRcFlsbnIc.jpeg",
+        "asset_key": "amazfit-cheetah-square",
+        "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-cheetah-square",
         "checked_at": "2026-10-20",
-        "provenance": "Reported missing in GitHub issue #137; name verified against the official Amazfit user guide (Amazfit Cheetah(Square)) on 2026-10-20. deviceSource 8257793 comes from the official Zepp developer device list (checked 2026-11-02). Product art pending.",
+        "provenance": "Amazfit support lists this product render specifically under Amazfit Cheetah (Square). Device source 8257793 is in the official Zepp developer list.",
     },
-    # 3.1.1 后反馈：初代 T-Rex（反馈 badf9ead，选单里找不到）、T-Rex Dual Solar（反馈 d25b4eb2）。
-    # 只按名字认、能手动指认；云端编号只有一份报告，照规矩不收，也不借别款的图。
     {
         "catalog_id": "amazfit-t-rex",
         "canonical_name": "Amazfit T-Rex",
@@ -468,12 +489,12 @@ EXTRAS: list[dict[str, Any]] = [
         "region": ["global"],
         "official_page": "https://support.amazfit.com/en/amazfit_t-rex/user-guide",
         "official_url": "https://support.amazfit.com/en/amazfit_t-rex/user-guide",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "image_source_url": "https://amazfit-en.cdn.bcebos.com/images/t-rex/section-11-pro1.png?v=466e39",
+        "asset_key": "amazfit-t-rex",
+        "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-t-rex",
         "checked_at": "2026-11-18",
-        "provenance": "Original 2019 Amazfit T-Rex, name verified against the official Amazfit support guide on 2026-11-18; reported missing from the model picker in feedback badf9ead. No bare 'T-Rex' alias, so later T-Rex models are never matched to it by name. No cloud source number or product art.",
+        "provenance": "Rock Black product render from the original Amazfit T-Rex product page, https://amazfit-en.cdn.bcebos.com/t-rex.html.",
     },
     {
         "catalog_id": "amazfit-t-rex-dual-solar",
@@ -486,15 +507,13 @@ EXTRAS: list[dict[str, Any]] = [
         "region": ["global", "us"],
         "official_page": "https://us.amazfit.com/products/t-rex-dual-solar",
         "official_url": "https://us.amazfit.com/products/t-rex-dual-solar",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "image_source_url": "https://cdn.shopify.com/s/files/1/0529/9552/2724/files/T-Rex_Dual_Solar___Global___Standard_Rendering___Front___Black_Silicone_0db45e26-02e5-4399-b2fd-0e176c943b30.png?v=1792631619",
+        "asset_key": "amazfit-t-rex-dual-solar",
+        "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-t-rex-dual-solar",
         "checked_at": "2026-11-18",
-        "provenance": "Launched 2026-09-22; name verified against the official Amazfit US product page on 2026-11-18. Reported missing in feedback d25b4eb2, whose only unknown device carried deviceSource 11403520 -- the official Zepp device list does not list it yet, but Zepp's own device metadata service (/device/settings/meta) names 11403520 Amazfit T-Rex Dual Solar (model A2570), checked 2026-12-07. Product art pending.",
+        "provenance": "Black silicone front render from Amazfit Japan. Zepp device metadata identifies device source 11403520 as Amazfit T-Rex Dual Solar (A2570).",
     },
-    # 3.1.1：官方 deviceSource 表里有、目录里还没有卡的三款，以及反馈里报过、目录里没有的三款。
-    # 都没有产品图（界面走内联占位），照 Balance 2 XT 的写法。
     {
         "catalog_id": "amazfit-pop",
         "canonical_name": "Amazfit Pop",
@@ -504,14 +523,14 @@ EXTRAS: list[dict[str, Any]] = [
         "model_codes": [],
         "aliases": ["Amazfit Pop", "Amazfit POP"],
         "region": ["global"],
-        "official_page": OFFICIAL_DEVICE_SOURCE_URL,
-        "official_url": OFFICIAL_DEVICE_SOURCE_URL,
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "official_page": "https://www-staging.amazfit.com/cn/pop.html",
+        "official_url": "https://www-staging.amazfit.com/cn/pop.html",
+        "image_source_url": "https://site-cdn.huami.com/files/amazfit/cn/sku/pop/2_pro_01.png",
+        "asset_key": "amazfit-pop",
+        "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-pop",
         "checked_at": OFFICIAL_CHECKED_AT,
-        "provenance": "Listed with deviceSource 68 in the official Zepp developer device list (checked 2026-11-02); reported missing from the model picker on 3.0.4 macOS. Product art pending.",
+        "provenance": "Original Amazfit Pop in Carbon Black, linked from the standard Pop variant on Amazfit's China product page. The official Zepp developer list assigns device source 68.",
     },
     {
         "catalog_id": "zepp-e-round",
@@ -522,14 +541,14 @@ EXTRAS: list[dict[str, Any]] = [
         "model_codes": [],
         "aliases": ["Zepp E (Round)", "Zepp E Round", "Zepp E Circle"],
         "region": ["global"],
-        "official_page": OFFICIAL_DEVICE_SOURCE_URL,
-        "official_url": OFFICIAL_DEVICE_SOURCE_URL,
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "official_page": "https://zepp-official-website.bj.bcebos.com/en/zepp-e",
+        "official_url": "https://zepp-official-website.bj.bcebos.com/en/zepp-e",
+        "image_source_url": "https://cdn.prod.website-files.com/607dba2ba33a21df7ea89f70/612ec025df016fd6010fbc5e_product-zepp-e-circle.png",
+        "asset_key": "zepp-e-round",
+        "asset_source": "official-cdn",
         "canonical_device_key": "zepp-e-round",
         "checked_at": OFFICIAL_CHECKED_AT,
-        "provenance": "Listed with deviceSource 57 / 81 in the official Zepp developer device list (checked 2026-11-02). Product art pending.",
+        "provenance": "Circle product render from Zepp's consumer lineup (https://www.zepp.com/consumer). The official Zepp developer list assigns device sources 57 and 81.",
     },
     {
         "catalog_id": "zepp-e-square",
@@ -540,14 +559,14 @@ EXTRAS: list[dict[str, Any]] = [
         "model_codes": [],
         "aliases": ["Zepp E (Square)", "Zepp E Square"],
         "region": ["global"],
-        "official_page": OFFICIAL_DEVICE_SOURCE_URL,
-        "official_url": OFFICIAL_DEVICE_SOURCE_URL,
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "official_page": "https://zepp-official-website.bj.bcebos.com/en/zepp-e",
+        "official_url": "https://zepp-official-website.bj.bcebos.com/en/zepp-e",
+        "image_source_url": "https://cdn.prod.website-files.com/607dba2ba33a21df7ea89f70/612ec025f1c2c0559d839396_product-zepp-e-square.png",
+        "asset_key": "zepp-e-square",
+        "asset_source": "official-cdn",
         "canonical_device_key": "zepp-e-square",
         "checked_at": OFFICIAL_CHECKED_AT,
-        "provenance": "Listed with deviceSource 61 / 82 in the official Zepp developer device list (checked 2026-11-02). Product art pending.",
+        "provenance": "Square-face product render from Zepp's consumer lineup (https://www.zepp.com/consumer). The official Zepp developer list assigns device sources 61 and 82.",
     },
     {
         "catalog_id": "amazfit-neo",
@@ -560,12 +579,12 @@ EXTRAS: list[dict[str, Any]] = [
         "region": ["global"],
         "official_page": "https://support.amazfit.com/en/amazfit_neo/user-guide",
         "official_url": "https://support.amazfit.com/en/amazfit_neo/user-guide",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "image_source_url": "https://site-cdn.huami.com/files/amazfit/amazfit-en/neo/section-3-p1.png",
+        "asset_key": "amazfit-neo",
+        "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-neo",
         "checked_at": OFFICIAL_CHECKED_AT,
-        "provenance": "Reported missing from the model picker on 2.2.0, 3.0.1 and 3.0.6. Not in the official Zepp developer device list, so no deviceSource is claimed; name matching and manual identification only. Product art pending.",
+        "provenance": "Amazfit Neo product render from https://amazfit-en.cdn.bcebos.com/neo.html.",
     },
     {
         "catalog_id": "amazfit-bip-s",
@@ -578,12 +597,12 @@ EXTRAS: list[dict[str, Any]] = [
         "region": ["global"],
         "official_page": "https://support.amazfit.com/en/amazfit_bip_s/user-guide",
         "official_url": "https://support.amazfit.com/en/amazfit_bip_s/user-guide",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "image_source_url": "https://site-cdn.huami.com/files/amazfit/cn/sku/bip-s/1_pro_01.png",
+        "asset_key": "amazfit-bip-s",
+        "asset_source": "official-cdn",
         "canonical_device_key": "amazfit-bip-s",
         "checked_at": OFFICIAL_CHECKED_AT,
-        "provenance": "Reported missing from the model picker on 2.1.1 and 3.0.0. Not in the official Zepp developer device list, so no deviceSource is claimed; name matching and manual identification only. Product art pending.",
+        "provenance": "Original Amazfit Bip S product render from the Amazfit China product and color gallery.",
     },
     {
         "catalog_id": "mi-smart-band-4-nfc",
@@ -594,14 +613,32 @@ EXTRAS: list[dict[str, Any]] = [
         "model_codes": [],
         "aliases": ["Mi Smart Band 4 NFC", "Mi Band 4 NFC", "Xiaomi Mi Band 4 NFC", "小米手环4 NFC版", "小米手环 4 NFC"],
         "region": ["cn"],
-        "official_page": "https://www.mi.com/global/mi-smart-band-4/",
-        "official_url": "https://www.mi.com/global/mi-smart-band-4/",
-        "image_source_url": None,
-        "asset_key": None,
-        "asset_source": "pending-official-art",
+        "official_page": "https://www.mi.com/shouhuan4nfc",
+        "official_url": "https://www.mi.com/shouhuan4nfc",
+        "image_source_url": "https://media.kronostime.ru/iblock/62f/Xiaomi%20Mi%20Band%204%20NFC%20.jpg?v=1755175021",
+        "asset_key": "mi-smart-band-4-nfc",
+        "asset_source": "retailer-cdn",
         "canonical_device_key": "mi-smart-band-4-nfc",
         "checked_at": OFFICIAL_CHECKED_AT,
-        "provenance": "Reported on 3.0.4 as an unidentified device bound to a Zepp account together with a body-composition scale. Not in the official Zepp developer device list, so no deviceSource is claimed; manual identification only. Product art pending.",
+        "provenance": "Front product image from the KronosTime Mi Band 4 NFC XMSH08HM listing (https://kronostime.ru/xiaomi-mi-band-4-nfc-xmsh08hm/). The NFC model's U-shaped touch mark is visible.",
+    },
+    {
+        "catalog_id": "zepp-z",
+        "canonical_name": "Zepp Z",
+        "display_name": "Zepp Z",
+        "name_zh": "Zepp Z",
+        "kind": "watch",
+        "model_codes": ["A1934"],
+        "aliases": ["Zepp Z"],
+        "region": ["global"],
+        "official_page": "https://zepp-official-website.bj.bcebos.com/en/zepp-z",
+        "official_url": "https://zepp-official-website.bj.bcebos.com/en/zepp-z",
+        "image_source_url": "https://cdn.prod.website-files.com/607dba2ba33a21df7ea89f70/612ec025339285b6ea3ce1ce_product-zepp-z.png",
+        "asset_key": "zepp-z",
+        "asset_source": "official-cdn",
+        "canonical_device_key": "zepp-z",
+        "checked_at": "2026-12-08",
+        "provenance": "Titanium and brown leather product render from Zepp's consumer lineup (https://www.zepp.com/consumer). The official Zepp Z manual identifies model A1934.",
     },
 ]
 
@@ -697,7 +734,7 @@ def remove_border_neutral_background(image: Image.Image) -> Image.Image:
     return Image.fromarray(rgba, "RGBA")
 
 
-def grabcut_foreground(image: Image.Image) -> Image.Image:
+def grabcut_foreground(image: Image.Image, *, preserve_enclosed_details: bool = False) -> Image.Image:
     """Segment a white-background product without global colour thresholding."""
 
     rgba = np.array(image.convert("RGBA"), dtype=np.uint8)
@@ -770,6 +807,12 @@ def grabcut_foreground(image: Image.Image) -> Image.Image:
         light = (minimum >= 205) & (saturation <= 42)
         foreground[boundary & light] = False
     foreground = remove_component_noise(foreground, rgb)
+    if preserve_enclosed_details:
+        # These front views have a solid silhouette. Keep bright dial pixels
+        # enclosed by it even when GrabCut labels them as background.
+        enclosed = (~foreground).astype(np.uint8)
+        cv2.floodFill(enclosed, None, (0, 0), 0, flags=8)
+        foreground |= enclosed.astype(bool)
     rgba[:, :, 3] = np.where(foreground, 255, 0).astype(np.uint8)
     return Image.fromarray(rgba, "RGBA")
 
@@ -920,10 +963,10 @@ def normalize_asset(
     remove_watch_hole: bool = False,
     decontaminate_halo: bool = False,
     preserve_alpha: bool = False,
+    preserve_enclosed_details: bool = False,
 ) -> Image.Image:
-    # All current sources are white-background captures/CDN images. Always use
-    # the conservative edge-connected/GrabCut path; the old global near-white
-    # threshold created the gray bars and erased pale product surfaces.
+    # Keep native transparency. Use conservative segmentation for opaque sources
+    # so pale materials and bright watch faces stay visible.
     source = image.convert("RGBA")
     segmentation_scale = min(1.0, 1400 / max(source.width, source.height))
     if segmentation_scale < 1:
@@ -931,7 +974,9 @@ def normalize_asset(
             (round(source.width * segmentation_scale), round(source.height * segmentation_scale)),
             Image.Resampling.LANCZOS,
         )
-    image = source if preserve_alpha else grabcut_foreground(source)
+    image = source if preserve_alpha else grabcut_foreground(
+        source, preserve_enclosed_details=preserve_enclosed_details,
+    )
     image = trim_alpha(image.convert("RGBA"))
     if keep_largest_component:
         rgba = np.asarray(image).copy()
@@ -1044,8 +1089,9 @@ def write_asset(
         use_grabcut=use_grabcut,
         preserve_centre_hole=key == "amazfit-helio-ring",
         remove_watch_hole=key == "amazfit-gts-4-mini",
-        decontaminate_halo=key == "amazfit-helio-strap-pro",
+        decontaminate_halo=key in {"amazfit-helio-strap-pro", "amazfit-balance-2-xt", "amazfit-pace"},
         preserve_alpha=preserve_alpha,
+        preserve_enclosed_details=key in {"amazfit-pace", "mi-smart-band-4-nfc"},
     )
     webp_path = ASSET_DIR / f"{key}.webp"
     thumb_path = ASSET_DIR / f"{key}-thumb.webp"
@@ -1064,8 +1110,6 @@ def write_asset(
 
 def enrich_entry(entry: dict[str, Any], hash_value: str | None) -> dict[str, Any]:
     entry = dict(entry)
-    # `asset_key` 为 None 表示这一款还没有产品图（见 EXTRAS 里的 Balance 2 XT）。
-    # 它照样是目录里的一等条目——能被搜到、能被手动指认——只是界面渲染占位图。
     entry["asset_hash"] = hash_value
     entry["image_key"] = entry.pop("asset_key")
     entry["asset_source"] = entry.get("asset_source") or "screenshot-derived"
@@ -1078,23 +1122,64 @@ def enrich_entry(entry: dict[str, Any], hash_value: str | None) -> dict[str, Any
     return entry
 
 
+def extra_asset_hash(entry: dict[str, Any], *, refresh: bool = False) -> str | None:
+    key = entry["asset_key"]
+    if key is None:
+        return None
+    target = ASSET_DIR / f"{key}.webp"
+    thumb = ASSET_DIR / f"{key}-thumb.webp"
+    if entry["asset_source"] == "official-cdn-ai-assisted":
+        if not target.is_file() or not thumb.is_file():
+            raise SystemExit(f"Restore the manually prepared asset pair for {key}")
+        refresh = False
+    if refresh or not target.is_file() or not thumb.is_file():
+        image = crop_extra_source(key, download_image(entry["image_source_url"]))
+        return write_asset(
+            image,
+            key,
+            keep_largest_component=False,
+            preserve_alpha=image.getchannel("A").getextrema()[0] == 0,
+        )
+    return f"sha256:{hashlib.sha256(target.read_bytes()).hexdigest().upper()}"
+
+
 def build_catalog() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--refresh-official", action="store_true", help="download the four extra official CDN images")
-    parser.add_argument("--catalog-only", action="store_true", help="update model codes using existing catalog art and metadata")
+    parser.add_argument("--refresh-official", action="store_true", help="refresh extra product art from its recorded sources")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--catalog-only", action="store_true", help="update model codes using existing catalog art and metadata")
+    modes.add_argument("--extras-only", action="store_true", help="build extra product art without the original store captures")
     args = parser.parse_args()
 
-    if args.catalog_only:
+    # Metadata-only maintenance does not need the image-processing runtime.
+    if not args.catalog_only:
+        global cv2, np, Image, ImageOps
+        import cv2
+        import numpy as np
+        from PIL import Image, ImageOps
+
+    if args.catalog_only or args.extras_only:
         document = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
         document["version"] = 6
-        known_ids = {device["catalog_id"] for device in document["devices"]}
+        devices_by_id = {device["catalog_id"]: device for device in document["devices"]}
         for extra in EXTRAS:
-            if extra["catalog_id"] not in known_ids and extra.get("asset_key") is None:
-                document["devices"].append(enrich_entry(extra, None))
-                known_ids.add(extra["catalog_id"])
+            catalog_id = extra["catalog_id"]
+            if args.catalog_only and extra["asset_key"] is not None:
+                continue
+            existing = devices_by_id.get(catalog_id)
+            asset_hash = None
+            if args.extras_only:
+                source_changed = existing is not None and existing["image_source_url"] != extra["image_source_url"]
+                asset_hash = extra_asset_hash(extra, refresh=args.refresh_official or source_changed)
+            if existing is None:
+                device = enrich_entry(extra, asset_hash)
+                document["devices"].append(device)
+                devices_by_id[catalog_id] = device
+            elif asset_hash is not None:
+                existing.update(enrich_entry(extra, asset_hash))
         document["active_supported_count"] = sum(1 for d in document["devices"] if d.get("supported") and d["status"] == "active")
         document["canonical_device_count"] = len({d["canonical_device_key"] for d in document["devices"] if d.get("supported") and d["status"] == "active"})
-        if unknown := sorted(set(DEVICE_SOURCE_CODES) - known_ids):
+        if unknown := sorted(set(DEVICE_SOURCE_CODES) - devices_by_id.keys()):
             raise SystemExit(f"Unknown catalog IDs: {unknown}")
         definitions = {entry["catalog_id"]: entry for entry in [*CARDS, *EXTRAS]}
         for device in document["devices"]:
@@ -1107,14 +1192,8 @@ def build_catalog() -> None:
         if OFFICIAL_DEVICE_SOURCE_URL not in document["sources"]:
             document["sources"].append(OFFICIAL_DEVICE_SOURCE_URL)
         CATALOG_PATH.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"DEVICE_CATALOG_UPDATED entries={len(known_ids)}")
+        print(f"DEVICE_CATALOG_UPDATED entries={len(devices_by_id)}")
         return
-
-    # Metadata-only maintenance does not need the image-processing runtime.
-    global cv2, np, Image, ImageOps
-    import cv2
-    import numpy as np
-    from PIL import Image, ImageOps
 
     hashes: dict[str, str] = {}
     # One physical image per canonical asset key; the GTR 4 colour card shares
@@ -1128,16 +1207,8 @@ def build_catalog() -> None:
         hashes[key] = write_asset(image, key, use_grabcut=False, keep_largest_component=True)
 
     for entry in EXTRAS:
-        key = entry["asset_key"]
-        if key is None:
-            continue
-        target = ASSET_DIR / f"{key}.webp"
-        if args.refresh_official or not target.exists():
-            image = download_image(entry["image_source_url"])
-            image = crop_extra_source(key, image)
-            hashes[key] = write_asset(image, key, use_grabcut=False, keep_largest_component=False)
-        else:
-            hashes[key] = f"sha256:{hashlib.sha256(target.read_bytes()).hexdigest().upper()}"
+        if asset_hash := extra_asset_hash(entry, refresh=args.refresh_official):
+            hashes[entry["asset_key"]] = asset_hash
 
     devices = [enrich_entry(entry, hashes.get(entry["asset_key"])) for entry in [*CARDS, *EXTRAS]]
     # EXTRAS 是手写的条目，不经过 card()，所以在这里统一补一次。

@@ -23,8 +23,10 @@ python3 scripts/assets/verify-device-assets.py
 
 ## 重建图片
 
-完整重建需要脚本里点名的原始官网截图（仓库里没有）；正常构建直接用已提交的图片。
-`--refresh-official` 只在有意刷新那几张官方 CDN 图时用。处理流程：Pillow + OpenCV GrabCut 取前景、
-加边后裁切、alpha 为零处 RGB 清零、无损 WebP 用 `exact=True` 写出。
+完整重建需要脚本里点名的原始官网截图（仓库里没有）。补建来自厂商或零售页的图片可单独运行
+`python3 scripts/assets/build-device-catalog.py --extras-only`，它保留原有官网截图素材与审计记录。
+已有图片对直接沿用，来源地址变化时重新生成对应的图片对。用 `--refresh-official` 刷新可重建的素材。
+已有透明通道的原图保留透明度，其他图片用 Pillow 和 OpenCV GrabCut 取前景，再加留白并写入 WebP。
+手工处理过的 Amazfit Smart Scale 图直接沿用仓库内的素材。
 
 `device-catalog-audit.json` / `.csv` 记录最初 48 张官网卡片逐张对应到哪个目录条目，由构建脚本写出。

@@ -245,7 +245,7 @@ onMounted(() => {
         <FoldTransition origin="top left" :scale="0.94" :duration="420">
         <DevicePicker
           v-if="pickerOpen"
-          :model-value="model.profile.catalog_id"
+          :model-value="model.profile.canonical_name || model.profile.catalog_id"
           :busy="assignBusy"
           @confirm="confirmPick"
           @clear="clearPick"

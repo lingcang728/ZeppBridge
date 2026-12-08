@@ -505,6 +505,35 @@ fn indexed_identity_keeps_nickname_and_recovers_cached_catalog_fields() {
 }
 
 #[test]
+fn already_identified_devices_get_new_art_from_the_bundled_catalog() {
+    for (catalog_id, name, image_key) in [
+        ("zepp-e-square", "Zepp E (Square)", "zepp-e-square"),
+        (
+            "amazfit-balance-2",
+            "Amazfit Balance 2 XT",
+            "amazfit-balance-2-xt",
+        ),
+        (
+            "amazfit-balance-2",
+            "Amazfit Balance 2",
+            "amazfit-balance-2",
+        ),
+    ] {
+        let mut profile = DeviceProfile {
+            name: Some("My watch".into()),
+            canonical_name: Some(name.into()),
+            catalog_id: Some(catalog_id.into()),
+            match_status: DeviceMatchStatus::Exact,
+            ..Default::default()
+        };
+        fill_cached_device_image(&mut profile);
+        assert_eq!(profile.image_key.as_deref(), Some(image_key));
+        assert_eq!(profile.catalog_id.as_deref(), Some(catalog_id));
+        assert_eq!(profile.match_status, DeviceMatchStatus::Exact);
+    }
+}
+
+#[test]
 fn legacy_devices_json_is_read_with_new_defaults() {
     let suffix = zeppbridge_core::unique_suffix();
     let dir = std::env::temp_dir().join(format!("zeppbridge-device-cache-{suffix}"));

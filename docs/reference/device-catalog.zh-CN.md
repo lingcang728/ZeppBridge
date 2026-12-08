@@ -4,15 +4,14 @@
 
 `src/assets/devices/catalog.json` 由
 [`scripts/assets/build-device-catalog.py`](../../scripts/assets/build-device-catalog.py)
-生成并编进应用。共 66 条：65 条是 `active`/`supported`，覆盖 63 个标准型号键；
+生成并编进应用。共 67 条，其中 66 条是 `active`/`supported`，覆盖 64 个标准型号键。
 Helio Armband 只为留存来源列出，标为 `status=accessory`、`supported=false`。里面的日期各指一件事：
 型号清单 2026 年 8 月最初按 Amazfit 日本官网整理，文件里的 `checked_at` 是最近一次整份核对，
 `deviceSource` 编号 2026-11-02 按 Zepp 官方对照表逐条核过。
 
-图片：52 个图片键（104 个 WebP，每键一张图和一张 `-thumb`）覆盖有图的条目。48 条用官网截图裁出的图，
-4 条用 Amazfit 官方 CDN 图，1 条（Amazfit Smart Scale）是官方图经 AI 辅助加了透明留白，
-另有 13 条（Balance 2 XT、Pace、Bip S、初代 T-Rex、T-Rex Dual Solar、小米体脂秤 2 这类老型号或只在零售渠道卖的）还没有图，显示通用占位图。
-同一型号的配色共用一个键。
+67 条设备均有产品图，共 66 个图片键、132 个 WebP，每键一张主图和一张缩略图。
+GTR 4 配色共用图片，Zepp E 圆屏与方屏各有产品图。Balance 2 XT 与 Balance 2 共用标准型号键，
+XT 使用对应零售型号的独立产品图。
 
 来源编号维护在目录的 `device_source_codes`（其中来自官方表的另列在 `device_source_official`）
 和构建脚本的 `OFFICIAL_DEVICE_SOURCE_CODES` / `CROWD_DEVICE_SOURCE_CODES` 里。最初 48 张官网卡片的逐张对应关系在
@@ -66,10 +65,8 @@ Helio Armband 只为留存来源列出，标为 `status=accessory`、`supported=
 
 有图的条目都对应 [`src/assets/devices/`](../../src/assets/devices/) 下的一张 RGBA WebP 和一张
 `-thumb.webp`；没图的用占位图。`catalog.json` 里的 `asset_hash` 是随包 WebP 的 SHA-256。
-`src/lib/deviceCatalog.ts` 用 `import.meta.glob` 找文件。运行时不外链任何图片。
+`src/lib/deviceImages.ts` 用 `import.meta.glob` 找文件。运行时不外链任何图片。
 
-**授权还没解决。** 官网截图衍生图和 CDN 图都是 Amazfit 的产品照片，官网没有给本仓库再分发许可，
-而应用已经公开分发（GitHub）。在拿到有授权的新闻素材或 Amazfit 许可之前，
-这些图是已知风险；随时可以整体换回占位图。
+**授权还没解决。** 目录保存了每张产品图的厂商或零售渠道来源，再分发许可尚未核实。
 
 重建目录、校验图片属于维护工作，见 [`scripts/assets/README.md`](../../scripts/assets/README.md)。

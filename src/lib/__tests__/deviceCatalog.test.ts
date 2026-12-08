@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   catalogEntryMatchesId,
+  deviceCatalog,
   localDeviceAssets,
   localDeviceThumbnails,
   type DeviceCatalogEntry,
@@ -31,6 +32,11 @@ describe('catalogEntryMatchesId', () => {
     expect(catalogEntryMatchesId(row, 'amazfit-t-rex-3')).toBe(false);
     expect(catalogEntryMatchesId(row, null)).toBe(false);
   });
+
+  it('selects the exact variant when the profile supplies a shared model’s canonical name', () => {
+    const matches = deviceCatalog.filter((row) => catalogEntryMatchesId(row, 'Amazfit Balance 2 XT'));
+    expect(matches.map((row) => row.image_key)).toEqual(['amazfit-balance-2-xt']);
+  });
 });
 
 /* 缩略图和产品图同是 .webp：产品图的 glob 必须排除 `*-thumb.webp`，否则设备页会拿到
@@ -41,5 +47,6 @@ describe('device image maps', () => {
     expect(images.length).toBeGreaterThan(0);
     expect(images.some((key) => key.endsWith('-thumb'))).toBe(false);
     expect(Object.keys(localDeviceThumbnails).sort()).toEqual(images);
+    expect([...new Set(deviceCatalog.map((row) => row.image_key))].sort()).toEqual(images);
   });
 });

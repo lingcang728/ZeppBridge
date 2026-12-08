@@ -86,7 +86,7 @@ const messages = defineMessages(
 const t = useMessages(messages);
 
 const props = defineProps<{
-  /** 当前已指认的 catalog_id（如果有）。 */
+  /** 当前型号的规范名称或目录 ID。 */
   modelValue?: string | null;
   busy?: boolean;
 }>();

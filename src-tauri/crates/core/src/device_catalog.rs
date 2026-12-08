@@ -450,6 +450,7 @@ mod tests {
             ("Mi Band 4 NFC", "mi-smart-band-4-nfc"),
             ("Balance 3 Ti", "amazfit-balance-3"),
             ("Zepp E Square", "zepp-e-square"),
+            ("Zepp Z", "zepp-z"),
         ] {
             let found = match_catalog(&CatalogMatchInput {
                 product_names: vec![name],
@@ -467,20 +468,16 @@ mod tests {
         }
     }
 
-    /// Balance 2 XT 能被搜到、能被手动指认，哪怕它还没有产品图。
-    ///
-    /// issue #42：它在型号列表里根本不存在，于是那位用户连手动指认都做不了。
-    /// 它是目录里第一个 `image_key` 为空的条目——界面退到内联 SVG 占位图。
-    /// 拿 Balance 2 的图顶上去是给用户看一张错的表，比没有图更糟。
+    /// XT 与 Balance 2 共用统计键，但在指认时显示独立的型号和产品图。
     #[test]
-    fn balance_2_xt_is_selectable_without_product_art() {
+    fn balance_2_xt_is_selectable_with_distinct_product_art() {
         let entry = catalog_entries()
             .iter()
             .find(|entry| entry.catalog_id == "amazfit-balance-2-xt")
             .expect("Balance 2 XT 应当在目录里");
         assert!(entry.supported && entry.status == "active");
-        assert!(entry.image_key.is_none(), "它还没有产品图");
-        assert!(entry.asset_hash.is_none());
+        assert_eq!(entry.image_key.as_deref(), Some("amazfit-balance-2-xt"));
+        assert!(entry.asset_hash.is_some());
         // 它是 Balance 2 的零售变体，不是一款新的规范型号。
         assert_eq!(
             entry.canonical_device_key.as_deref(),
