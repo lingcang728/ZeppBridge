@@ -153,7 +153,9 @@ def capture(browser, scene, lang, theme, base, ffmpeg, source_hash):
         if scene == 'overview':
             page.screenshot(path=str(RAW/f'hero-overview-{lang}-{theme}.png'))
             for kind in ['sleep','steps']:
-                page.locator('.'+kind+'-panel').screenshot(path=str(RAW/f'hero-{kind}-{lang}-{theme}.png'))
+                # The panels sit below the fold and fade in when scrolled into view: let the entrance finish first.
+                panel = page.locator('.'+kind+'-panel'); panel.scroll_into_view_if_needed(); page.wait_for_timeout(1500)
+                panel.screenshot(path=str(RAW/f'hero-{kind}-{lang}-{theme}.png'))
             scroll(page, 0)
         offset = time.monotonic() - start
         actions(page, scene)
@@ -175,6 +177,8 @@ def capture(browser, scene, lang, theme, base, ffmpeg, source_hash):
     if scene == 'overview':
         for kind in ['overview','sleep','steps']:
             command([ffmpeg,'-y','-loglevel','error','-i',str(RAW/f'hero-{kind}-{lang}-{theme}.png'),'-quality','90',str(MEDIA/f'hero-{kind}-{lang}-{theme}.webp')])
+            # A blank card compresses to ~1.5 KB; real cards are well above 15 KB.
+            assert (MEDIA/f'hero-{kind}-{lang}-{theme}.webp').stat().st_size > 8000, f'hero-{kind}-{lang}-{theme} looks blank'
     probe = json.loads(subprocess.check_output(['ffprobe','-v','quiet','-print_format','json','-show_format','-show_streams',str(mp4)],text=True))
     stream = probe['streams'][0]; duration = float(probe['format']['duration'])
     assert duration >= 12 and stream['width'] == 2560 and stream['height'] == 1600
