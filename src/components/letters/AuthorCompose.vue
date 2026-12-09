@@ -9,6 +9,7 @@
  */
 import { computed, ref } from 'vue';
 import { useMessages } from '../../i18n';
+import { imeBusy } from '../../lib/ime';
 import { settingsMessages } from '../../views/Settings.i18n';
 import { LETTER_REPLY_MAX, tidyTextarea } from '../../services/letterBox';
 import CharCount from './CharCount.vue';
@@ -72,8 +73,9 @@ const paste = (event: ClipboardEvent) => {
   launch.value = textInput.value?.getBoundingClientRect() ?? null;
   emit('addImages', files);
 };
-/* 边写边收（services/letterBox.ts 的 tidyReplyInput）：开头不留空行、连按回车只留一个空行、连着的空格收成一个。 */
-const input = (event: Event) => emit('update:text', tidyTextarea(event.target as HTMLTextAreaElement));
+/* 边写边收（services/letterBox.ts 的 tidyReplyInput）：开头不留空行、连按回车只留一个空行、连着的空格收成一个。
+   输入法组字时只记下、不收，组完（compositionend）再收一次。 */
+const input = (event: Event) => emit('update:text', tidyTextarea(event.target as HTMLTextAreaElement, imeBusy(event)));
 const snap = (event: Event) => {
   const el = event.target as HTMLTextAreaElement;
   const line = parseFloat(getComputedStyle(el).lineHeight) || 34;
@@ -87,7 +89,7 @@ const snap = (event: Event) => {
     <label class="compose-label" for="author-text">{{ t.toDeveloper }}</label>
     <div class="written">
       <textarea id="author-text" ref="textInput" :class="['compose-text', { 'beside-photos': images.length }]" :value="text" :placeholder="t.authorPlaceholder"
-        :maxlength="LETTER_REPLY_MAX" :readonly="busy" rows="9" @input="input" @scroll="snap" @paste="paste"></textarea>
+        :maxlength="LETTER_REPLY_MAX" :readonly="busy" rows="9" @input="input" @compositionend="input" @scroll="snap" @paste="paste"></textarea>
       <p v-if="error || attachFailed" class="compose-error" role="alert">{{ error || t.attachFailed }}</p>
       <footer class="compose-foot">
         <div class="clips">

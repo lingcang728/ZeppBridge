@@ -12,6 +12,7 @@ import Icon from '../Icon.vue';
 import { useAiTaskDraft } from '../../composables/useAiTaskDraft';
 import { useAiTaskLibrary } from '../../composables/useAiTaskLibrary';
 import { defineMessages, useMessages } from '../../i18n';
+import { keyDone } from '../../lib/ime';
 import { lessMotion } from '../../lib/motion/lessMotion';
 
 const props = defineProps<{ fallbackTitle: string }>();
@@ -94,7 +95,7 @@ const cancelRename = () => { void morph(() => { editing.value = false; }); };
     <div ref="pill" class="head-task glass-control is-lens-host">
       <input v-if="editing" ref="titleInput" class="ai-input title-input" type="text" :value="shownTitle"
         :aria-label="t.titleLabel" maxlength="120"
-        @blur="commitRename" @keydown.enter.prevent="commitRename" @keydown.esc.prevent="cancelRename" />
+        @blur="commitRename" @keydown.enter="keyDone($event, () => commitRename($event))" @keydown.esc="keyDone($event, cancelRename)" />
       <button v-else type="button" class="title-button" :title="t.rename" :aria-label="`${t.titleLabel}: ${shownTitle}`" @click="startRename">
         <span class="title-text">{{ shownTitle }}</span>
       </button>

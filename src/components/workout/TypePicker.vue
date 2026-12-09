@@ -6,6 +6,7 @@ import { computed, nextTick, ref } from 'vue';
 import Icon from '../Icon.vue';
 import ModalDialog from '../ModalDialog.vue';
 import { defineMessages, useMessages } from '../../i18n';
+import { imeBusy } from '../../lib/ime';
 
 const props = defineProps<{
   modelValue: string;
@@ -111,6 +112,8 @@ const scrollActive = () => {
 };
 const onQuery = () => { active.value = 0; scrollActive(); };
 const onKey = (event: KeyboardEvent) => {
+  // 输入法组字时上下键在挑候选、回车在上屏：别当成挑列表项。
+  if (imeBusy(event)) return;
   const count = flat.value.length;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();

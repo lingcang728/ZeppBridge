@@ -13,6 +13,7 @@ import type { AiExchange } from '../../types/timeBridge';
 import { useBridgeText } from './bridge/bridge.i18n';
 import { AI_PROVIDERS } from '../../lib/aiProviders';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
+import { keyDone } from '../../lib/ime';
 import { addDays } from '../../lib/aiTask/bridgeScale';
 import { defineMessages, useMessages } from '../../i18n';
 
@@ -131,7 +132,7 @@ const remove = (id: string) => {
               <Icon v-else :name="row.item.provider === 'mcp' ? 'terminal' : 'spark'" :size="15" />
             </span>
             <input v-if="editing === row.item.id" ref="input" class="ai-input ex-rename" type="text" maxlength="120" :value="row.item.title || row.item.question"
-              :aria-label="m.rename" :title="m.renameHint" @blur="commit(row.item, $event)" @keydown.enter.prevent="commit(row.item, $event)" @keydown.esc.prevent="editing = null" />
+              :aria-label="m.rename" :title="m.renameHint" @blur="commit(row.item, $event)" @keydown.enter="keyDone($event, () => commit(row.item, $event))" @keydown.esc="keyDone($event, () => { editing = null; })" />
             <RouterLink v-else :to="`/ai/exchanges/${encodeURIComponent(row.item.id)}`" class="ex-main">
               <strong :class="{ renamed: row.renamed }">{{ row.name }}</strong>
               <span class="ex-meta">

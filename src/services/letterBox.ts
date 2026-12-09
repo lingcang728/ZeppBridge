@@ -34,9 +34,13 @@ export function tidyReplyInput(text: string): string {
 /**
  * 信纸 textarea 的 input：收紧、截断，并把光标放回它在收紧后的位置（直接改 value 光标会跳到末尾）。
  * 返回要写回草稿的文字。
+ *
+ * `composing`：输入法正在组字时原样返回、一个字都不改——这时改 value 会打断组字，
+ * 空框里组字串带个空格就被「开头不留空格」吃掉，之后怎么打都上不了屏。等 compositionend 再收。
  */
-export function tidyTextarea(el: HTMLTextAreaElement): string {
+export function tidyTextarea(el: HTMLTextAreaElement, composing = false): string {
   const raw = el.value;
+  if (composing) return raw;
   const caret = el.selectionStart ?? raw.length;
   const next = Array.from(tidyReplyInput(raw)).slice(0, LETTER_REPLY_MAX).join('');
   if (next !== raw) {

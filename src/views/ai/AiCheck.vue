@@ -25,6 +25,7 @@ import { useBridgeText } from '../../components/ai/bridge/bridge.i18n';
 import { aiTaskIssueText, coverageNoteText } from '../../lib/aiTask/copy';
 import { handoffParts } from '../../lib/aiTask/handoffParts';
 import { formatBytes } from '../../lib/format';
+import { keyDone } from '../../lib/ime';
 import '../../styles/ai-task.css';
 
 defineOptions({ name: 'AiCheck' });
@@ -117,7 +118,7 @@ const stopEdit = () => { editing.value = false; };
         <template v-for="part in parts" :key="part.key">
           <label v-if="part.mine && editing" class="mine is-editing" @click.stop><small>{{ h.yourWords }}</small>
             <textarea :ref="setBox" :value="draft.prompt" :placeholder="bt.placeholder" rows="2"
-              @input="ctl.setPrompt(($event.target as HTMLTextAreaElement).value)" @blur="stopEdit" @keydown.esc.stop.prevent="($event.target as HTMLTextAreaElement).blur()"></textarea>
+              @input="ctl.setPrompt(($event.target as HTMLTextAreaElement).value)" @blur="stopEdit" @keydown.esc="keyDone($event, () => ($event.target as HTMLTextAreaElement).blur(), { stop: true })"></textarea>
           </label>
           <button v-else-if="part.mine" type="button" :class="['mine', { empty: !part.text }]" :title="h.yourWords" @click.stop="startEdit"><small>{{ h.yourWords }}</small>{{ part.text || bt.placeholder }}</button>
           <p v-else>{{ part.text }}</p>

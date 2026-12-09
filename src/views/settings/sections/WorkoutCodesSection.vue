@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import { useUnknownCodes } from '../../../composables/settings/useUnknownCodes';
 import { useMessages } from '../../../i18n';
+import { keyDone } from '../../../lib/ime';
 import { settingsMessages } from '../../Settings.i18n';
 import { deckMessages } from '../deck.i18n';
 
@@ -50,7 +51,7 @@ onMounted(() => { void loadCorrections(); });
             :aria-label="t.codeInputAria(entry.zeppType)"
             :placeholder="t.codeInputPlaceholder"
             :disabled="codeBusy === entry.zeppType"
-            @keyup.enter="saveCodeLabel(entry.zeppType)"
+            @keydown.enter="keyDone($event, () => saveCodeLabel(entry.zeppType))"
           />
           <button
             class="button primary"

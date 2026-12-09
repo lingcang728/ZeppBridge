@@ -14,6 +14,7 @@
  */
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { keyDone } from '../../lib/ime';
 import PageHeader from '../../components/PageHeader.vue';
 import Icon from '../../components/Icon.vue';
 import { useAiHub } from '../../composables/ai/useAiHub';
@@ -194,7 +195,7 @@ onBeforeUnmount(() => window.clearTimeout(undoTimer));
             :class="['task-card', { current: task.id === draft.id, pinned: task.pinned, selecting: sel.selecting.value, selected: sel.selected.value.has(task.id), expanded: historyOf === task.id }]"
             @pointerdown="sel.down($event, task.id)">
             <input v-if="renaming === task.id" class="ai-input rename" type="text" :value="task.title" maxlength="120" :aria-label="h.rename"
-              @blur="commitRename(task, $event)" @keydown.enter.prevent="commitRename(task, $event)" @keydown.esc.prevent="renaming = null" />
+              @blur="commitRename(task, $event)" @keydown.enter="keyDone($event, () => commitRename(task, $event))" @keydown.esc="keyDone($event, () => { renaming = null; })" />
             <button v-else type="button" class="open" :aria-pressed="sel.selecting.value ? sel.selected.value.has(task.id) : undefined" @click="onCardClick(task.id)">
               <strong>{{ task.title }}</strong>
               <span class="meta">

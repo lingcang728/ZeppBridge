@@ -10,6 +10,7 @@
  * 飞机飞远了，原处那页的字再淡淡地回来（变浅），表示已经寄走、不能改了。
  */
 import { computed, ref, watch } from 'vue';
+import { imeBusy } from '../../lib/ime';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { foldIntoPlane } from '../../lib/letters/paperPlane';
 import { playPaperSlide } from '../../lib/letters/sound';
@@ -69,8 +70,9 @@ const snap = (event: Event) => {
   const top = Math.round(el.scrollTop / line) * line;
   if (Math.abs(top - el.scrollTop) > 0.5) el.scrollTop = top;
 };
-/* 边写边收（services/letterBox.ts 的 tidyReplyInput）：开头不留空行、连按回车只留一个空行、连着的空格收成一个。 */
-const input = (event: Event) => update({ text: tidyTextarea(event.target as HTMLTextAreaElement) });
+/* 边写边收（services/letterBox.ts 的 tidyReplyInput）：开头不留空行、连按回车只留一个空行、连着的空格收成一个。
+   输入法组字时只记下、不收，组完（compositionend）再收一次。 */
+const input = (event: Event) => update({ text: tidyTextarea(event.target as HTMLTextAreaElement, imeBusy(event)) });
 </script>
 
 <template>
@@ -78,7 +80,7 @@ const input = (event: Event) => update({ text: tidyTextarea(event.target as HTML
     <label class="reply-label" for="letter-reply-text">{{ t.replyTitle }}</label>
     <div ref="written" :class="['written', { sealed: state === 'sent' || state === 'queued' }]">
     <textarea id="letter-reply-text" ref="textEl" :class="['reply-text', { 'beside-photos': images.length }]" :value="draft.text" :placeholder="t.replyPlaceholder"
-      :maxlength="LETTER_REPLY_MAX" :readonly="state === 'sending' || state === 'sent' || state === 'queued'" rows="7" @input="input" @scroll="snap" @paste="paste"></textarea>
+      :maxlength="LETTER_REPLY_MAX" :readonly="state === 'sending' || state === 'sent' || state === 'queued'" rows="7" @input="input" @compositionend="input" @scroll="snap" @paste="paste"></textarea>
     <footer class="reply-foot">
       <label class="quote">
         <input class="quote-input" type="checkbox" :checked="draft.allowQuote" :disabled="state === 'sent' || state === 'queued'" @change="update({ allowQuote: ($event.target as HTMLInputElement).checked })" />

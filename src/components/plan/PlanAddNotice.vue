@@ -5,6 +5,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from '../Icon.vue';
+import { keyDone } from '../../lib/ime';
 import type { ImportNeed } from '../../lib/trainingPlan/importWorkout';
 import type { PlanAddOutcome } from '../../composables/usePlanAdd';
 import { useLibraryText } from './library.i18n';
@@ -59,7 +60,7 @@ const text = computed(() => {
   <form v-if="need" class="ai-message need" @submit.prevent="submit">
     <Icon name="info" :size="14" />
     <label for="plan-need-input">{{ need === 'ftp' ? l.needFtp : l.needPace }}</label>
-    <input id="plan-need-input" ref="input" v-model="draft" class="ai-input" :inputmode="need === 'ftp' ? 'numeric' : 'text'" :placeholder="need === 'ftp' ? '250' : '4:30'" autocomplete="off" @keydown.esc.stop="emit('cancel')" />
+    <input id="plan-need-input" ref="input" v-model="draft" class="ai-input" :inputmode="need === 'ftp' ? 'numeric' : 'text'" :placeholder="need === 'ftp' ? '250' : '4:30'" autocomplete="off" @keydown.esc="keyDone($event, () => emit('cancel'), { stop: true })" />
     <button type="submit" class="pill-button" :disabled="parsed === null">{{ l.needGo }}</button>
     <button type="button" class="pill-button quiet" @click="emit('cancel')">{{ l.needCancel }}</button>
   </form>

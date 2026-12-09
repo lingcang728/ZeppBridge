@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
+import { imeBusy } from '../lib/ime';
 import { dialogFlight, originOf, type FlightOrigin } from '../lib/motion/dialogFlight';
 
 const props = defineProps<{
@@ -32,7 +33,8 @@ const focusableElements = () => Array.from(panel.value?.querySelectorAll<HTMLEle
   && !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0);
 
 const onKeydown = (event: KeyboardEvent) => {
-  if (!isTopmost()) return;
+  /* 输入法组字时的 Esc 是撤掉候选、Tab 可能是选词：交给输入法，不关弹窗、不挪焦点。 */
+  if (!isTopmost() || imeBusy(event)) return;
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
