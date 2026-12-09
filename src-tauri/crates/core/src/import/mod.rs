@@ -15,6 +15,7 @@ pub mod strava;
 pub mod unstrap;
 pub mod unstrap_health;
 mod xml;
+pub mod xunji;
 
 #[cfg(test)]
 mod tests;
@@ -36,6 +37,10 @@ pub enum ImportSource {
     Strava,
     AppleHealth,
     Unstrap,
+    /// 训记（力量训练 App）的 Open API，不是文件（见 [`xunji`]）。
+    Xunji,
+    /// 手动录入的体重 / 体成分，一条一批（撤销 = 删掉这条）。
+    Manual,
 }
 
 impl ImportSource {
@@ -46,6 +51,8 @@ impl ImportSource {
             Self::Strava => "strava",
             Self::AppleHealth => "apple_health",
             Self::Unstrap => "unstrap",
+            Self::Xunji => "xunji",
+            Self::Manual => "manual",
         }
     }
 
@@ -56,6 +63,8 @@ impl ImportSource {
             "strava" => Some(Self::Strava),
             "apple_health" => Some(Self::AppleHealth),
             "unstrap" => Some(Self::Unstrap),
+            "xunji" => Some(Self::Xunji),
+            "manual" => Some(Self::Manual),
             _ => None,
         }
     }
@@ -362,6 +371,8 @@ pub fn read_import_file(
         ImportSource::AppleHealth => apple::parse_apple_archive(BufReader::new(file))?,
         ImportSource::Unstrap => unstrap::parse_unstrap_archive(BufReader::new(file))
             .ok_or(ImportReadError::NotRecognized)?,
+        // 不是文件：训记走 Open API，手动录入走自己的命令。
+        ImportSource::Xunji | ImportSource::Manual => return Err(ImportReadError::NotRecognized),
     };
     Ok(parsed)
 }

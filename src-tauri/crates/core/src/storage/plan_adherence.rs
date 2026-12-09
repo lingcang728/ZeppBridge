@@ -63,8 +63,12 @@ fn planned(plan_workout_id: i64, workout: Workout) -> PlannedDay {
         if !matches!(step.intensity, Intensity::Active | Intensity::Interval) {
             return;
         }
-        if let (StepLength::Time { seconds }, Target::HeartRate { low: l, high: h }) =
-            (step.length, step.target)
+        if let (
+            StepLength::Time { seconds },
+            Target::HeartRate {
+                low: l, high: h, ..
+            },
+        ) = (step.length, step.target)
         {
             let seconds = u64::from(seconds) * u64::from(times);
             weight += seconds;

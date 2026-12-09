@@ -125,7 +125,9 @@ impl Database {
             .prepare_cached(
                 "INSERT INTO metric_samples
                 (metric, timestamp, value, unit, source_scope, device_id, raw_record_id)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+             -- 本机删掉的样本（`body_entries::hide_weigh_in`）不再写回来。
+             WHERE NOT EXISTS (SELECT 1 FROM metric_sample_hidden WHERE metric = ?1 AND timestamp = ?2)
              ON CONFLICT DO UPDATE SET
                 value = excluded.value,
                 source_scope = excluded.source_scope,

@@ -300,7 +300,20 @@ pub(super) fn summary_date(
     let value = first_value_from(object, nested, &["timestamp", "time", "startTime"])?;
     // 血氧（`blood_oxygen` 的 odi / click / osa_event）把时区写成全小写的 `timezone`、值是
     // IANA 名；以前没认它，夜间缺氧指数按 UTC 切日，东半球整体早一天。
-    let zone = first_value_from(object, nested, &["timeZone", "time_zone", "timezone", "tz"]);
+    // 准备度（`readiness` / `watch_score`）把时区放在 `value.timezoneId`、值是 IANA 名。没认它时
+    // 按 UTC 切日：东八区早上 8 点前出的分数全记到前一天（本机真实库 779 条里有 371 条）。
+    let zone = first_value_from(
+        object,
+        nested,
+        &[
+            "timeZone",
+            "time_zone",
+            "timezone",
+            "timezoneId",
+            "timeZoneId",
+            "tz",
+        ],
+    );
     // 时区是带夏令时的 IANA 名（Europe/Berlin、America/New_York……）时，固定偏移表里
     // 没有它：以前就退回 UTC，欧美用户的 Charge / 准备度 / 每日概览整体落到前一天。
     // 按事件那一刻的规则算本地日期（和 food.rs 的餐次切日同一个做法）。

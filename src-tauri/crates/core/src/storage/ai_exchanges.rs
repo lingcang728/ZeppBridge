@@ -99,6 +99,7 @@ impl Database {
             ))
         })?;
         let titles = self.exchange_titles()?;
+        let hr_zones = self.training_plan_hr_zones()?;
         rows.map(|r| {
             let (mut item, text) = r?;
             item.title = titles.get(&item.id).cloned();
@@ -112,6 +113,7 @@ impl Database {
                     crate::training_plan::PlanContext {
                         today,
                         max_hr: None,
+                        hr_zones,
                     },
                 ));
             }

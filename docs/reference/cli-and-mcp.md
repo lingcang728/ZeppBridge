@@ -220,6 +220,22 @@ library. The file must start within 5 minutes of the workout
 library (`workout_not_found`); both exit `1`. Undoing something never replaced
 succeeds with `"removed": false`.
 
+### Importing strength sessions from 训记 (Xunji)
+
+```bash
+zeppbridge-cli import-xunji --days 30 --json   # today and the 29 days before
+```
+
+Reads 训记's Open API with the key the user pasted in the desktop app (Workouts →
+Import → 训记; the key is applied for inside the 训记 app and kept in the system
+credential store). Each session becomes a strength workout with its sets:
+exercise name, weight and reps; warm-up and unfinished sets are left out.
+Imported workouts live only on this machine and are never written to Zepp or the
+watch; a session overlapping a workout already here counts as a duplicate. The
+whole run is one import batch that the desktop app can undo. No key: exit `3`
+(`not_configured`); key rejected: exit `3` (`xunji_auth`); network, rate limit
+or service errors: exit `5`. `--days` is 1–366 (default 30).
+
 ### Shoes and races
 
 ```bash
@@ -325,8 +341,8 @@ get them within its wait (up to 20 seconds for a write), it exits `4`.
 ## zeppbridge-mcp
 
 stdio transport. It **listens on no port**. It goes online only when a tool
-that needs it is called: `sync_now` starts the bundled `zeppbridge-cli`, and
-`publish_training_plan` sends a plan to Zepp. Each request line is limited to
+that needs it is called: `sync_now` and `import_xunji` start the bundled
+`zeppbridge-cli`, and `publish_training_plan` sends a plan to Zepp. Each request line is limited to
 1 MiB; malformed or oversized lines get an error and later lines still work.
 Tool failures come back in `result` with `isError: true`; unknown tools and
 malformed envelopes are JSON-RPC errors. Reads use a `PRAGMA query_only`
@@ -481,6 +497,7 @@ within) or `err.mcp.scope_no_grants` (nothing is shared).
 | `annotate_workout` | **Writes**: the user's own RPE (1–10) and sore body parts for one workout; the watch's RPE and the shoe choice are untouched |
 | `set_workout_type` | **Writes**: corrects a workout's sport type, the same path as the desktop's "Change type" (the cloud record is not changed) |
 | `sync_now` | **Action**: pulls new data from Zepp cloud by starting the `zeppbridge-cli` next to it (`sync --json --no-reprocess`); waits up to 45 s, then reports `running` and lets the CLI finish. `deferred` while a local reparse is pending, `schema_mismatch` when the CLI and library versions differ, `needs_reauth` when a channel's authorization has lapsed |
+| `import_xunji` | **Action**: imports the last `days` days (default 30, ≤ 366) of strength sessions from 训记 (Xunji) by starting the bundled `zeppbridge-cli import-xunji`; local only, never written to Zepp. `not_configured` / `key_rejected` until the user pastes a key in the desktop app |
 | `export_data` | **Action**: writes a summary JSON for a date range (≤ 366 days, no routes) into the data folder's `exports`, returning the file name relative to that folder |
 
 Parameter limits (page sizes, date ranges, section names) are in each tool's
@@ -525,8 +542,8 @@ and an undone coach note becomes "rejected" so the AI can't write it again. A
 record that changed again afterwards is not rolled back
 (`err.mcp_writes.stale`). There are **no delete tools**: an injury heals with
 `endDate`, a shoe retires with `retiredOn`. To edit, pass the `id` and only the
-fields to change; validation is the desktop app's own. `sync_now` and
-`export_data` are actions and are not in the ledger.
+fields to change; validation is the desktop app's own. `sync_now`,
+`export_data` and `import_xunji` are actions and are not in the ledger.
 
 Coach notes from `propose_coach_note` are stored in their own table, never a
 health table, and appear in `get_athlete_profile` as `coachNotes` at once,

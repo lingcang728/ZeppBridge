@@ -373,3 +373,44 @@ fn imported_hourly_steps_stay_out_of_days_that_already_have_steps() {
         .unwrap();
     assert_eq!(hours, [noon(16).to_rfc3339()]);
 }
+
+#[test]
+fn xunji_strength_sets_keep_their_exercise_names_through_the_database() {
+    let db = Database::in_memory().unwrap();
+    let start = ts().timestamp_millis();
+    let day = serde_json::json!({"trains": [{
+        "title": "腿日",
+        "start": start,
+        "end": start + 3_000_000,
+        "movements": [
+            {"name": "深蹲", "sets": [{"weight": 80, "reps": 5, "done": true}, {"weight": 80, "reps": 5, "done": true}]},
+            {"name": "硬拉", "sets": [{"weight": 100, "reps": 3, "done": true}]}
+        ]
+    }]});
+    let report = db
+        .import_activities(
+            ImportSource::Xunji,
+            None,
+            crate::import::xunji::parse_day(&day),
+            ts(),
+        )
+        .unwrap();
+    assert_eq!(report.added, 1);
+    let id = format!("import-{}-1", report.batch_id.unwrap());
+    let detail = db.load_workout_strength(&id).unwrap().unwrap();
+    assert_eq!(detail.sets.len(), 3);
+    assert_eq!(detail.sets[2].exercise_name.as_deref(), Some("硬拉"));
+    let groups: Vec<_> = detail
+        .exercise_groups
+        .iter()
+        .map(|group| (group.exercise_name.clone().unwrap_or_default(), group.sets))
+        .collect();
+    assert_eq!(
+        groups,
+        vec![("深蹲".to_string(), 2), ("硬拉".to_string(), 1)]
+    );
+    assert_eq!(
+        db.workout_import_sources().unwrap(),
+        vec![(id, "xunji".to_string())]
+    );
+}

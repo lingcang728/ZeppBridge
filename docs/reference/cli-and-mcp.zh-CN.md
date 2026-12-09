@@ -177,6 +177,18 @@ zeppbridge-cli fit-override --list --json                              # 这台�
 （`workout_not_found`），两者都以 `1` 退出。撤销一条没顶替过的运动照样成功，返回
 `"removed": false`。
 
+### 从训记导入力量训练
+
+```bash
+zeppbridge-cli import-xunji --days 30 --json   # 今天和之前 29 天
+```
+
+用用户在桌面应用里填的 Key（运动 → 导入 → 训记；Key 在训记 App 里申请，存在系统凭据库）读训记
+的 Open API。每次训练导成一条力量训练，带逐组的动作名、重量和次数；热身组和没做完的组不算。
+导入的运动只在这台电脑上，不写回 Zepp 云端和手表；和本机已有运动时间重叠的算重复。一次运行是
+一个导入批次，可以在桌面应用里整批撤销。没填 Key 以 `3` 退出（`not_configured`），Key 被拒也是
+`3`（`xunji_auth`），网络、限频或服务出错以 `5` 退出。`--days` 取 1–366（默认 30）。
+
 ### 跑鞋和比赛
 
 ```bash
@@ -270,7 +282,7 @@ CLI 的 `sync` 和桌面应用共用一把跨进程同步租约和一把写锁�
 
 ## zeppbridge-mcp
 
-stdio 传输，**不监听任何端口**。只有被调用的工具需要时才联网：`sync_now` 启动随附的
+stdio 传输，**不监听任何端口**。只有被调用的工具需要时才联网：`sync_now` 和 `import_xunji` 启动随附的
 `zeppbridge-cli`，`publish_training_plan` 把计划发给 Zepp。每行请求上限 1 MiB；格式错误或
 超长的行收到错误，后续行照常处理。工具失败通过 `result` 返回 `isError: true`；未知工具和
 结构错误是 JSON-RPC 错误。读走 `PRAGMA query_only` 连接；会写的工具在写锁下另开一条短连接
@@ -399,6 +411,7 @@ mcp_servers:
 | `annotate_workout` | **写**：一次运动里用户自己的 RPE（1–10）和酸痛部位；手表的 RPE 和选鞋不动 |
 | `set_workout_type` | **写**：纠正运动类型，和桌面「改类型」同一条路径（云端原始记录不变） |
 | `sync_now` | **动作**：启动旁边那份 `zeppbridge-cli`（`sync --json --no-reprocess`）从云端拉一次新数据；最多等 45 秒，没完就回 `running`、由 CLI 自己跑完。本机欠着重解析时回 `deferred`，命令行和库版本不一致时回 `schema_mismatch`，渠道授权失效时回 `needs_reauth` |
+| `import_xunji` | **动作**：启动随附的 `zeppbridge-cli import-xunji`，从训记导入最近 `days` 天（默认 30，最多 366）的力量训练；只进本机，不写回 Zepp。用户在桌面应用里填 Key 之前回 `not_configured` / `key_rejected` |
 | `export_data` | **动作**：把一段日子（最多 366 天，不含轨迹）的摘要写成 JSON，放进数据目录的 `exports`，只回相对这个目录的文件名 |
 
 参数限制（分页大小、日期范围、分段名）见 `tools/list` 里各工具的 `inputSchema`。
@@ -428,7 +441,7 @@ mcp_servers:
 存改之前和改之后的样子）。用户在**设置 › 交给 AI 工具 › AI 最近的改动**里逐条撤销：新增的删掉，
 修改的改回原样，撤销的教练笔记改成「拒绝」，AI 不能再写回来。之后又被改过的不回滚
 （`err.mcp_writes.stale`）。**没有删除工具**：伤病好了填 `endDate`，跑鞋退役填 `retiredOn`。
-修改时传 `id` 和要改的字段，校验沿用桌面端那一套。`sync_now` 和 `export_data` 是动作，不进账本。
+修改时传 `id` 和要改的字段，校验沿用桌面端那一套。`sync_now`、`export_data` 和 `import_xunji` 是动作，不进账本。
 
 `propose_coach_note` 写的教练笔记放在单独一张表，不碰健康数据表，马上以 `coachNotes` 出现在
 `get_athlete_profile` 里，标明是哪个 MCP 客户端写的。用户能撤销、修改、删除和导出。

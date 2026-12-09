@@ -25,7 +25,7 @@ use super::Database;
 use crate::models::{error::Result, ZeppBridgeError};
 use crate::training_plan::v2::NumberedWorkout;
 use crate::training_plan::window::{preview, DayPreview, Window};
-use crate::training_plan::{check_plan, PlanCheck, PlanContext, PlanDocument, Workout};
+use crate::training_plan::{check_plan, HrZones, PlanCheck, PlanContext, PlanDocument, Workout};
 use chrono::{NaiveDate, Utc};
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
@@ -346,7 +346,43 @@ impl Database {
         Ok(PlanContext {
             today,
             max_hr: self.training_plan_max_hr()?,
+            hr_zones: self.training_plan_hr_zones()?,
         })
+    }
+
+    /// 手表随最近一次运动下发的心率区间边界（`workout_hr_zones`，第 0–5 档的上界）。
+    /// 导入的运动没有区间，只看云端同步来的。六档要齐、逐档递增才算数。
+    pub fn training_plan_hr_zones(&self) -> Result<Option<HrZones>> {
+        let latest: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT z.workout_id FROM workout_hr_zones z
+                 JOIN workouts_visible w ON w.workout_id = z.workout_id
+                 WHERE z.upper_bound_bpm > 0
+                 GROUP BY z.workout_id HAVING COUNT(*) >= 6
+                 ORDER BY MAX(w.start_time) DESC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(workout_id) = latest else {
+            return Ok(None);
+        };
+        let mut statement = self.conn.prepare(
+            "SELECT zone_index, upper_bound_bpm FROM workout_hr_zones
+             WHERE workout_id = ?1 AND zone_index BETWEEN 0 AND 5",
+        )?;
+        let mut upper_bounds = [0u16; 6];
+        for row in statement.query_map([&workout_id], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })? {
+            let (index, bound) = row?;
+            upper_bounds[index as usize] = bound.clamp(0, i64::from(u16::MAX)) as u16;
+        }
+        let increasing = upper_bounds
+            .windows(2)
+            .all(|pair| pair[0] > 0 && pair[1] > pair[0]);
+        Ok(increasing.then_some(HrZones { upper_bounds }))
     }
 
     /// 生效计划里日期 ≥ `from` 的训练，带编号。
@@ -359,12 +395,15 @@ impl Database {
         let rows = statement.query_map([from.to_string()], |row| {
             Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
         })?;
+        // 按区间写的目标每次发布前按当前区间重算：区间变了，重发就跟上。
+        let zones = self.training_plan_hr_zones()?;
         rows.map(|row| {
             let (id, text) = row?;
-            Ok(NumberedWorkout {
-                id,
-                workout: serde_json::from_str(&text)?,
-            })
+            let mut workout: Workout = serde_json::from_str(&text)?;
+            if let Some(zones) = zones {
+                zones.refresh(&mut workout);
+            }
+            Ok(NumberedWorkout { id, workout })
         })
         .collect()
     }

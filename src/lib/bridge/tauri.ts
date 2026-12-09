@@ -607,6 +607,33 @@ export const tauriBackend: BridgeBackend = {
   workoutImportSources() {
     return call<Record<string, import('../../types/imports').ImportSourceKey>>('workout_import_sources');
   },
+  xunjiState() {
+    return call<import('../../types/imports').XunjiState>('xunji_state');
+  },
+  xunjiSaveKey(key: string) {
+    return call<void>('xunji_save_key', { key });
+  },
+  xunjiForgetKey() {
+    return call<void>('xunji_forget_key');
+  },
+  importXunji(days: number) {
+    return call<import('../../types/imports').ImportReport>('import_xunji', { days });
+  },
+  bodyWeighIns(limit?: number) {
+    return call<import('../../types/bodyEntries').WeighIn[]>('body_weigh_ins', { limit: limit ?? null });
+  },
+  bodyEntryAdd(at: string, readings: { metric: string; value: number }[]) {
+    return call<number>('body_entry_add', { at, readings });
+  },
+  bodyEntryDelete(batchId: number) {
+    return call<boolean>('body_entry_delete', { batchId });
+  },
+  bodyWeighInHide(timestamp: string) {
+    return call<number>('body_weigh_in_hide', { timestamp });
+  },
+  bodyWeighInRestore(timestamp: string) {
+    return call<number>('body_weigh_in_restore', { timestamp });
+  },
 
   getWorkoutMonths() {
     return call<import('../../types/album').WorkoutMonth[]>('get_workout_months');

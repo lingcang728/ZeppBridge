@@ -1756,6 +1756,50 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(60, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v61：导入来源加上 'xunji'（训记 Open API）和 'manual'（手动录入的体重 / 体成分）。
+        // 和 v50 一样照原样重建 import_batches 再搬数据（连同 v51 补的 health_added）。
+        if version < 61 {
+            self.conn.execute_batch(
+                "CREATE TABLE import_batches_v61 (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source TEXT NOT NULL CHECK(source IN ('gpx', 'fit', 'strava', 'apple_health', 'unstrap', 'xunji', 'manual')),
+                    file_name TEXT,
+                    imported_at TEXT NOT NULL,
+                    added INTEGER NOT NULL,
+                    duplicates INTEGER NOT NULL,
+                    unreadable INTEGER NOT NULL,
+                    undone_at TEXT,
+                    health_added INTEGER NOT NULL DEFAULT 0
+                 );
+                 INSERT INTO import_batches_v61(id, source, file_name, imported_at, added, duplicates, unreadable, undone_at, health_added)
+                    SELECT id, source, file_name, imported_at, added, duplicates, unreadable, undone_at, health_added FROM import_batches;
+                 DROP TABLE import_batches;
+                 ALTER TABLE import_batches_v61 RENAME TO import_batches;",
+            )?;
+        }
+        // 从训记导入的力量训练，动作是训记自己的中文名，没有 Zepp 动作编号可查，名字只能跟着组存。
+        // Zepp 同步来的组这一列一直为空（名字按编号查动作目录）。
+        self.ensure_table_columns("workout_strength_sets", &[("exercise_label", "TEXT")])?;
+        // 本机删掉的同步样本（错误的称重）：样本从 metric_samples 搬到这里，重放 / 重新同步时同一指标
+        // 同一时刻的样本不再写回去（`insert_metric_sample_with_raw`）；恢复就是原样搬回去。
+        self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS metric_sample_hidden (
+                metric TEXT NOT NULL,
+                timestamp TEXT NOT NULL,
+                value REAL NOT NULL,
+                unit TEXT NOT NULL,
+                source_scope TEXT NOT NULL,
+                device_id TEXT,
+                raw_record_id INTEGER,
+                hidden_at TEXT NOT NULL,
+                PRIMARY KEY (metric, timestamp)
+             );",
+        )?;
+        self.conn.execute_batch("PRAGMA user_version = 61;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(61, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

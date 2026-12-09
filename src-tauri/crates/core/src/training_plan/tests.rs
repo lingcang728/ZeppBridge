@@ -18,6 +18,9 @@ fn context() -> PlanContext {
     PlanContext {
         today: day("2026-10-02"),
         max_hr: Some(190),
+        hr_zones: Some(HrZones {
+            upper_bounds: [100, 120, 140, 160, 180, 200],
+        }),
     }
 }
 
@@ -143,7 +146,80 @@ fn short_units_mean_what_runners_write() {
     );
     assert_eq!(parse_target(Some("pace 5:75-6:00")), None);
     assert_eq!(parse_target(None), Some(Target::Open));
-    assert_eq!(parse_target(Some("zone 3")), None);
+    // 按区间写：先占位，边界等 validate 用手表的区间换算。`hr 2` 这种没写 zone 的不认。
+    let zone = |zone| {
+        Some(Target::HeartRate {
+            low: 0,
+            high: 0,
+            zone: Some(zone),
+        })
+    };
+    assert_eq!(parse_target(Some("zone 3")), zone(3));
+    assert_eq!(parse_target(Some("hr zone 2")), zone(2));
+    assert_eq!(parse_target(Some("HR Z4")), zone(4));
+    assert_eq!(parse_target(Some("hr 2")), None);
+    assert_eq!(parse_target(Some("hr zone 6")), None);
+}
+
+#[test]
+fn zone_targets_resolve_to_the_watch_zones_and_follow_them_when_they_move() {
+    let mut run = easy_run("2026-10-03");
+    run["steps"][0]["target"] = json!("hr zone 2");
+    let plan = document(json!({"workouts": [run]}));
+    let check = check_plan(&plan, context());
+    assert!(check.publishable(), "{:?}", check.issues);
+    let StepNode::Step(step) = &check.workouts[0].steps[0] else {
+        panic!()
+    };
+    assert_eq!(
+        step.target,
+        Target::HeartRate {
+            low: 120,
+            high: 140,
+            zone: Some(2)
+        }
+    );
+    // V2 里还是具体心率。
+    let body = window_body(
+        Window::starting(context().today),
+        &[NumberedWorkout {
+            id: 1,
+            workout: check.workouts[0].clone(),
+        }],
+        WatchLocale::Zh,
+    );
+    assert!(body.to_string().contains("\"targetValueLow\":120"));
+    // 乳酸阈重估后区间上移：重发前按新边界换算。
+    let mut workout = check.workouts[0].clone();
+    HrZones {
+        upper_bounds: [110, 129, 139, 160, 180, 200],
+    }
+    .refresh(&mut workout);
+    let StepNode::Step(step) = &workout.steps[0] else {
+        panic!()
+    };
+    assert_eq!(
+        step.target,
+        Target::HeartRate {
+            low: 129,
+            high: 139,
+            zone: Some(2)
+        }
+    );
+    // 还不知道区间就挡住，并说明怎么办。
+    let blind = PlanContext {
+        hr_zones: None,
+        ..context()
+    };
+    let check = check_plan(&plan, blind);
+    assert!(check
+        .issues
+        .iter()
+        .any(|issue| issue.message_code == "ui.training_plan.issue.hr_zone_unknown"));
+    assert!(!check
+        .issues
+        .iter()
+        .any(|issue| issue.message_code == "ui.training_plan.issue.bad_target"));
 }
 
 #[test]

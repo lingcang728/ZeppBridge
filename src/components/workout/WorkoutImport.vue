@@ -16,7 +16,8 @@ import { workoutImportMessages } from './workoutImport.i18n';
 const t = useMessages(workoutImportMessages);
 const { markDataChanged } = useSyncController();
 
-const SOURCES: { key: ImportSourceKey; extensions: string[]; multiple: boolean; icon: IconName }[] = [
+type FileSourceKey = 'gpx' | 'fit' | 'strava' | 'apple_health';
+const SOURCES: { key: FileSourceKey; extensions: string[]; multiple: boolean; icon: IconName }[] = [
   { key: 'gpx', extensions: ['gpx', 'tcx', 'gz'], multiple: true, icon: 'map' },
   { key: 'fit', extensions: ['fit', 'gz'], multiple: true, icon: 'fit' },
   { key: 'strava', extensions: ['zip'], multiple: false, icon: 'run' },
@@ -58,6 +59,40 @@ const pick = async (source: (typeof SOURCES)[number]) => {
   finally { busy.value = false; reading.value = null; }
 };
 
+/* 训记：不是文件，是它的 Open API。卡片点开一行：没存 Key 先填 Key，有 Key 选天数导入。 */
+const XUNJI_DAYS = [7, 30, 90, 365] as const;
+const xunjiOpen = ref(false);
+const xunjiHasKey = ref(false);
+const xunjiKey = ref('');
+const xunjiDays = ref<number>(30);
+const loadXunji = async () => {
+  try { xunjiHasKey.value = (await tauriApi.xunjiState()).has_key; } catch { xunjiHasKey.value = false; }
+};
+onMounted(() => { void loadXunji(); });
+const toggleXunji = () => { if (!busy.value) { xunjiOpen.value = !xunjiOpen.value; error.value = ''; note.value = ''; } };
+const saveXunjiKey = async () => {
+  if (busy.value || !xunjiKey.value.trim()) return;
+  busy.value = true; error.value = '';
+  try { await tauriApi.xunjiSaveKey(xunjiKey.value); xunjiKey.value = ''; xunjiHasKey.value = true; }
+  catch (cause) { error.value = toUserMessage(cause, t.value.failed); }
+  finally { busy.value = false; }
+};
+const forgetXunjiKey = async () => {
+  if (busy.value) return;
+  try { await tauriApi.xunjiForgetKey(); xunjiHasKey.value = false; } catch (cause) { error.value = toUserMessage(cause, t.value.failed); }
+};
+const importXunji = async () => {
+  if (busy.value) return;
+  busy.value = true; reading.value = 'xunji'; error.value = ''; note.value = t.value.reading;
+  try {
+    const report = await tauriApi.importXunji(xunjiDays.value);
+    note.value = importReportText(report, t.value);
+    await loadBatches();
+    if (report.added) { markDataChanged(); }
+  } catch (cause) { note.value = ''; error.value = toUserMessage(cause, t.value.failed); await loadXunji(); }
+  finally { busy.value = false; reading.value = null; }
+};
+
 const undo = async (batch: ImportBatch) => {
   if (busy.value) return;
   busy.value = true; error.value = ''; note.value = '';
@@ -89,7 +124,28 @@ const span = (batch: ImportBatch): string => {
         <span class="source-glyph" aria-hidden="true"><Icon :name="source.icon" :size="18" /></span>
         <span class="source-text"><b>{{ t.sources[source.key] }}</b><small>{{ extensionsOf(source) }}</small></span>
       </button>
+      <button :class="['import-source', { 'is-reading': reading === 'xunji', 'is-open': xunjiOpen }]" type="button"
+        :disabled="busy && reading !== 'xunji'" :aria-busy="reading === 'xunji'" :aria-expanded="xunjiOpen" @click="toggleXunji">
+        <span class="source-glyph" aria-hidden="true"><Icon name="bolt" :size="18" /></span>
+        <span class="source-text"><b>{{ t.xunji }}</b><small>{{ t.xunjiTag }}</small></span>
+      </button>
     </div>
+    <Transition name="import-note">
+      <form v-if="xunjiOpen && !xunjiHasKey" key="key" class="xunji-row" @submit.prevent="saveXunjiKey">
+        <input v-model="xunjiKey" class="xunji-key" type="password" autocomplete="off" spellcheck="false"
+          :placeholder="t.xunjiKey" :aria-label="t.xunjiKey" :disabled="busy" />
+        <button class="pill-button" type="submit" :disabled="busy || !xunjiKey.trim()"><Icon name="key" :size="14" />{{ t.saveKey }}</button>
+        <small class="xunji-hint">{{ t.xunjiKeyHint }}</small>
+      </form>
+      <div v-else-if="xunjiOpen" key="days" class="xunji-row">
+        <div class="xunji-days" role="radiogroup" :aria-label="t.xunji">
+          <button v-for="days in XUNJI_DAYS" :key="days" type="button" role="radio" :aria-checked="xunjiDays === days"
+            :class="['xunji-day', { 'is-on': xunjiDays === days }]" :disabled="busy" @click="xunjiDays = days">{{ t.days(days) }}</button>
+        </div>
+        <button class="pill-button" type="button" :disabled="busy" @click="importXunji"><Icon name="download" :size="14" />{{ t.importNow }}</button>
+        <button class="pill-button quiet" type="button" :disabled="busy" @click="forgetXunjiKey">{{ t.changeKey }}</button>
+      </div>
+    </Transition>
     <Transition name="import-note" mode="out-in">
       <p v-if="error" key="error" class="import-error" role="alert">{{ error }}</p>
       <p v-else-if="note" :key="note" :class="['import-note', { 'is-busy': busy }]" role="status">{{ note }}</p>
@@ -124,6 +180,7 @@ const span = (batch: ImportBatch): string => {
 .import-source:hover:not(:disabled) { filter: brightness(1.1); }
 .import-source:active:not(:disabled) { scale: .97; }
 .import-source:disabled { cursor: default; }
+.import-source.is-open { box-shadow: var(--cap-thumb-rim), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
 .import-source:disabled:not(.is-reading) { opacity: .45; }
 .import-source:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .source-glyph { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px;
@@ -146,6 +203,16 @@ const span = (batch: ImportBatch): string => {
 .import-note-leave-active { transition: opacity 140ms ease, transform 140ms ease-in; }
 .import-note-enter-from { opacity: 0; transform: translateY(6px) scale(.96); }
 .import-note-leave-to { opacity: 0; transform: translateY(-4px); }
+.xunji-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.xunji-key { flex: 1 1 220px; min-width: 0; max-width: 360px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); font: inherit; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.xunji-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.xunji-hint { color: var(--subtle); font-size: var(--fs-xs); }
+.xunji-days { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.xunji-day { padding: 5px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease; }
+.xunji-day.is-on { background: var(--cap-thumb); box-shadow: var(--cap-thumb-rim); color: var(--ink); }
+.xunji-day:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .import-subtitle { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .import-batches { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .import-batches li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 40px; padding: 4px 6px 4px 14px;

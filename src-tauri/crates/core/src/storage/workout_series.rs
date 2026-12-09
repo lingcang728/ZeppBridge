@@ -479,8 +479,9 @@ impl Database {
             let mut insert = self.conn.prepare(
                 "INSERT INTO workout_strength_sets
                     (workout_id, set_index, action_code, exercise_key, muscle_group,
-                     reps, weight_value, weight_unit, weight_kg, duration_ms, avg_hr, calories_kcal)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                     reps, weight_value, weight_unit, weight_kg, duration_ms, avg_hr, calories_kcal,
+                     exercise_label)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             )?;
             for set in &decoded.strength_sets {
                 insert.execute(params![
@@ -496,6 +497,10 @@ impl Database {
                     set.duration_ms,
                     set.avg_hr,
                     set.calories_kcal,
+                    // 只有导入（训记）的组带名字；Zepp 的组名字按编号查目录，读时补、不落库。
+                    set.exercise_name
+                        .as_deref()
+                        .filter(|_| set.action_code < -1),
                 ])?;
             }
         }
@@ -633,7 +638,7 @@ impl Database {
             let mut stmt = self.conn.prepare(
                 "SELECT set_index, action_code, exercise_key, muscle_group,
                         reps, weight_value, weight_unit, weight_kg,
-                        duration_ms, avg_hr, calories_kcal
+                        duration_ms, avg_hr, calories_kcal, exercise_label
                  FROM workout_strength_sets
                  WHERE workout_id = ?1
                  ORDER BY set_index",
@@ -651,7 +656,7 @@ impl Database {
                     duration_ms: row.get(8)?,
                     avg_hr: row.get(9)?,
                     calories_kcal: row.get(10)?,
-                    exercise_name: None,
+                    exercise_name: row.get(11)?,
                     secondary_muscle_groups: Vec::new(),
                 })
             })?;
@@ -711,6 +716,18 @@ impl Database {
             rest_seconds,
             groups_json.as_deref().filter(|_| !from_file),
         );
+        // 导入（训记）的组自带动作名，按编号给汇总的那几行也带上。
+        if let Some(detail) = detail.as_mut() {
+            for group in &mut detail.exercise_groups {
+                if group.exercise_name.is_none() {
+                    group.exercise_name = detail
+                        .sets
+                        .iter()
+                        .find(|set| set.action_code == group.action_code)
+                        .and_then(|set| set.exercise_name.clone());
+                }
+            }
+        }
         // 动作目录缓存在就补上 Zepp 的动作名与主 / 辅肌群（读时补、不落库：
         // 目录晚到或更新后，老运动不用重放就能看到）。
         if let Some(detail) = detail.as_mut() {

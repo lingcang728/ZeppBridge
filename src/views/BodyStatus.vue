@@ -16,6 +16,7 @@ import SkeletonBlock from '../components/SkeletonBlock.vue';
 import Icon from '../components/Icon.vue';
 import TrendRangeBar from '../components/TrendRangeBar.vue';
 import MissingMetricsRow from '../components/MissingMetricsRow.vue';
+import WeighInPanel from '../components/body/WeighInPanel.vue';
 import { useTrendRange } from '../composables/useTrendRange';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { isDesktop, toUserMessage } from '../lib/bridge';
@@ -243,6 +244,8 @@ const groups = computed(() => ({
             />
           </div>
           <MissingMetricsRow :items="missingBody" />
+          <!-- 没有 Zepp 体重秤也能自己记；录错的、同步来的错误称重在这里删（只改本机）。 -->
+          <WeighInPanel />
       </SectionGroup>
       <SectionGroup :title="groups.intake.title" :summary="groups.intake.summary" icon="manual-entry" tone="training">
           <p v-if="!intakeCards.length" class="inline-alert" role="status" :data-focus-keys="groupKeys.intake">

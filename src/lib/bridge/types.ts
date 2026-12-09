@@ -573,6 +573,21 @@ export interface BridgeBackend {
   undoImportBatch(batchId: number): Promise<number>;
   /** 导入的运动各自的来源（workout_id → 来源）。 */
   workoutImportSources(): Promise<Record<string, import('../../types/imports').ImportSourceKey>>;
+  /** 训记的 Key 存没存（不回 Key 本身）。 */
+  xunjiState(): Promise<import('../../types/imports').XunjiState>;
+  /** 存训记的 Key（系统凭据库）。 */
+  xunjiSaveKey(key: string): Promise<void>;
+  xunjiForgetKey(): Promise<void>;
+  /** 拉训记最近 days 天（含今天）的训练，作为一批导入。 */
+  importXunji(days: number): Promise<import('../../types/imports').ImportReport>;
+  /** 最近的称重（新的在前），本机删掉的也在里面。 */
+  bodyWeighIns(limit?: number): Promise<import('../../types/bodyEntries').WeighIn[]>;
+  /** 记一次称重（at 是 RFC 3339），返回这一次的编号。 */
+  bodyEntryAdd(at: string, readings: { metric: string; value: number }[]): Promise<number>;
+  bodyEntryDelete(batchId: number): Promise<boolean>;
+  /** 本机删掉同步来的一次称重（重新同步也不会回来）。 */
+  bodyWeighInHide(timestamp: string): Promise<number>;
+  bodyWeighInRestore(timestamp: string): Promise<number>;
   /** 相册视图：按本地月份汇总的运动 / 睡眠，最新的月份在前。 */
   getWorkoutMonths(): Promise<import('../../types/album').WorkoutMonth[]>;
   getSleepMonths(): Promise<import('../../types/album').SleepMonth[]>;

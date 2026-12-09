@@ -65,6 +65,7 @@ pub fn draft_plan(
             PlanContext {
                 today,
                 max_hr: db.training_plan_max_hr()?,
+                hr_zones: db.training_plan_hr_zones()?,
             },
         );
         if !check.publishable() {

@@ -508,6 +508,7 @@ pub(super) fn run_tool(
         name if ANALYSIS_TOOLS.contains(&name) => run_analysis(db, name, args),
         "sync_now" => run_sync(db),
         "export_data" => run_export(db, args),
+        "import_xunji" => run_import_xunji(args),
         name if WRITE_TOOLS.contains(&name) => run_write(db, name, args),
         other => Err(CallFailure::plain(format!("没有名为 {other} 的工具。"))),
     }

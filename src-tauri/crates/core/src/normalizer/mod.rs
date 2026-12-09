@@ -21,6 +21,14 @@ mod parse;
 mod tests;
 mod wellness;
 
+/// 体重 / 体成分里这个指标的单位和可信范围（手动录入按它校验）。
+pub fn body_metric_spec(metric: &str) -> Option<(&'static str, (f64, f64))> {
+    wellness::BODY_METRICS
+        .iter()
+        .find(|spec| spec.metric == metric)
+        .map(|spec| (spec.unit, spec.range))
+}
+
 use band_items::*;
 use blood_pressure::*;
 pub use change_marks::WorkoutChangeMark;

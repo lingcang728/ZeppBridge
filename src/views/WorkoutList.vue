@@ -19,6 +19,7 @@ import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
 import { usePagedRecords } from '../composables/usePagedRecords';
 import { formatDate, formatDistance, formatDuration, formatTime, isFiniteNumber } from '../lib/format';
+import { distanceIsCredible } from '../lib/workoutTiming';
 import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutIcon, workoutTitle } from '../lib/workouts';
 import type { Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
@@ -275,15 +276,15 @@ const routeOf = (id: string) => shapes.value.get(id) ?? null;
 const TYPE_TONE = { 'outdoor-run': 'var(--activity)', 'outdoor-cycling': 'var(--pace)', 'body-activity': 'var(--calories)' } as const;
 const tileReading = (workout: Workout) => {
   const meters = workout.distance_meters;
-  if (isFiniteNumber(meters) && meters > 0) return formatDistance(meters);
   const minutes = workoutDurationMinutes(workout);
+  if (distanceIsCredible(meters, minutes)) return formatDistance(meters!);
   return minutes ? formatDuration(minutes) : workoutDisplayLabel(workout);
 };
 /** 小格底部那枚小胶囊：主读数是距离就写时长，主读数是时长就写均心率或消耗；都没有就写类型名。 */
 const tileNote = (workout: Workout) => {
   const meters = workout.distance_meters;
   const minutes = workoutDurationMinutes(workout);
-  if (isFiniteNumber(meters) && meters > 0 && minutes) return formatDuration(minutes);
+  if (distanceIsCredible(meters, minutes) && minutes) return formatDuration(minutes);
   if (isFiniteNumber(workout.avg_hr)) return t.value.avgHr(Math.round(workout.avg_hr));
   if (isFiniteNumber(workout.calories)) return `${Math.round(workout.calories)} kcal`;
   return workoutDisplayLabel(workout);
@@ -312,8 +313,8 @@ const trayMode = computed(() => (selecting.value ? { label: tools.value.done, ic
 const rowStats = (workout: Workout) => {
   const meters = workout.distance_meters;
   const minutes = workoutDurationMinutes(workout);
-  const first = isFiniteNumber(meters) && meters > 0
-    ? { label: t.value.colDistance, value: formatDistance(meters) }
+  const first = distanceIsCredible(meters, minutes)
+    ? { label: t.value.colDistance, value: formatDistance(meters!) }
     : isFiniteNumber(workout.calories) ? { label: 'kcal', value: String(Math.round(workout.calories)) } : { label: t.value.colDistance, value: '—' };
   return [
     { key: 'first', ...first },

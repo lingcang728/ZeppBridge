@@ -161,7 +161,7 @@ pub enum PlanStep {
         kind: String,
         /// `"20min"`、`"90s"`、`"1h"`、`"400m"`、`"5km"`。
         duration: String,
-        /// `"hr 135-150"`、`"pace 5:30-5:50"`、`"power 200-220"`；不写就是不设目标。
+        /// `"hr 135-150"`、`"hr zone 2"`、`"pace 5:30-5:50"`、`"power 200-220"`；不写就是不设目标。
         #[serde(default, skip_serializing_if = "Option::is_none")]
         target: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -315,9 +315,66 @@ pub enum StepLength {
 #[serde(rename_all = "snake_case", tag = "type")]
 pub enum Target {
     Open,
-    HeartRate { low: u16, high: u16 },
-    Pace { fast: u16, slow: u16 },
-    Power { low: u16, high: u16 },
+    /// `zone` 是按心率区间写的（`hr zone 2`）：`low` / `high` 是按手表下发的区间边界换算出来的，
+    /// 每次发布前重新换算（[`HrZones::refresh`]），区间随乳酸阈变了，重发一次就跟上。
+    /// 官方 V2 只收具体心率（`HEART_RATE_LAP`），没有「区间几」这种目标。
+    HeartRate {
+        low: u16,
+        high: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        zone: Option<u8>,
+    },
+    Pace {
+        fast: u16,
+        slow: u16,
+    },
+    Power {
+        low: u16,
+        high: u16,
+    },
+}
+
+/// 心率区间 1–5 的上界（bpm），取自手表随最近一次运动下发的区间（`workout_hr_zones`）。
+/// 区间 N 的范围是 `(上一档上界, 这一档上界]`，区间 1 的下界是第 0 档的上界。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HrZones {
+    /// 下标 0..=5 对应手表的第 0..=5 档。
+    pub upper_bounds: [u16; 6],
+}
+
+impl HrZones {
+    /// 第 `zone` 区（1–5）的心率范围。
+    pub fn range(&self, zone: u8) -> Option<(u16, u16)> {
+        if !(1..=5).contains(&zone) {
+            return None;
+        }
+        let low = self.upper_bounds[usize::from(zone) - 1];
+        let high = self.upper_bounds[usize::from(zone)];
+        (low > 0 && high > low).then_some((low, high))
+    }
+
+    /// 把一条训练里按区间写的目标换成当前的边界。
+    pub fn refresh(&self, workout: &mut Workout) {
+        let fix = |step: &mut Step| {
+            if let Target::HeartRate {
+                low,
+                high,
+                zone: Some(zone),
+            } = &mut step.target
+            {
+                if let Some((l, h)) = self.range(*zone) {
+                    *low = l;
+                    *high = h;
+                }
+            }
+        };
+        for node in &mut workout.steps {
+            match node {
+                StepNode::Step(step) => fix(step),
+                StepNode::Repeat { steps, .. } => steps.iter_mut().for_each(fix),
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

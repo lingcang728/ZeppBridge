@@ -1,6 +1,6 @@
 # ZeppBridge for local AI — guide
 
-ZeppBridge keeps the user's Zepp health and training data in a database on this computer. This MCP server reads it, and can write a few user-authored records that the user can undo in the desktop app. Nothing leaves the computer except `sync_now` (pulls from Zepp cloud) and `publish_training_plan` (sends a plan to the watch).
+ZeppBridge keeps the user's Zepp health and training data in a database on this computer. This MCP server reads it, and can write a few user-authored records that the user can undo in the desktop app. Nothing leaves the computer except `sync_now` (pulls from Zepp cloud), `import_xunji` (pulls from 训记 / Xunji) and `publish_training_plan` (sends a plan to the watch).
 
 ## Where to start
 
@@ -43,6 +43,7 @@ Every write below is recorded in a change ledger. The user can undo each one in 
 ## Actions (not in the ledger)
 
 - `sync_now` — pull new data from Zepp cloud, same path as `zeppbridge-cli sync`. Waits up to 45 s; `running` means it continues in the background, `deferred` means ZeppBridge is reorganising local data first. Many AI apps time out tool calls after 60 s — do not call it repeatedly. No new data is normal until the watch has synced to the Zepp App.
+- `import_xunji` — import the last `days` days (default 30, ≤ 366) of strength sessions from 训记 (Xunji, a lifting log app) into this computer only: exercise names, weight and reps per set (warm-up and unfinished sets left out). Never written to Zepp or the watch. Sessions overlapping a workout already here count as duplicates. `not_configured` / `key_rejected`: ask the user to paste their 训记 API key in ZeppBridge (Workouts → Import → 训记). The user undoes a batch in the desktop import list.
 - `export_data` — write a summary JSON of a date range (≤ 366 days, no routes) into the `exports` folder and return its name (relative to the data folder; no absolute paths are returned). Only when the user wants a file.
 
 ## Prompts

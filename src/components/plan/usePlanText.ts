@@ -67,7 +67,7 @@ export const usePlanText = () => {
 
   const target = (value: PlanStep['target']): string => {
     switch (value.type) {
-      case 'heart_rate': return t.value.targetHr(value.low, value.high);
+      case 'heart_rate': return value.zone ? `Z${value.zone} · ${t.value.targetHr(value.low, value.high)}` : t.value.targetHr(value.low, value.high);
       case 'pace': return t.value.targetPace(paceText(value.fast), paceText(value.slow));
       case 'power': return t.value.targetPower(value.low, value.high);
       default: return t.value.targetOpen;

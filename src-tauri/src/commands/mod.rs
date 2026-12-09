@@ -3,6 +3,7 @@ mod ai_handoff;
 mod ai_tasks;
 mod auth;
 mod backup;
+mod body_entries;
 mod cloud_companion;
 pub(crate) mod credential_recovery;
 mod data;
@@ -220,6 +221,9 @@ pub(crate) use backup::{
     cancel_pending_restore, create_manual_backup, get_pending_restore, get_restore_preview,
     list_backups, set_backup_pinned, stage_restore, verify_backup,
 };
+pub(crate) use body_entries::{
+    body_entry_add, body_entry_delete, body_weigh_in_hide, body_weigh_in_restore, body_weigh_ins,
+};
 pub(crate) use cloud_companion::{
     cloud_companion_open, cloud_companion_save_config, cloud_companion_setup,
     cloud_companion_state, cloud_companion_upload,
@@ -246,7 +250,8 @@ pub(crate) use data::{
 };
 pub(crate) use data_letters::{data_letters_mail_status, data_letters_state};
 pub(crate) use imports::{
-    export_for_unstrap, import_batches, import_workouts, undo_import_batch, workout_import_sources,
+    export_for_unstrap, import_batches, import_workouts, import_xunji, undo_import_batch,
+    workout_import_sources, xunji_forget_key, xunji_save_key, xunji_state,
 };
 pub(crate) use letters::{
     letters_send_reply, letters_state, letters_sync, workout_structure_sample,

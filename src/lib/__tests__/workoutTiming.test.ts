@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workoutTiming } from '../workoutTiming';
+import { distanceIsCredible, speedKmhFromPace, workoutTiming } from '../workoutTiming';
 
 const time = (minutes: number) => new Date(Date.UTC(2026, 8, 11, 0, minutes)).toISOString();
 const pause = (from: number, to: number) => ({ start_time: time(from), end_time: time(to), kind: 'manual' });
@@ -27,5 +27,19 @@ describe('workout timing', () => {
     expect(workoutTiming(time(0), time(30), 5000, [pause(-1, 40)])?.movingPace).toBeNull();
     expect(workoutTiming(time(30), time(0), 5000, [])).toBeNull();
     expect(workoutTiming('invalid', time(30), 5000, [])).toBeNull();
+  });
+  it('drops the few metres a stationary bike leaves behind instead of printing a 2833-minute pace', () => {
+    // 健身房固定单车：12 分钟只记下 4 米。
+    expect(distanceIsCredible(4, 12)).toBe(false);
+    expect(workoutTiming(time(0), time(13), 4, [pause(5, 6)])).toMatchObject({ movingPace: null, elapsedPace: null });
+    // 最慢的散步（2 km/h）、只有距离没有时长的记录照常。
+    expect(distanceIsCredible(1000, 30)).toBe(true);
+    expect(distanceIsCredible(1000, null)).toBe(true);
+    expect(distanceIsCredible(0, 30)).toBe(false);
+  });
+  it('turns pace into speed for rides', () => {
+    expect(speedKmhFromPace(2)).toBe(30);
+    expect(speedKmhFromPace(0)).toBeNull();
+    expect(speedKmhFromPace(null)).toBeNull();
   });
 });

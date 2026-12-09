@@ -8,9 +8,9 @@ import { hrZoneColor } from '../lib/metricTone';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { formatDistance, formatNumber, isFiniteNumber } from '../lib/format';
 import { formatPaceSeconds } from '../lib/metricSeries';
-import { elevationUnitLabel, paceAxisLabel, paceMinutesPerBigUnit, paceUnitLabel, toElevation } from '../lib/units';
+import { elevationUnitLabel, paceAxisLabel, paceMinutesPerBigUnit, paceUnitLabel, speedUnitLabel, toElevation, toSpeed } from '../lib/units';
 import { deviceImageFor } from '../lib/deviceImages';
-import { workoutTiming } from '../lib/workoutTiming';
+import { distanceIsCredible, speedKmhFromPace, workoutTiming } from '../lib/workoutTiming';
 import { buildRouteCanvas } from '../lib/workoutRoute';
 import { chartStats, lineOption, paceSeconds, sampleSeries, type ChartBand, type ChartDetail, type ChartPoint } from '../lib/workoutCharts';
 import { elevationAxis, paceAxis } from '../lib/chartAxis';
@@ -76,6 +76,12 @@ export const useWorkoutPresentation = (
     ? formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })
     : t.value.notProvided;
 
+  /** 骑行类显示速度：入参同样是每公里分钟，换成当前单位的每小时距离。 */
+  const speedText = (minutesPerKm?: number | null): string => {
+    const kmh = speedKmhFromPace(minutesPerKm);
+    return kmh === null ? t.value.notProvided : `${numberValue(toSpeed(kmh), 1)} ${speedUnitLabel()}`;
+  };
+
   const paceLabel = computed(() => {
     const raw = workout.value?.pace;
     if (typeof raw === 'string' && raw.trim()) return raw.trim();
@@ -84,8 +90,8 @@ export const useWorkoutPresentation = (
   });
 
   /* 只看 key，不看显示名——名字跟着界面语言变，图标不该跟着变。 */
-  const workoutArt = computed<DesignIconName>(() =>
-    (/cycl|ride|bike|bmx|spinning/.test(displayType.value.toLowerCase()) ? 'outdoor-cycling' : 'outdoor-run'));
+  const cycling = computed(() => /cycl|ride|bike|bmx|spinning/.test(displayType.value.toLowerCase()));
+  const workoutArt = computed<DesignIconName>(() => (cycling.value ? 'outdoor-cycling' : 'outdoor-run'));
   const deviceName = computed(() => deviceNameText(device.value) || t.value.deviceNameMissing);
   /* 这张图必须跟着这条记录**实际**是哪台表走。以前硬写死了一张 T-Rex 3。 */
   const deviceImage = computed(() => deviceImageFor(device.value.kind, device.value.image_key));
@@ -93,10 +99,14 @@ export const useWorkoutPresentation = (
 
   /* 判断依据是这条记录**有没有距离**，不是运动类型白名单：室内跑有距离，
      而户外的力量训练没有，按类型列名单迟早会两头都判错。 */
-  const hasDistance = computed(() => isFiniteNumber(workout.value?.distance_meters) && (workout.value?.distance_meters ?? 0) > 0);
   const timing = computed(() => workout.value && (series.value || workout.value.moving_seconds != null)
     ? workoutTiming(workout.value.start_time, workout.value.end_time, workout.value.distance_meters, series.value?.pauses ?? [], workout.value.moving_seconds)
     : null);
+  /* 器械上（固定单车、划船机）表只记下几米，距离不可信时整组距离 / 配速都不出（lib/workoutTiming）。 */
+  const hasDistance = computed(() => distanceIsCredible(
+    workout.value?.distance_meters,
+    timing.value ? (timing.value.movingMinutes > 0 ? timing.value.movingMinutes : timing.value.elapsedMinutes) : durationMinutes.value,
+  ));
 
   const heroMetrics = computed<HeroMetric[]>(() => {
     const item = workout.value;
@@ -138,8 +148,14 @@ export const useWorkoutPresentation = (
       { label: t.value.metricDuration, value: formatClock(durationMinutes.value), ...glyphFields(WORKOUT_GLYPH.time) },
       ...timingMetrics,
       hr(t.value.metricAvgHr, item.avg_hr, WORKOUT_GLYPH.hr),
-      { label: hasPauses ? t.value.metricMovingPace : t.value.metricAvgPace, value: hasPauses ? paceText(timing.value!.movingPace) : resolvedPace, ...glyphFields(WORKOUT_GLYPH.pace) },
-      ...(hasPauses ? [{ label: t.value.metricElapsedPace, value: paceText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
+      ...(cycling.value ? [
+        /* 骑行看速度，不看配速（和 Zepp、爬升卡一致）。平均速度 = 距离 ÷ 运动时间。 */
+        { label: hasPauses ? t.value.metricMovingSpeed : t.value.metricAvgSpeed, value: speedText(timing.value?.movingPace ?? summary?.average_pace), ...glyphFields(WORKOUT_GLYPH.pace) },
+        ...(hasPauses ? [{ label: t.value.metricElapsedSpeed, value: speedText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
+      ] : [
+        { label: hasPauses ? t.value.metricMovingPace : t.value.metricAvgPace, value: hasPauses ? paceText(timing.value!.movingPace) : resolvedPace, ...glyphFields(WORKOUT_GLYPH.pace) },
+        ...(hasPauses ? [{ label: t.value.metricElapsedPace, value: paceText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
+      ]),
       { label: t.value.metricAscent, value: isFiniteNumber(gain) ? numberValue(toElevation(gain)) : t.value.notProvided, unit: isFiniteNumber(gain) ? elevationUnitLabel() : undefined, ...glyphFields(WORKOUT_GLYPH.ascent) },
       { label: 'VO₂ Max', value: numberValue(item.vo2max), tone: 'sleep', icon: 'vo2-max' },
       { label: t.value.metricTrainingLoad, value: numberValue(item.training_load), tone: 'training', icon: 'training-load' },

@@ -231,6 +231,8 @@ impl Database {
              FROM import_batches b
              LEFT JOIN workout_imports i ON i.batch_id = b.id
              LEFT JOIN workouts w ON w.workout_id = i.workout_id
+             -- 手动录入的体重一条一批，在身体页里管，不进导入记录。
+             WHERE b.source <> 'manual'
              GROUP BY b.id ORDER BY b.id DESC",
         )?;
         let rows = stmt.query_map([], |row| {

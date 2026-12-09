@@ -32,6 +32,19 @@ fn readiness_item() -> Value {
     })
 }
 
+/// 东八区早上 6:30 出的准备度归在当天，不按 UTC 切到前一天。时区只在 `value.timezoneId` 里。
+#[test]
+fn early_morning_readiness_lands_on_the_local_day() {
+    let mut item = readiness_item();
+    // 2026-12-08 06:30 +08:00 = 2026-12-07 22:30 UTC；value.timestamp 是当天本地零点。
+    item["timestamp"] = json!(1_796_682_600_000i64);
+    item["value"]["timestamp"] = json!(1_796_659_200_000i64);
+    item["value"]["timestampUpdate"] = json!(1_796_682_600_000i64);
+    let rows = Normalizer::normalize_daily_summary(&json!({ "items": [item] })).unwrap();
+    let readiness = rows.iter().find(|row| row.metric == "readiness").unwrap();
+    assert_eq!(readiness.date, "2026-12-08");
+}
+
 /// 睡眠期 HRV / 静息心率、两个基线、AHI 基线：报文里一直有，v20 之前
 /// 一条都没进过库。
 #[test]

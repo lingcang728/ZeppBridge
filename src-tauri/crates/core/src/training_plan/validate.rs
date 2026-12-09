@@ -10,8 +10,8 @@
 
 use super::parse::{parse_duration, parse_target};
 use super::{
-    Activity, Intensity, PlanDocument, PlanStep, PlanWorkout, Sport, Step, StepLength, StepNode,
-    Target, Variant, Workout, MAX_DAYS_AHEAD, VERIFIED, WATCH_NAME_CHARS,
+    Activity, HrZones, Intensity, PlanDocument, PlanStep, PlanWorkout, Sport, Step, StepLength,
+    StepNode, Target, Variant, Workout, MAX_DAYS_AHEAD, VERIFIED, WATCH_NAME_CHARS,
 };
 use chrono::{Duration, NaiveDate};
 use serde::Serialize;
@@ -24,6 +24,8 @@ pub struct PlanContext {
     pub today: NaiveDate,
     /// 用户的最大心率。没有就按 220 兜底——只拦明显写错的数字，不替用户定上限。
     pub max_hr: Option<u16>,
+    /// 手表最近下发的心率区间边界；按区间写目标（`hr zone 2`）时用它换算。没有就不能按区间写。
+    pub hr_zones: Option<HrZones>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -730,13 +732,38 @@ fn check_single(
     }
 
     let max_hr = context.max_hr.unwrap_or(FALLBACK_MAX_HR);
-    let parsed_target = parse_target(target.as_deref());
+    let mut parsed_target = parse_target(target.as_deref());
+    let mut zone_unknown = false;
+    if let Some(Target::HeartRate {
+        low,
+        high,
+        zone: Some(zone),
+    }) = &mut parsed_target
+    {
+        match context.hr_zones.and_then(|zones| zones.range(*zone)) {
+            Some((l, h)) => {
+                *low = l;
+                *high = h;
+            }
+            None => {
+                push(
+                    Severity::Error,
+                    "ui.training_plan.issue.hr_zone_unknown",
+                    "还不知道你的心率区间：先同步一次带心率的运动，或者直接写 hr 135-150".into(),
+                    json!({ "zone": zone }),
+                );
+                parsed_target = None;
+                zone_unknown = true;
+            }
+        }
+    }
     match parsed_target {
+        None if zone_unknown => {}
         None => push(
             Severity::Error,
             "ui.training_plan.issue.bad_target",
             format!(
-                "看不懂这个目标：{}（写成 hr 135-150、pace 5:30-5:50 或 power 200-220）",
+                "看不懂这个目标：{}（写成 hr 135-150、hr zone 2、pace 5:30-5:50 或 power 200-220）",
                 target.as_deref().unwrap_or_default()
             ),
             json!({ "value": target }),
@@ -747,7 +774,9 @@ fn check_single(
             "不设目标的步骤还没在手表上核实过，先给一个心率区间".into(),
             json!({}),
         ),
-        Some(Target::HeartRate { low, high }) if low < MIN_HR || high > max_hr || low == high => {
+        Some(Target::HeartRate { low, high, .. })
+            if low < MIN_HR || high > max_hr || low == high =>
+        {
             push(
                 Severity::Error,
                 "ui.training_plan.issue.hr_out_of_range",

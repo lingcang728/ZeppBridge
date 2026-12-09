@@ -50,6 +50,7 @@ mod cmd_serve;
 mod cmd_status;
 mod cmd_sync;
 mod cmd_workout_edit;
+mod cmd_xunji;
 mod exit;
 mod headless_official;
 #[cfg(test)]
@@ -127,6 +128,7 @@ Commands:
   analyze             Strength progress, same-route, zone-week and period comparisons (no network)
   export              Export local data as JSON / CSV / GPX / FIT
   fit-override        Replace a workout with a corrected .fit on this machine, undo, or list
+  import-xunji        Import recent strength sessions from 训记 (Xunji) into this machine only
   set-type            Correct local workout types: --workout ID (repeatable) --type TYPE | --clear
   hide                Hide local workouts: --workout ID (repeatable); --list lists hidden workouts
   restore             Restore hidden workouts: --workout ID (repeatable)
@@ -186,6 +188,11 @@ export options:
   --include-hidden          Also export naps hidden as misdetected (JSON marks
                             each one hidden_by_user)
   --out <path>              Default: write to stdout
+
+import-xunji options:
+  --days <N>                Today and the N-1 days before; 1-366 (default 30)
+  --json                    Emit added / duplicate / unreadable counts
+                            Uses the API key saved in the desktop app. Not written to Zepp.
 
 analyze options (read-only; the same analysis as the MCP tools):
   analyze strength          --action <code> | --muscle <group>, --days <N> (default 84),
@@ -292,6 +299,7 @@ fn run(args: &[String]) -> u8 {
         "analyze" => cmd_analyze::cmd_analyze(rest),
         "export" => cmd_export(rest),
         "fit-override" => cmd_fit_override(rest),
+        "import-xunji" => cmd_xunji::cmd_import_xunji(rest),
         "set-type" | "hide" | "restore" => cmd_workout_edit::cmd_workout_edit(command, rest),
         "shoes" | "races" => cmd_logbook::cmd_logbook(command, rest),
         "serve" => cmd_serve::cmd_serve(rest),

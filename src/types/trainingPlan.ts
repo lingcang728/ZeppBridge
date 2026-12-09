@@ -38,7 +38,8 @@ export type PlanStepLength = { type: 'time'; seconds: number } | { type: 'distan
 
 export type PlanTarget =
   | { type: 'open' }
-  | { type: 'heart_rate'; low: number; high: number }
+  /** `zone`：按心率区间写的（hr zone 2），low / high 是按手表区间换算出来的、每次发布前重算。 */
+  | { type: 'heart_rate'; low: number; high: number; zone?: number }
   | { type: 'pace'; fast: number; slow: number }
   | { type: 'power'; low: number; high: number };
 

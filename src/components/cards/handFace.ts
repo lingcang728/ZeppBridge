@@ -5,6 +5,7 @@
 import type { IconName } from '../Icon.vue';
 import { AI_TASK_CATEGORY_META } from '../../lib/aiTask/categories';
 import { formatDistance, formatDuration, formatNumber } from '../../lib/format';
+import { distanceIsCredible } from '../../lib/workoutTiming';
 import { metricColor } from '../../lib/metricTone';
 import { kgIn } from '../../lib/strengthFormat';
 import { formatPaceSeconds } from '../../lib/metricSeries';
@@ -59,7 +60,7 @@ export const handFace = (card: HandCard, t: HandsText, lines?: HandLines | null)
   const w = card.workout;
   if (card.lift) return liftFace(card.lift, top, title, w.duration_s);
   const family = familyOf(w.workout_type);
-  const hasDistance = (w.distance_m ?? 0) > 0;
+  const hasDistance = distanceIsCredible(w.distance_m, w.duration_s / 60);
   const value = hasDistance ? formatDistance(w.distance_m ?? undefined) : formatDuration(w.duration_s / 60);
   const pace = family === 'run' ? paceOf(w) : null;
   const note = pace !== null ? `${formatPaceSeconds(pace)}${paceUnitLabel()}`

@@ -25,7 +25,7 @@ const paceText = (seconds: number) => `${Math.floor(seconds / 60)}:${pad(seconds
 /** 目标 → 书写格式；不设目标返回 undefined（原文里不写 target）。 */
 export const targetText = (target: PlanTarget): string | undefined => {
   switch (target.type) {
-    case 'heart_rate': return `hr ${target.low}-${target.high}`;
+    case 'heart_rate': return target.zone ? `hr zone ${target.zone}` : `hr ${target.low}-${target.high}`;
     case 'pace': return `pace ${paceText(target.fast)}-${paceText(target.slow)}`;
     case 'power': return `power ${target.low}-${target.high}`;
     default: return undefined;

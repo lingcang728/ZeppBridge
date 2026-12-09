@@ -1,4 +1,5 @@
-//! 从别处导入运动（批次 7）：GPX / FIT / Strava 整包 / Apple 健康。读文件和落库都在本机，不联网。
+//! 从别处导入运动（批次 7）：GPX / FIT / Strava 整包 / Apple 健康，读文件和落库都在本机，不联网；
+//! 训记（力量训练 App）走它的 Open API 联网拉，落库同样只在本机。
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -7,7 +8,7 @@ use crate::app_state::AppState;
 use crate::commands::{join_blocking, spawn_independent_read, spawn_independent_write};
 use crate::ipc_error::AppError;
 use chrono::Utc;
-use zeppbridge_core::import::{read_import_file, ImportReadError, ImportSource, ParsedFile};
+use zeppbridge_core::import::{read_import_file, xunji, ImportReadError, ImportSource, ParsedFile};
 use zeppbridge_core::storage::imports::{ImportBatch, ImportReport};
 use zeppbridge_core::storage::write_lock::WritePurpose;
 
@@ -135,4 +136,99 @@ pub async fn export_for_unstrap(
         workouts: export.workouts,
         heart_rate_points: export.heart_rate_points,
     })
+}
+
+/// 训记 Key 存没存（不回 Key 本身）。
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct XunjiState {
+    pub has_key: bool,
+    /// 当前凭据存储能不能按名字存（环境变量后端不能）。
+    pub credential_store_ok: bool,
+}
+
+fn xunji_store_error(code: &'static str) -> AppError {
+    let message = match code {
+        "err.import.xunji_key_invalid" => "这不像训记的 Key",
+        "err.import.xunji_store_unnamed" => "当前的凭据存储不能保存训记的 Key",
+        _ => "训记的 Key 没能存进系统凭据库",
+    };
+    AppError::new(code, message)
+}
+
+#[tauri::command]
+pub async fn xunji_state(
+    state: tauri::State<'_, AppState>,
+) -> std::result::Result<XunjiState, AppError> {
+    let dir = state.data_dir.clone();
+    join_blocking(
+        tokio::task::spawn_blocking(move || {
+            let credentials = zeppbridge_core::auth::default_credential_backend_in(&dir);
+            XunjiState {
+                has_key: xunji::read_key(credentials.as_ref()).is_some(),
+                credential_store_ok: credentials.supports_named_entries(),
+            }
+        })
+        .await,
+    )
+}
+
+#[tauri::command]
+pub async fn xunji_save_key(
+    state: tauri::State<'_, AppState>,
+    key: String,
+) -> std::result::Result<(), AppError> {
+    let dir = state.data_dir.clone();
+    join_blocking(
+        tokio::task::spawn_blocking(move || {
+            let credentials = zeppbridge_core::auth::default_credential_backend_in(&dir);
+            xunji::store_key(credentials.as_ref(), &key).map_err(xunji_store_error)
+        })
+        .await,
+    )?
+}
+
+#[tauri::command]
+pub async fn xunji_forget_key(
+    state: tauri::State<'_, AppState>,
+) -> std::result::Result<(), AppError> {
+    let dir = state.data_dir.clone();
+    join_blocking(
+        tokio::task::spawn_blocking(move || {
+            let credentials = zeppbridge_core::auth::default_credential_backend_in(&dir);
+            xunji::forget_key(credentials.as_ref()).map_err(xunji_store_error)
+        })
+        .await,
+    )?
+}
+
+/// 拉训记最近 `days` 天（含今天）的训练，作为一批导入。
+#[tauri::command]
+pub async fn import_xunji(
+    state: tauri::State<'_, AppState>,
+    days: u32,
+) -> std::result::Result<ImportReport, AppError> {
+    let dir = state.data_dir.clone();
+    let key = join_blocking(
+        tokio::task::spawn_blocking(move || {
+            let credentials = zeppbridge_core::auth::default_credential_backend_in(&dir);
+            xunji::read_key(credentials.as_ref())
+        })
+        .await,
+    )?
+    .ok_or_else(|| AppError::new("err.import.xunji_no_key", "还没填训记的 Key"))?;
+    let (from, to) = xunji::recent_range(chrono::Local::now().date_naive(), days);
+    let parsed = xunji::fetch_range(&key, from, to).await.map_err(|error| {
+        let message = match error {
+            xunji::XunjiError::Auth => "训记不认这个 Key",
+            xunji::XunjiError::Network => "连不上训记",
+            xunji::XunjiError::RateLimited => "训记说请求太频繁，等一分钟再试",
+            xunji::XunjiError::Upstream(_) => "训记返回了错误",
+        };
+        AppError::new(error.code(), message)
+    })?;
+    let label = xunji::batch_label(from, to);
+    spawn_independent_write(state.data_dir.clone(), WritePurpose::Metadata, move |db| {
+        db.import_activities(ImportSource::Xunji, Some(&label), parsed, Utc::now())
+    })
+    .await
 }

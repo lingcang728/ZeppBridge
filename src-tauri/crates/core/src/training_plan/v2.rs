@@ -225,7 +225,7 @@ fn step_json(order: usize, step: &Step) -> Value {
     let (target_type, low, high) = match step.target {
         // R3 实测：low = high = 0 显示为没有目标。
         Target::Open => ("OPEN", json!(0), json!(0)),
-        Target::HeartRate { low, high } => ("HEART_RATE_LAP", json!(low), json!(high)),
+        Target::HeartRate { low, high, .. } => ("HEART_RATE_LAP", json!(low), json!(high)),
         Target::Power { low, high } => ("POWER_LAP", json!(low), json!(high)),
         // 速度（米/秒）：慢配速是低速，按正序发（服务端写反也会纠正，但不依赖它）。
         Target::Pace { fast, slow } => (

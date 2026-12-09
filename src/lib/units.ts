@@ -107,6 +107,10 @@ export const distanceUnitOptionLabel = (unit: DistanceUnit): string => {
 
 /** 配速后缀：`/km` / `/mi`。 */
 export const paceUnitLabel = (): string => (imperial() ? '/mi' : '/km');
+/** 速度单位：`km/h` / `mph`。两边界面都写符号，和配速后缀一个道理。 */
+export const speedUnitLabel = (): string => (imperial() ? 'mph' : 'km/h');
+/** 千米每小时 → 当前单位的速度数值。 */
+export const toSpeed = (kmh: number): number => (imperial() ? (kmh * 1000) / METRES_PER_MILE : kmh);
 /** 图表轴上的配速单位：`min/km` / `min/mi`。 */
 export const paceAxisLabel = (): string => (imperial() ? 'min/mi' : 'min/km');
 

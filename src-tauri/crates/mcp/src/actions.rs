@@ -1,4 +1,4 @@
-//! 本地 AI 的两个动作（3.1.2）：触发一次云端同步、把一段日子导出成文件。
+//! 本地 AI 的动作：触发一次云端同步、把一段日子导出成文件、从训记导入力量训练。
 //!
 //! 它们不改用户写的记录，所以不进改动账本。
 //!
@@ -14,7 +14,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration as StdDuration, Instant};
 use zeppbridge_core::models::{ExportDetail, ExportScope, ExportSelection};
 
-pub(super) const ACTION_TOOLS: [&str; 2] = ["sync_now", "export_data"];
+pub(super) const ACTION_TOOLS: [&str; 3] = ["sync_now", "export_data", "import_xunji"];
 
 const SYNC_WAIT: StdDuration = StdDuration::from_secs(45);
 
@@ -116,6 +116,82 @@ fn wait_for_sync(mut child: Child, wait: StdDuration) -> Result<Value, CallFailu
                         "note": "同步还在后台进行（大段历史可能要几分钟）。稍后用 get_data_health 看最近一次同步的时间和结果，不要重复触发。",
                     })),
                     Err(error) => Err(CallFailure::plain(format!("等待同步结果失败：{error}"))),
+                };
+            }
+        }
+    }
+}
+
+/// 训记导入：和桌面端同一条 core 路径，由 CLI 的 `import-xunji` 联网拉、落库。
+/// Key 只在桌面端填；导入的运动只进本机，在桌面端的导入记录里能整批撤销。
+pub(super) fn run_import_xunji(args: &Value) -> Result<Value, CallFailure> {
+    let days = match args.get("days") {
+        None | Some(Value::Null) => 30,
+        Some(value) => value
+            .as_u64()
+            .filter(|days| (1..=366).contains(days))
+            .ok_or_else(|| CallFailure::plain("days 要是 1–366 的整数"))?,
+    };
+    let Some(cli) = cli_path() else {
+        return Err(CallFailure::coded(
+            "err.mcp.cli_missing",
+            "这份 zeppbridge-mcp 旁边没有 zeppbridge-cli，无法导入。请让用户在 ZeppBridge 的运动页「导入」里点训记。".into(),
+        ));
+    };
+    let mut command = Command::new(cli);
+    command
+        .args(["import-xunji", "--json", "--days", &days.to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    let mut child = command
+        .spawn()
+        .map_err(|error| CallFailure::plain(format!("启动 zeppbridge-cli 失败：{error}")))?;
+    let mut stdout = child.stdout.take().expect("stdout is piped");
+    let report_reader = std::thread::spawn(move || {
+        use std::io::Read as _;
+        let mut bytes = Vec::new();
+        stdout.read_to_end(&mut bytes).ok()?;
+        serde_json::from_slice::<Value>(&bytes).ok()
+    });
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let report = report_reader.join().ok().flatten().unwrap_or(Value::Null);
+                let state = match (status.code(), report["errorKind"].as_str()) {
+                    (Some(0), _) => "done",
+                    (_, Some("xunji_auth")) => "key_rejected",
+                    (Some(3), _) => "not_configured",
+                    (Some(4), _) => "busy",
+                    (Some(5), _) => "upstream_error",
+                    _ => "failed",
+                };
+                return Ok(json!({
+                    "state": state,
+                    "report": report,
+                    "note": "导入的训练只在本机，不写回 Zepp 云端和手表；和本机已有运动时间重叠的算重复、不导入。                             not_configured / key_rejected：请用户在 ZeppBridge 运动页「导入 → 训记」里填训记 App 里申请的 Key。",
+                }));
+            }
+            Ok(None) if started.elapsed() < SYNC_WAIT => {
+                std::thread::sleep(StdDuration::from_millis(250));
+            }
+            other => {
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                    let _ = report_reader.join();
+                });
+                return match other {
+                    Ok(_) => Ok(json!({
+                        "state": "running",
+                        "note": "还在后台拉（训记按日期限频，天数多会慢）。稍后用 list_workouts 看，不要重复触发。",
+                    })),
+                    Err(error) => Err(CallFailure::plain(format!("等待导入结果失败：{error}"))),
                 };
             }
         }

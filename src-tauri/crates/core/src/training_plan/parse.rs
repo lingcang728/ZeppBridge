@@ -90,11 +90,25 @@ pub fn parse_target(text: Option<&str>) -> Option<Target> {
         return Some(Target::Open);
     }
     let (kind, range) = text.split_once(char::is_whitespace)?;
+    if matches!(kind, "hr" | "heart_rate" | "zone") {
+        if let Some(zone) = zone_number(kind, range) {
+            // 边界要等有了手表的区间才知道（validate 里换算），这里先占位。
+            return Some(Target::HeartRate {
+                low: 0,
+                high: 0,
+                zone: Some(zone),
+            });
+        }
+    }
     let (low, high) = range.trim().split_once('-')?;
     match kind {
         "hr" | "heart_rate" => {
             let (low, high) = ordered(low.trim().parse().ok()?, high.trim().parse().ok()?);
-            Some(Target::HeartRate { low, high })
+            Some(Target::HeartRate {
+                low,
+                high,
+                zone: None,
+            })
         }
         "power" => {
             let (low, high) = ordered(low.trim().parse().ok()?, high.trim().parse().ok()?);
@@ -106,6 +120,22 @@ pub fn parse_target(text: Option<&str>) -> Option<Target> {
         }
         _ => None,
     }
+}
+
+/// `hr zone 2` / `hr z2` / `zone 2` 里的区间号；`kind` 之后的那一段传进来。只认 1–5。
+fn zone_number(kind: &str, rest: &str) -> Option<u8> {
+    let rest = rest.trim();
+    // `zone 2` 这种写法 kind 已经是 zone，剩下的就是数字本身；`hr` 后面必须写明 zone / z，
+    // 免得把手滑的 `hr 2` 当成区间。
+    let digits = if kind == "zone" {
+        rest
+    } else {
+        rest.strip_prefix("zone")
+            .or_else(|| rest.strip_prefix('z'))?
+            .trim()
+    };
+    let zone: u8 = digits.parse().ok()?;
+    (1..=5).contains(&zone).then_some(zone)
 }
 
 /// `"5:30"` → 330 秒。秒数必须是两位以内且小于 60。

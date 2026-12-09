@@ -1,6 +1,12 @@
-/** 从别处导入的运动（GPX / FIT / Strava 整包 / Apple 健康 / unstrap 备份）。和后端 core::storage::imports 同形。 */
+/** 从别处导入的运动（GPX / FIT / Strava 整包 / Apple 健康 / unstrap 备份 / 训记）。和后端 core::storage::imports 同形。 */
 
-export type ImportSourceKey = 'gpx' | 'fit' | 'strava' | 'apple_health' | 'unstrap';
+export type ImportSourceKey = 'gpx' | 'fit' | 'strava' | 'apple_health' | 'unstrap' | 'xunji';
+
+/** 训记（力量训练 App）的 Key 存没存（后端 commands/imports.rs 的 XunjiState）。 */
+export interface XunjiState {
+  has_key: boolean;
+  credential_store_ok: boolean;
+}
 
 /** Beta 实验室：给 unstrap 的导出包（后端 commands/imports.rs 的 UnstrapExportResult）。 */
 export interface UnstrapExportResult {
