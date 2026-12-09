@@ -1,4 +1,5 @@
-"""Record complete journeys from the current app, in every locale and theme.
+"""Record the overview journey from the current app, in every locale and theme.
+The landing page shows the hero stills (overview window, sleep and steps cards) cut from this scene; chapter demos run live.
 Uses installed Playwright, Chromium and ffmpeg. No network, account or deployment.
 python scripts/site/capture-features.py --all --url http://127.0.0.1:1532
 Only invalidated dependency fingerprints are recorded. --force rebuilds selected clips.
@@ -15,13 +16,9 @@ RAW = ROOT / '.site-cache/capture'
 FIXED = datetime.datetime(2026, 10, 8, 4, 8, tzinfo=datetime.timezone.utc)
 LANGUAGES = ['zh', 'en', 'es', 'fr', 'de', 'nl', 'pt-BR', 'pt-PT', 'ru', 'hi-IN', 'it', 'pl', 'ko', 'ca', 'ja', 'zh-TW']
 THEMES = ['light', 'dark']
-SCENES = {'overview': '/', 'sleep': '/sleep', 'workouts': '/workouts', 'ai': '/ai', 'plan': '/ai/plan'}
+SCENES = {'overview': '/'}
 ENTRIES = {
  'overview': ['views/Overview.vue', 'views/SleepDetail.vue', 'views/Settings.vue'],
- 'sleep': ['views/SleepList.vue', 'views/SleepDetail.vue'],
- 'workouts': ['views/WorkoutList.vue', 'views/WorkoutDetail.vue'],
- 'ai': ['views/AiComposer.vue', 'views/ai/AiPlanWeek.vue'],
- 'plan': ['views/ai/AiPlanWeek.vue', 'views/ai/AiPlanDay.vue'],
 }
 # Only a Windows default: on Linux / macOS a Windows path makes Playwright look for its ffmpeg under the checkout.
 if os.name == 'nt':
@@ -80,11 +77,6 @@ def scroll(page, top):
     page.wait_for_timeout(1400)
 
 
-def hold(page, selector):
-    page.locator(selector).focus()
-    page.keyboard.down('Enter'); page.wait_for_timeout(1000); page.keyboard.up('Enter')
-
-
 def actions(page, scene):
     page.wait_for_timeout(1800)
     if scene == 'overview':
@@ -94,38 +86,6 @@ def actions(page, scene):
         page.locator('.list-open').nth(2).click(position={'x': 60, 'y': 12})
         page.wait_for_timeout(2100)
         go(page, '/')
-    elif scene in ['sleep', 'workouts']:
-        page.locator(f'a[href^="/{scene}/"]').first.click()
-        page.wait_for_timeout(2200)
-        assert page.locator('.main-content').inner_text().strip()
-        scroll(page, 520); page.wait_for_timeout(1900)
-        scroll(page, 1080); page.wait_for_timeout(1200)
-        scroll(page, 0); page.wait_for_timeout(1200)
-        go(page, SCENES[scene])
-    elif scene == 'ai':
-        # Cards intentionally float continuously; they never pass Playwright's stable check.
-        page.locator('.slot-button').first.click(force=True); page.wait_for_timeout(1800)
-        page.keyboard.press('Escape'); page.wait_for_timeout(1400)
-        hold(page, 'button.lock')
-        # The hold opens the sample conversation (DemoConversation); sending plays it out and hands the plan back.
-        page.wait_for_selector('dialog[open] .conversation-send', timeout=15000)
-        page.wait_for_timeout(1900)
-        page.evaluate('window.__ZB_DEMO_PACE__ = 0.4')  # Same compression as the landing film; the site demo keeps 1x.
-        page.locator('dialog[open] .conversation-send').click()
-        page.wait_for_function('location.pathname === "/ai/plan"', timeout=60000)
-        page.wait_for_timeout(2300)
-        go(page, '/ai')
-    else:
-        page.locator('.future-day').filter(has=page.locator('.day-art svg.shape')).first.click()
-        page.wait_for_timeout(2000); scroll(page, 370); page.wait_for_timeout(1400)
-        go(page, '/ai/plan')
-        hold(page, '.hold-button')
-        page.wait_for_function('window.__ZB_DEMO_API__.plan.state().drafts.length === 0')
-        page.wait_for_timeout(2200)
-        # End on the delivered week. Undo now sits in the status chip's GlassPopover, which positions itself from
-        # unzoomed viewport maths and lands off-frame under the 2x documentElement zoom used for recording.
-        assert page.evaluate('window.__ZB_DEMO_API__.plan.state().last_publish.kind') != 'undo'
-        page.wait_for_timeout(1600)
     page.wait_for_timeout(1900)  # Finish the transition and leave the completed result readable.
 
 
@@ -205,6 +165,7 @@ def main():
     MEDIA.mkdir(parents=True,exist_ok=True); RAW.mkdir(parents=True,exist_ok=True)
     manifest = MEDIA/'manifest.json'
     rows = json.loads(manifest.read_text(encoding='utf-8')) if manifest.exists() else []
+    rows = [r for r in rows if r['id'] in SCENES]  # Drop rows of scenes that are no longer recorded.
     selected_languages = list(dict.fromkeys(args.languages or LANGUAGES))
     selected = [(s,l,t) for l in selected_languages for t in THEMES for s in SCENES] if args.all or args.languages else [(args.scene,args.language,args.theme)]
     hashes = {(s,l):fingerprint(s,l) for s,l in dict.fromkeys((s,l) for s,l,t in selected)}
@@ -231,7 +192,7 @@ def main():
                 raise
             rows = [r for r in rows if (r['id'],r['language'],r['theme']) != item] + [row]
             manifest.write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-            print(f"{len(rows)}/100 {row['mp4']}: {row['duration']:.1f}s, {row['bytes']//1024} KiB",flush=True)
+            print(f"{len(rows)}/{len(LANGUAGES)*len(THEMES)*len(SCENES)} {row['mp4']}: {row['duration']:.1f}s, {row['bytes']//1024} KiB",flush=True)
     selected_keys = set(selected)
     selected_rows = [row for row in rows if (row['id'],row['language'],row['theme']) in selected_keys]
     assert len(selected_rows) == len(selected)

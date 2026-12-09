@@ -13,19 +13,11 @@ const mainIndex = ref(0);
 const sleepIndex = ref(0);
 const stepsIndex = ref(0);
 
-// 主题分色的 hero-*.webp 还没拍。现有素材是 feature-{overview,sleep,workouts}-{zh,en}.webp。
-const fileOf = (kind: 'overview' | 'sleep' | 'steps') => (kind === 'steps' ? 'workouts' : kind);
+// hero-*.webp 由 scripts/site/capture-features.py 的 overview 一镜按语言 × 主题截出；缺哪张就退回同主题的英文版。
 const stems = (kind: 'overview' | 'sleep' | 'steps') => {
   const theme = landingTheme.value;
-  const file = fileOf(kind);
-  const names = [
-    `hero-${kind}-${props.locale}-${theme}`,
-    `feature-${file}-${props.locale}-${theme}`,
-    `feature-${file}-${props.locale}`,
-  ];
-  for (const lang of ['en', 'zh'] as const) {
-    if (props.locale !== lang) names.push(`feature-${file}-${lang}`);
-  }
+  const names = [`hero-${kind}-${props.locale}-${theme}`];
+  if (props.locale !== 'en') names.push(`hero-${kind}-en-${theme}`);
   return names.map((name) => `/landing/media/${name}.webp`);
 };
 const src = (kind: 'overview' | 'sleep' | 'steps', index: number) => stems(kind)[index] ?? '';
