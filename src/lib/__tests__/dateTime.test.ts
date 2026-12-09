@@ -42,6 +42,38 @@ describe('local display policy', () => {
     setDateOrder('ymd');
     expect(displayDateTimeFormatter({ year: 'numeric', month: 'short', day: 'numeric' }).format(parseDisplayDate('2026-09-12'))).toBe('2026-09-12');
   });
+  it('a chosen date order keeps every word in the UI language', () => {
+    const wednesday = new Date(2026, 11, 9, 14, 32);
+    const overview = { month: 'long', day: 'numeric', weekday: 'long' } as const;
+    setLocale('zh');
+    setDateOrder('ymd');
+    expect(displayDateTimeFormatter(overview).format(wednesday)).toBe('12/09 星期三');
+    expect(displayDateTimeFormatter({ year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }).format(wednesday)).toBe('2026/12/09 周三');
+    setDateOrder('dmy');
+    expect(displayDateTimeFormatter(overview).format(wednesday)).toBe('09/12 星期三');
+    expect(displayDateTimeFormatter({ dateStyle: 'medium' }).format(wednesday)).toBe('09/12/2026');
+    setDateOrder('mdy');
+    expect(displayDateTimeFormatter(overview).format(wednesday)).toBe('12/09 星期三');
+    expect(displayDateTimeFormatter({ year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(wednesday))
+      .toBe('12/09/2026 14:32');
+    setLocale('de');
+    setDateOrder('ymd');
+    expect(displayDateTimeFormatter(overview).format(wednesday)).toBe('Mittwoch, 12-09');
+    expect(displayDateTimeFormatter({ year: 'numeric', month: 'numeric', day: 'numeric' }).format(wednesday)).toBe('2026-12-09');
+    setLocale('ko');
+    setDateOrder('dmy');
+    expect(displayDateTimeFormatter({ year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }).format(wednesday)).toBe('09. 12. 2026. (수)');
+  });
+  it('the formatter follows the date order setting as soon as it changes', () => {
+    const wednesday = new Date(2026, 11, 9);
+    const numeric = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
+    setLocale('zh');
+    const seen = (['ymd', 'dmy', 'mdy'] as const).map((order) => {
+      setDateOrder(order);
+      return displayDateTimeFormatter(numeric).format(wednesday);
+    });
+    expect(seen).toEqual(['2026/12/09', '09/12/2026', '12/09/2026']);
+  });
   it('weekday names follow the UI language, not the OS language', () => {
     setDateOrder('regional');
     const monday = new Date(2026, 0, 5);

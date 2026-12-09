@@ -73,10 +73,88 @@ export function parseDisplayDate(value: string): Date {
     ? date : new Date(NaN);
 }
 
+/** 显示用的格式器：调用点只用 format / formatToParts / resolvedOptions。 */
+export type DisplayDateFormat = Pick<Intl.DateTimeFormat, 'format' | 'formatToParts' | 'resolvedOptions'>;
+
+const DATE_PART = new Set<Intl.DateTimeFormatPartTypes>(['year', 'month', 'day']);
+/* 数字日期之间的分隔符：斜杠、点、横线、空格这类才算；「年」「月」这种带字的不能挪到别的数字后面。 */
+const NUMERIC_SEPARATOR = /^[\s./\-‐‑]+$/u;
+
+/**
+ * 按用户选的年月日顺序重排数字日期，其余部分（星期、时间、标点、文字）原样保留在界面语言里。
+ * 以前是把整个格式器换成 sv-SE / en-GB / en-US 来借顺序——中文界面的星期因此变成瑞典语或英语。
+ */
+class OrderedDateFormat implements DisplayDateFormat {
+  /* 界面语言本来就是这个顺序就沿用它的分隔符（中文 2026/12/09、韩语 2026. 12. 09.）；
+     借来的年/月/日一律写 ISO 的横线，免得出现德语点号拼出的 2026.12.09。 */
+  private readonly forceIsoDash: boolean;
+
+  constructor(private readonly base: Intl.DateTimeFormat, private readonly order: ExplicitOrder) {
+    this.forceIsoDash = order === 'ymd' && regionDateOrder(base.resolvedOptions().locale) !== 'ymd';
+  }
+
+  formatToParts(date?: Date | number): Intl.DateTimeFormatPart[] {
+    const parts = this.base.formatToParts(date);
+    const indices = parts.flatMap((part, index) => (DATE_PART.has(part.type) ? [index] : []));
+    if (indices.length < 2) return parts;
+    const first = indices[0]!;
+    const last = indices[indices.length - 1]!;
+    const run = parts.slice(first, last + 1);
+    /* 日期中间夹着别的东西（星期、时间）或带字的分隔符，就不敢动，照界面语言原样给。 */
+    if (run.some((part) => part.type !== 'literal' && !DATE_PART.has(part.type))) return parts;
+    const separators = run.filter((part) => part.type === 'literal').map((part) => part.value);
+    if (separators.some((value) => !NUMERIC_SEPARATOR.test(value))) return parts;
+    const separator = this.forceIsoDash ? '-' : separators[0] ?? '/';
+    const byType = new Map(run.filter((part) => DATE_PART.has(part.type)).map((part) => [part.type, part]));
+    const ordered = [...this.order]
+      .map((letter) => byType.get(letter === 'y' ? 'year' : letter === 'm' ? 'month' : 'day'))
+      .filter((part): part is Intl.DateTimeFormatPart => Boolean(part));
+    const rebuilt = ordered.flatMap((part, index) =>
+      (index === 0 ? [part] : [{ type: 'literal' as const, value: separator }, part]));
+    const tail = parts.slice(last + 1);
+    /* 德语「12.09.」末尾那个点是分隔符的一部分，换成横线后不能留个孤点。 */
+    if (this.forceIsoDash && tail[0]?.type === 'literal' && tail[0].value.startsWith('.')) {
+      const rest = tail[0].value.replace(/^\.+/, '');
+      if (rest) tail[0] = { type: 'literal', value: rest };
+      else tail.shift();
+    }
+    /* 中文、日语的星期原本紧贴「12月9日」，换成数字后成了「09/12星期三」，中间补个空格。 */
+    const head = parts.slice(0, first);
+    const space = { type: 'literal' as const, value: ' ' };
+    if (tail[0] && tail[0].type !== 'literal') tail.unshift(space);
+    if (head.length && head[head.length - 1]!.type !== 'literal') head.push(space);
+    return [...head, ...rebuilt, ...tail];
+  }
+
+  format(date?: Date | number): string {
+    return this.formatToParts(date).map((part) => part.value).join('');
+  }
+
+  resolvedOptions(): Intl.ResolvedDateTimeFormatOptions {
+    return this.base.resolvedOptions();
+  }
+}
+
+/* dateStyle / timeStyle 不能和单项选项混用；要按顺序排数字日期，先拆成单项。 */
+function expandStyles(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions {
+  const { dateStyle, timeStyle, ...rest } = options;
+  const expanded: Intl.DateTimeFormatOptions = { ...rest };
+  if (dateStyle) {
+    Object.assign(expanded, { year: 'numeric', month: '2-digit', day: '2-digit' });
+    if (dateStyle === 'full') expanded.weekday = 'long';
+  }
+  if (timeStyle) {
+    Object.assign(expanded, { hour: 'numeric', minute: '2-digit' });
+    if (timeStyle !== 'short') expanded.second = '2-digit';
+    if (timeStyle === 'full' || timeStyle === 'long') expanded.timeZoneName = 'short';
+  }
+  return expanded;
+}
+
 /* Intl.DateTimeFormat 的构造在格式化热路径上很贵（locale 谈判 + 选项骨架
    解析）。键 = 界面语言 | 时间格式偏好 | 日期顺序偏好 | 选项序列化——这三个
    偏好都在键里，任何一项变化 key 自然换新，不用显式失效。 */
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
+const formatterCache = new Map<string, DisplayDateFormat>();
 
 /* 选项对象的键序由调用点写法决定；排序后序列化，同一组选项归到同一键。 */
 const optionsKey = (options: Intl.DateTimeFormatOptions): string =>
@@ -109,20 +187,21 @@ function blendLocale(language: string, systemLocale: string): string | undefined
 }
 
 /** Shared display policy. Never changes exported timestamps or source timezone semantics. */
-export function displayDateTimeFormatter(options: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormat {
+export function displayDateTimeFormatter(options: Intl.DateTimeFormatOptions = {}): DisplayDateFormat {
   const key = `${intlLocale()}|${systemRegion.value ?? ''}|${time.value}|${order.value}|${optionsKey(options)}`;
   const cached = formatterCache.get(key);
   if (cached) return cached;
-  const adjusted = { ...options };
+  let adjusted = { ...options };
   delete adjusted.hour12;
   if (adjusted.hour || adjusted.timeStyle) {
     if (time.value !== 'regional') adjusted.hourCycle = time.value === '12h' ? 'h12' : 'h23';
     else if (systemRegion.value) adjusted.hour12 = probeSystemHour12();
   }
-  let region: string | undefined = intlLocale();
+  /* 语言永远是界面语言：月名、星期、上午下午都跟它走，日期顺序只决定数字怎么排。 */
+  let region: string = intlLocale();
   /* 「跟随系统地区」且系统区域的数字日期顺序和界面语言不同（英文界面 + 葡萄牙区域）：按系统区域的顺序排，
      字（月名、星期）仍跟界面语言——先试「界面语言 + 区域国家」（en-PT），CLDR 有这一组就用它；
-     没有的话只给纯数字的格式换顺序，带字的格式宁可照旧，也不能把星期换成英文。 */
+     没有的话只给纯数字的格式换顺序，带字的格式照界面语言原样。 */
   let effectiveOrder: DateOrder = order.value;
   if (effectiveOrder === 'regional' && systemRegion.value) {
     const wanted = regionDateOrder(systemRegion.value);
@@ -134,18 +213,16 @@ export function displayDateTimeFormatter(options: Intl.DateTimeFormatOptions = {
       else if (!hasWords) effectiveOrder = wanted;
     }
   }
+  let formatter: DisplayDateFormat;
   if (effectiveOrder !== 'regional' && (adjusted.day || adjusted.dateStyle)) {
-    region = { ymd: 'sv-SE', dmy: 'en-GB', mdy: 'en-US' }[effectiveOrder];
-    if (!adjusted.dateStyle) {
-      adjusted.month = '2-digit';
-      adjusted.day = '2-digit';
-    }
-    // Date order must not choose the hour cycle on behalf of the user.
-    if (time.value === 'regional' && (adjusted.hour || adjusted.timeStyle)) {
-      adjusted.hour12 = probeSystemHour12();
-    }
+    /* 手选了顺序：月份一律写成数字，不然「12月9日」这种带字的日期没法按日/月/年排。 */
+    adjusted = expandStyles(adjusted);
+    adjusted.month = '2-digit';
+    adjusted.day = '2-digit';
+    formatter = new OrderedDateFormat(new Intl.DateTimeFormat(region, adjusted), effectiveOrder);
+  } else {
+    formatter = new Intl.DateTimeFormat(region, adjusted);
   }
-  const formatter = new Intl.DateTimeFormat(region, adjusted);
   formatterCache.set(key, formatter);
   return formatter;
 }
