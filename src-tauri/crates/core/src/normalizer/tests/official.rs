@@ -213,3 +213,36 @@ fn unreadable_naps_are_unknown_and_missing_wake_time_is_not_zero() {
     );
     assert_eq!(session.time_in_bed_minutes, Some(450));
 }
+
+/// 官方 body 的体成分字段和旧通道同名：整条交给 normalize_weight，不再只剩体重、身高、BMI。
+/// 文档示例里 0.66 这种对不上「水分率 %」的读数照样按范围丢掉。
+#[test]
+fn official_body_keeps_the_body_composition_fields() {
+    let raw = json!({ "items": [{
+        "weight": 70.2, "height": 175, "bmi": 22.9,
+        "fatRate": 21.4, "bodyWaterRate": 0.66, "boneMass": 2.9,
+        "metabolism": 1580, "muscleRate": 52.3, "visceralFat": 9,
+        "weightType": 0, "timestamp": 1_779_718_842
+    }] });
+    let legacy = Normalizer::official_body_as_legacy(&raw);
+    assert_eq!(legacy["items"][0]["weightType"], 0);
+    assert!(legacy["items"][0]["summary"].get("timestamp").is_none());
+    let batch = Normalizer::normalize_weight(&legacy);
+    let value = |metric: &str| {
+        batch
+            .metric_samples
+            .iter()
+            .find(|row| row.metric == metric)
+            .map(|row| row.value)
+    };
+    assert_eq!(value("body_fat_rate"), Some(21.4));
+    assert_eq!(value("muscle_mass"), Some(52.3));
+    assert_eq!(value("bone_mass"), Some(2.9));
+    assert_eq!(value("bmr"), Some(1580.0));
+    assert_eq!(value("visceral_fat"), Some(9.0));
+    assert_eq!(value("body_water_rate"), None, "0.66 不是百分比读数");
+    assert!(batch
+        .diagnostics
+        .iter()
+        .any(|line| line.contains("body_water_rate")));
+}

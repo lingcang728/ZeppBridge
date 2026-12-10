@@ -825,3 +825,33 @@ fn resting_hr_series_falls_back_to_the_watch_reported_value_only_on_missing_days
     assert_eq!(values, vec![52.0, 47.0]);
     assert_eq!(series[0].latest.as_ref().unwrap().value, 47.0);
 }
+
+/// 同一天手环睡眠汇总给 48、准备度的 sleepRHR 给 50 时，显示 Zepp App 和手表上的 50：
+/// 准备度那行是 user_fused，曲线、「最新」和概览都先取它，不取较大值也不取平均。
+#[test]
+fn resting_hr_prefers_the_readiness_value_the_zepp_app_shows() {
+    let db = Database::in_memory().unwrap();
+    let today = Local::now().date_naive();
+    let day = |ago: i64| (today - Duration::days(ago)).format("%Y-%m-%d").to_string();
+    let insert = |date: String, value: f64, scope: SourceScope, device: Option<&str>| {
+        db.insert_daily_metric(&DailyMetric {
+            date,
+            metric: "resting_hr".into(),
+            value,
+            unit: "bpm".into(),
+            source_scope: scope,
+            device_id: device.map(str::to_string),
+        })
+        .unwrap();
+    };
+
+    insert(day(1), 52.0, SourceScope::Device, Some("band"));
+    insert(day(0), 48.0, SourceScope::Device, Some("band"));
+    insert(day(0), 50.0, SourceScope::UserFused, None);
+
+    let series = db.metric_series(&["resting_hr".to_string()], 7).unwrap();
+    let values: Vec<f64> = series[0].points.iter().map(|point| point.value).collect();
+    assert_eq!(values, vec![52.0, 50.0], "没有准备度的日子仍用睡眠汇总的值");
+    assert_eq!(series[0].days_with_data, 2);
+    assert_eq!(db.get_health_overview().unwrap().resting_hr, Some(50));
+}

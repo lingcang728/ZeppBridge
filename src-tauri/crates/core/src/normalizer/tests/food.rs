@@ -374,3 +374,31 @@ fn a_weight_far_in_the_future_is_skipped() {
     let batch = Normalizer::normalize_weight(&near_future);
     assert!(samples_named(&batch, "weight").is_empty());
 }
+
+/// 体重记录接口里肌肉量叫 `muscleRate`（值是公斤）、蛋白质叫 `proteinRatio`；
+/// 秤测的阻抗 `impedance` 是输入不是读数，不进「尚未解析」的诊断。
+#[test]
+fn scale_field_names_from_the_weight_record_surface_are_read() {
+    let payload = serde_json::json!({
+        "items": [{
+            "generatedTime": 1764743530_i64,
+            "memberId": "-1",
+            "summary": {
+                "weight": 70.2, "fatRate": 21.4, "bodyWaterRate": 55.1,
+                "muscleRate": 52.3, "proteinRatio": 17.8, "impedance": 480
+            }
+        }]
+    });
+    let batch = Normalizer::normalize_weight(&payload);
+    assert_eq!(samples_named(&batch, "muscle_mass")[0].value, 52.3);
+    assert_eq!(samples_named(&batch, "protein_rate")[0].value, 17.8);
+    assert_eq!(samples_named(&batch, "body_water_rate")[0].value, 55.1);
+    assert!(
+        !batch
+            .diagnostics
+            .iter()
+            .any(|line| line.contains("impedance")),
+        "{:?}",
+        batch.diagnostics
+    );
+}

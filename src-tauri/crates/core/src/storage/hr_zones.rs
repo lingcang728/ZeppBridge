@@ -282,9 +282,17 @@ impl Database {
         let computed: Option<(f64, i64, Option<String>)> = self
             .conn
             .query_row(
-                "SELECT AVG(value), COUNT(*), MAX(date) FROM daily_metrics
-                 WHERE metric = 'resting_hr' AND value > 0
-                   AND date >= date('now', 'localtime', '-30 day')",
+                // 先每天取一个数（user_fused 优先，和图表同一口径），再求平均：同一天有好几块表、
+                // 外加准备度那一行时，按行平均会让这一天算好几次，「有数据的天数」也会虚高。
+                "SELECT AVG(value), COUNT(*), MAX(date) FROM (
+                     SELECT date,
+                            COALESCE(MAX(CASE WHEN source_scope = 'user_fused' THEN value END),
+                                     MAX(value)) AS value
+                     FROM daily_metrics
+                     WHERE metric = 'resting_hr' AND value > 0
+                       AND date >= date('now', 'localtime', '-30 day')
+                     GROUP BY date
+                 )",
                 [],
                 |row| {
                     Ok((

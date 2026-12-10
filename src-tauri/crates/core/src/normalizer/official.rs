@@ -357,20 +357,26 @@ impl Normalizer {
         json!({ "data": data })
     }
 
-    /// 官方体重 `{weight, height, bmi, timestamp}` → 旧通道 weightRecords 的形状。
+    /// 官方体重 `{weight, height, bmi, fatRate, …, weightType, timestamp}` → 旧通道 weightRecords 的形状。
     pub fn official_body_as_legacy(raw: &Value) -> Value {
         let items: Vec<Value> = items(raw)
             .iter()
             .filter_map(Value::as_object)
             .filter_map(|item| {
                 let timestamp = item.get("timestamp")?.clone();
-                let mut summary = Map::new();
-                for key in ["weight", "height", "bmi"] {
-                    if let Some(value) = item.get(key) {
-                        summary.insert(key.into(), value.clone());
-                    }
+                // 体成分（fatRate / muscleRate / boneMass ……）和旧通道 summary 同名，整条交过去，
+                // 由 normalize_weight 按别名和合理范围收：以前只抄体重、身高、BMI 三项，用秤的人
+                // 只连官方时体脂率等一项都进不来。单位文档没标，范围对不上的会被丢掉并记进诊断。
+                let summary: Map<String, Value> = item
+                    .iter()
+                    .filter(|(key, _)| !matches!(key.as_str(), "timestamp" | "weightType"))
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect();
+                let mut legacy = json!({ "generatedTime": timestamp, "summary": summary });
+                if let Some(kind) = item.get("weightType") {
+                    legacy["weightType"] = kind.clone();
                 }
-                Some(json!({ "generatedTime": timestamp, "summary": summary }))
+                Some(legacy)
             })
             .collect();
         json!({ "items": items })

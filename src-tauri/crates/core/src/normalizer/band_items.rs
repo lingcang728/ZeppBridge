@@ -686,6 +686,22 @@ pub(super) fn collect_daily_metrics(
                 device_id: source_device.clone(),
             });
             count += 1;
+            // 准备度里的 `sleepRHR` 就是 Zepp App 首页和手表上显示的「静息心率」。手环睡眠汇总的
+            // `rhr`（band_summary 写的 `resting_hr`）是另一条算法链，多数天和它相等，个别天差 1–4
+            // bpm，用户对着 App 看就会觉得我们的数错了。所以再记一行 user_fused 的 `resting_hr`：
+            // 读 `resting_hr` 的地方都先取 user_fused，于是有准备度的日子跟 App 一致，没有的日子
+            // 仍用睡眠汇总的值。device_id 留空，不会和某块表的 device 行撞同一个唯一键互相覆盖。
+            if metric == "sleep_rhr" {
+                records.push(DailyMetric {
+                    date: date.clone(),
+                    metric: "resting_hr".into(),
+                    value,
+                    unit: unit.into(),
+                    source_scope: SourceScope::UserFused,
+                    device_id: None,
+                });
+                count += 1;
+            }
         }
     }
 

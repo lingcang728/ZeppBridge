@@ -44,7 +44,7 @@ ZeppBridge 的官方通道（「Zepp 授权」）和训练计划写入都建立�
 | HRV | 正式 | 只有 `lastNightAvg`，**算法、单位、统计窗口全部未定义**；`hrvValues` 可为 null |
 | Activity | 正式 | ping + FIT 下载；`summaryId` 作幂等键 |
 | `/users/-/heartrates` | Transitional | 参数是**日期**不是时间戳；`type` = AUTO / MANUAL / ALL |
-| `/users/-/body` | Transitional | **完全没标单位**，`muscleRate` 是 kg 还是 % 未知 |
+| `/users/-/body` | Transitional | **完全没标单位**；体成分字段和旧通道 weightRecords 的 `summary` 同名（`fatRate` / `bodyWaterRate` / `boneMass` / `metabolism` / `muscleRate` / `visceralFat`），整条按旧通道的别名和合理范围收，对不上范围的丢掉并记诊断 |
 | `/users/-/activities` | Legacy，官方明确不推荐新接入 | 全天步数唯一现成的 pull 路径 |
 | dailies / pulseOx / bodyComps / hybridCharge / nutrition / skinTemp | 全部标 `[Upcoming]` | 未确认对本应用开通 |
 
@@ -109,7 +109,7 @@ REM 睡眠真值、小睡、不可测时长、`validation` 可信度、FIT 的�
 
 ### 单位陷阱
 
-官方 `bodyComps` 的 weight / boneMass / muscleMass 是**克**，百分比是 **0–100**；而 `contract.rs` 里 `weight` / `muscle_mass` / `bone_mass` 都是 **kg**，适配层必须显式换算。`/users/-/body` 完全没标单位，拿到实测样本前不推断。
+官方 `bodyComps` 的 weight / boneMass / muscleMass 是**克**，百分比是 **0–100**；而 `contract.rs` 里 `weight` / `muscle_mass` / `bone_mass` 都是 **kg**，适配层必须显式换算。`/users/-/body` 完全没标单位，不做换算：字段按旧通道的同名字段读，读数不在该指标的合理范围内就丢掉（`normalizer/wellness.rs` 的 `BODY_METRICS`）。`muscleRate` 按公斤读（肌肉量），依据是开源 SmartScaleConnect 读写小米秤数据时的用法。
 
 ### 三条禁令
 

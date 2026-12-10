@@ -496,3 +496,22 @@ fn parse_number_rejects_nan_and_infinity() {
         "NaN/Infinity 不能进心率记录"
     );
 }
+
+/// 准备度的 sleepRHR 是 Zepp App 首页和手表显示的静息心率：另记一行 user_fused 的
+/// `resting_hr`，让它压过手环睡眠汇总那条算法链的 `rhr`。不挂设备，免得和某块表的行撞键。
+#[test]
+fn readiness_sleep_rhr_is_also_the_fused_resting_hr() {
+    let rows =
+        Normalizer::normalize_daily_summary(&json!({ "items": [readiness_item()] })).unwrap();
+    let fused: Vec<_> = rows
+        .iter()
+        .filter(|row| row.metric == "resting_hr")
+        .collect();
+    assert_eq!(fused.len(), 1);
+    assert_eq!(fused[0].value, 53.0);
+    assert_eq!(fused[0].unit, "bpm");
+    assert_eq!(fused[0].source_scope, SourceScope::UserFused);
+    assert_eq!(fused[0].device_id, None);
+    let sleep_rhr = rows.iter().find(|row| row.metric == "sleep_rhr").unwrap();
+    assert_eq!(fused[0].date, sleep_rhr.date);
+}

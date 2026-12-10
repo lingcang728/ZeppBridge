@@ -82,7 +82,11 @@ impl Normalizer {
 /// Everything one weigh-in can carry.
 ///
 /// The first three are confirmed against a live account (2026-09-04); the rest
-/// are accepted on sight but gated by `range`. Adding a name here is cheap and
+/// are accepted on sight but gated by `range`. The body-composition names the
+/// weight-record surface actually uses (`fatRate`, `bodyWaterRate`, `boneMass`,
+/// `metabolism`, `muscleRate`, `visceralFat`, `proteinRatio`) match the official
+/// body-data-pull field list and SmartScaleConnect's Zepp client; their units
+/// are still unconfirmed, which is what `range` is for. Adding a name here is cheap and
 /// safe — the payload is retained either way, so a scale owner's records can be
 /// replayed once their real field names are known.
 pub(super) const BODY_METRICS: [BodyMetric; 11] = [
@@ -123,7 +127,9 @@ pub(super) const BODY_METRICS: [BodyMetric; 11] = [
     },
     BodyMetric {
         metric: "muscle_mass",
-        aliases: &["muscleMass", "muscle"],
+        // 体重记录接口实际用的名字是 `muscleRate`（官方 body-data-pull 文档的字段表、开源
+        // SmartScaleConnect 读写小米秤数据都用它），名字带 rate，值却是公斤数（肌肉量）。
+        aliases: &["muscleMass", "muscleRate", "muscle"],
         unit: "kg",
         range: (5.0, 120.0),
     },
@@ -135,7 +141,7 @@ pub(super) const BODY_METRICS: [BodyMetric; 11] = [
     },
     BodyMetric {
         metric: "protein_rate",
-        aliases: &["proteinRate", "protein"],
+        aliases: &["proteinRate", "proteinRatio", "protein"],
         unit: "%",
         range: (5.0, 40.0),
     },
@@ -166,7 +172,7 @@ pub(super) const BODY_METRICS: [BodyMetric; 11] = [
 /// They are excluded from the "not parsed yet" diagnostic below — otherwise the
 /// one line that exists to surface a scale's real field names gets buried under
 /// the names we already understand.
-pub(super) const WEIGHT_FIELDS_NOT_METRICS: [&str; 12] = [
+pub(super) const WEIGHT_FIELDS_NOT_METRICS: [&str; 13] = [
     "age",
     "bodyStyle",
     "dataSourceType",
@@ -174,6 +180,8 @@ pub(super) const WEIGHT_FIELDS_NOT_METRICS: [&str; 12] = [
     "deviceType",
     // The scale's raw input, encrypted. See the note on `normalize_weight`.
     "encryptImpedance",
+    // 同一个输入的明文版：秤测的阻抗（欧姆），体成分是厂商模型拿它算出来的，它本身不是读数。
+    "impedance",
     "oneFootMeasureTime",
     "source",
     "syncHealth",

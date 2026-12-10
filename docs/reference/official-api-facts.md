@@ -44,7 +44,7 @@ Two constraints follow:
 | HRV | Released | Only `lastNightAvg`; **algorithm, unit and window are all undefined**; `hrvValues` may be null |
 | Activity | Released | ping + FIT download; `summaryId` is the idempotency key |
 | `/users/-/heartrates` | Transitional | Parameters are **dates**, not timestamps; `type` = AUTO / MANUAL / ALL |
-| `/users/-/body` | Transitional | **No units at all**; whether `muscleRate` is kg or % is unknown |
+| `/users/-/body` | Transitional | **No units at all**; the body-composition fields share their names with the legacy weightRecords `summary` (`fatRate` / `bodyWaterRate` / `boneMass` / `metabolism` / `muscleRate` / `visceralFat`), so the whole item goes through the legacy aliases and plausibility ranges; out-of-range readings are dropped and logged |
 | `/users/-/activities` | Legacy, officially not recommended for new integrations | The only ready-made pull path for all-day steps |
 | dailies / pulseOx / bodyComps / hybridCharge / nutrition / skinTemp | All marked `[Upcoming]` | Not confirmed as enabled for this app |
 
@@ -112,7 +112,7 @@ True REM sleep, naps, unmeasurable time, the `validation` confidence flag, FIT s
 
 ### Unit traps
 
-Official `bodyComps` reports weight / boneMass / muscleMass in **grams** and percentages as **0–100**, whereas `contract.rs` stores `weight` / `muscle_mass` / `bone_mass` in **kg**; the adapter has to convert explicitly. `/users/-/body` has no units at all, so nothing is inferred until real samples exist.
+Official `bodyComps` reports weight / boneMass / muscleMass in **grams** and percentages as **0–100**, whereas `contract.rs` stores `weight` / `muscle_mass` / `bone_mass` in **kg**; the adapter has to convert explicitly. `/users/-/body` has no units at all, so nothing is converted: fields are read under their legacy names and a reading outside the metric's plausible range is dropped (`BODY_METRICS` in `normalizer/wellness.rs`). `muscleRate` is read as kilograms of muscle mass, following how the open-source SmartScaleConnect reads and writes Xiaomi scale data.
 
 ### The three prohibitions
 
