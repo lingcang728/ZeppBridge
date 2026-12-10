@@ -3171,6 +3171,8 @@ export default {
       max?: unknown;
     }) =>
       `L’intervallo di frequenza cardiaca ${String(p.low ?? "")}–${String(p.high ?? "")} non è valido: resta al di sotto di ${String(p.max ?? "")} e scegli due valori diversi`,
+    "ui.training_plan.issue.hr_zone_unknown": () =>
+      "Le tue zone di frequenza cardiaca non sono ancora note: sincronizza prima un allenamento con dati di frequenza cardiaca oppure scrivi hr 135-150",
     "ui.training_plan.issue.nested_repeat": () =>
       "Un gruppo di ripetizioni non può contenere un altro gruppo di ripetizioni",
     "ui.training_plan.issue.no_steps": () =>
@@ -4240,6 +4242,9 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     metricAvgPace: 'Passo medio',
     metricMovingPace: 'Passo in movimento',
     metricElapsedPace: 'Passo trascorso',
+    metricAvgSpeed: 'Velocità media',
+    metricMovingSpeed: 'Velocità in movimento',
+    metricElapsedSpeed: 'Velocità con pause',
     metricCalories: 'Calorie',
     metricAvgHr: 'FC media',
     metricMaxHr: 'FC max',
@@ -5018,8 +5023,17 @@ Regole:
       fit: 'FIT',
       strava: 'Strava',
       apple_health: 'Apple Health',
+      xunji: 'Xunji',
       unstrap: 'unstrap',
     },
+    xunji: 'Xunji',
+    xunjiTag: 'Open API',
+    xunjiKey: 'Chiave Xunji',
+    xunjiKeyHint: 'Richiedila nell’app Xunji',
+    saveKey: 'Salva',
+    changeKey: 'Cambia chiave',
+    days: (n: number) => plural(n, { one: 'Ultimo giorno', other: 'Ultimi ' + n + ' gg' }),
+    importNow: 'Importa',
     filter: {
       gpx: 'File GPX / TCX',
       fit: 'File FIT',
@@ -5044,6 +5058,22 @@ Regole:
     failed: 'Importazione non riuscita. Riprova.',
   },
 
+  'components/body/weighIn': {
+    title: 'Pesate',
+    localOnly: 'Solo in locale',
+    add: 'Registra',
+    when: 'Data e ora',
+    more: 'Altro',
+    save: 'Salva',
+    cancel: 'Annulla',
+    manual: 'Manuale',
+    remove: 'Elimina',
+    restore: 'Ripristina',
+    removed: 'Eliminata',
+    protein: 'Proteine (%)',
+    failed: 'Impossibile salvare. Riprova.',
+    empty: 'Ancora nessuna pesata',
+  },
   'components/journal/journal': {
     title: 'Diario',
     save: 'Salva',
@@ -5778,6 +5808,20 @@ Regole:
   'err.import.read':
     'Impossibile leggere questo file. Assicurati che non sia aperto in un altro programma.',
   'err.import.folder': 'Impossibile leggere questa cartella. Verifica che esista ancora.',
+  'err.import.xunji_no_key': 'Inserisci prima la chiave Xunji.',
+  'err.import.xunji_key_invalid': 'Questa non sembra una chiave Xunji. Copiala senza spazi.',
+  'err.import.xunji_store_unnamed': 'Il gestore credenziali attuale non può salvare la chiave Xunji.',
+  'err.import.xunji_store_failed': 'Impossibile salvare la chiave Xunji nel gestore credenziali di sistema.',
+  'err.import.xunji_auth': 'Xunji ha rifiutato questa chiave. Richiedine una nuova nell’app Xunji.',
+  'err.import.xunji_network': 'Impossibile raggiungere Xunji. Controlla la connessione e riprova.',
+  'err.import.xunji_rate_limited': 'Troppe richieste a Xunji. Riprova tra un minuto.',
+  'err.import.xunji_upstream': 'Xunji ha restituito un errore. Riprova più tardi.',
+  'err.body_entry.time': 'L’ora non è valida.',
+  'err.body_entry.empty': 'Inserisci almeno un valore.',
+  'err.body_entry.future': 'Una pesata non può essere nel futuro.',
+  'err.body_entry.metric': 'Questo valore non può essere inserito manualmente.',
+  'err.body_entry.range': 'Il valore è fuori dall’intervallo plausibile.',
+  'err.body_entry.taken': 'È già presente una pesata a quest’ora.',
   'err.ai_task.bad_prompt_file':
     'Questo non è un file .zbprompt utilizzabile (formato errato, proveniente da una versione più recente o senza prompt).',
   'err.ai_task.prompt_export':

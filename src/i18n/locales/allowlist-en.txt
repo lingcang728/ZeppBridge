@@ -375,6 +375,9 @@ components/workout/workoutImport.short.strava
 components/workout/workoutImport.sources.apple_health
 components/workout/workoutImport.short.apple_health
 components/workout/workoutImport.short.unstrap
+components/workout/workoutImport.short.xunji
+components/workout/workoutImport.xunji
+components/workout/workoutImport.xunjiTag
 views/ai/AiPlanHistory.originMcp
 views/settings/sections/labs.badge
 views/settings/sections/cloud.siteLabel
@@ -458,3 +461,6 @@ components/workout/zeppNote.whatRpe
 
 # Brazilian swimming event name
 components/workout/swimCard.stroke.medley
+
+# Manual weigh-in badge in Catalan and Portuguese
+components/body/weighIn.manual
