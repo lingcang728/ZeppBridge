@@ -207,7 +207,26 @@ function Get-ShortcutTarget([string]$ShortcutPath) {
   }
 }
 
-function Update-UserEntry([string]$PortableExe, [string]$Version, [string]$ProductName) {
+# 本机装过安装版（NSIS 写的卸载项）时，用户双击的是安装目录里的 exe，数据也在它旁边的 data\。
+# 这时入口必须留在安装版：改指 release\ 会让用户打开一份旧库。没有安装版才用 release\ 的独立 exe。
+function Get-InstalledEntryExe([string]$ProductName) {
+  foreach ($hive in @('HKCU:', 'HKLM:')) {
+    $key = "$hive\Software\Microsoft\Windows\CurrentVersion\Uninstall\$ProductName"
+    if (-not (Test-Path -LiteralPath $key)) { continue }
+    $props = Get-ItemProperty -LiteralPath $key
+    $location = ([string]$props.InstallLocation).Trim().Trim('"')
+    $binary = ([string]$props.MainBinaryName).Trim()
+    if ([string]::IsNullOrWhiteSpace($binary)) { $binary = "$ProductName.exe" }
+    if ([string]::IsNullOrWhiteSpace($location)) { continue }
+    $exe = Join-Path $location $binary
+    if (Test-Path -LiteralPath $exe -PathType Leaf) {
+      return [pscustomobject]@{ Exe = [System.IO.Path]::GetFullPath($exe); Version = [string]$props.DisplayVersion }
+    }
+  }
+  return $null
+}
+
+function Update-UserEntry([string]$EntryExe, [string]$Version, [string]$ProductName) {
   $desktop = [Environment]::GetFolderPath('DesktopDirectory')
   if ([string]::IsNullOrWhiteSpace($desktop)) {
     $desktop = [Environment]::GetFolderPath('Desktop')
@@ -217,11 +236,11 @@ function Update-UserEntry([string]$PortableExe, [string]$Version, [string]$Produ
   $startMenuLnk = Join-Path $startMenu "$ProductName.lnk"
   $description = "$ProductName $Version"
 
-  Set-Shortcut -ShortcutPath $desktopLnk -TargetPath $PortableExe -Description $description
-  Set-Shortcut -ShortcutPath $startMenuLnk -TargetPath $PortableExe -Description $description
+  Set-Shortcut -ShortcutPath $desktopLnk -TargetPath $EntryExe -Description $description
+  Set-Shortcut -ShortcutPath $startMenuLnk -TargetPath $EntryExe -Description $description
 
   # 撤掉旧名字 ZeppBridge3 的入口：只删确实指向本 release 目录的，别处的不碰。
-  $releaseRoot = [System.IO.Path]::GetFullPath((Split-Path -Parent $PortableExe))
+  $releaseRoot = [System.IO.Path]::GetFullPath($ReleaseDir)
   foreach ($dir in @($desktop, $startMenu)) {
     $old = Join-Path $dir "$RetiredProductName.lnk"
     $target = Get-ShortcutTarget $old
@@ -243,8 +262,8 @@ function Update-UserEntry([string]$PortableExe, [string]$Version, [string]$Produ
   if (-not (Test-Path -LiteralPath $appPaths)) {
     New-Item -Path $appPaths -Force | Out-Null
   }
-  Set-ItemProperty -LiteralPath $appPaths -Name '(default)' -Value $PortableExe
-  Set-ItemProperty -LiteralPath $appPaths -Name 'Path' -Value (Split-Path -Parent $PortableExe)
+  Set-ItemProperty -LiteralPath $appPaths -Name '(default)' -Value $EntryExe
+  Set-ItemProperty -LiteralPath $appPaths -Name 'Path' -Value (Split-Path -Parent $EntryExe)
 
   Add-Type -Namespace ZeppBridge -Name Native -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("shell32.dll")]
@@ -256,46 +275,12 @@ public static extern void SHChangeNotify(uint wEventId, uint uFlags, System.IntP
 
   foreach ($lnk in @($desktopLnk, $startMenuLnk)) {
     $got = [System.IO.Path]::GetFullPath((Get-ShortcutTarget $lnk))
-    $expected = [System.IO.Path]::GetFullPath($PortableExe)
+    $expected = [System.IO.Path]::GetFullPath($EntryExe)
     if (-not $got.Equals($expected, [System.StringComparison]::OrdinalIgnoreCase)) {
-      throw "快捷方式未指向 release exe：`n  $lnk`n  got=$got`n  expected=$expected"
+      throw "快捷方式未指向入口 exe：`n  $lnk`n  got=$got`n  expected=$expected"
     }
     Write-Host "快捷方式已更新：$lnk -> $expected"
   }
-}
-
-function Remove-StaleNsisInstall {
-  $staleDir = Join-Path $env:LOCALAPPDATA 'ZeppBridge'
-  $removed = @()
-  if (Test-Path -LiteralPath $staleDir -PathType Container) {
-    $names = [System.IO.Directory]::GetFiles($staleDir)
-    foreach ($path in $names) {
-      $name = [System.IO.Path]::GetFileName($path)
-      if ($name -match '^(?i)(zeppbridge\.exe|uninstall\.exe|zeppbridge\.exe\..*bak|.*\.bak|.*\.new)$') {
-        if (Remove-FileSafe $path) {
-          $removed += $path
-          Write-Host "已删除残留安装文件：$path"
-        }
-      }
-    }
-    $left = [System.IO.Directory]::GetFileSystemEntries($staleDir)
-    if ($left.Count -eq 0) {
-      [System.IO.Directory]::Delete($staleDir, $false)
-      Write-Host "已删除空目录：$staleDir"
-    }
-  }
-
-  $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZeppBridge'
-  if (Test-Path -LiteralPath $uninstallKey) {
-    & reg.exe delete 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZeppBridge' /f | Out-Null
-    Write-Host '已删除卸载注册表：HKCU Uninstall\\ZeppBridge'
-  }
-  $nsisKey = 'HKCU:\Software\ZeppBridge'
-  if (Test-Path -LiteralPath $nsisKey) {
-    & reg.exe delete 'HKCU\Software\ZeppBridge' /f | Out-Null
-    Write-Host '已删除 NSIS 注册表：HKCU Software\\ZeppBridge'
-  }
-  return $removed
 }
 
 $version = Get-AppVersion
@@ -434,8 +419,18 @@ if ($portableInfo.FileVersion -ne $version -and $portableInfo.ProductVersion -ne
   throw "release\\$productName.exe 版本是 $($portableInfo.FileVersion)，期望 $version"
 }
 
+$entryExe = $portableDest
+$installed = Get-InstalledEntryExe -ProductName $productName
+if ($installed) {
+  $entryExe = $installed.Exe
+  Write-Host "检测到安装版：$($installed.Exe)（$($installed.Version)），入口保持指向安装版。"
+  if ($installed.Version -ne $version) {
+    Write-Warning "安装版仍是 $($installed.Version)，新包是 $version：运行 release\$nsisReleaseName 覆盖安装后才算交付。"
+  }
+}
+
 if (-not $SkipShortcuts) {
-  Update-UserEntry -PortableExe $portableDest -Version $version -ProductName $productName
+  Update-UserEntry -EntryExe $entryExe -Version $version -ProductName $productName
 }
 
 # 旧名字 ZeppBridge3 的 exe 与安装包：没在运行就清掉（在运行就留着，下次再清）。
@@ -462,7 +457,7 @@ if ($leftover.Count -gt 0) {
   throw "release 里仍有旧安装包：$names"
 }
 
-Write-Host "用户入口：$portableDest"
+Write-Host "用户入口：$entryExe"
 Write-Host "release 目录：$ReleaseDir"
 if ($UserEntryOnly) {
   Write-Host '已核对本地 exe 与快捷方式版本。'
