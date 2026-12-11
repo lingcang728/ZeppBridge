@@ -70,6 +70,14 @@ nothing for this account, which some Google-sign-in accounts outside China have
 seen. If the Zepp app shows the data, connecting Advanced data usually brings it
 in; if it still does not, send a diagnostic with Write to the author.
 
+**Advanced data is connected too and still only PAI arrives** (and no watch is
+recognized): both channels ask the same account, so the cloud has no data for
+it. Most often this is not the account the Zepp app is signed in to, for example
+the app uses a WeChat or Xiaomi login while ZeppBridge signed in to a separate
+phone-number account. Check the sign-in method and phone number or email under
+Profile in the Zepp app; if they match, send a diagnostic with Write to the
+author.
+
 **A GPS workout has no route:** Zepp's cloud has no GPS points for it. In some
 regions the route stays on the phone and is never uploaded, so it cannot be
 fetched even when the watch recorded it. If you can, use Write to the author on
