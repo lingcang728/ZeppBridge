@@ -69,6 +69,15 @@ pub const SOURCE_CONVENTION: &str = "source_scope 说明这条记录来自哪一
 pub const PRIVACY_NOTE: &str =
     "只读本机 SQLite，不联网、不监听端口、不返回凭据或本机绝对路径。数据全部留在本机。";
 
+/// 普通导出和 AI 导出共用的睡眠字段说明。
+pub const SLEEP_EXPORT_NOTE: &str = concat!(
+    "Sleep date is the system-local wake day (end_time). Daily sleep_hrv (ms) and ",
+    "sleep_rhr (resting HR, bpm) use the readiness report's local day. Check time zones when travelling. ",
+    "sleep_avg_hr (bpm) is calculated locally from measured minutes in [start_time, end_time), ",
+    "including brief awakenings. sleep_hr_minutes counts those minutes. Gaps are not filled. ",
+    "This mean can differ from the Zepp app."
+);
+
 /// 一条指标的对外定义。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MetricContract {
@@ -83,6 +92,7 @@ pub fn contract_json() -> serde_json::Value {
     serde_json::json!({
         "contractVersion": CONTRACT_VERSION,
         "time": TIME_CONVENTION,
+        "sleep": SLEEP_EXPORT_NOTE,
         "missingValues": MISSING_VALUE_CONVENTION,
         "source": SOURCE_CONVENTION,
         "privacy": PRIVACY_NOTE,
@@ -98,7 +108,7 @@ pub fn contract_json() -> serde_json::Value {
 ///
 /// 单位一律用机器可读的短串（`bpm`、`ml/kg/min`），中文说明单独放在
 /// `description`，这样 MCP schema 里的单位不会因为语言而变。
-pub const METRICS: [MetricContract; 41] = [
+pub const METRICS: [MetricContract; 43] = [
     MetricContract {
         metric: "blood_pressure_systolic",
         unit: "mmHg",
@@ -232,6 +242,16 @@ pub const METRICS: [MetricContract; 41] = [
         metric: "respiratory_rate",
         unit: "breaths/min",
         description: "呼吸率，带当日实测最小/最大值",
+    },
+    MetricContract {
+        metric: "sleep_hrv",
+        unit: "ms",
+        description: "准备度报文的 sleepHRV，按报文本地日归属。缺失时留空，不用其他 HRV 算法补值",
+    },
+    MetricContract {
+        metric: "sleep_rhr",
+        unit: "bpm",
+        description: "准备度报文的 sleepRHR，按报文本地日归属。它是静息心率，整夜实测分钟均值见睡眠会话的 sleep_avg_hr",
     },
     MetricContract {
         metric: "resting_hr",

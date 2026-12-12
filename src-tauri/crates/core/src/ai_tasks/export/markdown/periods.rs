@@ -124,6 +124,8 @@ pub(super) fn render(out: &mut String, document: &Value) {
             ("rem_minutes_mean", "min"),
             ("awake_minutes_mean", "min"),
             ("wake_count_mean", "count"),
+            ("sleep_avg_hr_mean", "bpm"),
+            ("sleep_hr_minutes_mean", "min"),
         ],
     );
     table(

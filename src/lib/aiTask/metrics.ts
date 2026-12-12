@@ -78,7 +78,7 @@ const lookup = (table: unknown, key: string): string | undefined => {
   return typeof value === 'string' && value ? value : undefined;
 };
 
-export const metricLabel = (metric: string): string => lookup(messagesOf(metricMessages), metric) ?? metric;
+export const metricLabel = (metric: string): string => lookup(messagesOf(metricMessages), metric === 'sleep_avg_hr' ? 'avg_hr' : metric) ?? metric;
 
 /** 后端单位键 → 界面单位。`步` 是后端的固定写法，也按键换掉。 */
 const UNIT_KEYS: Record<string, string> = {
@@ -100,7 +100,7 @@ export const unitLabel = (unit: string): string => {
  */
 export const CATEGORY_METRICS: Readonly<Partial<Record<AiTaskCategory, readonly string[]>>> = {
   workout: ['distance_meters', 'moving_seconds', 'calories', 'avg_hr', 'max_hr', 'min_hr', 'training_load', 'vo2max', 'total_steps', 'elevation_gain_m', 'elevation_loss_m'],
-  sleep: ['duration_minutes', 'score', 'deep_minutes', 'light_minutes', 'rem_minutes', 'awake_minutes', 'wake_count'],
+  sleep: ['duration_minutes', 'score', 'deep_minutes', 'light_minutes', 'rem_minutes', 'awake_minutes', 'wake_count', 'sleep_avg_hr'],
   recovery: ['resting_hr', 'readiness', 'stress', 'respiratory_rate', 'sleep_hrv', 'hrv', 'hrv_rmssd', 'spo2'],
   resting_hr: ['resting_hr'],
   heart_rate: ['heart_rate'],

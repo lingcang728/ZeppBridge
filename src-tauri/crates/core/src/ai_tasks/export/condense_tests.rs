@@ -86,6 +86,41 @@ fn document(db: &Database, categories: Vec<AiTaskCategoryRange>) -> Value {
         .document
 }
 
+#[test]
+fn sleep_mean_uses_measured_minutes_and_respects_exclusions_and_rollups() {
+    let db = full_library(150);
+    db.conn
+        .execute_batch(
+            "INSERT INTO metric_samples(metric, timestamp, value, unit, source_scope)
+         SELECT 'heart_rate', start_time, 72, 'bpm', 'device' FROM sleep_sessions;",
+        )
+        .unwrap();
+    let range = range(AiTaskCategory::Sleep, 149);
+    let export = document(&db, vec![range.clone()]);
+    let section = &export["context"][0];
+    assert_eq!(section["days"][0]["sleeps"][0]["sleep_avg_hr"], 72.0);
+    assert_eq!(section["days"][0]["sleeps"][0]["sleep_hr_minutes"], 1);
+    assert_eq!(section["periods"][0]["sleep"]["sleep_avg_hr_mean"], 72.0);
+    let markdown = markdown::render_task_markdown(&export, "", usize::MAX).text;
+    assert!(markdown.contains("sleep_avg_hr (bpm)"));
+    assert!(markdown.contains("sleep_hr_minutes (min)"));
+    assert!(markdown.contains("sleep_avg_hr_mean (bpm)"));
+    assert!(markdown.contains("sleep_rhr (resting HR"));
+    let mut excluded = range;
+    excluded.excluded_metrics.push("sleep_avg_hr".into());
+    let private = document(&db, vec![excluded]);
+    let section = &private["context"][0];
+    assert!(section["days"][0]["sleeps"][0]
+        .get("sleep_avg_hr")
+        .is_none());
+    assert!(section["days"][0]["sleeps"][0]
+        .get("sleep_hr_minutes")
+        .is_none());
+    assert!(section["periods"][0]["sleep"]
+        .get("sleep_avg_hr_mean")
+        .is_none());
+}
+
 const ALL: [AiTaskCategory; 3] = [
     AiTaskCategory::Sleep,
     AiTaskCategory::RestingHr,

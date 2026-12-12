@@ -3,6 +3,34 @@
 use super::*;
 
 impl Database {
+    /// 睡眠会话 [start, end) 内有实测心率的分钟等权。先合并同一分钟的多来源，
+    /// 避免设备重复上报或采样频率变化影响整晚权重。按 (metric, timestamp) 索引截取，
+    /// 直接用原始采样，和导出曲线的降采样粒度无关。
+    pub(crate) fn add_sleep_heart_rate(
+        &self,
+        fields: &mut serde_json::Map<String, serde_json::Value>,
+        start: &str,
+        end: &str,
+    ) -> Result<()> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT AVG(bpm), COUNT(*) FROM (
+                 SELECT COALESCE(AVG(CASE WHEN source_scope = 'user_fused' THEN value END),
+                                 AVG(value)) AS bpm
+                 FROM metric_samples
+                 WHERE metric = 'heart_rate' AND timestamp >= ?1 AND timestamp < ?2
+                   AND unit = 'bpm' AND value > 0
+                 GROUP BY substr(timestamp, 1, 16)
+             )",
+        )?;
+        let (avg, minutes): (Option<f64>, i64) =
+            stmt.query_row([start, end], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        if let Some(avg) = avg {
+            fields.insert("sleep_avg_hr".into(), round1(avg).into());
+            fields.insert("sleep_hr_minutes".into(), minutes.into());
+        }
+        Ok(())
+    }
+
     /// Daily series for the body and training screens.
     ///
     /// Only names in `SERIES_METRICS` / `SAMPLE_ONLY_SERIES_METRICS` are

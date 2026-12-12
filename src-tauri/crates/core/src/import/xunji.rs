@@ -16,6 +16,8 @@
 //! 不编数据：热身组和没做完的组不算进组数和容量；有氧动作（`cardio`）没有组，不硬塞成力量组；
 //! 缺开始 / 结束时间的训练读不出是哪一次，记进 `unreadable`。
 
+pub(crate) mod catalog;
+
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -95,6 +97,49 @@ fn is_lb(unit: Option<&Value>) -> bool {
     )
 }
 
+fn skipped(set: &Value) -> bool {
+    set.get("setType").and_then(Value::as_str) == Some("热")
+        || set.get("done").and_then(Value::as_bool) == Some(false)
+        || set.get("cardio").and_then(Value::as_bool) == Some(true)
+}
+
+fn push_set(sets: &mut Vec<StrengthSetRow>, name: &str, set: &Value) {
+    let name = name.trim();
+    if name.is_empty() || skipped(set) {
+        return;
+    }
+    let reps = number(set.get("reps"))
+        .filter(|r| *r >= 0.0)
+        .map_or(0, |r| r.round() as i32);
+    let bodyweight = set.get("selfWeight").and_then(Value::as_bool) == Some(true);
+    let weight = number(set.get("weight")).filter(|w| *w > 0.0 && !bodyweight);
+    let lb = is_lb(set.get("unit"));
+    let duration_ms = number(set.get("time"))
+        .filter(|s| *s > 0.0)
+        .map(|s| (s * 1000.0).round() as i64)
+        .filter(|ms| *ms > 0);
+    if reps == 0 && weight.is_none() && duration_ms.is_none() {
+        return;
+    }
+    let mut row = StrengthSetRow {
+        set_index: sets.len() as i32 + 1,
+        action_code: action_code_for(name),
+        exercise_key: None,
+        muscle_group: None,
+        reps,
+        weight_value: weight,
+        weight_unit: if lb { "lb" } else { "kg" }.to_string(),
+        weight_kg: weight.map(|w| if lb { w * KG_PER_LB } else { w }),
+        duration_ms,
+        avg_hr: None,
+        calories_kcal: None,
+        exercise_name: Some(name.to_string()),
+        secondary_muscle_groups: Vec::new(),
+    };
+    catalog::enrich(&mut row);
+    sets.push(row);
+}
+
 /// 一次训练 → 一次运动。读不出开始 / 结束时间就是 `None`。
 fn activity_from_train(train: &Value) -> Option<ParsedActivity> {
     let start_time = millis(train.get("start"))?;
@@ -116,52 +161,40 @@ fn activity_from_train(train: &Value) -> Option<ParsedActivity> {
         let name = movement
             .get("name")
             .and_then(Value::as_str)
-            .map(str::trim)
-            .unwrap_or("");
-        if name.is_empty() {
-            continue;
-        }
-        lifted = true;
-        let code = action_code_for(name);
+            .unwrap_or("")
+            .trim();
+        lifted |= !name.is_empty();
         for set in movement
             .get("sets")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
         {
-            let warmup = set.get("setType").and_then(Value::as_str) == Some("热");
-            let skipped = set.get("done").and_then(Value::as_bool) == Some(false);
-            if warmup || skipped {
+            if skipped(set) {
                 continue;
             }
-            let reps = number(set.get("reps"))
-                .filter(|r| *r >= 0.0)
-                .map_or(0, |r| r.round() as i32);
-            let bodyweight = set.get("selfWeight").and_then(Value::as_bool) == Some(true);
-            let weight = number(set.get("weight")).filter(|w| *w > 0.0 && !bodyweight);
-            let lb = is_lb(set.get("unit"));
-            if reps == 0 && weight.is_none() {
-                continue;
+            // 超级组和递减组的实际负重在子项。只记子项，避免容器的合计又算一次。
+            if let Some(items) = set
+                .get("items")
+                .and_then(Value::as_array)
+                .filter(|items| !items.is_empty())
+            {
+                for item in items.iter().filter(|item| !skipped(item)) {
+                    if let Some(part) = item.get("set") {
+                        let label = item
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .filter(|label| !label.trim().is_empty())
+                            .unwrap_or(name);
+                        push_set(&mut sets, label, part);
+                    }
+                }
+            } else {
+                push_set(&mut sets, name, set);
             }
-            sets.push(StrengthSetRow {
-                set_index: sets.len() as i32 + 1,
-                action_code: code,
-                exercise_key: None,
-                muscle_group: None,
-                reps,
-                weight_value: weight,
-                weight_unit: if lb { "lb" } else { "kg" }.to_string(),
-                weight_kg: weight.map(|w| if lb { w * KG_PER_LB } else { w }),
-                duration_ms: number(set.get("time"))
-                    .filter(|s| *s > 0.0)
-                    .map(|s| (s * 1000.0).round() as i64),
-                avg_hr: None,
-                calories_kcal: None,
-                exercise_name: Some(name.to_string()),
-                secondary_muscle_groups: Vec::new(),
-            });
         }
     }
+    lifted |= !sets.is_empty();
     let title = train
         .get("title")
         .and_then(Value::as_str)
@@ -456,6 +489,46 @@ mod tests {
             sets.iter().map(|set| set.set_index).collect::<Vec<_>>(),
             vec![1, 2, 3]
         );
+    }
+
+    #[test]
+    fn variants_timed_sets_and_supersets_keep_their_own_identity() {
+        let mut day = sample_day();
+        day["trains"][0]["movements"] = json!([
+            {"name":"超级组", "sets":[{"reps":99, "items":[
+                {"name":"上斜杠铃卧推", "set":{"reps":8}},
+                {"name":"杠铃弯举", "set":{"reps":6}},
+                {"name":"硬拉", "set":{"done":false,"reps":3}},
+                {"name":"引体向上", "set":{"setType":"热","reps":2}}
+            ]}]},
+            {"name":"平板支撑_计时","sets":[{"time":45}]},
+            {"name":"V-Bar 绳索下压","sets":[{"reps":5}]},
+            {"name":"双杠臂屈伸_直上直下版","sets":[{"reps":4}]},
+            {"name":"自编卧推拉伸","sets":[{"reps":3}]},
+            {"name":"锤式弯举","sets":[{"reps":8}]}
+        ]);
+        let parsed = parse_day(&day);
+        let sets = &parsed.activities[0].decoded.as_ref().unwrap().strength_sets;
+        assert_eq!(sets.len(), 7);
+        assert_eq!(
+            sets[0].exercise_key.as_deref(),
+            Some("incline_barbell_bench_press")
+        );
+        assert_eq!(sets[0].secondary_muscle_groups, ["triceps", "shoulders"]);
+        assert_eq!(sets[1].muscle_group.as_deref(), Some("biceps"));
+        assert_eq!((sets[2].duration_ms, sets[2].reps), (Some(45_000), 0));
+        assert_eq!(sets[2].muscle_group.as_deref(), Some("core"));
+        assert_eq!(sets[3].exercise_name.as_deref(), Some("V-Bar 绳索下压"));
+        assert_eq!(
+            sets[3].exercise_key.as_deref(),
+            Some("v_bar_tricep_pushdowns")
+        );
+        assert_eq!(sets[4].muscle_group.as_deref(), Some("triceps"));
+        assert!(sets[4].exercise_key.is_none());
+        assert_eq!(sets[5].exercise_name.as_deref(), Some("自编卧推拉伸"));
+        assert!(sets[5].muscle_group.is_none());
+        assert!(sets[6].exercise_key.is_none());
+        assert!(sets.iter().all(|set| set.action_code < -1));
     }
 
     #[test]

@@ -105,7 +105,7 @@ impl Database {
     fn strength_sets_by_workout(&self) -> Result<HashMap<String, Vec<StrengthSetRow>>> {
         let mut statement = self.conn.prepare(&format!(
             "SELECT s.workout_id, s.set_index, s.action_code, s.exercise_key, s.muscle_group,
-                    s.reps, s.weight_value, s.weight_unit, s.weight_kg
+                    s.reps, s.weight_value, s.weight_unit, s.weight_kg, s.exercise_label
                FROM workout_strength_sets s
                JOIN workouts_visible w ON w.workout_id = s.workout_id
               WHERE {IS_STRENGTH}
@@ -126,7 +126,7 @@ impl Database {
                 duration_ms: None,
                 avg_hr: None,
                 calories_kcal: None,
-                exercise_name: None,
+                exercise_name: row.get(9)?,
                 secondary_muscle_groups: Vec::new(),
             });
         }

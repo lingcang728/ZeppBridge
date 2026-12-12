@@ -149,6 +149,7 @@
     "sleep_sessions": [
       {
         "awake_minutes": 10,
+        "date": "<local-wake-day>",
         "deep_minutes": 60,
         "device_label": null,
         "duration_minutes": 410,
@@ -175,6 +176,7 @@
       },
       {
         "awake_minutes": 10,
+        "date": "<local-wake-day>",
         "deep_minutes": 60,
         "device_label": null,
         "duration_minutes": 390,
@@ -1430,6 +1432,7 @@
     "normalized": true,
     "note": "Missing fields are omitted or null; values are never fabricated. source_scope preserves user_fused, device, or unknown provenance. device_label is a per-export alias and is not a device identifier.",
     "raw_payloads_included": false,
+    "sleep_note": "Sleep date is the system-local wake day (end_time). Daily sleep_hrv (ms) and sleep_rhr (resting HR, bpm) use the readiness report's local day. Check time zones when travelling. sleep_avg_hr (bpm) is calculated locally from measured minutes in [start_time, end_time), including brief awakenings. sleep_hr_minutes counts those minutes. Gaps are not filled. This mean can differ from the Zepp app.",
     "source": "ZeppBridge local SQLite"
   },
   "record_count": 13,

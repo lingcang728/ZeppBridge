@@ -121,6 +121,17 @@ zeppbridge-cli set-type --undo EDIT_ID --json
 
 ### 导出
 
+睡眠按**醒来日**筛选。JSON 的 `sleep_sessions[].date` 和「交给 AI」的 Sleep 表取
+`end_time` 在本机的日期。跨午夜的一晚可直接按醒来日关联 Daily metrics，不要截取 UTC
+时间戳的前十位。准备度使用报文所在时区的评估日，旅行或换时区时请核对两边时区。
+
+- `sleep_avg_hr`（bpm）在每条睡眠会话上。ZeppBridge 对从入睡到醒来前（含短暂清醒）
+  有实测心率的每分钟等权求平均。同一分钟优先用账号融合值，否则取设备样本均值。
+  `sleep_hr_minutes` 是有读数的分钟数。整晚无样本就留空，样本稀疏时均值可能偏离 App 曲线。
+- `sleep_rhr`（bpm）和 `sleep_hrv`（ms）来自准备度的 `sleepRHR` 和 `sleepHRV`。
+  前者是静息心率，后者是该晚的 HRV。准备度缺测时保留空值。`resting_hr` 优先采用
+  `sleepRHR`，缺失时用手环睡眠汇总的 `rhr`。
+
 `export` 需要日期范围（`--from` 和 `--to`）或一个 `--workout`。选项：
 
 - `--format json|csv|gpx|fit`（默认 `json`）；`fit` 要求 `--out` 指向目录。CSV、GPX、FIT
@@ -188,6 +199,11 @@ zeppbridge-cli import-xunji --days 30 --json   # 今天和之前 29 天
 导入的运动只在这台电脑上，不写回 Zepp 云端和手表；和本机已有运动时间重叠的算重复。一次运行是
 一个导入批次，可以在桌面应用里整批撤销。没填 Key 以 `3` 退出（`not_configured`），Key 被拒也是
 `3`（`xunji_auth`），网络、限频或服务出错以 `5` 退出。`--days` 取 1–366（默认 30）。
+
+导入保留训记原名和独立编号。根据[训记标准中文名表](https://github.com/Foveluy/Xunji-movements)
+及常见别名在本地标注主辅肌群，能确认同一变式时才带上 Zepp 标准键 `exercise_key`。
+肌群是本地分类。自定义或无法确认的动作仍按原名记录，可在「力量进步」中改名、调整主肌群或归并。
+计时组可以只有时长。超级组、递减组按实际子组统计一次。
 
 ### 跑鞋和比赛
 

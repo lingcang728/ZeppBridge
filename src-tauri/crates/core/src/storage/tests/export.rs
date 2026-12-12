@@ -447,6 +447,76 @@ fn wake_count_survives_the_round_trip_and_is_not_awake_minutes() {
 }
 
 #[test]
+fn sleep_export_uses_wake_day_and_measured_minutes_across_midnight() {
+    let db = Database::in_memory().unwrap();
+    let end = Local
+        .with_ymd_and_hms(2023, 11, 15, 6, 0, 0)
+        .unwrap()
+        .with_timezone(&Utc);
+    let start = end - Duration::hours(7);
+    db.insert_sleep_session(&SleepSession {
+        sleep_id: "night".into(),
+        start_time: start,
+        end_time: end,
+        score: None,
+        duration_minutes: 420,
+        deep_minutes: None,
+        light_minutes: None,
+        rem_minutes: None,
+        awake_minutes: None,
+        source_scope: SourceScope::Device,
+        device_id: None,
+        synced_at: None,
+        time_in_bed_minutes: None,
+        stages: Vec::new(),
+        wake_count: None,
+    })
+    .unwrap();
+    let export = |day: &str| {
+        let mut selection = export_selection(&["sleep"], ExportDetail::Summary);
+        selection.scope = Some(ExportScope::date_range(day, day));
+        db.build_ai_export_value(&selection).unwrap().0
+    };
+    assert!(export("2023-11-14")["data"]["sleep_sessions"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let empty = export("2023-11-15");
+    let row = &empty["data"]["sleep_sessions"][0];
+    assert_eq!(row["date"], "2023-11-15");
+    assert!(row.get("sleep_avg_hr").is_none());
+    assert!(row.get("sleep_hr_minutes").is_none());
+    for (at, value, source_scope) in [
+        (start - Duration::minutes(1), 150.0, SourceScope::Device),
+        (start, 90.0, SourceScope::Device),
+        (start, 60.0, SourceScope::UserFused),
+        (start + Duration::seconds(25), 84.0, SourceScope::Device),
+        (end - Duration::minutes(1), 80.0, SourceScope::Device),
+        (end, 160.0, SourceScope::Device),
+    ] {
+        db.insert_metric_sample(&MetricSample {
+            metric: "heart_rate".into(),
+            timestamp: at,
+            value,
+            unit: "bpm".into(),
+            source_scope,
+            device_id: None,
+        })
+        .unwrap();
+    }
+    let data = export("2023-11-15");
+    assert_eq!(data["data"]["sleep_sessions"][0]["sleep_avg_hr"], 70.0);
+    assert_eq!(data["data"]["sleep_sessions"][0]["sleep_hr_minutes"], 2);
+    assert!(data["data"]["metric_samples"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let (csv, _) = crate::export_formats::to_csv(&data).unwrap();
+    assert!(csv.contains(",sleep_avg_hr,70"));
+    assert!(csv.contains(",sleep_hr_minutes,2,minutes,"));
+}
+
+#[test]
 fn export_carries_the_sleep_stage_timeline() {
     let db = Database::in_memory().unwrap();
     let start = ts();

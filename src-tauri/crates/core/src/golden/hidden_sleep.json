@@ -1,6 +1,7 @@
 [
   {
     "awake_minutes": 10,
+    "date": "<local-wake-day>",
     "deep_minutes": 60,
     "device_label": null,
     "duration_minutes": 90,

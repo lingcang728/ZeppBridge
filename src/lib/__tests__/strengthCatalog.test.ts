@@ -35,6 +35,7 @@ describe('strengthCatalog parity with Rust decoder/strength.rs', () => {
   it('resolves known keys and renders unknown firmware codes honestly as #code', () => {
     expect(resolveStrengthExerciseLabel('biceps_curl', 65, strengthCatalogMessages.zh)).toBe('二头弯举');
     expect(resolveStrengthExerciseLabel('biceps_curl', 65, strengthCatalogMessages.en)).toBe('Biceps curls');
+    expect(resolveStrengthExerciseLabel('bench_press', -20, strengthCatalogMessages.en, undefined, '杠铃卧推')).toBe('杠铃卧推');
     expect(resolveStrengthExerciseLabel(null, 1030, strengthCatalogMessages.zh)).toBe('#1030');
     expect(resolveStrengthExerciseLabel('unmapped_future_key', 1451, strengthCatalogMessages.en)).toBe('#1451');
     // 1001 起的新动作：先用当前语言的 Zepp 目录名，再用后端带来的英文名，都没有才 #编号。

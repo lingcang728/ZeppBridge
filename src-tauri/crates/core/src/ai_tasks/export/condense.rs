@@ -280,7 +280,7 @@ struct WorkoutAcc {
     heart: Numbers,
 }
 
-const SLEEP_FIELDS: [&str; 7] = [
+const SLEEP_FIELDS: [&str; 9] = [
     "score",
     "duration_minutes",
     "deep_minutes",
@@ -288,6 +288,8 @@ const SLEEP_FIELDS: [&str; 7] = [
     "rem_minutes",
     "awake_minutes",
     "wake_count",
+    "sleep_avg_hr",
+    "sleep_hr_minutes",
 ];
 const WORKOUT_TOTALS: [&str; 4] = [
     "distance_meters",

@@ -152,6 +152,22 @@ to this machine's library only.
 
 ### Export
 
+Sleep exports filter by **wake day**. The JSON field `sleep_sessions[].date` and the
+Sleep table in Send to AI use the system-local date of `end_time`. Join to Daily
+metrics on that date. The first ten characters of a UTC timestamp can give a
+different day. Readiness uses the assessment day in the report's time zone, so
+check both zones when travelling.
+
+- Each session's `sleep_avg_hr` (bpm) is a local mean over measured minutes from
+  sleep onset up to, but excluding, the end time. This includes brief awakenings.
+  Each minute counts once, using fused readings when present and the mean of
+  device readings otherwise. `sleep_hr_minutes` counts those minutes. With no
+  samples both fields stay empty. Sparse coverage can affect comparisons with the app.
+- `sleep_rhr` (bpm) and `sleep_hrv` (ms) are the readiness report's resting heart
+  rate (`sleepRHR`) and overnight HRV (`sleepHRV`). Missing readings stay empty.
+  `resting_hr` uses `sleepRHR` when available and falls back to the band sleep
+  summary's `rhr`.
+
 `export` needs a range (`--from` and `--to`) or one `--workout`. Options:
 
 - `--format json|csv|gpx|fit` (default `json`); `fit` needs `--out` pointing at a
@@ -235,6 +251,13 @@ watch; a session overlapping a workout already here counts as a duplicate. The
 whole run is one import batch that the desktop app can undo. No key: exit `3`
 (`not_configured`); key rejected: exit `3` (`xunji_auth`); network, rate limit
 or service errors: exit `5`. `--days` is 1–366 (default 30).
+
+Imports keep the original name and an independent ID. ZeppBridge assigns primary
+and secondary muscle groups locally using the [Xunji movement names](https://github.com/Foveluy/Xunji-movements)
+and common aliases. Only clear matches get a Zepp `exercise_key`. Unrecognised
+exercises keep their names. Use Strength Progress to rename an exercise, correct
+its primary group or merge it with another exercise. Timed sets can have duration
+alone. Supersets and drop sets count each completed component once.
 
 ### Shoes and races
 

@@ -397,9 +397,67 @@ fn xunji_strength_sets_keep_their_exercise_names_through_the_database() {
         .unwrap();
     assert_eq!(report.added, 1);
     let id = format!("import-{}-1", report.batch_id.unwrap());
+    // 旧版导入只存原名和编号，离线打开也要能补回肌群。
+    db.conn
+        .execute(
+            "UPDATE workout_strength_sets SET exercise_key = NULL, muscle_group = NULL",
+            [],
+        )
+        .unwrap();
     let detail = db.load_workout_strength(&id).unwrap().unwrap();
     assert_eq!(detail.sets.len(), 3);
     assert_eq!(detail.sets[2].exercise_name.as_deref(), Some("硬拉"));
+    assert_eq!(detail.sets[2].exercise_key.as_deref(), Some("deadlift"));
+    assert_eq!(
+        detail.exercise_groups[1].secondary_muscle_groups,
+        ["glutes", "back"]
+    );
+    let today = ts().with_timezone(&Local).date_naive();
+    let progress = db.strength_progress(None, today).unwrap();
+    assert_eq!(progress.coverage.sets_without_muscle, 0);
+    let code = detail.sets[2].action_code;
+    let deadlift = progress
+        .exercises
+        .iter()
+        .find(|e| e.action_code == code)
+        .unwrap();
+    assert_eq!(deadlift.exercise_name.as_deref(), Some("硬拉"));
+    assert_eq!(deadlift.muscle_group.as_deref(), Some("legs"));
+    assert_eq!(deadlift.secondary_muscle_groups, ["glutes", "back"]);
+
+    use crate::storage::strength_actions::StrengthActionLocal;
+    db.save_strength_action_local(&StrengthActionLocal {
+        action_code: code,
+        alias: Some("自定名称".into()),
+        muscle_group: Some("glutes".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    let edited = db.strength_progress(None, today).unwrap();
+    let edited = edited
+        .exercises
+        .iter()
+        .find(|e| e.action_code == code)
+        .unwrap();
+    assert_eq!(edited.alias.as_deref(), Some("自定名称"));
+    assert_eq!(edited.muscle_group.as_deref(), Some("glutes"));
+    assert_eq!(edited.secondary_muscle_groups, ["back"]);
+    db.save_strength_action_local(&StrengthActionLocal {
+        action_code: code,
+        merge_into: Some(61),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(db
+        .strength_progress(None, today)
+        .unwrap()
+        .exercises
+        .iter()
+        .any(|e| e.action_code == 61));
+    assert_eq!(
+        db.load_workout_strength(&id).unwrap().unwrap().sets[2].action_code,
+        code
+    );
     let groups: Vec<_> = detail
         .exercise_groups
         .iter()

@@ -716,18 +716,6 @@ impl Database {
             rest_seconds,
             groups_json.as_deref().filter(|_| !from_file),
         );
-        // 导入（训记）的组自带动作名，按编号给汇总的那几行也带上。
-        if let Some(detail) = detail.as_mut() {
-            for group in &mut detail.exercise_groups {
-                if group.exercise_name.is_none() {
-                    group.exercise_name = detail
-                        .sets
-                        .iter()
-                        .find(|set| set.action_code == group.action_code)
-                        .and_then(|set| set.exercise_name.clone());
-                }
-            }
-        }
         // 动作目录缓存在就补上 Zepp 的动作名与主 / 辅肌群（读时补、不落库：
         // 目录晚到或更新后，老运动不用重放就能看到）。
         if let Some(detail) = detail.as_mut() {

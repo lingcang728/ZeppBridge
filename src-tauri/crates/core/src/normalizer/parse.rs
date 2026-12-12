@@ -314,6 +314,15 @@ pub(super) fn summary_date(
             "tz",
         ],
     );
+    // watch_score 的外层时间是出分时刻，value.timestamp 才是这次评估的本地零点。
+    // 仅接受有明确时区、时间相邻且确实落在零点的日锚，避免无效值把整组指标挪走。
+    if object.get("eventType").and_then(Value::as_str) == Some("readiness")
+        && object.get("subType").and_then(Value::as_str) == Some("watch_score")
+    {
+        if let Some(day) = readiness_day(value, nested, zone) {
+            return Some(day);
+        }
+    }
     // 时区是带夏令时的 IANA 名（Europe/Berlin、America/New_York……）时，固定偏移表里
     // 没有它：以前就退回 UTC，欧美用户的 Charge / 准备度 / 每日概览整体落到前一天。
     // 按事件那一刻的规则算本地日期（和 food.rs 的餐次切日同一个做法）。
@@ -325,6 +334,28 @@ pub(super) fn summary_date(
         }
     }
     parse_date_with_zone(value, zone.and_then(timezone_offset_seconds))
+}
+
+fn readiness_day(
+    event: &Value,
+    nested: Option<&Map<String, Value>>,
+    zone: Option<&Value>,
+) -> Option<String> {
+    let anchor = parse_timestamp(nested?.get("timestamp")?)?;
+    if (anchor - parse_timestamp(event)?).abs() > Duration::hours(36) {
+        return None;
+    }
+    let zone = zone?;
+    let seconds = if let Some(offset) = timezone_offset_seconds(zone) {
+        offset
+    } else {
+        let name = zone.as_str()?.rsplit(',').next()?.trim();
+        let tz = jiff::tz::TimeZone::get(name).ok()?;
+        let at = jiff::Timestamp::from_second(anchor.timestamp()).ok()?;
+        i64::from(tz.to_offset(at).seconds())
+    };
+    let local = anchor.checked_add_signed(Duration::seconds(seconds))?;
+    (local.time() == chrono::NaiveTime::MIN).then(|| local.date_naive().to_string())
 }
 
 /// Canonical 按插入覆盖：有明确日历日的条目必须排在 epoch 回退之后，

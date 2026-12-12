@@ -169,6 +169,11 @@ export const resolveStrengthExerciseLabel = (
   catalog: StrengthCatalogShape,
   ...zeppNames: Array<string | null | undefined>
 ): string => {
+  // 训记原名含器械和变式。标准键只供对照，界面始终保留导入的名字。
+  if (actionCode < -1) {
+    const original = zeppNames.find((name) => name?.trim());
+    if (original) return original.trim();
+  }
   if (exerciseKey && Object.prototype.hasOwnProperty.call(catalog.exercises, exerciseKey)) {
     return catalog.exercises[exerciseKey as keyof StrengthCatalogShape['exercises']];
   }

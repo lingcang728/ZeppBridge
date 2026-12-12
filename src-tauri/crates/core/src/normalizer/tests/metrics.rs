@@ -43,6 +43,55 @@ fn early_morning_readiness_lands_on_the_local_day() {
     let rows = Normalizer::normalize_daily_summary(&json!({ "items": [item] })).unwrap();
     let readiness = rows.iter().find(|row| row.metric == "readiness").unwrap();
     assert_eq!(readiness.date, "2026-12-08");
+    for name in ["sleep_rhr", "sleep_hrv", "resting_hr"] {
+        assert!(rows
+            .iter()
+            .any(|row| row.metric == name && row.date == readiness.date));
+    }
+}
+
+#[test]
+fn two_wake_days_in_one_utc_batch_keep_both_hrv_readings() {
+    let midnight = 1_796_659_200_000i64;
+    let event = |day: i64, hour: i64, hrv: u32| {
+        json!({
+            "eventType":"readiness", "subType":"watch_score",
+            "timestamp": day + hour * 3_600_000,
+            "value":{"timestamp":day, "timezoneId":"Asia/Shanghai", "sleepHRV":hrv, "sleepRHR":54}
+        })
+    };
+    // 前一天上午九点和次日清晨六点，在同一个 UTC 日报文中。
+    let raw = json!({"items":[event(midnight, 6, 75), event(midnight-86_400_000, 9, 42)]});
+    let rows = Normalizer::normalize_daily_summary(&raw).unwrap();
+    let days: Vec<_> = rows
+        .iter()
+        .filter(|row| row.metric == "sleep_hrv")
+        .map(|row| (row.date.as_str(), row.value))
+        .collect();
+    assert_eq!(days, [("2026-12-07", 42.0), ("2026-12-08", 75.0)]);
+}
+
+#[test]
+fn readiness_uses_its_local_midnight_without_shifting_other_days() {
+    let mut item = readiness_item();
+    let midnight = 1_796_659_200_000i64;
+    item["timestamp"] = json!(midnight - 60_000);
+    item["value"]["timestamp"] = json!(midnight);
+    let day = |event: &Value| {
+        Normalizer::normalize_daily_summary(&json!({"items":[event]}))
+            .unwrap()
+            .into_iter()
+            .find(|row| row.metric == "sleep_hrv")
+            .unwrap()
+            .date
+    };
+    assert_eq!(day(&item), "2026-12-08");
+    item["value"]["timestamp"] = json!(midnight + 60_000);
+    assert_eq!(day(&item), "2026-12-07");
+    item["value"]["timestamp"] = json!(0);
+    assert_eq!(day(&item), "2026-12-07");
+    item["date"] = json!("2026-12-06");
+    assert_eq!(day(&item), "2026-12-06");
 }
 
 /// 睡眠期 HRV / 静息心率、两个基线、AHI 基线：报文里一直有，v20 之前

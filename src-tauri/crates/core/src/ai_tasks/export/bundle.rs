@@ -392,6 +392,8 @@ impl Database {
             ("rem_minutes", "min"),
             ("awake_minutes", "min"),
             ("wake_count", "count"),
+            ("sleep_avg_hr", "bpm"),
+            ("sleep_hr_minutes", "min"),
             ("pace", "min/km"),
             ("speed", "m/s"),
             ("cadence", "spm"),
@@ -403,6 +405,18 @@ impl Database {
             units.insert(field.to_string(), json!(unit));
         }
         document.insert("units".into(), Value::Object(units));
+        if task.categories.iter().any(|range| {
+            range.enabled
+                && matches!(
+                    range.category,
+                    AiTaskCategory::Sleep | AiTaskCategory::Recovery
+                )
+        }) {
+            document.insert(
+                "sleep_note".into(),
+                json!(crate::contract::SLEEP_EXPORT_NOTE),
+            );
+        }
 
         Ok(Value::Object(document))
     }

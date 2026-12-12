@@ -351,6 +351,7 @@ fn fixed_category_units(category: AiTaskCategory) -> BTreeMap<String, String> {
             ("rem_minutes", "min"),
             ("awake_minutes", "min"),
             ("wake_count", "count"),
+            ("sleep_avg_hr", "bpm"),
         ],
         _ => &[],
     };

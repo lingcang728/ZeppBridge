@@ -319,6 +319,16 @@ fn export(db: &Database, include_hidden: bool) -> Value {
     };
     let (text, _) = db.build_ai_export(&selection).unwrap();
     let mut value: Value = serde_json::from_str(&text).unwrap();
+    // 同一 UTC 结束时刻在各台机器上可能是不同的日历日。先独立核对本地醒来日，
+    // 再把通过校验的字段固定下来，避免把生成样本的机器时区写进黄金文件。
+    for row in value["data"]["sleep_sessions"].as_array_mut().unwrap() {
+        let end = at(row["end_time"].as_str().unwrap());
+        assert_eq!(
+            row["date"],
+            end.with_timezone(&chrono::Local).date_naive().to_string()
+        );
+        row["date"] = Value::String("<local-wake-day>".into());
+    }
     freeze(&mut value);
     value
 }

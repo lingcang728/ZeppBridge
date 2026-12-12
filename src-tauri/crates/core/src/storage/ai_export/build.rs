@@ -406,9 +406,9 @@ impl Database {
                 "SELECT sleep_id, start_time, end_time, score, duration_minutes,
                         deep_minutes, deep_available, light_minutes, light_available,
                         rem_minutes, rem_available, awake_minutes, awake_available,
-                        source_scope, device_id, wake_count
+                        source_scope, device_id, wake_count, date(end_time, 'localtime')
                  FROM {source}
-                 WHERE date(start_time, 'localtime') BETWEEN ?1 AND ?2
+                 WHERE date(end_time, 'localtime') BETWEEN ?1 AND ?2
                  ORDER BY start_time"
             ))?;
             let rows = stmt.query_map(params![start_text, end_text], |row| {
@@ -429,6 +429,7 @@ impl Database {
                     row.get::<_, String>(13)?,
                     row.get::<_, Option<String>>(14)?,
                     row.get::<_, Option<i32>>(15)?,
+                    row.get::<_, String>(16)?,
                 ))
             })?;
             for row in rows {
@@ -449,6 +450,7 @@ impl Database {
                     source_scope,
                     device_id,
                     wake_count,
+                    wake_day,
                 ) = row?;
                 // The stage timeline is what turns "slept 7h44" into what the
                 // night actually looked like. It has been in the database since
@@ -468,6 +470,7 @@ impl Database {
                 let hidden = selection.include_hidden && self.sleep_is_hidden(&sleep_id)?;
                 let mut session = serde_json::json!({
                     "sleep_id": sleep_id,
+                    "date": wake_day,
                     "start_time": start_time,
                     "end_time": end_time,
                     "score": score,
@@ -481,6 +484,9 @@ impl Database {
                     "device_label": devices.label(device_id.as_deref()),
                     "stages": stages,
                 });
+                if let Some(fields) = session.as_object_mut() {
+                    self.add_sleep_heart_rate(fields, &start_time, &end_time)?;
+                }
                 if hidden {
                     session["hidden_by_user"] = serde_json::json!(true);
                 }
@@ -809,14 +815,9 @@ impl Database {
         };
         // 用户隐藏 / 裁剪过的：读的人要知道这里少了什么、哪些不是整场记录。
         let hidden_sleep = self
-            .hidden_sleep()?
+            .hidden_sleep_days()?
             .iter()
-            .filter(|item| {
-                parse_datetime(&item.start_time, "sleep_hidden.start").is_ok_and(|at| {
-                    let day = at.with_timezone(&Local).date_naive();
-                    (start..=end).contains(&day)
-                })
-            })
+            .filter(|day| **day >= start_text && **day <= end_text)
             .count();
         let trimmed_workouts = workouts
             .iter()
@@ -844,6 +845,7 @@ impl Database {
                 },
                 "note": "Missing fields are omitted or null; values are never fabricated. source_scope preserves user_fused, device, or unknown provenance. device_label is a per-export alias and is not a device identifier.",
                 "detail_note": detail_note,
+                "sleep_note": crate::contract::SLEEP_EXPORT_NOTE,
             },
             "data": {
                 "life_events": life_events,

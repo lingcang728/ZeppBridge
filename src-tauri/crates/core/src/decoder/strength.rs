@@ -555,7 +555,7 @@ pub fn build_strength_workout_detail(
     let stored_groups: Vec<StoredStrengthGroupEntry> = history_groups_json
         .and_then(|raw| serde_json::from_str(raw).ok())
         .unwrap_or_default();
-    let sets = if sets.is_empty() || stored_groups.is_empty() {
+    let mut sets = if sets.is_empty() || stored_groups.is_empty() {
         sets
     } else {
         reconcile_sets_with_history(sets, &stored_groups)
@@ -566,7 +566,9 @@ pub fn build_strength_workout_detail(
         let total_reps: i32 = sets.iter().map(|s| s.reps.max(0)).sum();
         let mut volume_sum = 0.0f64;
         let mut has_weighted = false;
-        for set in &sets {
+        for set in &mut sets {
+            // 训记的原名随组存。读时按同一份表补全，旧批次和没有 Zepp 目录的离线库也适用。
+            crate::import::xunji::catalog::enrich(set);
             if set.reps > 0 {
                 if let Some(kg) = set.weight_kg.filter(|kg| *kg > 0.0) {
                     volume_sum += (set.reps as f64) * kg;
@@ -574,7 +576,20 @@ pub fn build_strength_workout_detail(
                 }
             }
         }
-        let exercise_groups = aggregate_groups(sets.iter().map(|s| (s.action_code, s.reps)));
+        let mut exercise_groups = aggregate_groups(sets.iter().map(|s| (s.action_code, s.reps)));
+        for group in exercise_groups
+            .iter_mut()
+            .filter(|group| group.action_code < -1)
+        {
+            if let Some(set) = sets.iter().find(|set| set.action_code == group.action_code) {
+                group.exercise_name.clone_from(&set.exercise_name);
+                group.exercise_key.clone_from(&set.exercise_key);
+                group.muscle_group.clone_from(&set.muscle_group);
+                group
+                    .secondary_muscle_groups
+                    .clone_from(&set.secondary_muscle_groups);
+            }
+        }
         return Some(StrengthWorkoutDetail {
             total_sets,
             zepp_total_sets: history_total_sets.filter(|n| *n > 0),

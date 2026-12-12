@@ -358,7 +358,7 @@ impl ProvenanceIndex {
             let mut stmt = db.conn.prepare(&format!(
                 "SELECT s.sleep_id, CASE WHEN s.import_batch_id IS NOT NULL THEN 'imported' ELSE s.provider END, {fetched}
              FROM sleep_sessions s LEFT JOIN raw_records r ON r.id = s.raw_record_id
-             WHERE s.start_time >= ?1 AND s.start_time < ?2"
+             WHERE s.end_time >= ?1 AND s.end_time < ?2"
             ))?;
             for row in stmt.query_map([&lower, &upper], |row| {
                 Ok((

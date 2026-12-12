@@ -1800,6 +1800,29 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(61, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v62：允许为训记负编号设置本地名称、肌群和归并。未选动作与解码失败仍不可编辑。
+        if version < 62 {
+            self.conn.execute_batch(
+                "CREATE TABLE strength_action_local_v62 (
+                    action_code INTEGER PRIMARY KEY CHECK(action_code NOT IN (0, -1)),
+                    alias TEXT,
+                    merge_into INTEGER CHECK(merge_into IS NULL OR
+                        (merge_into NOT IN (0, -1) AND merge_into <> action_code)),
+                    muscle_group TEXT,
+                    updated_at TEXT NOT NULL
+                 );
+                 INSERT INTO strength_action_local_v62
+                    SELECT action_code, alias, merge_into, muscle_group, updated_at
+                    FROM strength_action_local;
+                 DROP TABLE strength_action_local;
+                 ALTER TABLE strength_action_local_v62 RENAME TO strength_action_local;",
+            )?;
+        }
+        self.conn.execute_batch("PRAGMA user_version = 62;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(62, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

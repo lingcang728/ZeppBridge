@@ -53,6 +53,9 @@ impl Database {
                             object.remove(field);
                         }
                     }
+                    if is_excluded("sleep_avg_hr") {
+                        object.remove("sleep_hr_minutes");
+                    }
                     // 分期分钟被排除时阶段时间轴也不出去——从片段能算回分钟数。
                     // 与 MCP 的 `access::project_sleep_fields` 同一张表。
                     if crate::access::SLEEP_STAGE_FIELDS
@@ -282,6 +285,7 @@ impl Database {
         ) in raw_rows
         {
             let mut object = Map::new();
+            self.add_sleep_heart_rate(&mut object, &start_time, &end_time)?;
             object.insert("sleep_id".into(), json!(sleep_id));
             object.insert("start_time".into(), json!(start_time));
             object.insert("end_time".into(), json!(end_time));

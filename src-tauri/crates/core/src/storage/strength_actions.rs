@@ -1,6 +1,6 @@
 //! 力量动作的本地名、归并和肌群修正（`strength_action_local`，v58）。
 //!
-//! 用户自己的东西：以 Zepp 原始动作编号为键，只影响力量进步怎么汇总、怎么叫，
+//! 用户自己的东西：以 Zepp 动作编号或训记本地编号为键，只影响力量进步怎么汇总、怎么叫，
 //! 逐组记录里的编号从不改写——删掉这一行就回到原样。
 
 use super::*;
@@ -49,7 +49,7 @@ impl Database {
     /// 存一个动作的本地修正。三项都空就删掉那一行。校验不过报错，不替用户改成别的值。
     pub fn save_strength_action_local(&self, input: &StrengthActionLocal) -> Result<()> {
         let code = input.action_code;
-        if code <= UNASSIGNED_ACTION {
+        if matches!(code, UNASSIGNED_ACTION | -1) {
             return Err(invalid("「未选动作」不能起名或归并"));
         }
         let alias = match input.alias.as_deref().map(str::trim) {
@@ -93,7 +93,7 @@ impl Database {
 
     /// 归并只走一层：目标不能是自己、不能已经并到别处，自己也不能已经被别的动作并进来。
     fn check_merge(&self, code: i32, target: i32) -> Result<()> {
-        if target <= UNASSIGNED_ACTION || target == code {
+        if matches!(target, UNASSIGNED_ACTION | -1) || target == code {
             return Err(invalid("不能归并到这个动作"));
         }
         let chained: bool = self.conn.query_row(

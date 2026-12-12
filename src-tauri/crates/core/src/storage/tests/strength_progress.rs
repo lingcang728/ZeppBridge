@@ -125,6 +125,32 @@ fn local_names_and_merges_never_touch_the_original_codes() {
 }
 
 #[test]
+fn xunji_migration_preserves_existing_edits_and_accepts_negative_targets() {
+    let db = Database::in_memory().unwrap();
+    let edit = StrengthActionLocal {
+        alias: Some("press".into()),
+        merge_into: Some(30),
+        muscle_group: Some("chest".into()),
+        ..local(21)
+    };
+    db.save_strength_action_local(&edit).unwrap();
+    db.conn.execute_batch("PRAGMA user_version = 61;").unwrap();
+    db.migrate().unwrap();
+    assert_eq!(db.strength_action_locals().unwrap(), [edit]);
+    let target = crate::import::xunji::action_code_for("自定动作");
+    db.save_strength_action_local(&StrengthActionLocal {
+        merge_into: Some(target),
+        ..local(76)
+    })
+    .unwrap();
+    db.migrate().unwrap();
+    assert_eq!(
+        db.strength_action_locals().unwrap()[1].merge_into,
+        Some(target)
+    );
+}
+
+#[test]
 fn bad_corrections_are_refused_not_fixed_up() {
     let db = Database::in_memory().unwrap();
     let merge = |code, target| {
@@ -133,6 +159,8 @@ fn bad_corrections_are_refused_not_fixed_up() {
             ..local(code)
         })
     };
+    assert!(merge(21, -1).is_err());
+    assert!(merge(-1, 21).is_err());
     assert!(merge(21, 21).is_err());
     assert!(merge(21, 0).is_err());
     assert!(merge(0, 21).is_err());

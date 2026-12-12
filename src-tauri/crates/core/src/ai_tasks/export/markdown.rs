@@ -136,6 +136,9 @@ fn render_with(
         out.push_str("\n\n---\n\n");
     }
     out.push_str("# Data\n\n");
+    if let Some(note) = document.get("sleep_note").and_then(Value::as_str) {
+        let _ = writeln!(out, "{note}\n");
+    }
     coach_notes_section(&mut out, document);
     super::journal::journal_section(&mut out, document);
 
@@ -451,7 +454,7 @@ fn daily_metrics_section(out: &mut String, document: &Value) {
     csv_block(out, &headers, body);
 }
 
-const SLEEP_COLUMNS: [&str; 11] = [
+const SLEEP_COLUMNS: [&str; 13] = [
     "sleep_id",
     "start_time",
     "end_time",
@@ -462,6 +465,8 @@ const SLEEP_COLUMNS: [&str; 11] = [
     "rem_minutes",
     "awake_minutes",
     "wake_count",
+    "sleep_avg_hr",
+    "sleep_hr_minutes",
     "source_scope",
 ];
 

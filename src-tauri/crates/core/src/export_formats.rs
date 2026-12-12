@@ -22,13 +22,15 @@ const CSV_HEADER: &str =
 const UTF8_BOM: &str = "\u{feff}";
 
 /// 睡眠里可以展开成 metric 行的标量字段及其单位。
-const SLEEP_METRICS: [(&str, &str); 6] = [
+const SLEEP_METRICS: [(&str, &str); 8] = [
     ("duration_minutes", "minutes"),
     ("score", "score"),
     ("deep_minutes", "minutes"),
     ("light_minutes", "minutes"),
     ("rem_minutes", "minutes"),
     ("awake_minutes", "minutes"),
+    ("sleep_avg_hr", "bpm"),
+    ("sleep_hr_minutes", "minutes"),
 ];
 
 /// 运动里可以展开成 metric 行的标量字段及其单位。
