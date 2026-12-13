@@ -16,6 +16,7 @@ export const weighInMessages = defineMessages(
     protein: '蛋白质率',
     failed: '没能保存，请重试',
     empty: '还没有称重',
+    notNumber: (names: string) => `这几项不是数字，改好再保存：${names}`,
   },
   {
     title: 'Weigh-ins',
@@ -32,6 +33,7 @@ export const weighInMessages = defineMessages(
     protein: 'Protein',
     failed: 'Couldn’t save. Please try again.',
     empty: 'No weigh-ins yet',
+    notNumber: (names: string) => `Not a number, fix before saving: ${names}`,
   },
   {
     title: 'Pesajes',
@@ -48,6 +50,7 @@ export const weighInMessages = defineMessages(
     protein: 'Proteína',
     failed: 'No se pudo guardar. Inténtalo de nuevo.',
     empty: 'Aún no hay pesajes',
+    notNumber: (names: string) => `No es un número; corrígelo antes de guardar: ${names}`,
   },
   'components/body/weighIn',
 );

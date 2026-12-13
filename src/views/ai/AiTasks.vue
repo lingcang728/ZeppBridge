@@ -12,7 +12,7 @@
  * - Prompt 库（批次 7）：按数据类别筛；每张卡能翻出以前的问法（改掉的提示词都留着）；
  *   导出 / 导入 `.zbprompt`——只带问法和类别，不带运动、日子、备注、附件。导入的也落在这一页。
  */
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { keyDone } from '../../lib/ime';
 import PageHeader from '../../components/PageHeader.vue';
@@ -51,6 +51,12 @@ const category = ref<string | null>(null);
 const present = computed(() => AI_TASK_CATEGORY_ORDER.filter((c) => AI_TASK_CATEGORY_META[c].hasWindow
   && taskList.value.some((task) => task.categories?.includes(c))));
 const shown = computed(() => (category.value ? taskList.value.filter((task) => task.categories?.includes(category.value!)) : taskList.value));
+/* 删掉某一类的最后一个任务后，这一类不在筛选行里了（剩一种类别时整行都不出），筛选却还停在它上面：
+   页面只剩「没有这一类的任务」，又没有按钮可以退回「全部」。 */
+watch([present, () => taskList.value.length], () => {
+  const c = category.value;
+  if (c && (!present.value.includes(c as (typeof present.value)[number]) || present.value.length <= 1 || taskList.value.length <= 1)) category.value = null;
+});
 const recent = computed(() => shown.value.filter((task) => !stale(task)));
 const earlier = computed(() => shown.value.filter(stale));
 const error = ref<string | null>(null);
@@ -85,6 +91,8 @@ const importPrompt = async () => {
 };
 
 const sel = useTaskSelection();
+/* 挑选中换了筛选：看不见的卡不能还算选中，否则「删除 N 个」会把它们一起删掉。 */
+watch(shown, (list) => sel.keepOnly(new Set(list.map((task) => task.id))));
 const onCardClick = (id: string) => {
   if (sel.consumeClick()) return;
   // 挑选中用键盘按 Enter / 空格：选上 / 取消。

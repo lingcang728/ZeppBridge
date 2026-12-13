@@ -706,6 +706,9 @@ export default {
           unknownDeviceTitle: '식별되지 않은 기기를 감지했습니다.',
           updateAuto: '자동 업데이트', updateCheck: '업데이트 확인', updateChecking: '확인 중…',
           updateStatusChecking: 'GitHub Release 확인 중', updateStatusFailed: '업데이트 실패',
+          updateDownload: '새 버전 다운로드',
+          updateStatusAppImage: '자동 업데이트되지 않습니다. Releases에서 새 AppImage를 다운로드하여 이 파일을 교체하세요.',
+          updateStatusLinux: '자동 업데이트되지 않습니다. Releases에서 새 버전을 다운로드한 다음 기존 방식대로 다시 설치하세요(AUR은 paru로 다시 빌드하세요).',
           updateStatusUnmanaged: '패키지 관리 도구가 업데이트를 관리합니다.', updateStatusUpToDate: '최신 버전입니다.',
           updateVersion: (version: string) => `버전 ${version}`, updateVersionLoading: '불러오는 중',
           verifyAndSync: '확인 후 동기화', verifyFailed: '확인을 완료하지 못했습니다.',
@@ -731,6 +734,8 @@ export default {
           action: '연결하기',
           short: 'Zepp 공식 인증만 연결되어 있습니다. 사이클링을 비롯한 다른 운동과 기기 식별 정보에는 고급 데이터를 연결해야 합니다.',
           empty: 'Zepp 공식 인증만 연결되어 있고, 이번에는 공식 API에서 PAI만 반환했습니다. 수면, 심박수, 걸음 수, 운동 기록은 비어 있습니다. Zepp 앱에 이 데이터가 보인다면 이 계정에는 공식 API가 해당 데이터를 제공하지 않는 것입니다. ‘고급 데이터’를 연결하면 보통 가져올 수 있습니다. 그래도 해결되지 않으면 ‘작성자에게 편지 쓰기’에서 진단 정보를 첨부해 보내 주세요.',
+          emptyAdvanced: '‘고급 데이터’를 연결하고 동기화한 뒤에도 수면, 심박수, 걸음 수 데이터가 없다면 클라우드에 이 계정의 해당 데이터가 없는 것입니다. 가장 흔한 원인은 Zepp 앱에서 사용 중인 계정과 ZeppBridge에 로그인한 계정이 다른 경우입니다. Zepp 앱의 프로필에서 로그인에 사용한 전화번호나 이메일 주소를 확인해 주세요. 전화번호나 이메일 주소가 일치하는데도 여전히 데이터가 없다면 ‘작성자에게 편지 쓰기’에서 진단 정보를 첨부해 보내 주세요.',
+          checkAccount: '계정 확인',
         },
     'components/WorkoutTools': {
           select: '기록 선택',
@@ -1257,6 +1262,7 @@ export default {
           'err.sync.not_verified': '최근 데이터를 동기화하기 전에 연결 확인을 완료하세요.',
           'err.sync.not_verified_probe': '데이터 기능을 확인하기 전에 연결을 검증하세요.',
           'err.sync.not_verified_backfill': '과거 데이터를 가져오기 전에 연결을 검증하세요.',
+          'err.sync.history_beyond_retention': '보존 기간이 지난 기록은 삭제됩니다. 먼저 ‘영구 보관’을 선택하세요.',
           'err.sync.history_days_out_of_range': '동기화 기간이 허용 범위를 벗어났습니다.',
           'err.sync.deferred_compaction': '디스크 공간을 확보하기 위해 저장된 과거 데이터를 정리하고 있습니다. 이번 클라우드 동기화는 나중에 자동으로 다시 시도합니다.',
           'err.sync.deferred_replay': '로컬 원본 데이터에서 파생 데이터를 다시 만들고 있습니다. 이번 클라우드 동기화는 나중에 자동으로 다시 시도합니다.',
@@ -3575,6 +3581,7 @@ export default {
           'welcomeStart': '둘러보기 시작'
         },
     'components/body/weighIn': {
+      notNumber: (names: string) => `이 항목들은 숫자가 아닙니다. 수정한 뒤 다시 저장하세요: ${names}`,
           'add': '기록하기',
           'cancel': '취소',
           'empty': '아직 체중 기록이 없습니다.',
@@ -4351,6 +4358,7 @@ export default {
           samples: (count: number) => `${count}개 측정값`,
         },
     'lib/syncStreams': {
+      official_supplement: '공식 보완 데이터(수면, 시간당 걸음 수)',
           blood_oxygen: '혈중 산소',
           breathing_rate: '호흡수',
           daily_summary: '일일 요약',

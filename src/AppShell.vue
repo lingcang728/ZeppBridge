@@ -357,7 +357,7 @@ onUnmounted(() => {
   <ConfirmHost />
   <AuthorComposeLayer v-if="authorWriting" />
   <LetterBoxLayer v-if="letterBoxOpen" />
-  <a class="skip-link" href="#main-content">{{ t.skipToContent }}</a>
+  <a class="skip-link" href="#page-content">{{ t.skipToContent }}</a>
 
   <div class="app-body">
     <main id="main-content" class="main-content" tabindex="-1" @scroll.passive="onMainScroll">
@@ -425,7 +425,8 @@ onUnmounted(() => {
            变化，各页都在监听）时才重新读库。
 
            详情页不缓存：它们按 URL 参数取数，缓存一堆实例既没收益又占内存。 -->
-      <div :class="['page-host', { holding: pageHold }]">
+      <!-- 「跳到主要内容」落在这里而不是 #main-content：顶栏导航也在 main 里，落到 main 下一次 Tab 又回到导航。 -->
+      <div id="page-content" :class="['page-host', { holding: pageHold }]" tabindex="-1">
       <RouterView v-slot="{ Component }">
         <Transition :name="`page-${motion}`" @before-leave="onPageBeforeLeave" :on-enter="enterHook" :on-leave="leaveHook" @after-leave="pageMorph.onAfterLeave">
           <!-- 上限和名单一样长：以前名单 5 页、上限 4，年轮页会被挤出缓存，从运动详情返回时卡片已经关了。 -->

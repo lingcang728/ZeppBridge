@@ -40,7 +40,8 @@ const status = computed(() => {
     case 'ready': return u.value.ready(updateState.version ?? '');
     case 'applying': return updateState.waiting_for_sync ? u.value.waitingSync : u.value.applying;
     case 'up_to_date': return t.value.updateStatusUpToDate;
-    case 'unsupported': return t.value.updateStatusUnmanaged;
+    case 'unsupported': return updateState.manual_kind === 'appimage' ? t.value.updateStatusAppImage
+      : updateState.manual_kind === 'linux' ? t.value.updateStatusLinux : t.value.updateStatusUnmanaged;
     case 'failed': return updateState.error_code
       ? toUserMessage({ code: updateState.error_code, message: '' }, t.value.updateStatusFailed)
       : t.value.updateStatusFailed;
@@ -50,10 +51,12 @@ const status = computed(() => {
 
 /** 地址写死、并在 capabilities/default.json 里单独放行，别的链接打不开。 */
 const REPO = 'https://github.com/lingcang728/ZeppBridge';
-const openRepo = () => {
-  if ('__TAURI_INTERNALS__' in window) void openUrl(REPO).catch(() => undefined);
-  else window.open(REPO, '_blank', 'noopener,noreferrer');
+const RELEASES = `${REPO}/releases/latest`;
+const openLink = (url: string) => {
+  if ('__TAURI_INTERNALS__' in window) void openUrl(url).catch(() => undefined);
+  else window.open(url, '_blank', 'noopener,noreferrer');
 };
+const openRepo = () => openLink(REPO);
 </script>
 
 <template>
@@ -62,6 +65,10 @@ const openRepo = () => {
       <span class="s-row-title">{{ t.updateVersion(updateState.currentVersion || t.updateVersionLoading) }}</span>
       <span v-if="status" class="s-row-sub">{{ status }}</span>
       <span v-if="updateState.applyError" class="s-row-sub bad" role="alert">{{ updateState.applyError }}</span>
+    </div>
+    <!-- Linux 上新版本要自己去发布页下载：给一个直达入口，别让人等一个不会来的更新。 -->
+    <div v-if="updateState.phase === 'unsupported' && updateState.manual_kind" class="s-row-control">
+      <button class="button secondary" type="button" @click="openLink(RELEASES)">{{ t.updateDownload }}<Icon name="external" :size="13" /></button>
     </div>
     <!-- 更新由包管理器管的渠道上不摆按钮：按下去只能得到一句「这里不管更新」。 -->
     <div v-if="updateState.phase !== 'unsupported'" class="s-row-control">

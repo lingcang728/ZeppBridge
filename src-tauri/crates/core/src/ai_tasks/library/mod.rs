@@ -152,7 +152,8 @@ impl Database {
         Ok(serde_json::to_string_pretty(&to_zbprompt(&task, builtin))?)
     }
 
-    /// 导入一份 `.zbprompt`：存成一个没有关联运动的新任务（同样的问法已存在就更新那一条）。
+    /// 导入一份 `.zbprompt`：存成一个没有关联运动的新任务。同样的问法已存在就只把那一条挪到最前、
+    /// 换上文件里的详略档——它自己的标题、备注、附件、MCP 授权和 GPS 开关不动（文件里本来就不带这些）。
     pub fn import_zbprompt(&self, text: &str) -> Result<AiTask> {
         let prompt = parse_zbprompt(text)?;
         let template_id = match prompt.template_id {
@@ -166,7 +167,7 @@ impl Database {
             "" => prompt.prompt.trim().chars().take(40).collect(),
             title => title.to_string(),
         };
-        self.save_ai_task(&AiTask {
+        let mut task = AiTask {
             schema_version: AI_TASK_SCHEMA_VERSION,
             id: String::new(),
             title,
@@ -181,6 +182,12 @@ impl Database {
             mcp_shared: false,
             created_at: String::new(),
             updated_at: String::new(),
-        })
+        };
+        if let Some(id) = self.same_ai_task(&task)? {
+            let mut existing = self.require_ai_task(&id)?;
+            existing.detail_level = task.detail_level;
+            task = existing;
+        }
+        self.save_ai_task(&task)
     }
 }

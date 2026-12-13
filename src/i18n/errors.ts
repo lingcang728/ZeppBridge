@@ -196,6 +196,7 @@ const messages = defineMessages(
     'err.sync.not_verified_probe': '先完成连接验证，再探测数据能力',
     'err.sync.not_verified_backfill': '先完成连接验证，再补拉历史',
     'err.sync.history_days_out_of_range': '同步天数超出允许范围',
+    'err.sync.history_beyond_retention': '超出保留期的历史会被清掉，请先选择「一直保留」',
     'err.sync.deferred_compaction': '正在压缩历史报文省磁盘空间，本次云端同步稍后自动重试',
     'err.sync.deferred_replay': '正在用本地原始报文重建派生数据，本次云端同步稍后自动重试',
     'err.sync.deferred_busy': '另一个写入操作正在进行，本次云端同步稍后自动重试',
@@ -524,6 +525,7 @@ const messages = defineMessages(
     'err.sync.not_verified_probe': 'Verify the connection before probing capabilities',
     'err.sync.not_verified_backfill': 'Verify the connection before backfilling history',
     'err.sync.history_days_out_of_range': 'Sync days outside the allowed range',
+    'err.sync.history_beyond_retention': 'History beyond the retention period will be deleted. Select “Forever” first.',
     'err.sync.deferred_compaction':
       'Compacting stored payloads to save disk space — this sync retries automatically',
     'err.sync.deferred_replay':
@@ -873,6 +875,7 @@ const messages = defineMessages(
     'err.sync.not_verified_probe': 'Verifica la conexión antes de sondear capacidades',
     'err.sync.not_verified_backfill': 'Verifica la conexión antes de recuperar el historial',
     'err.sync.history_days_out_of_range': 'Días de sincronización fuera del rango permitido',
+    'err.sync.history_beyond_retention': 'Se borrará el historial que supere el plazo de conservación. Elige «Siempre» primero.',
     'err.sync.deferred_compaction':
       'Compactando registros para ahorrar espacio; esta sincronización se reintentará automáticamente',
     'err.sync.deferred_replay':

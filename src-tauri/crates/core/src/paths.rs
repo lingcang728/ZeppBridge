@@ -5,7 +5,9 @@ mod fresh_start;
 pub use fresh_start::{apply_pending_fresh_start, request_fresh_start};
 
 const SQLITE_GROUP: [&str; 3] = ["zepp.db", "zepp.db-wal", "zepp.db-shm"];
-const LEGACY_FILES: [&str; 8] = [
+const LEGACY_FILES: [&str; 9] = [
+    // 官方授权的元数据（令牌在系统凭据里）：漏搬的话库搬过去了，官方通道却显示未连接。
+    "official.json",
     "auth.json",
     "auth.user-id",
     "devices.json",
@@ -16,7 +18,8 @@ const LEGACY_FILES: [&str; 8] = [
     "credentials.json",
 ];
 const LEGACY_OPTIONAL_FILES: [&str; 1] = ["zeppbridge-ca.pem"];
-const LEGACY_DIRS: [&str; 2] = ["exports", "backups"];
+/// `push`：推送目标配置（push/mod.rs 的 PUSH_DIR）。
+const LEGACY_DIRS: [&str; 3] = ["exports", "backups", "push"];
 
 /// 显式指定数据目录的环境变量。
 ///
@@ -43,8 +46,10 @@ pub const DATA_DIR_ENV: &str = "ZEPPBRIDGE_DATA_DIR";
 /// (`/usr/bin` for deb/rpm, `/app/bin` inside a Flatpak sandbox). There is no
 /// "next to the executable" there, so those go straight to the XDG data
 /// directory (`~/.local/share/zeppbridge/data`, which a Flatpak redirects into
-/// `~/.var/app/com.zeppbridge.app/`). An AppImage or an unpacked tarball keeps
-/// the install-local layout, because for those the folder really is the
+/// `~/.var/app/com.zeppbridge.app/`). An AppImage goes there too: mounted, its
+/// executable sits on a read-only squashfs; run with `--appimage-extract-and-run`
+/// it sits in a temporary folder that is deleted on exit. An unpacked tarball
+/// keeps the install-local layout, because for it the folder really is the
 /// user's.
 pub fn resolve_data_dir() -> io::Result<PathBuf> {
     if let Some(dir) = data_dir_from_env()? {
@@ -63,8 +68,12 @@ pub fn resolve_data_dir() -> io::Result<PathBuf> {
     // 刻意在写之前就分流，而不是「先试着写 /usr/bin/data，失败了再退」：
     // 容器里 CLI 常常是 root 跑的，那一步会**成功**，于是数据被写进镜像层，
     // 容器一删就没了，而挂在旁边的卷是空的。以 root 运行不该改变数据落点。
+    // AppImage 运行时（挂载或解包）都设 APPIMAGE。解包运行时程序目录可写，不先分流就会把库建进
+    // 退出即删的临时目录，下次打开像全新安装。
     #[cfg(all(unix, not(target_os = "macos")))]
-    if !is_build_artifact_dir(exe_dir) && is_shared_prefix_dir(exe_dir) {
+    if !is_build_artifact_dir(exe_dir)
+        && (is_shared_prefix_dir(exe_dir) || std::env::var_os("APPIMAGE").is_some())
+    {
         let base = user_data_dir()?;
         ensure_writable_dir(&base)?;
         return Ok(base);

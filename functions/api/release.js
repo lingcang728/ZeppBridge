@@ -23,13 +23,20 @@ export const releaseFromFiles = (manifest, sums) => {
   return { tag_name: tag, published_at: manifest.pub_date ?? null, html_url: `${REPO_URL}/releases/tag/${tag}`, draft: false, prerelease: false, assets };
 };
 
+/*
+ * 先读 latest.json 拿到版本，再按这个版本的 tag 读校验表。两份都读 releases/latest 的话，发版切换那一刻
+ * 可能一份来自新版、一份来自旧版，拼出 /download/v新版/<旧版文件名> 这种不存在的链接，还会被缓存几分钟。
+ */
 const fetchFromFiles = async () => {
-  const [manifest, sums] = await Promise.all([
-    fetch(`${REPO_URL}/releases/latest/download/latest.json`, { headers: { 'User-Agent': 'ZeppBridge-Pages' } }),
-    fetch(`${REPO_URL}/releases/latest/download/SHA256SUMS.txt`, { headers: { 'User-Agent': 'ZeppBridge-Pages' } }),
-  ]);
-  if (!manifest.ok || !sums.ok) throw new Error('release files unavailable');
-  return projectLatestRelease(releaseFromFiles(await manifest.json(), await sums.text()));
+  const headers = { 'User-Agent': 'ZeppBridge-Pages' };
+  const manifestResponse = await fetch(`${REPO_URL}/releases/latest/download/latest.json`, { headers });
+  if (!manifestResponse.ok) throw new Error('release files unavailable');
+  const manifest = await manifestResponse.json();
+  const version = String(manifest?.version ?? '');
+  if (!/^\d+\.\d+\.\d+/.test(version)) throw new Error('latest.json has no version');
+  const sums = await fetch(`${REPO_URL}/releases/download/v${version}/SHA256SUMS.txt`, { headers });
+  if (!sums.ok) throw new Error('release files unavailable');
+  return projectLatestRelease(releaseFromFiles(manifest, await sums.text()));
 };
 
 const fetchFromApi = async () => {

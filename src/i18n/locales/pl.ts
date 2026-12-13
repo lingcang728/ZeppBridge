@@ -1474,6 +1474,8 @@ export default {
     short: 'Połączono tylko oficjalną autoryzację. Jazda na rowerze i inne treningi oraz rozpoznawanie urządzeń wymagają też Danych zaawansowanych.',
     workouts: 'Połączono tylko oficjalną autoryzację: oficjalny interfejs API zwraca tylko bieganie, marsz i nieliczne inne treningi; jazda na rowerze, trening siłowy, sporty rakietowe i pozostałe wymagają „Danych zaawansowanych”.',
     empty: 'Połączono tylko oficjalną autoryzację Zepp, a oficjalne API zwróciło wyłącznie PAI; brakuje danych snu, tętna, kroków i treningów. Jeśli są widoczne w aplikacji Zepp, oficjalne API nie udostępnia ich dla tego konta; połączenie „Danych zaawansowanych” zwykle pozwala je pobrać. Jeśli nadal ich nie ma, wyślij diagnostykę przez „Napisz do autora”.',
+    emptyAdvanced: 'Połączenie „Dane zaawansowane” jest aktywne, ale po synchronizacji nadal brakuje danych o śnie, tętnie i krokach: chmura nie zawiera ich dla tego konta. Najczęściej w ZeppBridge połączono inne konto niż w aplikacji Zepp; sprawdź numer telefonu lub adres e-mail w sekcji „Profil” aplikacji Zepp. Jeśli konto w ZeppBridge zgadza się z tym w aplikacji Zepp, a problem nadal występuje, wyślij raport diagnostyczny przez „Napisz do twórcy”.',
+    checkAccount: 'Sprawdź konto',
     action: 'Połącz',
   },
 // Source: src/components/overview/HeartRateCard.vue
@@ -2483,6 +2485,7 @@ export default {
     'err.sync.not_verified': 'Zweryfikuj połączenie przed synchronizacją ostatnich danych',
     'err.sync.not_verified_probe': 'Zweryfikuj połączenie przed sprawdzeniem możliwości',
     'err.sync.not_verified_backfill': 'Zweryfikuj połączenie przed pobieraniem danych historycznych',
+    'err.sync.history_beyond_retention': 'Historia wykraczająca poza okres przechowywania zostanie usunięta. Najpierw wybierz „Bezterminowo”.',
     'err.sync.history_days_out_of_range': 'Liczba dni synchronizacji poza dozwolonym zakresem',
     'err.sync.deferred_compaction':
       'Kompaktowanie zapisanych pakietów w celu zaoszczędzenia miejsca na dysku — synchronizacja zostanie ponowiona automatycznie',
@@ -3251,6 +3254,7 @@ export default {
 
   // Source: src/lib/syncStreams.ts
   'lib/syncStreams': {
+    official_supplement: 'Oficjalne dane uzupełniające (sen, kroki na godzinę)',
     heart_rate: 'Tętno',
     daily_summary: 'Dzienne podsumowania',
     sleep: 'Sen',
@@ -4199,6 +4203,9 @@ Jeśli potrzebujesz ode mnie jakichkolwiek dodatkowych informacji (z jakiego kli
     updateStatusChecking: 'Sprawdzanie GitHub Releases',
     updateStatusFailed: 'Aktualizacja nie powiodła się',
     updateStatusUpToDate: 'Posiadasz najnowszą wersję',
+    updateDownload: 'Pobierz nową wersję',
+    updateStatusAppImage: 'Brak automatycznych aktualizacji. Pobierz nowy AppImage z Releases i zastąp nim ten plik.',
+    updateStatusLinux: 'Brak automatycznych aktualizacji. Pobierz nową wersję z Releases i zainstaluj ją ponownie w ten sam sposób (w przypadku AUR przebuduj pakiet za pomocą paru).',
     updateStatusUnmanaged: 'Aktualizacjami zarządza Twój menedżer pakietów',
 
     // ── 9. Auto sync ──
@@ -5392,6 +5399,7 @@ Zasady:
 
   // Source: src/components/body/weighIn.i18n.ts
   'components/body/weighIn': {
+    notNumber: (names: string) => `Te wartości nie są liczbami. Popraw je przed zapisaniem: ${names}`,
     title: 'Pomiary masy ciała',
     localOnly: 'Tylko na tym komputerze',
     add: 'Dodaj pomiar',

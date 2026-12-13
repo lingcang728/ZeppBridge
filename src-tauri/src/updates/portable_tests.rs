@@ -121,6 +121,32 @@ fn unexpected_entries_and_a_missing_main_program_are_refused_before_writing() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// 程序旁边的普通文件名带汉字或 emoji：按字节切文件名会切在字符中间直接 panic，启动即崩。
+#[test]
+fn sweep_skips_non_ascii_names_without_panicking() {
+    let dir = temp_dir("unicode");
+    let exe = dir.join("ZeppBridge.exe");
+    std::fs::write(&exe, b"app").unwrap();
+    let others = [
+        "新建文本文档.txt",
+        "ラーニング記録.csv",
+        "🙂🙂🙂🙂🙂.md",
+        "ZeppBridge.exe说明.txt",
+    ];
+    for name in others {
+        std::fs::write(dir.join(name), b"user file").unwrap();
+    }
+    std::fs::write(dir.join("ZeppBridge.exe.old"), b"old").unwrap();
+
+    sweep(&exe);
+
+    let mut expected: Vec<String> = others.iter().map(|name| name.to_string()).collect();
+    expected.push("ZeppBridge.exe".to_string());
+    expected.sort();
+    assert_eq!(names(&dir), expected);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// 用户把 exe 改过名（例如下载了两次变成「ZeppBridge (1).exe」）：替换的是正在跑的这个文件。
 /// 没附带 MCP 的旧便携版，更新后旁边多出 MCP。
 #[test]

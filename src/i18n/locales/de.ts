@@ -142,6 +142,7 @@ export default {
     'err.sync.not_verified': 'Verifiziere zuerst die Verbindung, dann synchronisiere aktuelle Daten',
     'err.sync.not_verified_probe': 'Verifiziere zuerst die Verbindung, dann prüfe die Fähigkeiten',
     'err.sync.not_verified_backfill': 'Verifiziere zuerst die Verbindung, dann lade Historie nach',
+    'err.sync.history_beyond_retention': 'Daten außerhalb des Aufbewahrungszeitraums werden gelöscht. Wähle zuerst „Dauerhaft“.',
     'err.sync.history_days_out_of_range': 'Die Anzahl der Tage liegt außerhalb des erlaubten Bereichs',
     'err.sync.deferred_compaction':
       'Gespeicherte Rohdaten werden komprimiert, um Platz zu sparen – diese Synchronisierung versucht es automatisch erneut',
@@ -712,6 +713,8 @@ export default {
       workouts: 'Nur offizielle Autorisierung verbunden: Die offizielle Schnittstelle liefert nur Laufen, Gehen und einige wenige Trainings; Radfahren, Krafttraining, Ballsportarten und der Rest erfordern „Erweiterte Daten“.',
       action: 'Verbinden',
       empty: 'Es ist nur die offizielle Zepp-Autorisierung verbunden, und die offizielle Schnittstelle hat außer PAI nichts geliefert: Schlaf, Herzfrequenz, Schritte und Trainings sind leer. Wenn diese Daten in der Zepp-App angezeigt werden, stellt die offizielle Schnittstelle sie für dieses Konto nicht bereit. Mit „Erweiterte Daten“ lassen sie sich meist abrufen. Wenn es weiterhin nicht klappt, sende über „Dem Autor schreiben“ einen Diagnosebericht.',
+      emptyAdvanced: '„Erweiterte Daten“ ist verbunden, aber auch nach der Synchronisierung fehlen Schlaf, Herzfrequenz und Schritte: Die Cloud enthält für dieses Konto keine entsprechenden Daten. Meist bist du hier mit einem anderen Konto angemeldet als in der Zepp-App. Prüfe unter „Profil“ in der Zepp-App, mit welcher Telefonnummer oder E-Mail-Adresse du angemeldet bist. Wenn die Angaben übereinstimmen und die Daten weiterhin fehlen, sende über „Dem Autor schreiben“ einen Diagnosebericht.',
+      checkAccount: 'Konto prüfen',
     },
     // ── views/Settings ──
     // Mit en identisch und in allowlist-en.txt eingetragen:
@@ -911,6 +914,9 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       updateStatusChecking: 'GitHub Releases werden geprüft',
       updateStatusFailed: 'Update fehlgeschlagen',
       updateStatusUpToDate: 'Auf dem neuesten Stand',
+      updateDownload: 'Neue Version herunterladen',
+      updateStatusAppImage: 'Keine automatischen Updates. Lade das neue AppImage unter Releases herunter und ersetze diese Datei.',
+      updateStatusLinux: 'Keine automatischen Updates. Lade die neue Version unter Releases herunter und installiere sie wie bisher (AUR-Paket mit paru neu bauen).',
       updateStatusUnmanaged: 'Updates kommen von deinem Paketmanager',
 
       // ── 9. Automatische Synchronisierung ──
@@ -2154,6 +2160,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       unknownEstimate: 'Der Platzbedarf dieses Nachladens lässt sich gerade nicht schätzen.',
     },
     'lib/syncStreams': {
+      official_supplement: 'Offizielle Ergänzungen (Schlaf, Schritte pro Stunde)',
       blood_oxygen: 'Blutsauerstoff',
       breathing_rate: 'Atemfrequenz',
       daily_summary: 'Tagesübersichten',
@@ -5194,6 +5201,7 @@ Regeln:
       fileFilter: 'ZeppBridge-Prompt',
     },
     'components/body/weighIn': {
+      notNumber: (names: string) => `Diese Werte sind keine Zahlen. Korrigiere sie vor dem Speichern: ${names}`,
       add: 'Erfassen',
       cancel: 'Abbrechen',
       empty: 'Noch keine Wiegeeinträge',

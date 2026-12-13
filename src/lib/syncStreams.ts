@@ -20,6 +20,7 @@ const messages = defineMessages(
     workouts: '运动记录',
     workout_detail: '运动明细与轨迹',
     weight: '体重与体成分',
+    official_supplement: '官方补充（睡眠、每小时步数）',
 
     // 偶发指标：数据健康页把它们单列，键来自 daily_metrics / metric_samples。
     vo2max: '最大摄氧量（VO₂max）',
@@ -40,6 +41,7 @@ const messages = defineMessages(
     workouts: 'Workouts',
     workout_detail: 'Workout detail and tracks',
     weight: 'Weight and body composition',
+    official_supplement: 'Official supplement (sleep, hourly steps)',
 
     vo2max: 'VO₂max',
     lactate_threshold_hr: 'Lactate threshold heart rate',
@@ -59,6 +61,7 @@ const messages = defineMessages(
     workouts: 'Entrenamientos',
     workout_detail: 'Detalle y rutas de entrenamiento',
     weight: 'Peso y composición corporal',
+    official_supplement: 'Complemento oficial (sueño, pasos por hora)',
 
     vo2max: 'VO₂max',
     lactate_threshold_hr: 'Frecuencia cardíaca en umbral de lactato',

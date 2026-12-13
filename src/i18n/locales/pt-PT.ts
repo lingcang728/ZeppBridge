@@ -293,6 +293,9 @@ export default {
         'Apenas a autorização oficial está ligada. A API oficial fornece corridas, caminhadas e poucos outros treinos; ciclismo, treino de força, desportos de raquete e os restantes necessitam de «Dados avançados».',
       action: 'Ligar',
       empty: 'Apenas a autorização oficial da Zepp está ligada, e a API oficial só devolveu o PAI: não há dados de sono, frequência cardíaca, passos ou treinos. Se estes dados aparecem na aplicação Zepp, a API oficial não os disponibiliza para esta conta; ligar «Dados avançados» costuma permitir obtê-los. Se o problema persistir, anexa um diagnóstico em «Escrever ao autor».',
+      emptyAdvanced:
+        'A ligação de «Dados avançados» está ativa, mas, após a sincronização, continuam a faltar os dados de sono, frequência cardíaca e passos: a nuvem não tem estes dados para esta conta. Na maioria dos casos, a conta ligada ao ZeppBridge não é a mesma que tem sessão iniciada na aplicação Zepp. Confirma o número de telemóvel ou o endereço de e-mail no Perfil da aplicação Zepp. Se estes dados coincidirem e o problema persistir, anexa um diagnóstico em «Escrever ao autor».',
+      checkAccount: 'Verificar conta',
     },
     'views/Settings': {
       title: 'Definições',
@@ -476,6 +479,9 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       updateStatusChecking: 'A consultar GitHub Releases',
       updateStatusFailed: 'Atualização falhou',
       updateStatusUpToDate: 'Versão mais recente instalada',
+      updateDownload: 'Transferir a nova versão',
+      updateStatusAppImage: 'Sem atualização automática. Transfira o novo AppImage em Releases e substitua este ficheiro.',
+      updateStatusLinux: 'Sem atualização automática. Transfira a nova versão em Releases e volte a instalá-la da mesma forma (para AUR, volte a compilar com paru).',
       updateStatusUnmanaged: 'Atualizações geridas pelo gestor de pacotes',
       syncIntervalAria: 'Intervalo de sincronização automática',
       minutes: (minutes: number) => `${minutes} min`,
@@ -1608,6 +1614,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       unknownEstimate: 'Não é possível estimar o espaço necessário de momento.',
     },
     'lib/syncStreams': {
+      official_supplement: 'Dados oficiais adicionais (sono, passos por hora)',
       heart_rate: 'Frequência cardíaca',
       daily_summary: 'Resumos diários',
       sleep: 'Sono',
@@ -2937,6 +2944,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       ruleTask: 'Nome da tarefa + hora',
     },
     'components/body/weighIn': {
+      notNumber: (names: string) => `Estes valores não são números. Corrija-os antes de guardar: ${names}`,
       title: 'Pesagens',
       localOnly: 'Só neste computador',
       add: 'Registar',
@@ -5256,6 +5264,7 @@ Regras:
     'err.sync.not_verified': 'Verifica a ligação antes de sincronizar dados recentes',
     'err.sync.not_verified_probe': 'Verifica a ligação antes de diagnosticar fluxos suportados',
     'err.sync.not_verified_backfill': 'Verifica a ligação antes de repor o histórico',
+    'err.sync.history_beyond_retention': 'O histórico que ultrapasse o período de retenção será eliminado. Selecione primeiro «Para sempre».',
     'err.sync.history_days_out_of_range': 'Número de dias fora do intervalo permitido',
     'err.sync.deferred_compaction':
       'A compactar a base de dados local. A sincronização tentará novamente de seguida',

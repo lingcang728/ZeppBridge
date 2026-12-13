@@ -387,7 +387,9 @@ export default {
     },
     "components/OfficialOnlyNote": {
       "action": "接続する",
+      "checkAccount": "アカウントを確認",
       "empty": "Zepp の公式連携のみ接続されています。今回、公式 API から取得できたのは PAI だけで、睡眠、心拍数、歩数、ワークアウトのデータはありませんでした。Zepp アプリにこれらのデータがある場合でも、このアカウントには公式 API から提供されていない可能性があります。通常は「高度なデータ接続」を追加すると取得できます。それでも解決しない場合は、「開発者に手紙を書く」から診断情報を添えて送信してください。",
+      "emptyAdvanced": "「高度なデータ接続」を利用中ですが、同期後も睡眠、心拍数、歩数のデータがありません。このアカウントのクラウドにはこれらのデータがありません。多くの場合、ZeppBridge に接続したアカウントと Zepp アプリでログイン中のアカウントが異なります。Zepp アプリの「プロフィール」で、電話番号またはメールアドレスを確認してください。確認した情報が一致しているのに同じ状態が続く場合は、「作者に手紙を書く」から診断情報を送信してください。",
       "short": "公式連携のみ接続されています。サイクリングなどのほかのワークアウトやデバイスの識別にも、「高度なデータ接続」が必要です。",
       "text": "Zepp の公式連携のみ接続されています。同期できるのは心拍数、睡眠、歩数、ランニングとウォーキング、PAI、体重です。心拍変動（HRV）、血中酸素、ストレス、準備度、トレーニング負荷、サイクリングなどのワークアウト、デバイスの識別は公式 API から提供されていないため、「高度なデータ接続」が必要です。",
       "workouts": "公式連携のみ接続されています。公式 API から取得できるのはランニング、ウォーキングなど一部のワークアウトです。サイクリング、筋力トレーニング、球技などを取得するには、「高度なデータ接続」も接続してください。",
@@ -914,6 +916,7 @@ export default {
       "workoutReview": (label: string) => `今回の${label}はどうでしたか？`,
     },
     "components/body/weighIn": {
+      "notNumber": (names: string) => `これらの項目は数値ではありません。修正してから保存してください：${names}`,
       "add": "記録する",
       "cancel": "キャンセル",
       "empty": "体重記録はまだありません",
@@ -3219,6 +3222,7 @@ export default {
       "unknownAction": (code: number) => `#${code}`,
     },
     "lib/syncStreams": {
+      "official_supplement": "公式の補足データ（睡眠、時間別歩数）",
       "blood_oxygen": "血中酸素",
       "breathing_rate": "呼吸数",
       "daily_summary": "日次サマリー",
@@ -4047,6 +4051,9 @@ export default {
       "updateChecking": "確認中…",
       "updateStatusChecking": "GitHub Releases を確認しています",
       "updateStatusFailed": "更新に失敗しました",
+      "updateDownload": "最新バージョンをダウンロード",
+      "updateStatusAppImage": "自動更新されません。Releases から新しい AppImage をダウンロードし、このファイルと置き換えてください",
+      "updateStatusLinux": "自動更新されません。Releases から新しいバージョンをダウンロードし、以前と同じ方法で再インストールしてください（AUR の場合は paru で再ビルド）",
       "updateStatusUnmanaged": "パッケージマネージャーによる更新",
       "updateStatusUpToDate": "最新バージョンです",
       "updateVersion": (version: string) => `バージョン ${version}`,
@@ -4984,6 +4991,7 @@ export default {
     "err.sync.deferred_busy": "別の書き込み処理が進行中です。クラウド同期は後で自動的に再試行されます",
     "err.sync.deferred_compaction": "保存済みデータを圧縮してディスク容量を節約しています。クラウド同期は後で自動的に再試行されます",
     "err.sync.deferred_replay": "ローカルデータから派生データを再構築中です。クラウド同期は後で自動的に再試行されます",
+    "err.sync.history_beyond_retention": "保持期間を過ぎた履歴は削除されます。先に保存期間を「無期限」に設定してください",
     "err.sync.history_days_out_of_range": "同期日数が許容範囲外です",
     "err.sync.not_connected": "Zeppに未接続です。先に接続してください",
     "err.sync.not_verified": "先に接続を確認してから、最新データを同期してください",

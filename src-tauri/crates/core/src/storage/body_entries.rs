@@ -209,7 +209,10 @@ impl Database {
             "SELECT timestamp, metric, value, unit, import_batch_id, 0 FROM metric_samples
               WHERE metric IN ({metrics})
                AND timestamp IN (SELECT DISTINCT timestamp FROM metric_samples
-                                  WHERE metric = 'weight' ORDER BY timestamp DESC LIMIT ?1)
+                                  WHERE metric = 'weight'
+                                     OR import_batch_id IN (SELECT id FROM import_batches
+                                                             WHERE source = 'manual' AND undone_at IS NULL)
+                                  ORDER BY timestamp DESC LIMIT ?1)
              UNION ALL
              SELECT timestamp, metric, value, unit, NULL, 1 FROM metric_sample_hidden
               WHERE metric IN ({metrics})
@@ -258,7 +261,10 @@ impl Database {
                     .unwrap_or(usize::MAX)
             });
         }
-        out.retain(|entry| entry.readings.iter().any(|r| r.metric == "weight"));
+        // 手动录入的哪怕只记了体脂也要列出来：不列就删不掉，同一分钟再录还会被 Taken 挡住。
+        out.retain(|entry| {
+            entry.manual_batch_id.is_some() || entry.readings.iter().any(|r| r.metric == "weight")
+        });
         out.truncate(limit);
         Ok(out)
     }
@@ -381,6 +387,27 @@ mod tests {
         assert!(db.delete_body_entry(batch, now).unwrap());
         assert!(db.weigh_ins(10).unwrap().is_empty());
         assert!(!db.delete_body_entry(batch, now).unwrap());
+    }
+
+    #[test]
+    fn a_manual_entry_without_weight_is_listed_and_can_be_deleted() {
+        let db = Database::in_memory().unwrap();
+        let now = at("2026-03-02T09:00:00Z");
+        let batch = db
+            .add_body_entry(
+                at("2026-03-02T07:30:00Z"),
+                &[("body_fat_rate".into(), 18.0)],
+                now,
+            )
+            .unwrap()
+            .unwrap();
+        let list = db.weigh_ins(10).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].manual_batch_id, Some(batch));
+        assert_eq!(list[0].readings[0].metric, "body_fat_rate");
+
+        assert!(db.delete_body_entry(batch, now).unwrap());
+        assert!(db.weigh_ins(10).unwrap().is_empty());
     }
 
     #[test]

@@ -202,6 +202,8 @@ export default {
       workouts: 'Seule l’autorisation officielle est connectée. L’API officielle ne renvoie que la course, la marche et quelques entraînements ; le cyclisme, la musculation, les sports de raquette et le reste nécessitent les « Données avancées ».',
       action: 'Connecter',
       empty: 'Seule l’autorisation officielle Zepp est connectée, et l’API officielle n’a renvoyé que le PAI : aucune donnée de sommeil, de fréquence cardiaque, de pas ou de séance. Si elles apparaissent dans l’application Zepp, c’est que l’API officielle ne les fournit pas pour ce compte ; les « Données avancées » permettent généralement de les récupérer. Si le problème persiste, envoyez un diagnostic via « Écrire à l’auteur ».',
+      emptyAdvanced: 'Les Données avancées sont connectées, mais la synchronisation ne renvoie toujours aucune donnée de sommeil, de fréquence cardiaque ou de pas : le cloud ne dispose d’aucune de ces données pour ce compte. Le plus souvent, il ne s’agit pas du compte utilisé dans l’application Zepp ; vérifiez le numéro de téléphone ou l’adresse e-mail dans la section Profil de l’application Zepp. Si ces informations correspondent et que le problème persiste, envoyez un diagnostic via « Écrire à l’auteur ».',
+      checkAccount: 'Vérifier le compte',
     },
 
     'views/Settings': {
@@ -367,6 +369,9 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       updateStatusChecking: 'Vérification des Releases GitHub',
       updateStatusFailed: 'La mise à jour a échoué',
       updateStatusUpToDate: 'Déjà à jour',
+      updateDownload: 'Télécharger la nouvelle version',
+      updateStatusAppImage: 'Pas de mise à jour automatique. Téléchargez la nouvelle AppImage depuis Releases et remplacez ce fichier.',
+      updateStatusLinux: 'Pas de mise à jour automatique. Téléchargez la nouvelle version depuis Releases et réinstallez-la comme précédemment (pour AUR, reconstruisez le paquet avec paru).',
       updateStatusUnmanaged: 'Les mises à jour viennent de votre gestionnaire de paquets',
       syncIntervalAria: 'Intervalle de synchro automatique',
       minutes: (minutes: number) => `${minutes} min`,
@@ -1396,6 +1401,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
     },
 
     'lib/syncStreams': {
+      official_supplement: 'Complément officiel (sommeil, pas par heure)',
       blood_oxygen: 'SpO₂',
       breathing_rate: 'Fréquence respiratoire',
       daily_summary: 'Résumés quotidiens',
@@ -4655,6 +4661,7 @@ Règles :
     },
 
     'components/body/weighIn': {
+      notNumber: (names: string) => `Ces valeurs ne sont pas numériques. Corrigez-les avant d’enregistrer : ${names}`,
       title: 'Pesées',
       localOnly: 'Sur cet appareil uniquement',
       add: 'Ajouter',
@@ -5044,6 +5051,7 @@ Règles :
     'err.sync.not_verified': 'Vérifiez d’abord la connexion, puis synchronisez les données récentes',
     'err.sync.not_verified_probe': 'Vérifiez d’abord la connexion, puis sondez les capacités',
     'err.sync.not_verified_backfill': 'Vérifiez d’abord la connexion, puis rattrapez l’historique',
+    'err.sync.history_beyond_retention': 'L’historique au-delà de la période de conservation sera supprimé. Sélectionnez d’abord « Toujours ».',
     'err.sync.history_days_out_of_range': 'Ce nombre de jours sort de la plage autorisée',
     'err.sync.deferred_compaction': 'Compactage des messages stockés pour économiser le disque — cette synchro réessaiera d’elle-même',
     'err.sync.deferred_replay': 'Reconstruction des données dérivées à partir des messages locaux — cette synchro réessaiera d’elle-même',

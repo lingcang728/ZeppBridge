@@ -224,6 +224,7 @@ export default {
     "err.sync.deferred_busy": '另一個寫入操作正在進行，本次雲端同步稍後自動重試',
     "err.sync.deferred_compaction": '正在壓縮歷史封包節省磁碟空間，本次雲端同步稍後自動重試',
     "err.sync.deferred_replay": '正在用本機原始封包重建衍生資料，本次雲端同步稍後自動重試',
+    'err.sync.history_beyond_retention': '超出保存期限的歷史記錄會被清除，請先選擇「永久保留」',
     "err.sync.history_days_out_of_range": '同步天數超出允許範圍',
     "err.sync.not_connected": '尚未連線 Zepp，先完成連線',
     "err.sync.not_verified": '先完成連線驗證，再同步最近資料',
@@ -712,6 +713,8 @@ export default {
       text: '僅連線了 Zepp 官方授權：心率、睡眠、步數、跑步與步行、PAI、體重會同步。HRV、血氧、壓力、準備度、訓練負荷、騎車等其餘運動與裝置識別，官方並未開放，需另外連線「進階資料」。',
       workouts: '僅連線了官方授權：官方介面只提供跑步、步行等部分運動，騎車、重量訓練、球類等需另外連線「進階資料」才會顯示。',
       empty: '目前僅連線 Zepp 官方授權，而官方介面這次只回傳 PAI：睡眠、心率、步數與運動資料都是空的。若 Zepp App 裡有這些資料，表示官方介面尚未對此帳號開放；連線「進階資料」通常就能取得。若仍無法取得，請在「寫信給作者」中附上診斷資料。',
+      emptyAdvanced: '已連線「進階資料」，同步後仍沒有睡眠、心率或步數：雲端這個帳號沒有這些資料。最常見的原因是，這裡登入的帳號與 Zepp App「我的」中使用的帳號不同；請在 Zepp App「我的」中核對登入的手機號碼或電子郵件。若核對後確認是同一個帳號，但仍然如此，請在「寫信給作者」中附上診斷資料。',
+      checkAccount: '核對帳號',
     },
     'components/StageBar': {
       hypnogramAria: '睡眠階段時間軸',
@@ -1173,6 +1176,7 @@ export default {
       workoutReview: (label: string) => `這次${label}練得怎麼樣？`,
     },
     'components/body/weighIn': {
+      notNumber: (names: string) => `以下項目不是數字，請修正後再儲存：${names}`,
       add: '記一次',
       cancel: '取消',
       empty: '尚無稱重記錄',
@@ -3378,6 +3382,7 @@ export default {
       unknownAction: (code: number) => `#${code}`,
     },
     'lib/syncStreams': {
+      official_supplement: '官方補充資料（睡眠、每小時步數）',
       blood_oxygen: '血氧',
       breathing_rate: '呼吸率',
       daily_summary: '每日摘要',
@@ -4222,6 +4227,9 @@ export default {
       updateChecking: '檢查中…',
       updateStatusChecking: '正在檢查 GitHub Release',
       updateStatusFailed: '更新失敗',
+      updateDownload: '下載新版本',
+      updateStatusAppImage: '不會自動更新。請前往 Releases 下載新版 AppImage，並取代這個檔案',
+      updateStatusLinux: '不會自動更新。請前往 Releases 下載新版，並依原方式重新安裝（AUR 請使用 paru 重新建置）',
       updateStatusUnmanaged: '由套件管理工具管理更新',
       updateStatusUpToDate: '目前已是最新版本',
       updateVersion: (version: string) => `版本 ${version}`,

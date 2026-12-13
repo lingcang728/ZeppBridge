@@ -310,6 +310,8 @@ export default {
         'Alleen de officiële autorisatie is verbonden. De officiële API levert alleen hardlopen, wandelen en enkele andere trainingen; voor fietsen, krachttraining, racketsporten en de rest zijn ‘Geavanceerde gegevens’ nodig.',
       action: 'Verbinden',
       empty: 'Alleen de officiële Zepp-autorisatie is verbonden en de officiële API heeft deze keer alleen PAI teruggegeven: slaap, hartslag, stappen en trainingen ontbreken. Als deze gegevens wel in de Zepp-app staan, levert de officiële API ze niet aan voor dit account. Met ‘Geavanceerde gegevens’ kun je ze meestal wel ophalen. Werkt het nog steeds niet, voeg dan een diagnose toe via ‘Schrijf aan de auteur’.',
+      emptyAdvanced: 'De verbinding met ‘Geavanceerde gegevens’ is actief, maar na het synchroniseren ontbreken slaap, hartslag en stappen nog steeds. De cloud bevat deze gegevens niet voor dit account. Waarschijnlijk is dit niet het account waarmee je in de Zepp-app bent ingelogd. Controleer in de Zepp-app onder ‘Profiel’ het telefoonnummer of e-mailadres waarmee je bent ingelogd. Is dit hetzelfde account als in ZeppBridge, maar ontbreken de gegevens nog steeds? Voeg dan een diagnose toe via ‘Schrijf naar de auteur’.',
+      checkAccount: 'Account controleren',
     },
     App: {
       quickReturn: (page: string) => `Terug naar ${page}`,
@@ -1656,6 +1658,7 @@ export default {
       unknownEstimate: 'De omvang van dit ophalen kan nu niet worden geschat.',
     },
     'lib/syncStreams': {
+      official_supplement: 'Officiële aanvullingen (slaap, stappen per uur)',
       heart_rate: 'Hartslag',
       daily_summary: 'Dagsamenvattingen',
       sleep: 'Slaap',
@@ -2028,6 +2031,9 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       updateChecking: 'Controleren…',
       updateStatusChecking: 'GitHub Releases wordt gecontroleerd',
       updateStatusFailed: 'De update is mislukt',
+      updateDownload: 'Nieuwe versie downloaden',
+      updateStatusAppImage: 'Geen automatische updates. Download de nieuwe AppImage via Releases en vervang dit bestand.',
+      updateStatusLinux: 'Geen automatische updates. Download de nieuwe versie via Releases en installeer deze opnieuw op dezelfde manier (bouw de AUR-versie opnieuw met paru).',
       updateStatusUnmanaged: 'Updates komen van je pakketbeheerder',
       updateStatusUpToDate: 'Je hebt de nieuwste versie',
       updateVersion: (version: string) => `Versie ${version}`,
@@ -4972,6 +4978,7 @@ Regels:
       fileFilter: 'ZeppBridge-prompt',
     },
     'components/body/weighIn': {
+      notNumber: (names: string) => `Deze waarden zijn geen getallen. Pas ze aan voordat je opslaat: ${names}`,
       title: 'Wegingen',
       localOnly: 'Alleen lokaal',
       add: 'Noteren',
@@ -5418,6 +5425,7 @@ Regels:
       'Opgeslagen payloads worden gecomprimeerd voor schijfruimte; deze cloudsynchronisatie probeert het later vanzelf opnieuw',
     'err.sync.deferred_replay':
       'Afgeleide gegevens worden opgebouwd uit lokale payloads. Deze synchronisatie probeert het vanzelf opnieuw',
+    'err.sync.history_beyond_retention': 'Historische gegevens buiten de bewaartermijn worden verwijderd. Kies eerst ‘Altijd’.',
     'err.sync.history_days_out_of_range': 'Dat aantal dagen valt buiten het toegestane bereik',
     'err.sync.not_connected': 'Nog niet met Zepp verbonden — maak eerst de verbinding',
     'err.sync.not_verified':

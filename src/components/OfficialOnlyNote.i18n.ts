@@ -25,6 +25,8 @@ export const officialOnlyNoteMessages = defineMessages(
     short: 'Solo está conectada la autorización oficial. El ciclismo y otros entrenamientos, además de la identificación de dispositivos, también requieren Datos avanzados.',
     workouts: 'Solo está conectada la autorización oficial. La API oficial devuelve carreras, caminatas y pocos entrenamientos más; ciclismo, fuerza, deportes de raqueta y el resto necesitan «Datos avanzados».',
     action: 'Conectar',
+    emptyAdvanced: 'La conexión de «Datos avanzados» está activa, pero después de sincronizar siguen sin aparecer los datos de sueño, frecuencia cardíaca ni pasos: la nube no contiene esos datos para esta cuenta. Lo más común es que la cuenta conectada aquí no sea la misma que usas en la app Zepp. En «Perfil» de la app Zepp, comprueba el número de teléfono o el correo electrónico que usaste para iniciar sesión y compáralo con el de la cuenta conectada a ZeppBridge. Si coinciden y los datos siguen sin aparecer, adjunta un diagnóstico desde «Escribir al autor».',
+    checkAccount: 'Comprobar cuenta',
   },
   'components/OfficialOnlyNote',
 );

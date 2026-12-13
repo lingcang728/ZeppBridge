@@ -67,15 +67,18 @@ For working-tree builds, see the [Linux packaging notes](../development/linux-pa
 | | Path |
 |---|---|
 | Flatpak | `~/.var/app/com.zeppbridge.app/data/zeppbridge/data/` |
-| deb / rpm / Arch package | `~/.local/share/zeppbridge/data/` |
-| AppImage, unpacked tarball | `data/` next to the executable |
+| deb / rpm / Arch package, AppImage | `~/.local/share/zeppbridge/data/` |
+| Unpacked tarball | `data/` next to the executable |
 | Anywhere, when set | `$ZEPPBRIDGE_DATA_DIR` |
 | Built from source | the repository `data/` folder, **not** next to the binary |
 
 The split is deliberate. A package manager owns `/usr/bin` and a Flatpak's
 `/app/bin` is read-only, so for those two the data cannot live next to the
-program and goes to the XDG data directory. An AppImage sits in a folder that
-really is yours, so it keeps the same install-local layout Windows uses. Setting
+program and goes to the XDG data directory. An AppImage goes there too: mounted,
+its program sits on a read-only squashfs, and with `--appimage-extract-and-run`
+it sits in a temporary folder that is deleted on exit. An unpacked tarball sits
+in a folder that really is yours, so it keeps the same install-local layout
+Windows uses. Setting
 `ZEPPBRIDGE_DATA_DIR` to an absolute path overrides all of it; a relative path
 is rejected rather than resolved against whatever the working directory happened
 to be.

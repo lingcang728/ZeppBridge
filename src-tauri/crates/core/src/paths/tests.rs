@@ -442,10 +442,25 @@ fn relocates_sqlite_group_without_overwriting() {
     fs::write(source.join("credentials.json"), b"{}").unwrap();
     fs::create_dir_all(source.join("exports")).unwrap();
     fs::write(source.join("exports").join("a.json"), b"[]").unwrap();
+    fs::write(source.join("official.json"), b"{\"connected\":true}").unwrap();
+    fs::create_dir_all(source.join("push")).unwrap();
+    fs::write(
+        source.join("push").join("targets.json"),
+        b"{\"targets\":[]}",
+    )
+    .unwrap();
 
     relocate_from(&source, &dest).unwrap();
     assert_eq!(fs::read(dest.join("zepp.db")).unwrap(), b"db");
     assert_eq!(fs::read(dest.join("auth.json")).unwrap(), b"{}");
+    assert_eq!(
+        fs::read(dest.join("official.json")).unwrap(),
+        b"{\"connected\":true}"
+    );
+    assert_eq!(
+        fs::read(dest.join("push").join("targets.json")).unwrap(),
+        b"{\"targets\":[]}"
+    );
     assert_eq!(
         fs::read(dest.join("restore-pending.json")).unwrap(),
         b"{\"id\":1}"

@@ -374,6 +374,8 @@ export default {
       workouts: 'Apenas a autorização oficial está conectada. A API oficial retorna corridas, caminhadas e poucos outros treinos; ciclismo, treino de força, esportes com raquete e os demais precisam de «Dados avançados».',
       action: 'Conectar',
       empty: "Apenas a autorização oficial da Zepp está conectada, e a API oficial retornou somente o PAI: os dados de sono, frequência cardíaca, passos e treinos não vieram. Se o app Zepp mostra esses dados, a API oficial não os disponibiliza para esta conta; conectar os Dados avançados costuma trazê-los. Se ainda não funcionar, envie um diagnóstico em “Escrever ao autor”.",
+      emptyAdvanced: 'Os Dados avançados estão conectados, mas, mesmo após a sincronização, ainda não há dados de sono, frequência cardíaca ou passos: a nuvem não tem esses dados para esta conta. Na maioria das vezes, a conta conectada aqui não é a mesma usada no app Zepp; confira o número de telefone ou o e-mail na seção Perfil do app Zepp. Se os dados conferirem e mesmo assim o problema persistir, envie um diagnóstico usando “Escrever para o autor”.',
+      checkAccount: 'Conferir conta',
     },
     'components/BackfillOffer': {
       offer: (date: string) => `Este computador só vai até ${date}. Deseja recuperar o histórico anterior da nuvem?`,
@@ -1289,6 +1291,7 @@ export default {
     },
 
     'lib/syncStreams': {
+      official_supplement: 'Dados oficiais adicionais (sono, passos por hora)',
       heart_rate: 'Frequência cardíaca',
       daily_summary: 'Resumos diários',
       sleep: 'Sono',
@@ -2037,6 +2040,7 @@ export default {
       },
     },
     'components/body/weighIn': {
+      notNumber: (names: string) => `Estes valores não são números. Corrija-os antes de salvar: ${names}`,
       title: 'Pesagens',
       localOnly: 'Só neste computador',
       add: 'Registrar',
@@ -2260,6 +2264,9 @@ Se precisar de alguma informação minha (qual cliente uso, onde o arquivo está
       updateStatusChecking: 'Consultando GitHub Releases…',
       updateStatusFailed: 'Falha na atualização',
       updateStatusUpToDate: 'Você está usando a versão mais recente',
+      updateDownload: 'Baixar nova versão',
+      updateStatusAppImage: 'Sem atualização automática. Baixe o novo AppImage em Releases e substitua este arquivo.',
+      updateStatusLinux: 'Sem atualização automática. Baixe a nova versão em Releases e reinstale da mesma forma que antes (no AUR, use paru para reconstruir o pacote).',
       updateStatusUnmanaged: 'Atualizações gerenciadas externamente',
       syncIntervalAria: 'Intervalo de sincronização automática',
       minutes: (minutes: number) => `${minutes} min`,
@@ -4870,6 +4877,7 @@ Regras:
     'err.sync.not_verified': 'Verifique a conexão antes de sincronizar os dados recentes',
     'err.sync.not_verified_probe': 'Verifique a conexão antes de diagnosticar os endpoints',
     'err.sync.not_verified_backfill': 'Verifique a conexão antes de baixar o histórico',
+    'err.sync.history_beyond_retention': 'O histórico fora do período de retenção será excluído. Selecione “Para sempre” primeiro.',
     'err.sync.history_days_out_of_range': 'Número de dias fora do intervalo permitido',
     'err.sync.deferred_compaction': 'Compactando banco de dados para liberar espaço em disco. A sincronização será retomada automaticamente',
     'err.sync.deferred_replay': 'Recalculando dados locais derivados. A sincronização será retomada automaticamente',

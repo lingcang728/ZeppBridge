@@ -113,6 +113,8 @@
 }
 /* 离场页面绝对定位时相对这一层，而不是相对整个滚动区——否则会盖到顶栏上。 */
 .page-host { position: relative; min-width: 0; }
+/* 「跳到主要内容」的落点（AppShell.vue）：只接程序给的焦点，不画焦点框。 */
+.page-host:focus { outline: none; }
 /* 切页：新旧两页同时在场。方向由 AppShell.vue 的 pageMotion / usePageMorph 决定：
    expand / collapse = 从一张卡长成整页、返回时缩回那张卡（几何由 JS 动，这里只管层次和
    退场时长）；forward / back = 没有来处的进出；left / right = 换入口时跟着导航胶囊横移。
@@ -184,9 +186,10 @@ html[data-motion] .overlay-scroll { opacity: 0; transition: none; }
 html[data-motion] .glass-rim, html[data-motion] .segment-glass { -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important; }
 /* 滚动中同理（AppShell.vue 的 markScrolling）：内容在顶栏底下滑过，折射每帧都要重算。停下 160ms 后恢复。 */
 html[data-scrolling] .glass-rim, html[data-scrolling] .segment-glass { -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important; }
-/* 滚动中内容不接指针：鼠标停在列表上滚动时，每帧滑到指针下的行都要换悬停样式、重画一遍（降速实测掉帧数减半）。
-   滚动区自己照样接滚轮；停下 160ms 后恢复。 */
-html[data-scrolling] #main-content > * { pointer-events: none; }
+/* 滚动中页面内容不接指针：鼠标停在列表上滚动时，每帧滑到指针下的行都要换悬停样式、重画一遍（降速实测掉帧数减半）。
+   滚动区自己照样接滚轮；停下 160ms 后恢复。只关 .page-host：顶栏（.shell-head）也在 #main-content 里，
+   连它一起关掉，滚动中和刚停下那一下点导航就没反应。 */
+html[data-scrolling] #main-content > .page-host { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }

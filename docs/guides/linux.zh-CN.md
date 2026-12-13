@@ -61,11 +61,11 @@ makepkg -si
 | | 路径 |
 |---|---|
 | Flatpak | `~/.var/app/com.zeppbridge.app/data/zeppbridge/data/` |
-| deb / rpm / Arch 原生包 | `~/.local/share/zeppbridge/data/` |
-| AppImage、解包的 tarball | 可执行文件旁边的 `data/` |
+| deb / rpm / Arch 原生包、AppImage | `~/.local/share/zeppbridge/data/` |
+| 解包的 tarball | 可执行文件旁边的 `data/` |
 | 设了就用它 | `$ZEPPBRIDGE_DATA_DIR` |
 
-这个分叉是刻意的。`/usr/bin` 属于包管理器，Flatpak 的 `/app/bin` 是只读的，这两种情况下数据没法放在程序旁边，所以走 XDG 数据目录。AppImage 待的那个目录确实属于你，所以保持和 Windows 一样的「安装目录旁边」布局。`ZEPPBRIDGE_DATA_DIR` 设成绝对路径会覆盖上面全部；相对路径会被拒绝，而不是按当时的工作目录展开。
+这个分叉是刻意的。`/usr/bin` 属于包管理器，Flatpak 的 `/app/bin` 是只读的，这两种情况下数据没法放在程序旁边，所以走 XDG 数据目录。AppImage 也走 XDG：挂载运行时程序在只读的 squashfs 里，用 `--appimage-extract-and-run` 运行时程序在退出就删的临时目录里。解包的 tarball 待的那个目录确实属于你，所以保持和 Windows 一样的「安装目录旁边」布局。`ZEPPBRIDGE_DATA_DIR` 设成绝对路径会覆盖上面全部；相对路径会被拒绝，而不是按当时的工作目录展开。
 
 `zeppbridge-cli` 和 `zeppbridge-mcp` 按同一套规则解析同一个目录，不用配置就能读到应用写的那个库。
 

@@ -797,6 +797,42 @@ fn the_same_question_again_updates_the_saved_task_and_pins_survive() {
 }
 
 #[test]
+fn the_same_question_about_another_workout_is_a_separate_task() {
+    let db = Database::in_memory().unwrap();
+    let mut first = task();
+    first.workout_ids = vec!["w-saturday".into()];
+    first.personal_note = "膝盖有点疼".into();
+    let first = db.save_ai_task(&first).unwrap();
+    let mut second = task();
+    second.workout_ids = vec!["w-today".into()];
+    let second = db.save_ai_task(&second).unwrap();
+    assert_ne!(first.id, second.id);
+    let kept = db.require_ai_task(&first.id).unwrap();
+    assert_eq!(kept.workout_ids, ["w-saturday"]);
+    assert_eq!(kept.personal_note, "膝盖有点疼");
+}
+
+#[test]
+fn importing_the_same_prompt_keeps_the_saved_task_fields() {
+    let db = Database::in_memory().unwrap();
+    let mut saved = task();
+    saved.categories = vec![range(AiTaskCategory::Sleep, 13, true)];
+    saved.title = "我的睡眠问法".into();
+    saved.personal_note = "最近换了枕头".into();
+    saved.mcp_shared = true;
+    let saved = db.save_ai_task(&saved).unwrap();
+    let file = db.export_zbprompt(&saved.id).unwrap();
+
+    let imported = db.import_zbprompt(&file).unwrap();
+    assert_eq!(imported.id, saved.id);
+    assert_eq!(db.list_ai_tasks().unwrap().len(), 1);
+    let kept = db.require_ai_task(&saved.id).unwrap();
+    assert_eq!(kept.title, "我的睡眠问法");
+    assert_eq!(kept.personal_note, "最近换了枕头");
+    assert!(kept.mcp_shared);
+}
+
+#[test]
 fn picked_days_export_only_those_days_and_the_collection_survives_a_reopen() {
     let db = Database::in_memory().unwrap();
     let today = Local::now().date_naive();

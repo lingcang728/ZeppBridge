@@ -28,6 +28,8 @@ export interface UpdateView {
   waiting_for_sync: boolean;
   portable: boolean;
   error_code: string | null;
+  /** 不自己更新时新版本从哪来（Linux）：AppImage 换文件，其余重装。 */
+  manual_kind?: 'appimage' | 'linux' | null;
 }
 
 export interface UpdateUiState extends UpdateView {
@@ -49,11 +51,17 @@ export const downloadRatio = (view: Pick<UpdateView, 'downloaded' | 'total'>): n
 
 const isDesktopRuntime = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && !demoIpcActive();
 
-const apply = (view: UpdateView) => { Object.assign(updateState, view); };
+/* 上一次点「更新」失败的那句话，到重新查 / 重新下 / 下好新包时就过时了：不清掉，「已就绪」旁边还挂着旧红字。 */
+const MOVED_ON: ReadonlySet<UpdatePhase> = new Set(['checking', 'downloading', 'ready', 'up_to_date']);
+const apply = (view: UpdateView) => {
+  Object.assign(updateState, view);
+  if (MOVED_ON.has(view.phase)) updateState.applyError = '';
+};
 
 let listening: Promise<void> | null = null;
 const listenOnce = () => {
-  listening ??= listen<UpdateView>('update://state', (event) => apply(event.payload)).then(() => undefined, () => undefined);
+  // 挂监听失败（IPC 还没就绪）不能记成「挂过了」：下次调用再挂，不然这次运行一直收不到进度。
+  listening ??= listen<UpdateView>('update://state', (event) => apply(event.payload)).then(() => undefined, () => { listening = null; });
   return listening;
 };
 

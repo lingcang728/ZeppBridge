@@ -194,7 +194,7 @@ test('installers come from latest.json + SHA256SUMS.txt when the GitHub API refu
   ].join('\n');
   context.mock.method(globalThis, 'fetch', async (url) => {
     if (String(url).endsWith('/releases/latest/download/latest.json')) return Response.json({ version: '3.0.0', pub_date: '2026-10-15T00:00:00Z' });
-    if (String(url).endsWith('/releases/latest/download/SHA256SUMS.txt')) return new Response(sums);
+    if (String(url).endsWith('/releases/download/v3.0.0/SHA256SUMS.txt')) return new Response(sums);
     return new Response(null, { status: 403 }); // api.github.com
   });
   const response = await onRequestGet({ request: new Request('https://zeppbridge.com/api/release'), waitUntil() {} });
@@ -204,4 +204,25 @@ test('installers come from latest.json + SHA256SUMS.txt when the GitHub API refu
   assert.equal(payload.downloads.windowsExe.url, 'https://github.com/lingcang728/ZeppBridge/releases/download/v3.0.0/ZeppBridge_3.0.0_x64-setup.exe');
   assert.equal(payload.downloads.macosDmg.digest, `sha256:${'cc'.repeat(32)}`);
   assert.equal(payload.downloads.linuxDeb.preview, true);
+});
+
+test('the checksum list is read from the same tag as latest.json, not from whatever latest is a moment later', async (context) => {
+  const oldSums = ['aa'.repeat(32) + '  ZeppBridge-3.3.0-Windows-Setup.exe'].join('\n');
+  const newSums = [
+    'aa'.repeat(32) + '  ZeppBridge-3.4.0-Windows-Setup.exe',
+    'bb'.repeat(32) + '  ZeppBridge-3.4.0-Windows.msi',
+    'cc'.repeat(32) + '  ZeppBridge-3.4.0-macOS-AppleSilicon.dmg',
+  ].join('\n');
+  context.mock.method(globalThis, 'fetch', async (url) => {
+    const text = String(url);
+    if (text.endsWith('/releases/latest/download/latest.json')) return Response.json({ version: '3.4.0' });
+    // latest 还指着旧版的那一下：读 latest 的校验表会拿到 3.3.0 的文件名。
+    if (text.endsWith('/releases/latest/download/SHA256SUMS.txt')) return new Response(oldSums);
+    if (text.endsWith('/releases/download/v3.4.0/SHA256SUMS.txt')) return new Response(newSums);
+    return new Response(null, { status: 403 });
+  });
+  const response = await onRequestGet({ request: new Request('https://zeppbridge.com/api/release'), waitUntil() {} });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.downloads.windowsExe.url, 'https://github.com/lingcang728/ZeppBridge/releases/download/v3.4.0/ZeppBridge-3.4.0-Windows-Setup.exe');
 });

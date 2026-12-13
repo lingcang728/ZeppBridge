@@ -31,6 +31,10 @@ export const useTaskSelection = () => {
   const toggle = (id: string) => set(id, !selected.value.has(id));
   const exit = () => { selecting.value = false; selected.value = new Set(); };
   const selectAll = (ids: string[]) => { selected.value = new Set([...selected.value, ...ids]); };
+  const keepOnly = (ids: ReadonlySet<string>) => {
+    if ([...selected.value].every((id) => ids.has(id))) return;
+    selected.value = new Set([...selected.value].filter((id) => ids.has(id)));
+  };
 
   const idAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId ?? null;
 
@@ -84,5 +88,5 @@ export const useTaskSelection = () => {
     if (hold) clearTimeout(hold.timer);
   });
 
-  return { selecting, selected, count, toggle, exit, selectAll, down, consumeClick };
+  return { selecting, selected, count, toggle, exit, selectAll, keepOnly, down, consumeClick };
 };

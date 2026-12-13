@@ -199,12 +199,16 @@ pub(crate) fn sweep(exe: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
+    let marker = format!(".{OLD_SUFFIX}");
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
+        // 按字节比：旁边的普通文件名可能带汉字 / emoji，按 str 下标切会切在字符中间直接 panic（启动即崩）。
+        let name = name.as_bytes();
         let leftover = ours.iter().flatten().any(|base| {
+            let base = base.as_bytes();
             name.len() > base.len() + 1
                 && name[..base.len()].eq_ignore_ascii_case(base)
-                && name[base.len()..].starts_with(&format!(".{OLD_SUFFIX}"))
+                && name[base.len()..].starts_with(marker.as_bytes())
         });
         if leftover {
             let _ = std::fs::remove_file(entry.path());

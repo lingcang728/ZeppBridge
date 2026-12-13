@@ -708,6 +708,8 @@ export default {
     workouts: 'È collegata solo l’autorizzazione ufficiale: l’API ufficiale restituisce solo corsa, camminata e pochi altri allenamenti; ciclismo, allenamento della forza, sport con racchetta e il resto richiedono «Dati avanzati».',
     action: 'Connetti',
     empty: 'È collegata solo l’autorizzazione ufficiale di Zepp e l’API ufficiale ha restituito solo PAI: sonno, frequenza cardiaca, passi e allenamenti sono vuoti. Se l’app Zepp mostra questi dati, l’API ufficiale non li fornisce per questo account; collegando «Dati avanzati» di solito diventano disponibili. Se il problema persiste, invia una diagnostica da «Scrivi all’autore».',
+    emptyAdvanced: 'La connessione «Dati avanzati» è attiva, ma dopo la sincronizzazione mancano ancora sonno, frequenza cardiaca e passi: il cloud non contiene questi dati per questo account. Spesso l’account con cui hai effettuato l’accesso qui è diverso da quello usato nell’app Zepp; controlla il numero di telefono o l’indirizzo e-mail nella sezione Profilo dell’app Zepp. Se il numero o l’e-mail corrispondono a quelli dell’account usato qui ma il problema persiste, invia una diagnostica da «Scrivi all’autore».',
+    checkAccount: 'Verifica account',
   },
 
   'components/StageBar': {
@@ -3109,6 +3111,7 @@ export default {
   },
 
   "lib/syncStreams": {
+    official_supplement: 'Dati ufficiali aggiuntivi (sonno, passi per ora)',
     blood_oxygen: "SpO₂",
     breathing_rate: "Frequenza respiratoria",
     daily_summary: "Riepiloghi giornalieri",
@@ -3953,6 +3956,9 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     updateStatusChecking: 'Controllo delle Release su GitHub in corso',
     updateStatusFailed: 'Aggiornamento non riuscito',
     updateStatusUpToDate: 'Già all’ultima versione',
+    updateDownload: 'Scarica la nuova versione',
+    updateStatusAppImage: 'Nessun aggiornamento automatico. Scarica la nuova AppImage da Releases e sostituisci questo file.',
+    updateStatusLinux: 'Nessun aggiornamento automatico. Scarica la nuova versione da Releases e reinstallala come prima (per AUR, ricompila il pacchetto con paru).',
     updateStatusUnmanaged: 'Gli aggiornamenti sono gestiti dal gestore di pacchetti',
     syncIntervalAria: 'Intervallo di sincronizzazione automatica',
     minutes: (minutes: number) => `${minutes} min`,
@@ -5059,6 +5065,7 @@ Regole:
   },
 
   'components/body/weighIn': {
+    notNumber: (names: string) => `Questi valori non sono numeri. Correggili prima di salvare: ${names}`,
     title: 'Pesate',
     localOnly: 'Solo in locale',
     add: 'Registra',
@@ -5556,6 +5563,7 @@ Regole:
     'Verifica prima la connessione, quindi rileva le funzionalità',
   'err.sync.not_verified_backfill':
     'Verifica prima la connessione, quindi esegui il recupero dello storico',
+  'err.sync.history_beyond_retention': 'I dati storici oltre il periodo di conservazione verranno eliminati. Seleziona prima “Sempre”.',
   'err.sync.history_days_out_of_range':
     'Numero di giorni di sincronizzazione al di fuori dell’intervallo consentito',
   'err.sync.deferred_compaction':

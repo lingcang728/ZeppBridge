@@ -192,6 +192,9 @@ export const settingsMessages = defineMessages(
     updateStatusFailed: '更新失败',
     updateStatusUpToDate: '当前已是最新版本',
     updateStatusUnmanaged: '由包管理器管理更新',
+    updateStatusAppImage: '不会自动更新：到发布页下载新的 AppImage，替换这个文件',
+    updateStatusLinux: '不会自动更新：到发布页下载新版本，按原来的方式重新安装（AUR 用 paru 重新构建）',
+    updateDownload: '下载新版本',
 
     // ── 9. 自动同步 ──
     syncIntervalAria: '自动同步间隔',
@@ -531,6 +534,9 @@ If you need anything from me (which client I use, where the file lives), just as
     updateStatusFailed: 'Update failed',
     updateStatusUpToDate: 'Already on the latest version',
     updateStatusUnmanaged: 'Updates come from your package manager',
+    updateStatusAppImage: 'No automatic updates: download the new AppImage from Releases and replace this file',
+    updateStatusLinux: 'No automatic updates: download the new version from Releases and reinstall it the same way (AUR: rebuild with paru)',
+    updateDownload: 'Download new version',
 
     // ── 9. Auto sync ──
     syncIntervalAria: 'Automatic sync interval',
@@ -870,6 +876,9 @@ Si necesitas algo de mí (qué cliente uso, dónde está el archivo), pregúntam
     updateStatusFailed: 'La actualización falló',
     updateStatusUpToDate: 'Tienes la versión más reciente',
     updateStatusUnmanaged: 'Las actualizaciones las gestiona tu gestor de paquetes',
+    updateStatusAppImage: 'Sin actualizaciones automáticas: descarga el nuevo AppImage en Releases y reemplaza este archivo',
+    updateStatusLinux: 'Sin actualizaciones automáticas: descarga la nueva versión en Releases y vuelve a instalarla igual que antes (AUR: recompila con paru)',
+    updateDownload: 'Descargar la nueva versión',
 
     // ── 9. Auto sync ──
     syncIntervalAria: 'Intervalo de sincronización automática',

@@ -28,6 +28,18 @@ fn seed(data_dir: &Path, samples: i64) -> Database {
 }
 
 #[test]
+fn a_library_without_cloud_records_still_reports_its_data_range() {
+    let dir = temp_dir("coverage-local-only");
+    drop(seed(&dir, 3));
+    let backup = create_backup(&dir, BackupKind::Manual, "1.0.0").unwrap();
+    let earliest = backup.coverage.earliest_sample_at.expect("earliest");
+    let latest = backup.coverage.latest_sample_at.expect("latest");
+    assert!(earliest.starts_with("2026-08-01T00:00"), "{earliest}");
+    assert!(latest.starts_with("2026-08-01T00:02"), "{latest}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn backup_restore_keeps_hidden_state_type_corrections_and_undo_history() {
     let dir = temp_dir("local-workout-edits");
     let db = seed(&dir, 1);

@@ -66,6 +66,9 @@ pub(crate) struct UpdateView {
     pub portable: bool,
     /// 失败的原因码（`err.update.*`），界面按码取文案。
     pub error_code: Option<String>,
+    /// 不自己更新时，新版本从哪来：`appimage`（下载新文件替换）、`linux`（deb / rpm / Flatpak 包下载后重装，
+    /// AUR 重新构建）。别的平台为空。
+    pub manual_kind: Option<&'static str>,
 }
 
 impl Default for UpdateView {
@@ -80,8 +83,21 @@ impl Default for UpdateView {
             waiting_for_sync: false,
             portable: false,
             error_code: None,
+            manual_kind: None,
         }
     }
+}
+
+fn manual_kind() -> Option<&'static str> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    // AppImage 运行时（挂载或解包）都会设 APPIMAGE。
+    Some(if std::env::var_os("APPIMAGE").is_some() {
+        "appimage"
+    } else {
+        "linux"
+    })
 }
 
 #[derive(Default)]
@@ -96,6 +112,8 @@ pub(crate) struct SilentUpdater {
     inner: Mutex<Inner>,
     /// 用户在设置里关了自动更新：定时复查跳过，只有手动「检查更新」才查。
     manual_only: AtomicBool,
+    /// 已就绪时正在后台查有没有更新的一版（[`replace_stale_staged`]），别叠着开第二个。
+    rechecking: AtomicBool,
 }
 
 impl SilentUpdater {
@@ -179,10 +197,15 @@ pub(crate) fn update_start(app: AppHandle) -> UpdateView {
     }
     let supported = super::self_update_supported();
     let mut start = false;
+    let mut staged_version = None;
     let view = publish(&app, |inner| {
+        if inner.view.phase == Phase::Ready {
+            staged_version = inner.view.version.clone();
+            return;
+        }
         if matches!(
             inner.view.phase,
-            Phase::Checking | Phase::Downloading | Phase::Ready | Phase::Applying
+            Phase::Checking | Phase::Downloading | Phase::Applying
         ) {
             return;
         }
@@ -195,33 +218,83 @@ pub(crate) fn update_start(app: AppHandle) -> UpdateView {
             start = true;
         } else {
             inner.view.phase = Phase::Unsupported;
+            inner.view.manual_kind = manual_kind();
         }
     });
     if start {
         tauri::async_runtime::spawn(check_and_download(app));
+    } else if let Some(version) = staged_version {
+        if supported
+            && !app
+                .state::<SilentUpdater>()
+                .rechecking
+                .swap(true, Ordering::AcqRel)
+        {
+            tauri::async_runtime::spawn(replace_stale_staged(app, version));
+        }
     }
     view
 }
 
-async fn check_and_download(app: AppHandle) {
-    let portable = is_portable();
+fn build_updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
     let mut builder = app.updater_builder().timeout(Duration::from_secs(60));
-    if portable {
+    if is_portable() {
         builder = builder.target(PORTABLE_TARGET);
     }
     if let Some(endpoint) = std::env::var(ENDPOINT_ENV)
         .ok()
         .filter(|value| !value.trim().is_empty())
     {
-        builder = match endpoint.trim().parse() {
-            Ok(url) => match builder.endpoints(vec![url]) {
-                Ok(builder) => builder,
-                Err(error) => return fail(&app, "err.update.check_failed", error),
-            },
-            Err(error) => return fail(&app, "err.update.check_failed", error),
-        };
+        let url = endpoint
+            .trim()
+            .parse()
+            .map_err(|error| format!("{error}"))?;
+        builder = builder
+            .endpoints(vec![url])
+            .map_err(|error| error.to_string())?;
     }
-    let checked = match builder.build() {
+    builder.build().map_err(|error| error.to_string())
+}
+
+/// 下好一版、用户还没点「更新」时又发了更新的一版：托盘常驻的人会一直停在先下好的那版
+/// （定时复查见到「已就绪」就不再查）。在后台下新的那版，下好了再换掉待装包；
+/// 过程中界面一直是「已就绪」，查不到、下载失败都留着手上那一版。
+async fn replace_stale_staged(app: AppHandle, staged_version: String) {
+    let fresher = async {
+        let update = build_updater(&app).ok()?.check().await.ok()??;
+        if update.version == staged_version {
+            return None;
+        }
+        let bytes = update.download(|_, _| {}, || {}).await.ok()?;
+        Some((update, bytes))
+    }
+    .await;
+    if let Some((update, bytes)) = fresher {
+        crate::diagnostics::log(&format!(
+            "静默更新：待装的 {staged_version} 换成 {}（{} 字节）",
+            update.version,
+            bytes.len()
+        ));
+        publish(&app, |inner| {
+            // 后台下载期间用户点了「更新」：那一版已经在装，不再换。
+            if inner.view.phase != Phase::Ready {
+                return;
+            }
+            inner.view.version = Some(update.version.clone());
+            inner.view.notes = update.body.clone();
+            inner.view.date = update.date.map(|date| date.to_string());
+            inner.view.downloaded = bytes.len() as u64;
+            inner.view.total = Some(bytes.len() as u64);
+            inner.staged = Some((update, bytes));
+        });
+    }
+    app.state::<SilentUpdater>()
+        .rechecking
+        .store(false, Ordering::Release);
+}
+
+async fn check_and_download(app: AppHandle) {
+    let checked = match build_updater(&app) {
         Ok(updater) => updater.check().await,
         Err(error) => return fail(&app, "err.update.check_failed", error),
     };

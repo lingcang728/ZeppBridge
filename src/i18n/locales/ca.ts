@@ -1351,6 +1351,8 @@ export default {
       "workouts": 'Només hi ha connectada l’autorització oficial. L’API oficial retorna curses, caminades i alguns altres entrenaments; per al ciclisme, l’entrenament de força, els esports de raqueta i la resta calen Dades avançades.',
       "action": 'Connectar',
       "empty": 'Només hi ha connectada l’autorització oficial de Zepp i, aquesta vegada, l’API oficial només ha retornat PAI: no ha retornat dades de son, freqüència cardíaca, passos ni entrenaments. Si l’aplicació Zepp mostra aquestes dades, l’API oficial no les ofereix per a aquest compte; connectar Dades avançades sol permetre recuperar-les. Si encara no funciona, adjunta un diagnòstic a «Escriure a l’autor».',
+      "emptyAdvanced": 'Tens Dades avançades connectades, però després de sincronitzar encara no hi ha dades de son, freqüència cardíaca ni passos: al núvol no hi ha aquestes dades per a aquest compte. Sovint, el compte connectat aquí no és el mateix amb què has iniciat la sessió a l’aplicació Zepp; comprova el número de telèfon o l’adreça electrònica al perfil de l’aplicació Zepp. Si el número o l’adreça coincideixen amb el compte connectat a ZeppBridge i encara no hi ha dades, adjunta un diagnòstic a «Escriure a l’autor».',
+      "checkAccount": 'Comprova el compte',
     },
     "components/overview/advancedLock": {
       "lock": 'Es mostra quan hi ha Dades avançades connectades',
@@ -2332,6 +2334,7 @@ export default {
         `la velocitat vertical i el ritme utilitzen el temps en moviment (s’omet el temps per sota de ${moving} m/s).`,
     },
     "components/body/weighIn": {
+      notNumber: (names: string) => `Aquests valors no són números. Corregeix-los abans de desar: ${names}`,
       "title": 'Pesatges',
       "localOnly": 'Només en aquest ordinador',
       "add": 'Anota’n un',
@@ -2740,6 +2743,7 @@ export default {
       "err.sync.not_verified": 'Verifica la connexió abans de sincronitzar les dades recents',
       "err.sync.not_verified_probe": 'Verifica la connexió abans de comprovar les capacitats',
       "err.sync.not_verified_backfill": 'Verifica la connexió abans de recuperar l’historial',
+      'err.sync.history_beyond_retention': 'L’historial que superi el període de retenció s’eliminarà. Tria primer «Per sempre».',
       "err.sync.history_days_out_of_range": 'Els dies de sincronització són fora del període permès',
       "err.sync.deferred_compaction": 'S’estan compactant les dades desades per estalviar espai al disc — aquesta sincronització es tornarà a provar automàticament',
       "err.sync.deferred_replay": 'S’estan reconstruint les dades derivades a partir de les dades locals — aquesta sincronització es tornarà a provar automàticament',
@@ -3500,6 +3504,7 @@ export default {
       },
     },
     "lib/syncStreams": {
+      official_supplement: 'Dades oficials complementàries (son, passos per hora)',
       "heart_rate": 'Freqüència cardíaca',
       "daily_summary": 'Resums diaris',
       "sleep": 'Son',
@@ -4225,6 +4230,9 @@ Si necessites que et digui res (quin client faig servir o on és el fitxer), pre
       "updateStatusChecking": 'S’estan comprovant les versions de GitHub',
       "updateStatusFailed": 'L’actualització ha fallat',
       "updateStatusUpToDate": 'Ja tens la versió més recent',
+      updateDownload: 'Descarrega la nova versió',
+      updateStatusAppImage: 'No s’actualitza automàticament. Ves a Releases, descarrega la nova AppImage i substitueix aquest fitxer.',
+      updateStatusLinux: 'No s’actualitza automàticament. Ves a Releases, descarrega la nova versió i torna-la a instal·lar de la mateixa manera (per a AUR, torna-la a compilar amb paru).',
       "updateStatusUnmanaged": 'Les actualitzacions provenen del gestor de paquets',
       "syncIntervalAria": 'Interval de sincronització automàtica',
       "minutes": (minutes: number) => `${minutes} min`,

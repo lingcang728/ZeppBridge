@@ -32,16 +32,32 @@ pub async fn start_initial_sync(
     state: tauri::State<'_, AppState>,
     days: Option<i64>,
 ) -> std::result::Result<UiSyncReport, AppError> {
+    let prefs = state.db.lock().await.user_prefs().ok();
     let days = match days {
-        Some(value) => UserPrefs::clamp_days(value)
-            .map_err(|message| AppError::new("err.sync.history_days_out_of_range", message))?,
-        None => {
-            let database = state.db.lock().await;
-            database
-                .user_prefs()
-                .map(|prefs| prefs.history_sync_days)
-                .unwrap_or(UserPrefs::DEFAULT_HISTORY_SYNC_DAYS)
+        Some(value) => {
+            let days = UserPrefs::clamp_days(value)
+                .map_err(|message| AppError::new("err.sync.history_days_out_of_range", message))?;
+            // 关着长期归档、又要补比保留期更早的历史：同步完的那一轮清理就把它们删了，
+            // 界面却报「写入 N 条」。和 CLI 一样先拦下来。
+            if prefs
+                .as_ref()
+                .is_some_and(|prefs| prefs.backfill_would_be_cleaned_up(days))
+            {
+                return Err(AppError::new(
+                    "err.sync.history_beyond_retention",
+                    "要补的历史早于本机保留期，同步完会被清掉。请先打开「长期归档」或把保留期调长",
+                ));
+            }
+            days
         }
+        // 首次同步用设置里的天数；保留期更短时只拉保留期以内的，不拉回来就删。
+        None => match &prefs {
+            Some(prefs) if prefs.backfill_would_be_cleaned_up(prefs.history_sync_days) => {
+                prefs.retention_days
+            }
+            Some(prefs) => prefs.history_sync_days,
+            None => UserPrefs::DEFAULT_HISTORY_SYNC_DAYS,
+        },
     };
     run_sync(&app, &state, SyncWindow::History(days), false).await
 }
@@ -559,7 +575,7 @@ async fn run_sync_locked(
     let epoch_at_start = crate::storage::content_epoch();
     begin_progress_epoch();
     let on_progress = |progress| emit_sync_progress(app, progress);
-    let report_result = match &manager {
+    let mut report_result = match &manager {
         Some(manager) => match window {
             SyncWindow::History(days) => {
                 manager
@@ -575,13 +591,38 @@ async fn run_sync_locked(
         },
         None => run_official(state, &window, OfficialMode::Only, &on_progress).await,
     };
-    // 两边都连：旧通道这一轮没出大错，再补官方睡眠和每小时步数。补充失败只写日志，
-    // 不改这一轮的结论——旧通道的数据已经在了。
+    // 两边都连：旧通道这一轮没出大错，再补官方睡眠和每小时步数。补充失败时旧通道的数据
+    // 已经在了，但不能照样报「已更新」：并成一条失败的流，这一轮算 partial。
     if manager.is_some() && official && report_result.is_ok() {
-        if let Err(error) =
-            run_official(state, &window, OfficialMode::Supplement, &on_progress).await
-        {
-            eprintln!("官方补充同步没有完成: {error}");
+        let problem =
+            match run_official(state, &window, OfficialMode::Supplement, &on_progress).await {
+                Ok(supplement) => supplement
+                    .streams
+                    .iter()
+                    .filter(|stream| stream.status == StreamStatus::Failed)
+                    .map(|stream| {
+                        format!(
+                            "{}: {}",
+                            stream.stream,
+                            stream.message.as_deref().unwrap_or("")
+                        )
+                    })
+                    .reduce(|joined, next| format!("{joined}; {next}")),
+                Err(error) if error.is_cancelled() || error.is_busy() => None,
+                Err(error) => Some(error.user_message()),
+            };
+        if let (Some(message), Ok(report)) = (problem, report_result.as_mut()) {
+            eprintln!("官方补充同步没有完成: {message}");
+            report.success = false;
+            report.streams.push(crate::sync::StreamReport {
+                stream: "official_supplement".into(),
+                status: StreamStatus::Failed,
+                records_written: 0,
+                raw_records: 0,
+                capability: crate::models::CapabilityStatus::Unverified,
+                needs_reauth: false,
+                message: Some(message),
+            });
         }
     }
     let finished_at = Utc::now().to_rfc3339();

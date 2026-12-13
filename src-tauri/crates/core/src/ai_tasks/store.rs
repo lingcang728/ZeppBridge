@@ -304,9 +304,9 @@ impl Database {
         Ok(task)
     }
 
-    /// P3 `ai_task_delete`：只删任务行，附件原件不动。
-    /// 「同一个任务」：模板、启用的类别和各自的回溯天数、问题（去掉首尾空白）都一样。
-    fn same_ai_task(&self, task: &AiTask) -> Result<Option<String>> {
+    /// 「同一个任务」：模板、启用的类别和各自的回溯天数、关联的运动、问题（去掉首尾空白）都一样。
+    /// 关联的运动要算进来：同一句「分析这场训练」问另一场，不能把上一场那张卡（连同备注、附件、授权）改写掉。
+    pub(super) fn same_ai_task(&self, task: &AiTask) -> Result<Option<String>> {
         let key = |task: &AiTask| {
             // 挑日子交的（收集箱）也算进来：同一句问题挑了不同的日子是不同的任务。
             let mut ranges: Vec<(String, i64, Vec<String>)> = task
@@ -322,9 +322,12 @@ impl Database {
                 })
                 .collect();
             ranges.sort();
+            let mut workouts = task.workout_ids.clone();
+            workouts.sort();
             (
                 task.template_id.clone(),
                 ranges,
+                workouts,
                 task.prompt.trim().to_string(),
             )
         };

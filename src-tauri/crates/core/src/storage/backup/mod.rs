@@ -259,19 +259,33 @@ pub fn create_backup(
                 .unwrap_or(0);
             table_counts.insert(table.to_string(), count);
         }
+        let (mut earliest_sample_at, mut latest_sample_at): (Option<String>, Option<String>) =
+            snapshot
+                .conn
+                .query_row(
+                    "SELECT MIN(start_utc), MAX(start_utc) FROM raw_records",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap_or((None, None));
+        // 从不连账号、只导入文件或手动录入的库没有云端原始记录：只看 raw_records 会把每份快照都
+        // 标成「没有健康样本」，用户准备恢复时会以为备份是空的。只在这种库上才扫整理后的表。
+        if earliest_sample_at.is_none() {
+            (earliest_sample_at, latest_sample_at) = snapshot
+                .conn
+                .query_row(
+                    "SELECT MIN(t), MAX(t) FROM (
+                        SELECT start_time AS t FROM workouts
+                        UNION ALL SELECT start_time FROM sleep_sessions
+                        UNION ALL SELECT timestamp FROM metric_samples)",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap_or((None, None));
+        }
         let coverage = BackupCoverage {
-            earliest_sample_at: snapshot
-                .conn
-                .query_row("SELECT MIN(start_utc) FROM raw_records", [], |row| {
-                    row.get(0)
-                })
-                .unwrap_or(None),
-            latest_sample_at: snapshot
-                .conn
-                .query_row("SELECT MAX(start_utc) FROM raw_records", [], |row| {
-                    row.get(0)
-                })
-                .unwrap_or(None),
+            earliest_sample_at,
+            latest_sample_at,
             last_cloud_sync_at: snapshot
                 .cloud_sync_metadata()
                 .map(|(at, _)| at)

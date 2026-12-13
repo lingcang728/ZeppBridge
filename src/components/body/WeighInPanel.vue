@@ -59,13 +59,21 @@ const localNow = () => {
 };
 const openForm = () => { formOpen.value = true; more.value = false; when.value = localNow(); values.value = {}; error.value = ''; };
 const fields = computed(() => (more.value ? [...MANUAL_BODY_METRICS] : FIRST));
+/** 空着是 undefined，填了但不是数是 NaN。「18%」「18 ％」「64,5」都收：输入框旁边已经写着单位，用户照样会顺手带上。 */
+const parsed = (metric: string): number | undefined => {
+  const text = (values.value[metric] ?? '').trim().replace(/\s*[%\uFF05]$/, '').replace(/[,\uFF0C]/, '.');
+  return text ? Number(text) : undefined;
+};
 const readings = computed(() => MANUAL_BODY_METRICS.flatMap((metric) => {
-  const text = (values.value[metric] ?? '').trim().replace(',', '.');
-  if (!text) return [];
-  const number = Number(text);
-  if (!Number.isFinite(number)) return [];
+  const number = parsed(metric);
+  if (number === undefined || !Number.isFinite(number)) return [];
   const value = MASS.has(metric) && bodyMassUnitLabel() === 'lb' ? number * KILOGRAMS_PER_POUND : number;
   return [{ metric, value: Math.round(value * 100) / 100 }];
+}));
+/* 填了却读不出数的项：以前悄悄丢掉、只存其余几项，用户以为体脂也记上了。现在点名说出来，改好之前不让存。 */
+const invalid = computed(() => MANUAL_BODY_METRICS.filter((metric) => {
+  const number = parsed(metric);
+  return number !== undefined && !Number.isFinite(number);
 }));
 
 const run = async (work: () => Promise<unknown>) => {
@@ -76,7 +84,7 @@ const run = async (work: () => Promise<unknown>) => {
   finally { busy.value = false; }
 };
 const save = async () => {
-  if (!readings.value.length || !when.value) return;
+  if (!readings.value.length || invalid.value.length || !when.value) return;
   const at = new Date(when.value).toISOString();
   if (await run(() => tauriApi.bodyEntryAdd(at, readings.value))) formOpen.value = false;
 };
@@ -85,8 +93,11 @@ const remove = (entry: WeighIn) => run(() => (entry.manual_batch_id !== null
   : tauriApi.bodyWeighInHide(entry.timestamp)));
 const restore = (entry: WeighIn) => run(() => tauriApi.bodyWeighInRestore(entry.timestamp));
 
-/** 列表上每次称重只写体重和体脂率（有的话），其余看上面的卡片。 */
-const brief = (entry: WeighIn) => entry.readings.filter((r) => r.metric === 'weight' || r.metric === 'body_fat_rate');
+/** 列表上每次称重只写体重和体脂率（有的话），其余看上面的卡片；两样都没有（只记了别的一项）就写它记的第一项。 */
+const brief = (entry: WeighIn) => {
+  const main = entry.readings.filter((r) => r.metric === 'weight' || r.metric === 'body_fat_rate');
+  return main.length ? main : entry.readings.slice(0, 1);
+};
 </script>
 
 <template>
@@ -104,17 +115,18 @@ const brief = (entry: WeighIn) => entry.readings.filter((r) => r.metric === 'wei
         <label v-for="metric in fields" :key="metric" class="weigh-field">
           <span>{{ labelOf(metric) }}</span>
           <span class="weigh-input">
-            <input v-model="values[metric]" type="text" inputmode="decimal" autocomplete="off" :disabled="busy" />
+            <input v-model="values[metric]" type="text" inputmode="decimal" autocomplete="off" :aria-invalid="invalid.includes(metric) || undefined" :disabled="busy" />
             <small v-if="unitOf(metric)">{{ unitOf(metric) }}</small>
           </span>
         </label>
         <div class="weigh-actions">
           <button v-if="!more" class="pill-button quiet" type="button" :disabled="busy" @click="more = true">{{ t.more }}</button>
           <button class="pill-button quiet" type="button" :disabled="busy" @click="formOpen = false">{{ t.cancel }}</button>
-          <button class="pill-button" type="submit" :disabled="busy || !readings.length"><Icon name="check" :size="14" />{{ t.save }}</button>
+          <button class="pill-button" type="submit" :disabled="busy || !readings.length || invalid.length > 0"><Icon name="check" :size="14" />{{ t.save }}</button>
         </div>
       </form>
     </Transition>
+    <p v-if="formOpen && invalid.length" class="weigh-error" role="alert">{{ t.notNumber(invalid.map(labelOf).join(' · ')) }}</p>
     <p v-if="error" class="weigh-error" role="alert">{{ error }}</p>
     <ul v-if="list.length" class="weigh-list">
       <li v-for="entry in list" :key="`${entry.timestamp}-${entry.hidden}`" :class="{ 'is-hidden': entry.hidden }">
@@ -142,6 +154,7 @@ const brief = (entry: WeighIn) => entry.readings.filter((r) => r.metric === 'wei
 .weigh-field input { min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 8px);
   background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .weigh-field input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.weigh-field input[aria-invalid] { border-color: var(--danger, var(--warning)); }
 .weigh-input { display: flex; align-items: center; gap: 6px; }
 .weigh-input input { width: 7ch; }
 .weigh-input small { color: var(--subtle); }
