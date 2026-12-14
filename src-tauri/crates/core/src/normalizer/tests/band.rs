@@ -533,6 +533,37 @@ fn multi_byte_heart_rate_data_is_reported_not_guessed() {
 }
 
 #[test]
+fn unpadded_heart_rate_data_reads_as_the_padded_one() {
+    // 不带 `=` 填充的同一形状（虚构的设备号和时间）："Xg" 就是 [0x5E] = 94 bpm。
+    let raw = serde_json::json!({ "items": [ {
+        "deviceId": "D800000000000001",
+        "deviceSource": 10551552,
+        "generatedTime": 1791095423_i64,
+        "heartRateData": "Xg",
+        "timeZone": "1",
+        "type": 1
+    } ] });
+    let samples = Normalizer::normalize_heart_rate(&raw).unwrap();
+    assert_eq!(samples.len(), 1);
+    assert_eq!(samples[0].value, 94.0);
+}
+
+#[test]
+fn unpadded_multi_byte_heart_rate_data_is_still_reported_not_guessed() {
+    // "XgI" 不带填充，解出两个字节：填充放宽以后照旧报多字节，不猜语义。
+    let raw = serde_json::json!({ "items": [ {
+        "generatedTime": 1791095423_i64,
+        "heartRateData": "XgI",
+        "type": 1
+    } ] });
+    let error = Normalizer::normalize_heart_rate(&raw).expect_err("多字节不能解析成数据");
+    assert!(
+        error.to_string().contains("仅单字节读数已验证"),
+        "得到 {error}"
+    );
+}
+
+#[test]
 fn invalid_base64_heart_rate_data_is_reported() {
     let raw = serde_json::json!({ "items": [ {
         "generatedTime": 1791095423_i64,

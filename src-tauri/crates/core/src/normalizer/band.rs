@@ -1,6 +1,8 @@
 //! Normalizer 的主入口：心率、手环数据、运动、HRV、日摘要（从 normalizer/mod.rs 拆出，逻辑不变）。
 
 use super::*;
+use base64::alphabet;
+use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 
 impl Normalizer {
     pub fn normalize_heart_rate(raw: &Value) -> Result<Vec<MetricSample>> {
@@ -767,6 +769,13 @@ impl Normalizer {
     }
 }
 
+/// 标准字母表，填充可有可无：`"Xg"` 和 `"Xg=="` 都是 `[0x5E]`。`STANDARD`
+/// 要求填充，会把不带填充的 `heartRateData` 当成非法 base64，整条流因此失败。
+const HEART_RATE_DATA_BASE64: GeneralPurpose = GeneralPurpose::new(
+    &alphabet::STANDARD,
+    GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
+);
+
 /// `/users/{id}/heartRate` 的第二种已观测 item 形状（2026-10-06，一个真实账号，
 /// 见 main #124）：
 ///
@@ -780,6 +789,9 @@ impl Normalizer {
 /// 读数**（`"Xg=="` = `[0x5E]` = 94 bpm，与手表同时刻的单次测量一致）。
 /// 多字节没有任何对照样本，只接受一个字节，多字节报诊断跳过。
 ///
+/// 也有账号收到不带 `=` 填充的 `heartRateData`（`"Xg"`，`type: 1`），所以解码
+/// 时填充可有可无（[`HEART_RATE_DATA_BASE64`]）。
+///
 /// `generatedTime` 是 Unix **秒**（1791095423 = 2026-10-04T06:30:23Z）；
 /// `parse_timestamp` 的秒/毫秒分界正好能处理它。
 ///
@@ -791,7 +803,7 @@ fn packed_heart_rate_point(
     let timestamp = first_number(object, &["generatedTime", "createTime"])
         .filter(|value| value.is_finite() && *value > 0.0)
         .and_then(|seconds| parse_timestamp(&Value::from(seconds)))?;
-    let bytes = match STANDARD.decode(encoded.trim()) {
+    let bytes = match HEART_RATE_DATA_BASE64.decode(encoded.trim()) {
         Ok(bytes) => bytes,
         Err(error) => {
             return Some(Err(format!("heartRateData 不是合法 base64: {error}")));
