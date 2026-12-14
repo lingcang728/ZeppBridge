@@ -251,6 +251,7 @@ fn the_help_text_names_every_command_that_can_be_run() {
         "sync",
         "reprocess",
         "analyze",
+        "zones",
         "export",
         "contract",
         "shoes",
@@ -309,6 +310,136 @@ fn analyze_arguments_are_checked_before_any_library_is_opened() {
         assert!(ask(wrong).is_err(), "{wrong:?}");
     }
     assert_eq!(run(&args(&["analyze", "nothing"])), EXIT_USAGE);
+}
+
+#[test]
+fn zones_arguments_are_checked_before_any_library_is_opened() {
+    use crate::cmd_zones::{parse, ZonesAction};
+    assert_eq!(parse(&args(&[])), Ok((ZonesAction::Show, 84)));
+    assert_eq!(
+        parse(&args(&["--days", "28", "--json"])),
+        Ok((ZonesAction::Show, 28))
+    );
+    assert_eq!(
+        parse(&args(&[
+            "--set",
+            "hr_reserve",
+            "--max-basis",
+            "observed_max",
+            "--resting-basis",
+            "device_resting"
+        ])),
+        Ok((
+            ZonesAction::Set {
+                model: "hr_reserve".into(),
+                max_basis: Some("observed_max".into()),
+                resting_basis: Some("device_resting".into()),
+                threshold_basis: None,
+            },
+            84
+        ))
+    );
+    assert_eq!(parse(&args(&["--clear"])), Ok((ZonesAction::Clear, 84)));
+    for wrong in [
+        &["--set"][..],
+        &["--set", "max_hr", "--clear"],
+        &["--clear", "--max-basis", "observed_max"],
+        &["--max-basis", "observed_max"],
+        &["--days", "0"],
+        &["--model", "max_hr"],
+        &["--set", "max_hr", "--set", "hr_reserve"],
+    ] {
+        assert!(parse(&args(wrong)).is_err(), "{wrong:?}");
+    }
+    assert_eq!(run(&args(&["zones", "--set"])), EXIT_USAGE);
+}
+
+#[test]
+fn a_zone_choice_is_checked_against_the_librarys_models_and_bases() {
+    use crate::cmd_zones::check_choice;
+    use zeppbridge_core::models::{
+        HeartRateBasis, HeartRateZoneModel, HeartRateZoneOptions, HeartRateZonePreference,
+    };
+    let basis = |id: &str, kind: &str| HeartRateBasis {
+        id: id.into(),
+        kind: kind.into(),
+        label: id.into(),
+        value: 180.0,
+        unit: "bpm".into(),
+        source: "test".into(),
+        measured_at: None,
+        note: None,
+        note_count: None,
+    };
+    let model = |id: &str, requires: &[&str], available: bool| HeartRateZoneModel {
+        id: id.into(),
+        label: id.into(),
+        formula: String::new(),
+        requires: requires.iter().map(|kind| kind.to_string()).collect(),
+        bands: Vec::new(),
+        available,
+    };
+    let options = HeartRateZoneOptions {
+        bases: vec![
+            basis("observed_max", "max_hr"),
+            basis("device_resting", "resting_hr"),
+        ],
+        models: vec![
+            model("max_hr", &["max_hr"], true),
+            model("hr_reserve", &["max_hr", "resting_hr"], true),
+            model("lactate_threshold", &["threshold_hr"], false),
+        ],
+        preference: HeartRateZonePreference::default(),
+        report: None,
+        window_days: 84,
+    };
+    let choice =
+        |model: &str, max: Option<&str>, resting: Option<&str>, threshold: Option<&str>| {
+            HeartRateZonePreference {
+                model: Some(model.into()),
+                max_basis: max.map(str::to_string),
+                resting_basis: resting.map(str::to_string),
+                threshold_basis: threshold.map(str::to_string),
+            }
+        };
+    assert!(check_choice(
+        &options,
+        &choice("max_hr", Some("observed_max"), None, None)
+    )
+    .is_ok());
+    assert!(check_choice(
+        &options,
+        &choice(
+            "hr_reserve",
+            Some("observed_max"),
+            Some("device_resting"),
+            None
+        )
+    )
+    .is_ok());
+    for (wrong, says) in [
+        (choice("vo2", None, None, None), "Unknown model"),
+        (
+            choice("lactate_threshold", None, None, Some("lactate_threshold")),
+            "no such basis",
+        ),
+        (choice("max_hr", None, None, None), "needs --max-basis"),
+        (
+            choice("max_hr", Some("device_resting"), None, None),
+            "not a max_hr basis",
+        ),
+        (
+            choice("hr_reserve", Some("observed_max"), None, None),
+            "needs --resting-basis",
+        ),
+        (
+            choice("max_hr", Some("observed_max"), Some("device_resting"), None),
+            "does not use --resting-basis",
+        ),
+    ] {
+        let error = check_choice(&options, &wrong).unwrap_err();
+        assert!(error.contains(says), "{wrong:?}: {error}");
+    }
 }
 
 #[test]

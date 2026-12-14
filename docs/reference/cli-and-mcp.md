@@ -200,6 +200,28 @@ failure: the command exits `0` and `reason` says why, such as `no_same_route`,
 number before them, and `--with-from` / `--with-to` pick the other period.
 Metrics the user took out of analysis are left out.
 
+### Heart-rate zones
+
+```bash
+zeppbridge-cli zones --json                                          # models, measured bases, the choice
+zeppbridge-cli zones --set max_hr --max-basis observed_max           # choose a model and its bases
+zeppbridge-cli zones --set hr_reserve --max-basis observed_max --resting-basis device_resting
+zeppbridge-cli zones --clear                                         # back to no model chosen
+```
+
+`analyze zones` and the MCP tool `get_heart_rate_zone_weeks` count time only in
+the zones of a model the user chose, and answer `zone_model_not_chosen` until one
+is. `zones` makes that choice where the desktop app's training page is not at
+hand (a server, a container). Without `--set` it is read-only: the models
+(`max_hr`, `hr_reserve`, `lactate_threshold`) with what each needs and whether
+this library holds it, the measured bases (`id`, `kind`, value and where it comes
+from) and the current choice with its zones. `--set` takes the bases its model
+needs (`--max-basis`, `--resting-basis`, `--threshold-basis`, ids from `zones`);
+a model this library cannot compute, a missing or unknown basis, or one the model
+does not use exits `2` and writes nothing. `--set` and `--clear` take the write
+lock and write only the preference; `--days` (default 84) sets the window of the
+zones shown.
+
 ### Normalizer upgrades
 
 Derived records (a workout's sport type, sleep stages, the stress curve) are

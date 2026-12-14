@@ -51,6 +51,7 @@ mod cmd_status;
 mod cmd_sync;
 mod cmd_workout_edit;
 mod cmd_xunji;
+mod cmd_zones;
 mod exit;
 mod headless_official;
 #[cfg(test)]
@@ -126,6 +127,7 @@ Commands:
   probe               Check candidate health endpoints without importing data
   reprocess           Replay stored payloads with the current parser (no network)
   analyze             Strength progress, same-route, zone-week and period comparisons (no network)
+  zones               Heart-rate zone models and their measured bases; choose one (no network)
   export              Export local data as JSON / CSV / GPX / FIT
   fit-override        Replace a workout with a corrected .fit on this machine, undo, or list
   import-xunji        Import recent strength sessions from 训记 (Xunji) into this machine only
@@ -205,10 +207,19 @@ analyze options (read-only; the same analysis as the MCP tools):
   analyze route             --workout <id> (default: the latest route done three times),
                             --days <N> (default 730), --limit <N> (1-39, default 20)
   analyze zones             --days <N> (default 84); uses the zone model chosen in the app
+                            or with zones --set
   analyze compare           --days <N> (default 28: that many days up to yesterday against
                             the days before them), or --from/--to with optional
                             --with-from/--with-to
   --days goes up to 3650. Every metric in --json has source, unit, window and coverage.
+
+zones options (the choice the desktop app's training page makes):
+  zones                     The models (available or not), the measured bases (id, kind,
+                            value, source) and the choice; --days <N> (default 84) for its zones
+  zones --set <model>       Choose max_hr, hr_reserve or lactate_threshold, with the bases
+                            it needs: --max-basis <id>, --resting-basis <id>,
+                            --threshold-basis <id> (ids from zones)
+  zones --clear             Back to no model chosen
 
 fit-override options (exactly one form):
   --workout <id> --fit <file.fit>   Replace that workout with the corrected file
@@ -300,6 +311,7 @@ fn run(args: &[String]) -> u8 {
         "probe" => cmd_probe(rest),
         "reprocess" => cmd_reprocess(rest),
         "analyze" => cmd_analyze::cmd_analyze(rest),
+        "zones" => cmd_zones::cmd_zones(rest),
         "export" => cmd_export(rest),
         "fit-override" => cmd_fit_override(rest),
         "import-xunji" => cmd_xunji::cmd_import_xunji(rest),
