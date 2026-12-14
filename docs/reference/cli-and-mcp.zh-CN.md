@@ -158,6 +158,22 @@ zeppbridge-cli analyze compare --from 2026-03-01 --to 2026-03-31 --json   # 两�
 3650；`compare` 的 `--days` 是到昨天为止的 N 天和它前面的 N 天，`--with-from` / `--with-to` 指定拿来比的
 那段。用户关掉「参与分析」的指标会从结果里去掉。
 
+### 心率区间
+
+```bash
+zeppbridge-cli zones --json                                          # 模型、实测基准和当前选择
+zeppbridge-cli zones --set max_hr --max-basis observed_max           # 选一个模型和它要的基准
+zeppbridge-cli zones --set hr_reserve --max-basis observed_max --resting-basis device_resting
+zeppbridge-cli zones --clear                                         # 回到「还没选」
+```
+
+`analyze zones` 和 MCP 的 `get_heart_rate_zone_weeks` 只按用户选的模型算区间时间，没选时回
+`zone_model_not_chosen`。手边没有桌面应用的训练页（服务器、容器）时用 `zones` 选。不带 `--set` 只读：
+列出模型（`max_hr`、`hr_reserve`、`lactate_threshold`）、各自要什么基准、本机有没有，实测基准（`id`、
+`kind`、数值和来源），以及当前选择和它的区间。`--set` 要带模型用到的基准（`--max-basis`、
+`--resting-basis`、`--threshold-basis`，id 取自 `zones`）；本机算不出的模型、缺基准、基准不存在或模型用不上，
+都以 `2` 退出且不写库。`--set` 和 `--clear` 拿写锁，只写这一条偏好；`--days`（默认 84）是显示区间用的时间窗。
+
 ### 解析器升级
 
 派生记录（运动类型、睡眠分期、压力曲线）在报文第一次入库时产出。解析器改版后，只有重放
