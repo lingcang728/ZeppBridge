@@ -6,9 +6,13 @@
 //!
 //! 去重：本机已经有一条起点相差两分钟以内且时间重叠的运动（云端同步来的，或者上一批导入的），就不再
 //! 导入——Apple 健康里多半就有 Zepp 同步过去的那一份。同一批里重复的也只留一条。
+//!
+//! 训记另有两条规则（[`ImportOptions`]）：重叠的是上一批训记导入的同一次训练，就用这次的换掉它
+//! （训记里改过组数、重量后重导要能更新）；用户勾了「补进手表记录」时，和手表运动重叠的那次训练
+//! 不另建一条，而是把组补进手表那条（`strength_overlay`），手表的心率和汇总不动。
 
 use chrono::{DateTime, Utc};
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 
 use super::Database;
@@ -19,6 +23,18 @@ use crate::models::{SourceScope, Workout};
 /// 起点相差这么多秒以内算同一次运动。
 pub const DUPLICATE_WINDOW_SECONDS: i64 = 120;
 
+/// 补组时，两次运动重叠的时长至少占较短那次的这么多，才算同一次训练（训记和手表常常不是同一刻按开始）。
+const FILL_MIN_OVERLAP_RATIO: f64 = 0.5;
+
+/// 和本机已有运动重叠时怎么办。默认（文件导入）一律当重复跳过。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ImportOptions {
+    /// 重叠的是同一来源上一批导入的，用这次的换掉（同一个运动编号，打分、备注都留着）。
+    pub refresh_same_source: bool,
+    /// 重叠的是手表 / 云端的运动，把这次的力量组补进那一条，不另建一条运动。
+    pub fill_overlapping_strength: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ImportReport {
     /// 一条都没加进来（全是重复或读不懂）时没有批次。
@@ -28,6 +44,22 @@ pub struct ImportReport {
     pub unreadable: usize,
     /// 补进来的健康数据条数（样本 + 日值 + 睡眠，只有 unstrap 备份有；本机已有的不算）。
     pub health_added: usize,
+    /// 换掉了几条上一批导入的同一次运动（算在 `added` 里）。
+    pub refreshed: usize,
+    /// 把组补进了几条手表运动（算在 `added` 里）。
+    pub filled: usize,
+    /// 没拉下来的日期数（只有训记这种按天联网拉的来源有）；这几天下次重导会补上。
+    pub failed_days: usize,
+}
+
+/// 一次导入的运动和本机已有的哪条撞上了。
+enum Overlap {
+    None,
+    Duplicate,
+    /// 同一来源上一批导入的，换掉它。
+    Refresh(String),
+    /// 手表 / 云端的运动，把组补进去。
+    Fill(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -56,10 +88,24 @@ impl Database {
         parsed: ParsedFile,
         now: DateTime<Utc>,
     ) -> Result<ImportReport> {
+        self.import_activities_with(source, file_name, parsed, ImportOptions::default(), now)
+    }
+
+    /// 同上，按 `options` 处理和本机已有运动重叠的那些。
+    pub fn import_activities_with(
+        &self,
+        source: ImportSource,
+        file_name: Option<&str>,
+        parsed: ParsedFile,
+        options: ImportOptions,
+        now: DateTime<Utc>,
+    ) -> Result<ImportReport> {
         let health = parsed.health.unwrap_or_default();
         let mut activities = parsed.activities;
         activities.sort_by_key(|activity| activity.start_time);
         let mut fresh: Vec<ParsedActivity> = Vec::new();
+        let mut refresh: Vec<(String, ParsedActivity)> = Vec::new();
+        let mut fill: Vec<(String, ParsedActivity)> = Vec::new();
         let mut duplicates = 0;
         for activity in activities {
             let in_batch = fresh
@@ -75,20 +121,31 @@ impl Database {
                     activity.start_time < previous.end_time
                         && previous.start_time < activity.end_time
                 });
-            if in_batch || self.has_workout_near(activity.start_time, activity.end_time)? {
-                duplicates += 1;
-            } else {
-                fresh.push(activity);
+            let claimed = |id: &str| {
+                refresh
+                    .iter()
+                    .chain(fill.iter())
+                    .any(|(taken, _)| taken == id)
+            };
+            match self.overlap_of(source, &activity, options, in_batch)? {
+                Overlap::None => fresh.push(activity),
+                Overlap::Refresh(id) if !claimed(&id) => refresh.push((id, activity)),
+                Overlap::Fill(id) if !claimed(&id) => fill.push((id, activity)),
+                _ => duplicates += 1,
             }
         }
+        let touched = fresh.len() + refresh.len() + fill.len();
         let nothing = || ImportReport {
             batch_id: None,
             added: 0,
             duplicates,
             unreadable: parsed.unreadable,
             health_added: 0,
+            refreshed: 0,
+            filled: 0,
+            failed_days: 0,
         };
-        if fresh.is_empty() && health.is_empty() {
+        if touched == 0 && health.is_empty() {
             return Ok(nothing());
         }
 
@@ -101,7 +158,7 @@ impl Database {
                     source.as_str(),
                     file_name,
                     now.to_rfc3339(),
-                    fresh.len() as i64,
+                    touched as i64,
                     duplicates as i64,
                     parsed.unreadable as i64
                 ],
@@ -118,6 +175,35 @@ impl Database {
                     params![workout_id, batch_id, source.as_str(), activity.name],
                 )?;
             }
+            // 换掉上一批的同一次运动：编号不变（打分、备注、改过的类型都跟着它），归到这一批。
+            for (workout_id, activity) in &refresh {
+                let mut workout = imported_workout(workout_id, activity, now);
+                workout.user_override = self.conn.query_row(
+                    "SELECT workout_type_override FROM workouts WHERE workout_id = ?1",
+                    [workout_id],
+                    |row| row.get(0),
+                )?;
+                self.insert_workout(&workout)?;
+                match &activity.decoded {
+                    Some(decoded) => self.replace_workout_series(workout_id, decoded)?,
+                    None => self.replace_workout_series(
+                        workout_id,
+                        &crate::decoder::DecodedWorkout::default(),
+                    )?,
+                }
+                self.conn.execute(
+                    "UPDATE workout_imports SET batch_id = ?2, name = ?3 WHERE workout_id = ?1",
+                    params![workout_id, batch_id, activity.name],
+                )?;
+            }
+            for (workout_id, activity) in &fill {
+                let sets = activity
+                    .decoded
+                    .as_ref()
+                    .map(|decoded| decoded.strength_sets.as_slice())
+                    .unwrap_or_default();
+                self.put_strength_overlay(workout_id, batch_id, source.as_str(), sets, now)?;
+            }
             let health = self.insert_imported_health(batch_id, &health, now)?;
             self.conn.execute(
                 "UPDATE import_batches SET health_added = ?2 WHERE id = ?1",
@@ -127,7 +213,7 @@ impl Database {
         })();
         match written {
             // 运动全是重复、健康数据本机也都有：什么都没加，不留空批次。
-            Ok((_, 0)) if fresh.is_empty() => {
+            Ok((_, 0)) if touched == 0 => {
                 self.conn.execute_batch("ROLLBACK;")?;
                 Ok(nothing())
             }
@@ -135,10 +221,13 @@ impl Database {
                 self.conn.execute_batch("COMMIT;")?;
                 Ok(ImportReport {
                     batch_id: Some(batch_id),
-                    added: fresh.len(),
+                    added: touched,
                     duplicates,
                     unreadable: parsed.unreadable,
                     health_added,
+                    refreshed: refresh.len(),
+                    filled: fill.len(),
+                    failed_days: 0,
                 })
             }
             Err(error) => {
@@ -146,6 +235,78 @@ impl Database {
                 Err(error)
             }
         }
+    }
+
+    /// 这次导入的运动和本机哪条撞上了、该怎么办。
+    fn overlap_of(
+        &self,
+        source: ImportSource,
+        activity: &ParsedActivity,
+        options: ImportOptions,
+        in_batch: bool,
+    ) -> Result<Overlap> {
+        if in_batch {
+            return Ok(Overlap::Duplicate);
+        }
+        let (start, end) = (activity.start_time, activity.end_time);
+        if options.refresh_same_source {
+            let previous: Option<String> = self
+                .conn
+                .query_row(
+                    "SELECT w.workout_id FROM workouts w
+                     JOIN workout_imports i ON i.workout_id = w.workout_id AND i.source = ?4
+                     WHERE ABS(julianday(w.start_time) - julianday(?1)) * 86400 <= ?2
+                       AND julianday(w.end_time) > julianday(?1)
+                       AND julianday(w.start_time) < julianday(?3)
+                     ORDER BY ABS(julianday(w.start_time) - julianday(?1)) LIMIT 1",
+                    params![
+                        start.to_rfc3339(),
+                        DUPLICATE_WINDOW_SECONDS,
+                        end.to_rfc3339(),
+                        source.as_str()
+                    ],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if let Some(id) = previous {
+                return Ok(Overlap::Refresh(id));
+            }
+        }
+        let has_sets = activity
+            .decoded
+            .as_ref()
+            .is_some_and(|decoded| !decoded.strength_sets.is_empty());
+        if options.fill_overlapping_strength && has_sets {
+            // 重叠最长、且至少占较短那次一半的那条手表运动。
+            let watch: Option<String> = self
+                .conn
+                .query_row(
+                    "SELECT workout_id FROM (
+                        SELECT w.workout_id,
+                               (MIN(julianday(w.end_time), julianday(?2))
+                                 - MAX(julianday(w.start_time), julianday(?1))) AS overlap,
+                               MIN(julianday(w.end_time) - julianday(w.start_time),
+                                   julianday(?2) - julianday(?1)) AS shorter
+                        FROM workouts w
+                        WHERE julianday(w.end_time) > julianday(?1)
+                          AND julianday(w.start_time) < julianday(?2)
+                          AND NOT EXISTS(SELECT 1 FROM workout_imports i WHERE i.workout_id = w.workout_id)
+                     )
+                     WHERE shorter > 0 AND overlap >= shorter * ?3
+                     ORDER BY overlap DESC LIMIT 1",
+                    params![start.to_rfc3339(), end.to_rfc3339(), FILL_MIN_OVERLAP_RATIO],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if let Some(id) = watch {
+                return Ok(Overlap::Fill(id));
+            }
+        }
+        Ok(if self.has_workout_near(start, end)? {
+            Overlap::Duplicate
+        } else {
+            Overlap::None
+        })
     }
 
     fn has_workout_near(&self, start: DateTime<Utc>, end: DateTime<Utc>) -> Result<bool> {
@@ -204,6 +365,7 @@ impl Database {
                 [batch_id],
             )?;
             self.delete_imported_health(batch_id)?;
+            self.drop_strength_overlays_for_batch(batch_id)?;
             self.pause_unstrap_folder_for(batch_id)?;
             self.conn.execute(
                 "UPDATE import_batches SET undone_at = ?2 WHERE id = ?1 AND undone_at IS NULL",

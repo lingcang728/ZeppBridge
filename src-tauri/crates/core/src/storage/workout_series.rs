@@ -475,15 +475,40 @@ impl Database {
                 ])?;
             }
         }
+        self.insert_strength_sets(workout_id, &decoded.strength_sets)?;
+        // 补进来的训记组盖在云端的组上面（`strength_overlay`）。
+        self.reapply_strength_overlay(workout_id)?;
+
+        self.conn.execute(
+            "UPDATE workouts
+             SET gps_available = CASE WHEN ?2 > 0 THEN 1 ELSE gps_available END,
+                 sample_count = ?3
+             WHERE workout_id = ?1",
+            params![
+                workout_id,
+                decoded.route.len() as i64,
+                decoded.samples.len() as i64,
+            ],
+        )?;
+        self.refresh_workout_trim(workout_id)?;
+        Ok(())
+    }
+
+    /// 把这些组写进 `workout_strength_sets`（调用方先删旧的）。
+    pub(super) fn insert_strength_sets(
+        &self,
+        workout_id: &str,
+        sets: &[crate::models::StrengthSetRow],
+    ) -> Result<()> {
         {
             let mut insert = self.conn.prepare(
                 "INSERT INTO workout_strength_sets
                     (workout_id, set_index, action_code, exercise_key, muscle_group,
                      reps, weight_value, weight_unit, weight_kg, duration_ms, avg_hr, calories_kcal,
-                     exercise_label)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                     exercise_label, bodyweight)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             )?;
-            for set in &decoded.strength_sets {
+            for set in sets {
                 insert.execute(params![
                     workout_id,
                     set.set_index,
@@ -501,22 +526,10 @@ impl Database {
                     set.exercise_name
                         .as_deref()
                         .filter(|_| set.action_code < -1),
+                    set.bodyweight,
                 ])?;
             }
         }
-
-        self.conn.execute(
-            "UPDATE workouts
-             SET gps_available = CASE WHEN ?2 > 0 THEN 1 ELSE gps_available END,
-                 sample_count = ?3
-             WHERE workout_id = ?1",
-            params![
-                workout_id,
-                decoded.route.len() as i64,
-                decoded.samples.len() as i64,
-            ],
-        )?;
-        self.refresh_workout_trim(workout_id)?;
         Ok(())
     }
 
@@ -638,7 +651,7 @@ impl Database {
             let mut stmt = self.conn.prepare(
                 "SELECT set_index, action_code, exercise_key, muscle_group,
                         reps, weight_value, weight_unit, weight_kg,
-                        duration_ms, avg_hr, calories_kcal, exercise_label
+                        duration_ms, avg_hr, calories_kcal, exercise_label, bodyweight
                  FROM workout_strength_sets
                  WHERE workout_id = ?1
                  ORDER BY set_index",
@@ -658,6 +671,7 @@ impl Database {
                     calories_kcal: row.get(10)?,
                     exercise_name: row.get(11)?,
                     secondary_muscle_groups: Vec::new(),
+                    bodyweight: row.get(12)?,
                 })
             })?;
             rows.collect::<std::result::Result<Vec<_>, _>>()?

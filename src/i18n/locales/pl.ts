@@ -5397,12 +5397,14 @@ Zasady:
     saved: 'Zapisano',
   },
 
+  'components/TimeRow': { hour: 'Godzina', minute: 'Minuta' },
   // Source: src/components/body/weighIn.i18n.ts
   'components/body/weighIn': {
     notNumber: (names: string) => `Te wartości nie są liczbami. Popraw je przed zapisaniem: ${names}`,
     title: 'Pomiary masy ciała',
     localOnly: 'Tylko na tym komputerze',
     add: 'Dodaj pomiar',
+    day: 'Data',
     when: 'Czas',
     more: 'Więcej',
     save: 'Zapisz',
@@ -5418,6 +5420,10 @@ Zasady:
 
   // Source: src/components/workout/workoutImport.i18n.ts
   'components/workout/workoutImport': {
+    refreshed: (n: number) => `Liczba treningów zaktualizowanych przy ponownym imporcie: ${n}`,
+    filled: (n: number) => `Liczba treningów z zegarka uzupełnionych seriami z Xunji: ${n}`,
+    failedDays: (n: number) => `Liczba dni, których nie udało się pobrać: ${n}. Ponowny import uzupełni brakujące dane.`,
+    fillWatch: 'Przy nakładaniu się treningów dodaj serie do zapisu z zegarka',
     open: 'Importuj treningi',
     close: 'Zwiń import',
     title: 'Import z innych źródeł',
@@ -5511,6 +5517,7 @@ Zasady:
 
   // Source: src/components/journal/journal.i18n.ts
   'components/journal/journal': {
+    badDistance: 'Podaj odległość w kilometrach, np. 21.0975. Jeśli jej nie znasz, możesz zostawić to pole puste.',
     title: 'Dziennik',
     save: 'Zapisz',
     cancel: 'Anuluj',

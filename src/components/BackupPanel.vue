@@ -61,7 +61,7 @@ const {
           <span v-if="item.pinned" class="pin-tag"><Icon name="pin" :size="11" />{{ t.pinned }}</span>
         </div>
         <span class="s-row-sub">
-          {{ t.metaLine(formatBytes(item.bytes), item.app_version, item.schema_version) }}
+          {{ t.metaLine(formatBytes(item.bytes), item.app_version === 'unknown' ? '—' : item.app_version, item.schema_version) }}
           <template v-if="item.coverage.earliest_sample_at && item.coverage.latest_sample_at">
             {{ t.coverage(formatDate(item.coverage.earliest_sample_at, 'auto'), formatDate(item.coverage.latest_sample_at, 'auto')) }}
           </template>

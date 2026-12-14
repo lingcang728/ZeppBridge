@@ -36,23 +36,33 @@ export interface StrengthExerciseRow {
   /** 记了重量的组，按单位各一段最小–最大；混着记 kg 和 lb 就有两段，不互相换算。 */
   weights: Array<{ unit: StrengthSetRow['weight_unit']; min: number; max: number }>;
   hasUnweighted: boolean;
+  /** 只记了时长的组（平板支撑这类）合计多少毫秒；这种组不需要重量，不算「没记重量」。 */
+  timedMs: number;
+  /** 有一组明确记成了自重。 */
+  bodyweight: boolean;
 }
 
 /** 这一组记下的重量；没记（空、0、负数）是 null，不当 0 用。 */
 export const recordedWeight = (set: StrengthSetRow): number | null =>
   (set.weight_value != null && set.weight_value > 0 ? set.weight_value : null);
 
+/** 只记了时长、没有次数也没有重量的组（计时的平板支撑）。 */
+export const isTimedOnly = (set: StrengthSetRow): boolean =>
+  recordedWeight(set) == null && set.reps <= 0 && set.duration_ms != null && set.duration_ms > 0;
+
 export const mergeExercises = (sets: readonly StrengthSetRow[]): StrengthExerciseRow[] => {
   const byKey = new Map<string, StrengthExerciseRow>();
   for (const set of sets) {
     const key = `x${set.action_code}`;
-    const row = byKey.get(key) ?? { key, row: set, sets: [], totalReps: 0, weights: [], hasUnweighted: false };
+    const row = byKey.get(key) ?? { key, row: set, sets: [], totalReps: 0, weights: [], hasUnweighted: false, timedMs: 0, bodyweight: false };
     byKey.set(key, row);
     row.sets.push(set);
     row.totalReps += Math.max(0, set.reps);
+    if (set.bodyweight === true) row.bodyweight = true;
     const weight = recordedWeight(set);
     const range = weight == null ? undefined : row.weights.find((item) => item.unit === set.weight_unit);
-    if (weight == null) row.hasUnweighted = true;
+    if (isTimedOnly(set)) row.timedMs += set.duration_ms ?? 0;
+    else if (weight == null) row.hasUnweighted = true;
     else if (range) { range.min = Math.min(range.min, weight); range.max = Math.max(range.max, weight); }
     else row.weights.push({ unit: set.weight_unit, min: weight, max: weight });
   }
@@ -87,7 +97,8 @@ export const useStrengthDetail = (strength: Ref<StrengthWorkoutDetail>) => {
   const exerciseRows = computed(() => mergeExercises(strength.value.sets));
   /** 没有重量的组该叫「徒手」还是「未记录」：只有自重动作才叫徒手，其余是不知道。 */
   const isBodyweight = (row: StrengthRowLike): boolean =>
-    zepp.value.get(row.action_code)?.self_weight ?? SELF_WEIGHT_CODES.has(row.action_code);
+    (row as Partial<StrengthSetRow>).bodyweight === true
+    || (zepp.value.get(row.action_code)?.self_weight ?? SELF_WEIGHT_CODES.has(row.action_code));
 
   /** 每行算几组：逐组明细一行一组，汇总流按动作的组数。id 和表格行的 key 一致，联动靠它。 */
   const weightedRows = computed<Array<{ id: string; row: StrengthRowLike; sets: number }>>(() =>

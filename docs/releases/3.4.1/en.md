@@ -1,0 +1,19 @@
+- Added: **Import strength workouts from 训记 (Xunji) (#182)**. Enter your 训记 key under Workouts → Import to bring in sessions day by day with each set’s exercise, weight and reps; timed sets and every set within drop sets and supersets count, and bodyweight sets are marked as such. Imports stay on this computer, are never written to Zepp, and can be undone as one batch. Thanks to wq163.
+- Added: **Re-importing from 训记 updates the earlier import**. Import again after editing a session in 训记 and the existing workout is updated in place, keeping its rating and notes; tick “When a watch workout overlaps, add the sets to it” to add the sets to the watch’s strength workout from the same time, leaving its heart rate and totals as they were.
+- Added: **Manual weigh-ins**. The Body page has a “Weigh-ins” card to log a weight, with BMI when your height is known; a wrong weigh-in from sync can be hidden, and syncing again does not bring it back.
+- Added: **Training plans can use heart rate zones**. They are converted to actual heart rates from your current zones before being published to the watch.
+- Improved: **Resting heart rate matches the Zepp App**. It now uses the value shown on the Zepp App home screen and the watch, across charts, the overview, weekly reports and exports; local data is reprocessed once in the background after updating.
+- Improved: **Fuller body composition**. Muscle mass, protein ratio and other fields from the official API and smart scales are kept, and values outside a plausible range are dropped.
+- Improved: **Restore on a new computer with just the backup’s .db file (#185)**. Put it in the new machine’s backups folder and it appears under Backup and restore, ready to preview and restore. Thanks to SmagArt.
+- Improved: **Stationary bike workouts no longer show absurd distance and pace**. Cycling details show average, moving and elapsed speed.
+- Improved: **Sleep exports are dated by the day you wake up**. They also carry the measured average heart rate for the night.
+- Improved: **A custom date order keeps weekdays in your language**. Only the numbers are reordered, and places like “Last synced” update straight away.
+- Improved: **A hint when both connections are set up but only PAI arrives**. It usually means the account signed in is not the one in the Zepp App, with a “Check account” link next to it.
+- Fixed: **Readiness scores no longer land on the previous day**. They are dated in the watch’s time zone; local data is reprocessed once in the background after updating.
+- Fixed: **Typing with an input method is no longer interrupted**. Writing in Chinese and other IME languages on the letter page no longer drops candidates or leaves stray letters, and pressing Enter or Esc while picking a word no longer saves or closes a dialog.
+- Fixed: **Filling in history no longer fetches data only to delete it**. With long-term archiving off, history older than the retention period is flagged first, and a failed official supplement sync no longer reports “Updated”.
+- Fixed: **AppImage data is no longer lost**. The database lives in your user folder instead of a temporary folder deleted on exit, and the Linux update prompt now says to download the new version and replace the file.
+- Fixed: **Heart rate no longer fails sync in some regions (#186)**. Readings are read as usual when the server leaves off the trailing `=` of the base64; local data is reprocessed once in the background after updating. Thanks to daniele-chiappa.
+- Fixed: **Asking the same question about another workout no longer overwrites the earlier workout’s AI task**.
+- Fixed: **One failing day no longer stops a 训记 import**. Other days import as usual and importing again fills in the missing ones; uninstalling also removes the 训记 key.
+- Fixed: **Race entry points out a bad distance on its own**. It no longer claims the name and date are missing, and distances like 21,1 or “21.1 km” are accepted.

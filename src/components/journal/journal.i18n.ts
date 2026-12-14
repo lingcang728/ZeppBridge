@@ -9,6 +9,7 @@ const messages = defineMessages(
     timeHint: '时:分:秒，如 1:45:00',
     badTime: '成绩看不懂，按 1:45:00 或 45:30 写。',
     required: '名字和日期必填。',
+    badDistance: '距离写公里数，比如 21.0975；不知道可以空着。',
     km: (value: string) => `${value} km`,
     pace: (value: string) => `${value} /km`,
 
@@ -82,6 +83,7 @@ const messages = defineMessages(
     timeHint: 'h:mm:ss, e.g. 1:45:00',
     badTime: 'Couldn’t read that time. Use 1:45:00 or 45:30.',
     required: 'A name and a date are required.',
+    badDistance: 'Enter the distance in kilometres, e.g. 21.0975, or leave it empty.',
     km: (value: string) => `${value} km`,
     pace: (value: string) => `${value} /km`,
 
@@ -153,6 +155,7 @@ const messages = defineMessages(
     timeHint: 'h:mm:ss, p. ej. 1:45:00',
     badTime: 'No se entiende el tiempo. Escríbelo como 1:45:00 o 45:30.',
     required: 'El nombre y la fecha son obligatorios.',
+    badDistance: 'Escribe la distancia en kilómetros, p. ej. 21.0975, o déjala vacía.',
     km: (value: string) => `${value} km`,
     pace: (value: string) => `${value} /km`,
 

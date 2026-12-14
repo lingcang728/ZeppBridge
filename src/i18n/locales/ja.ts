@@ -915,6 +915,7 @@ export default {
       "workoutRecovery": (label: string) => `今回の${label}のあと、十分に回復できましたか？`,
       "workoutReview": (label: string) => `今回の${label}はどうでしたか？`,
     },
+    "components/TimeRow": { "hour": "時", "minute": "分" },
     "components/body/weighIn": {
       "notNumber": (names: string) => `これらの項目は数値ではありません。修正してから保存してください：${names}`,
       "add": "記録する",
@@ -930,7 +931,8 @@ export default {
       "restore": "復元",
       "save": "保存",
       "title": "体重記録",
-      "when": "日時",
+      "day": "日付",
+      "when": "時刻",
     },
     "components/cards/cards": {
       "aroundDay": (date: string) => `${date}ごろ`,
@@ -1171,6 +1173,7 @@ export default {
       "sided": (base: string, side: 'l' | 'r', _key: string) => `${side === 'l' ? '左' : '右'}${base}`,
     },
     "components/journal/journal": {
+      "badDistance": "距離はキロメートル単位で入力してください（例：21.0975）。不明な場合は空欄にできます。",
       "add": "追加",
       "addEpoch": "新しい時期",
       "addEvent": "出来事を記録",
@@ -2400,6 +2403,10 @@ export default {
       "undone": "記録全体を復元しました",
     },
     "components/workout/workoutImport": {
+      "refreshed": (n: number) => `前回インポートした記録を${n}件更新しました`,
+      "filled": (n: number) => `${n}件の記録でウォッチのワークアウトにセットを補完しました`,
+      "failedDays": (n: number) => `取得できなかった日：${n}日。再インポートすると補完されます`,
+      "fillWatch": "重複するウォッチの記録にセットを追加",
       "added": (n: number) => `${n}件をインポートしました`,
       "batches": "インポート履歴",
       "changeKey": "Keyを変更",

@@ -616,8 +616,8 @@ export const tauriBackend: BridgeBackend = {
   xunjiForgetKey() {
     return call<void>('xunji_forget_key');
   },
-  importXunji(days: number) {
-    return call<import('../../types/imports').ImportReport>('import_xunji', { days });
+  importXunji(days: number, fillWatch: boolean) {
+    return call<import('../../types/imports').ImportReport>('import_xunji', { days, fillWatch });
   },
   bodyWeighIns(limit?: number) {
     return call<import('../../types/bodyEntries').WeighIn[]>('body_weigh_ins', { limit: limit ?? null });

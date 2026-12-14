@@ -236,16 +236,39 @@ pub fn create_backup(
             backup.run_to_completion(i32::MAX, std::time::Duration::ZERO, None)?;
         }
 
-        let snapshot = Database::open_read_only_any_version(target.clone())?;
+        let manifest =
+            describe_snapshot(&target, &id, kind, &created_at.to_rfc3339(), app_version)?;
+        if !manifest.integrity_ok {
+            return Err(ZeppBridgeError::DataUnavailable(
+                "生成的备份没有通过完整性检查".into(),
+            ));
+        }
+        write_manifest(data_dir, &manifest)?;
+        Ok(manifest)
+    })();
+
+    if result.is_err() {
+        // 半成品不能留在备份目录里冒充可用快照。
+        let _ = std::fs::remove_file(&target);
+        let _ = std::fs::remove_file(manifest_path(data_dir, &id));
+    }
+    result
+}
+
+/// 读一份快照文件本身，写出它的清单（不落盘）。生成备份和认领没有清单的快照共用。
+fn describe_snapshot(
+    target: &Path,
+    id: &str,
+    kind: BackupKind,
+    created_at: &str,
+    app_version: &str,
+) -> Result<BackupManifest> {
+    {
+        let snapshot = Database::open_read_only_any_version(target.to_path_buf())?;
         let first: String = snapshot
             .conn
             .query_row("PRAGMA integrity_check(1)", [], |row| row.get(0))?;
         let integrity_ok = first.eq_ignore_ascii_case("ok");
-        if !integrity_ok {
-            return Err(ZeppBridgeError::DataUnavailable(format!(
-                "生成的备份没有通过完整性检查：{first}"
-            )));
-        }
         let schema_version: i64 = snapshot
             .conn
             .query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -301,11 +324,11 @@ pub fn create_backup(
             .unwrap_or_else(|_| NORMALIZER_REVISION.to_string());
         drop(snapshot);
 
-        let bytes = std::fs::metadata(&target)?.len();
-        let sha256 = file_sha256(&target)?;
-        let manifest = BackupManifest {
-            id: id.clone(),
-            created_at: created_at.to_rfc3339(),
+        let bytes = std::fs::metadata(target)?.len();
+        let sha256 = file_sha256(target)?;
+        Ok(BackupManifest {
+            id: id.to_string(),
+            created_at: created_at.to_string(),
             app_version: app_version.to_string(),
             schema_version,
             normalizer_revision,
@@ -316,17 +339,97 @@ pub fn create_backup(
             sha256,
             integrity_ok,
             pinned: false,
-        };
-        write_manifest(data_dir, &manifest)?;
-        Ok(manifest)
-    })();
-
-    if result.is_err() {
-        // 半成品不能留在备份目录里冒充可用快照。
-        let _ = std::fs::remove_file(&target);
-        let _ = std::fs::remove_file(manifest_path(data_dir, &id));
+        })
     }
-    result
+}
+
+/// 认领备份目录里没有清单的快照（#185）。
+///
+/// 快照是 `{id}.db` + `{id}.json` 两个文件。换电脑、重装系统时只带走 `.db` 很常见，以前
+/// 这样的 `.db` 在列表里根本不出现，用户以为备份丢了。现在列表时从 `.db` 本身重建清单：
+/// 完整性检查、记录数、SHA-256 都现算，之后和别的快照一样走恢复预览（新版本的库照样拒绝）。
+/// 文件名不是合法 id 的（`我的备份 (1).db`）先改成合法的名字。打不开、不是 SQLite 的文件不碰。
+fn adopt_orphan_snapshots(data_dir: &Path) {
+    let dir = backup_dir(data_dir);
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|value| value.to_str()) != Some("db") || !path.is_file() {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        let mut id = stem.to_string();
+        if validate_backup_id(&id).is_err() {
+            id = adopted_id(stem);
+            if validate_backup_id(&id).is_err()
+                || snapshot_path(data_dir, &id).exists()
+                || std::fs::rename(&path, snapshot_path(data_dir, &id)).is_err()
+            {
+                continue;
+            }
+        }
+        if manifest_path(data_dir, &id).exists() {
+            continue;
+        }
+        let modified = std::fs::metadata(snapshot_path(data_dir, &id))
+            .and_then(|meta| meta.modified())
+            .map(chrono::DateTime::<Utc>::from)
+            .unwrap_or_else(|_| Utc::now());
+        let created_at = created_at_from_id(&id).unwrap_or(modified).to_rfc3339();
+        let kind = if id.starts_with("pre-migration-") {
+            BackupKind::PreMigration
+        } else if id.starts_with("pre-restore-") {
+            BackupKind::PreRestore
+        } else {
+            BackupKind::Manual
+        };
+        if let Ok(manifest) = describe_snapshot(
+            &snapshot_path(data_dir, &id),
+            &id,
+            kind,
+            &created_at,
+            ADOPTED_APP_VERSION,
+        ) {
+            let _ = write_manifest(data_dir, &manifest);
+        }
+    }
+}
+
+/// 认领来的快照不知道是哪一版生成的。
+pub const ADOPTED_APP_VERSION: &str = "unknown";
+
+/// 不合法的文件名 → 合法 id：其余字符换成 `-`，前面加 `manual-` 以便按类型认。
+fn adopted_id(stem: &str) -> String {
+    let cleaned: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim_matches('-');
+    let cleaned = if cleaned.is_empty() {
+        "snapshot"
+    } else {
+        cleaned
+    };
+    let id = format!("manual-{cleaned}");
+    id.chars().take(120).collect()
+}
+
+/// id 里的生成时间（`manual-20261211T203633884Z`）。
+fn created_at_from_id(id: &str) -> Option<chrono::DateTime<Utc>> {
+    let stamp = id.rsplit('-').next()?;
+    chrono::NaiveDateTime::parse_from_str(stamp, "%Y%m%dT%H%M%S%3fZ")
+        .ok()
+        .map(|naive| naive.and_utc())
 }
 
 fn write_manifest(data_dir: &Path, manifest: &BackupManifest) -> Result<()> {
@@ -352,12 +455,14 @@ pub fn file_sha256(path: &Path) -> Result<String> {
     Ok(hex::encode(hasher.finalize()))
 }
 
-/// 列出所有快照，最新的在前。读不出 manifest 的文件直接跳过。
+/// 列出所有快照，最新的在前。没有清单的 `.db` 先认领（[`adopt_orphan_snapshots`]）；
+/// 读不出清单的文件跳过。
 pub fn list_backups(data_dir: &Path) -> Result<Vec<BackupManifest>> {
     let dir = backup_dir(data_dir);
     if !dir.exists() {
         return Ok(Vec::new());
     }
+    adopt_orphan_snapshots(data_dir);
     let mut out = Vec::new();
     for entry in std::fs::read_dir(&dir)? {
         let entry = entry?;

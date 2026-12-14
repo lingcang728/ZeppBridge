@@ -4296,6 +4296,7 @@ export default {
     },
 
     'components/journal/journal': {
+      badDistance: 'दूरी किलोमीटर में लिखें, जैसे 21.0975; पता न हो तो खाली छोड़ दें।',
       title: 'जर्नल',
       save: 'सहेजें',
       cancel: 'रद्द करें',
@@ -4529,11 +4530,13 @@ export default {
     },
 
 
+    'components/TimeRow': { hour: 'घंटा', minute: 'मिनट' },
     'components/body/weighIn': {
       notNumber: (names: string) => `ये प्रविष्टियाँ संख्याएँ नहीं हैं। सहेजने से पहले इन्हें ठीक करें: ${names}`,
       title: 'वज़न माप',
       localOnly: 'सिर्फ़ इसी कंप्यूटर पर',
       add: 'दर्ज करें',
+      day: 'तारीख',
       when: 'समय',
       more: 'और',
       save: 'सहेजें',
@@ -4547,6 +4550,10 @@ export default {
       empty: 'अभी कोई वज़न माप नहीं',
     },
     'components/workout/workoutImport': {
+      refreshed: (n: number) => `फिर से आयात पर अपडेट हुए रिकॉर्ड: ${n}`,
+      filled: (n: number) => `घड़ी के वर्कआउट में सेट जोड़े गए रिकॉर्ड: ${n}`,
+      failedDays: (n: number) => `${n} दिन का डेटा डाउनलोड नहीं हुआ। इसे पाने के लिए फिर से आयात करें।`,
+      fillWatch: 'ओवरलैप होने पर सेट घड़ी के वर्कआउट में जोड़ें',
       open: 'वर्कआउट आयात करें',
       close: 'आयात बंद करें',
       title: 'अन्य स्थान से आयात करें',

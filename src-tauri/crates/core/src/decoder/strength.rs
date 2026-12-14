@@ -365,6 +365,7 @@ pub fn parse_strength_sets(data: &serde_json::Map<String, Value>) -> Vec<Strengt
             calories_kcal,
             exercise_name: None,
             secondary_muscle_groups: Vec::new(),
+            bodyweight: None,
         });
     }
 
@@ -685,6 +686,7 @@ pub fn reconcile_sets_with_history(
                         calories_kcal: None,
                         exercise_name: None,
                         secondary_muscle_groups: Vec::new(),
+                        bodyweight: None,
                     });
             let (exercise_key, muscle_group) = resolve_strength_action(entry.action_code);
             row.set_index = position as i32 + 1;

@@ -12,6 +12,8 @@
 //! - `res.trains[]`：`title`、`start` / `end`（毫秒）、`note`（`calorie:291` 这类字符串、JSON 串或对象）、
 //!   `movements[]`：`name`（中文动作名）、`cardio`、`sets[]`：`weight`、`reps`、`unit`、`done`、
 //!   `setType`（`"热"` = 热身组）、`selfWeight`、`time`（秒）。`weight` / `reps` 可能为 null。
+//!   超级组的子项在 `items[].set`；递减组的后续几降可能单独放在 `dropSets[]`（每项和一组同形，
+//!   没写单位时沿用这一组的单位）。
 //!
 //! 不编数据：热身组和没做完的组不算进组数和容量；有氧动作（`cardio`）没有组，不硬塞成力量组；
 //! 缺开始 / 结束时间的训练读不出是哪一次，记进 `unreadable`。
@@ -104,6 +106,16 @@ fn skipped(set: &Value) -> bool {
 }
 
 fn push_set(sets: &mut Vec<StrengthSetRow>, name: &str, set: &Value) {
+    push_set_with_unit(sets, name, set, None);
+}
+
+/// 一组（`unit` 是外层那组的单位，递减组的子项没写单位时用它）。
+fn push_set_with_unit(
+    sets: &mut Vec<StrengthSetRow>,
+    name: &str,
+    set: &Value,
+    parent_unit: Option<&Value>,
+) {
     let name = name.trim();
     if name.is_empty() || skipped(set) {
         return;
@@ -113,7 +125,7 @@ fn push_set(sets: &mut Vec<StrengthSetRow>, name: &str, set: &Value) {
         .map_or(0, |r| r.round() as i32);
     let bodyweight = set.get("selfWeight").and_then(Value::as_bool) == Some(true);
     let weight = number(set.get("weight")).filter(|w| *w > 0.0 && !bodyweight);
-    let lb = is_lb(set.get("unit"));
+    let lb = is_lb(set.get("unit").or(parent_unit));
     let duration_ms = number(set.get("time"))
         .filter(|s| *s > 0.0)
         .map(|s| (s * 1000.0).round() as i64)
@@ -135,9 +147,24 @@ fn push_set(sets: &mut Vec<StrengthSetRow>, name: &str, set: &Value) {
         calories_kcal: None,
         exercise_name: Some(name.to_string()),
         secondary_muscle_groups: Vec::new(),
+        bodyweight: bodyweight.then_some(true),
     };
     catalog::enrich(&mut row);
     sets.push(row);
+}
+
+/// 一组加上它的递减子组（`dropSets[]`）。子组可能直接是一组，也可能包在 `set` 里。
+fn push_set_and_drops(sets: &mut Vec<StrengthSetRow>, name: &str, set: &Value) {
+    push_set(sets, name, set);
+    for drop in set
+        .get("dropSets")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let part = drop.get("set").unwrap_or(drop);
+        push_set_with_unit(sets, name, part, set.get("unit"));
+    }
 }
 
 /// 一次训练 → 一次运动。读不出开始 / 结束时间就是 `None`。
@@ -186,11 +213,11 @@ fn activity_from_train(train: &Value) -> Option<ParsedActivity> {
                             .and_then(Value::as_str)
                             .filter(|label| !label.trim().is_empty())
                             .unwrap_or(name);
-                        push_set(&mut sets, label, part);
+                        push_set_and_drops(&mut sets, label, part);
                     }
                 }
             } else {
-                push_set(&mut sets, name, set);
+                push_set_and_drops(&mut sets, name, set);
             }
         }
     }
@@ -407,33 +434,78 @@ pub async fn fetch_day(
     Err(XunjiError::RateLimited)
 }
 
+/// 一段日期拉下来的结果。个别日子拉不下来不拖累别的日子：拉到的照常导入，没拉到的日期记在
+/// `failed_days`，下次重导同一段会补上（已导入的训练重导时就地更新，不会重复）。
+#[derive(Debug, Default)]
+pub struct FetchedRange {
+    pub parsed: ParsedFile,
+    pub failed_days: Vec<NaiveDate>,
+}
+
 /// 读 `from..=to` 每一天，合成一份。按日期并发（[`CONCURRENCY`]）；任何一天 Key 被拒就整个停下。
+/// 其余错误只记下那一天；一天都没拉到才报错。
 pub async fn fetch_range(
     key: &str,
     from: NaiveDate,
     to: NaiveDate,
-) -> Result<ParsedFile, XunjiError> {
+) -> Result<FetchedRange, XunjiError> {
     let client = reqwest::Client::builder()
         .gzip(true)
         .build()
         .map_err(|_| XunjiError::Network)?;
     let mut days = from.iter_days().take_while(|day| *day <= to);
     let mut running = tokio::task::JoinSet::new();
-    let mut merged = ParsedFile::default();
+    let mut merged = FetchedRange::default();
+    let mut fetched = 0usize;
+    let mut last_error: Option<XunjiError> = None;
     loop {
         while running.len() < CONCURRENCY {
             let Some(day) = days.next() else { break };
             let (client, key) = (client.clone(), key.to_string());
-            running.spawn(async move { fetch_day(&client, &key, day).await });
+            running.spawn(async move { (day, fetch_day_retrying(&client, &key, day).await) });
         }
         let Some(joined) = running.join_next().await else {
             break;
         };
-        let day = joined.map_err(|_| XunjiError::Network)??;
-        merged.unreadable += day.unreadable;
-        merged.activities.extend(day.activities);
+        let (day, result) = joined.map_err(|_| XunjiError::Network)?;
+        match result {
+            Ok(parsed) => {
+                fetched += 1;
+                merged.parsed.unreadable += parsed.unreadable;
+                merged.parsed.activities.extend(parsed.activities);
+            }
+            Err(XunjiError::Auth) => return Err(XunjiError::Auth),
+            Err(error) => {
+                last_error = Some(error);
+                merged.failed_days.push(day);
+            }
+        }
     }
+    if fetched == 0 {
+        if let Some(error) = last_error {
+            return Err(error);
+        }
+    }
+    merged.failed_days.sort();
     Ok(merged)
+}
+
+/// 网络抖一下、接口偶尔出错时同一天再试两次；Key 被拒、限频（`fetch_day` 里已经等过）不再试。
+async fn fetch_day_retrying(
+    client: &reqwest::Client,
+    key: &str,
+    date: NaiveDate,
+) -> Result<ParsedFile, XunjiError> {
+    let mut attempt = 0u64;
+    loop {
+        match fetch_day(client, key, date).await {
+            Err(XunjiError::Network | XunjiError::Upstream(_)) if attempt < 2 => {
+                attempt += 1;
+                tokio::time::sleep(Duration::from_secs(2 * attempt)).await;
+            }
+            other => return other,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -483,6 +555,9 @@ mod tests {
         assert_eq!(sets[0].exercise_name.as_deref(), Some("杠铃卧推"));
         assert_eq!((sets[0].reps, sets[0].weight_kg), (8, Some(60.0)));
         assert_eq!((sets[1].reps, sets[1].weight_kg), (10, None));
+        // 自重引体：没有重量，但带着「自重」标记，界面不会写成「未记录」。
+        assert_eq!(sets[1].bodyweight, Some(true));
+        assert_eq!(sets[0].bodyweight, None);
         assert_eq!(sets[2].weight_unit, "lb");
         assert!((sets[2].weight_kg.unwrap() - 11.339_809).abs() < 1e-5);
         assert_eq!(
@@ -529,6 +604,35 @@ mod tests {
         assert!(sets[5].muscle_group.is_none());
         assert!(sets[6].exercise_key.is_none());
         assert!(sets.iter().all(|set| set.action_code < -1));
+    }
+
+    #[test]
+    fn drop_sets_count_as_their_own_sets_and_inherit_the_unit() {
+        let mut day = sample_day();
+        day["trains"][0]["movements"] = json!([
+            {"name":"哑铃弯举", "sets":[{"weight":30, "reps":8, "unit":"lb", "done":true,
+                "dropSets":[{"weight":20, "reps":6}, {"set":{"weight":10, "reps":5, "unit":"kg"}},
+                            {"weight":5, "reps":4, "done":false}]}]},
+            {"name":"平板支撑", "sets":[{"time":60, "reps":null}]}
+        ]);
+        let parsed = parse_day(&day);
+        let sets = &parsed.activities[0].decoded.as_ref().unwrap().strength_sets;
+        assert_eq!(sets.len(), 4);
+        assert_eq!(
+            sets.iter()
+                .map(|set| (set.reps, set.weight_unit.as_str()))
+                .collect::<Vec<_>>(),
+            vec![(8, "lb"), (6, "lb"), (5, "kg"), (0, "kg")]
+        );
+        assert!((sets[1].weight_kg.unwrap() - 9.071_847).abs() < 1e-5);
+        assert!(sets[..3]
+            .iter()
+            .all(|set| set.exercise_name.as_deref() == Some("哑铃弯举")));
+        // 只记时长的平板支撑：没有次数也没有重量，只有用时。
+        assert_eq!(
+            (sets[3].duration_ms, sets[3].weight_kg),
+            (Some(60_000), None)
+        );
     }
 
     #[test]

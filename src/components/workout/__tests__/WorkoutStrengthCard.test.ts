@@ -156,4 +156,20 @@ describe('workout strength card', () => {
     expect(out).toContain('#1 徒手 × 12');
     expect(out).toContain('#2 10 kg × 8');
   });
+
+  it('shows an imported bodyweight set as bodyweight and a timed-only set by its time', async () => {
+    // 训记的引体向上带「自重」标记（负编号，目录里查不到）；平板支撑只记了 60 秒。
+    const pullUps = await textOf(oneExercise([
+      set({ action_code: -12345, exercise_name: '引体向上', reps: 10, bodyweight: true }),
+    ]));
+    expect(pullUps).toContain('#1 徒手 × 10');
+    expect(pullUps).not.toContain('未记录');
+    const plank = await textOf(oneExercise([
+      set({ action_code: -54321, exercise_name: '平板支撑', reps: 0, duration_ms: 60_000 }),
+    ]));
+    expect(plank).not.toContain('未记录');
+    expect(plank).not.toContain('× 0');
+    const [row] = mergeExercises([set({ action_code: -54321, reps: 0, duration_ms: 60_000 })]);
+    expect([row.hasUnweighted, row.timedMs]).toEqual([false, 60_000]);
+  });
 });

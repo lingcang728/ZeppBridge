@@ -1034,6 +1034,7 @@ export default {
       "timeHint": 'h:mm:ss, p. ex., 1:45:00',
       "badTime": 'No s’ha pogut llegir aquesta hora. Fes servir 1:45:00 o 45:30.',
       "required": 'Cal indicar un nom i una data.',
+      "badDistance": 'Escriu la distància en quilòmetres, p. ex. 21.0975; si no la saps, deixa-la en blanc.',
       "km": (value: string) => `${value} km`,
       "pace": (value: string) => `${value} /km`,
       "nextRace": 'Pròxima cursa',
@@ -2333,11 +2334,13 @@ export default {
         `Només s’enumeren els trams amb un canvi d’altitud d’almenys ${change} m i un pendent mitjà d’almenys ${grade}%. La distància es calcula integrant la velocitat de cada punt i s’ajusta a la distància total enregistrada; ` +
         `la velocitat vertical i el ritme utilitzen el temps en moviment (s’omet el temps per sota de ${moving} m/s).`,
     },
+    "components/TimeRow": { "hour": 'Hora', "minute": 'Minut' },
     "components/body/weighIn": {
       notNumber: (names: string) => `Aquests valors no són números. Corregeix-los abans de desar: ${names}`,
       "title": 'Pesatges',
       "localOnly": 'Només en aquest ordinador',
       "add": 'Anota’n un',
+      "day": 'Data',
       "when": 'Hora',
       "more": 'Més',
       "save": 'Desa',
@@ -2392,6 +2395,15 @@ export default {
       "healthCount": (n: number) => `${n} registres de salut`,
       "duplicates": (n: number) => `${n} ja existien; s’han omès`,
       "unreadable": (n: number) => `${n} no s’han pogut llegir`,
+      "refreshed": (n: number) => n === 1
+        ? 'S’ha actualitzat 1 entrenament que ja s’havia importat'
+        : `S’han actualitzat ${n} entrenaments que ja s’havien importat`,
+      "filled": (n: number) =>
+        `S’han afegit sèries a ${n} ${n === 1 ? 'entrenament' : 'entrenaments'} del rellotge`,
+      "failedDays": (n: number) => n === 1
+        ? '1 dia no s’ha pogut baixar; torna a importar-lo per completar-lo'
+        : `${n} dies no s’han pogut baixar; torna a importar-los per completar-los`,
+      "fillWatch": 'Si coincideix amb un entrenament del rellotge, afegeix-hi les sèries',
       "batches": 'Importacions',
       "count": (n: number) => `${n}`,
       "undo": 'Desfer aquesta importació',

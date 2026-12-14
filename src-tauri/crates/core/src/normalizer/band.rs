@@ -791,7 +791,7 @@ fn packed_heart_rate_point(
     let timestamp = first_number(object, &["generatedTime", "createTime"])
         .filter(|value| value.is_finite() && *value > 0.0)
         .and_then(|seconds| parse_timestamp(&Value::from(seconds)))?;
-    let bytes = match STANDARD.decode(encoded.trim()) {
+    let bytes = match PADDING_OPTIONAL.decode(encoded.trim()) {
         Ok(bytes) => bytes,
         Err(error) => {
             return Some(Err(format!("heartRateData 不是合法 base64: {error}")));

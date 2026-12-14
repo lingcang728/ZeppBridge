@@ -8,6 +8,13 @@ const BODY_UNITS: Record<string, string> = {
   protein_rate: '%', visceral_fat: 'grade', bmr: 'kcal/day',
 };
 
+/** 和后端 normalizer::wellness::BODY_METRICS 的合理范围一致：演示里照样拒掉 121% 的体脂率。 */
+const BODY_RANGES: Record<string, [number, number]> = {
+  weight: [2, 400], body_fat_rate: [2, 75], body_water_rate: [20, 80], muscle_mass: [5, 120], bone_mass: [0.3, 12],
+  protein_rate: [5, 40], visceral_fat: [1, 60], bmr: [500, 5000],
+};
+const rejected = (code: string) => Object.assign(new Error(code), { code });
+
 /** 演示：称重列表由演示数据里的体重点拼出来（每天早上 7 点一次），录入 / 删除 / 恢复都只改内存。 */
 const createDemoBodyEntries = (data: DemoData): Record<string, DemoHandler> => {
   const at = (date: string) => new Date(`${date}T07:00:00`).toISOString();
@@ -26,7 +33,14 @@ const createDemoBodyEntries = (data: DemoData): Record<string, DemoHandler> => {
   return {
     body_weigh_ins: args => structuredClone(list().slice(0, Number(args.limit ?? 30))),
     body_entry_add: args => {
-      const readings = (args.readings as { metric: string; value: number }[]).map((r) => ({ ...r, unit: BODY_UNITS[r.metric] ?? '' }));
+      const given = args.readings as { metric: string; value: number }[];
+      const when = new Date(String(args.at));
+      if (!given.length) throw rejected('err.body_entry.empty');
+      if (when.getTime() > Date.now() + 5 * 60_000) throw rejected('err.body_entry.future');
+      if (given.some((r) => !BODY_RANGES[r.metric])) throw rejected('err.body_entry.metric');
+      if (given.some((r) => r.value < BODY_RANGES[r.metric]![0] || r.value > BODY_RANGES[r.metric]![1])) throw rejected('err.body_entry.range');
+      if (list().some((w) => w.timestamp === when.toISOString() && !w.hidden)) throw rejected('err.body_entry.taken');
+      const readings = given.map((r) => ({ ...r, unit: BODY_UNITS[r.metric] ?? '' }));
       const batch = nextBatch++;
       manual.push({ timestamp: new Date(String(args.at)).toISOString(), readings, manual_batch_id: batch, hidden: false });
       return batch;
@@ -70,7 +84,7 @@ export const createDemoImports = (data: DemoData): Record<string, DemoHandler> =
     xunji_state: () => ({ has_key: xunjiKey, credential_store_ok: true }),
     xunji_save_key: () => { xunjiKey = true; return null; },
     xunji_forget_key: () => { xunjiKey = false; return null; },
-    import_xunji: () => ({ batch_id: null, added: 0, duplicates: 0, unreadable: 0, health_added: 0 }),
+    import_xunji: () => ({ batch_id: null, added: 0, duplicates: 0, unreadable: 0, health_added: 0, refreshed: 0, filled: 0, failed_days: 0 }),
     ...createDemoBodyEntries(data),
     undo_import_batch: args => {
       const batch = batches.find(b => b.id === Number(args.batchId));

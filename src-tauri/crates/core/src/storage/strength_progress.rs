@@ -128,6 +128,7 @@ impl Database {
                 calories_kcal: None,
                 exercise_name: row.get(9)?,
                 secondary_muscle_groups: Vec::new(),
+                bodyweight: None,
             });
         }
         Ok(out)

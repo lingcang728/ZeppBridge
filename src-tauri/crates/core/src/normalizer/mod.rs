@@ -2,6 +2,14 @@ use crate::models::{error::*, *};
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 
+/// 打包读数（心率 `heartRateData`、呼吸率 `measurements`）的 base64：结尾的 `=` 补不补都收。
+/// 有的区域服务器把补齐省掉（单字节读数发成 `Xg` 而不是 `Xg==`），严格解码会让整条流失败（#186）。
+const PADDING_OPTIONAL: base64::engine::GeneralPurpose = base64::engine::GeneralPurpose::new(
+    &base64::alphabet::STANDARD,
+    base64::engine::GeneralPurposeConfig::new()
+        .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent),
+);
+
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 
 use serde_json::{Map, Value};

@@ -7,6 +7,7 @@
 use super::*;
 use zeppbridge_core::auth::default_credential_backend_in;
 use zeppbridge_core::import::{xunji, ImportSource};
+use zeppbridge_core::storage::imports::ImportOptions;
 
 pub(super) fn cmd_import_xunji(args: &[String]) -> u8 {
     let json_mode = scan_json_flag(args);
@@ -15,7 +16,7 @@ pub(super) fn cmd_import_xunji(args: &[String]) -> u8 {
         Err(message) => return fail(json_mode, EXIT_USAGE, "usage", &message),
     };
     if let Err(message) = flags
-        .reject_unknown(&["json", "days"])
+        .reject_unknown(&["json", "days", "fill-watch"])
         .and_then(|_| flags.reject_duplicates())
         .and_then(|_| flags.validate_values(&["days"]))
     {
@@ -60,8 +61,8 @@ pub(super) fn cmd_import_xunji(args: &[String]) -> u8 {
             )
         }
     };
-    let parsed = match runtime.block_on(xunji::fetch_range(&key, from, to)) {
-        Ok(parsed) => parsed,
+    let fetched = match runtime.block_on(xunji::fetch_range(&key, from, to)) {
+        Ok(fetched) => fetched,
         Err(error) => {
             let (code, kind, message) = match error {
                 xunji::XunjiError::Auth => (
@@ -101,10 +102,20 @@ pub(super) fn cmd_import_xunji(args: &[String]) -> u8 {
         }
     };
     let label = xunji::batch_label(from, to);
-    match db.import_activities(
+    let options = ImportOptions {
+        refresh_same_source: true,
+        fill_overlapping_strength: flags.has("fill-watch"),
+    };
+    let failed_days: Vec<String> = fetched
+        .failed_days
+        .iter()
+        .map(|day| day.to_string())
+        .collect();
+    match db.import_activities_with(
         ImportSource::Xunji,
         Some(&label),
-        parsed,
+        fetched.parsed,
+        options,
         chrono::Utc::now(),
     ) {
         Ok(report) => {
@@ -116,12 +127,20 @@ pub(super) fn cmd_import_xunji(args: &[String]) -> u8 {
                     "to": to.to_string(),
                     "batchId": report.batch_id,
                     "added": report.added,
+                    "refreshed": report.refreshed,
+                    "filled": report.filled,
                     "duplicates": report.duplicates,
                     "unreadable": report.unreadable,
+                    "failedDays": failed_days,
                 }),
                 &format!(
-                    "Xunji {label}: {} added, {} already here, {} unreadable",
-                    report.added, report.duplicates, report.unreadable
+                    "Xunji {label}: {} added ({} updated, {} merged into watch workouts), {} already here, {} unreadable, {} days not fetched",
+                    report.added,
+                    report.refreshed,
+                    report.filled,
+                    report.duplicates,
+                    report.unreadable,
+                    failed_days.len()
                 ),
             );
             EXIT_OK

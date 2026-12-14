@@ -3321,6 +3321,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       timeHint: 'h:mm:ss, z. B. 1:45:00',
       badTime: 'Zeitformat nicht erkannt. Nutze 1:45:00 oder 45:30.',
       required: 'Name und Datum sind erforderlich.',
+      badDistance: 'Gib die Distanz in Kilometern an, z. B. 21.0975, oder lass das Feld leer.',
       km: (value: string) => `${value} km`,
       pace: (value: string) => `${value} /km`,
 
@@ -5200,6 +5201,7 @@ Regeln:
       imported: (title: string) => `„${title}“ importiert. Wähle Trainings aus und es ist startklar.`,
       fileFilter: 'ZeppBridge-Prompt',
     },
+    'components/TimeRow': { hour: 'Stunde', minute: 'Minute' },
     'components/body/weighIn': {
       notNumber: (names: string) => `Diese Werte sind keine Zahlen. Korrigiere sie vor dem Speichern: ${names}`,
       add: 'Erfassen',
@@ -5215,6 +5217,7 @@ Regeln:
       restore: 'Wiederherstellen',
       save: 'Speichern',
       title: 'Wiegeeinträge',
+      day: 'Datum',
       when: 'Zeitpunkt',
     },
     'components/workout/workoutImport': {
@@ -5266,6 +5269,22 @@ Regeln:
         }),
       unreadable: (n: number) =>
         plural(n, { one: '1 nicht lesbar', other: `${n} nicht lesbar` }),
+      refreshed: (n: number) =>
+        plural(n, {
+          one: '1 zuvor importiertes Training aktualisiert',
+          other: `${n} zuvor importierte Trainings aktualisiert`,
+        }),
+      filled: (n: number) =>
+        plural(n, {
+          one: '1 Xunji-Einheit: Sätze ins Uhrentraining übernommen',
+          other: `${n} Xunji-Einheiten: Sätze in Uhrentrainings übernommen`,
+        }),
+      failedDays: (n: number) =>
+        plural(n, {
+          one: '1 Tag konnte nicht geladen werden; beim nächsten Import wird er ergänzt',
+          other: `${n} Tage konnten nicht geladen werden; beim nächsten Import werden sie ergänzt`,
+        }),
+      fillWatch: 'Bei Überschneidung mit einem Uhrentraining dort Sätze ergänzen',
       batches: 'Importverlauf',
       count: (n: number) => `${n}`,
       undo: 'Diesen Import rückgängig machen',

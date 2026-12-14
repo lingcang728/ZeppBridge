@@ -425,6 +425,7 @@ fn fit_sets_without_actions_line_up_with_the_summary_by_position() {
         calories_kcal: None,
         exercise_name: None,
         secondary_muscle_groups: Vec::new(),
+        bodyweight: None,
     };
     let sets = vec![
         fit_set(1, 10, Some(90.0), 40_000),

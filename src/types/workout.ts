@@ -174,6 +174,8 @@ export interface StrengthSetRow {
   exercise_name?: string | null;
   /** 辅助肌群（九大肌群键，已去掉主肌群）。 */
   secondary_muscle_groups?: string[];
+  /** 这一组明确记成了自重（训记）。Zepp 的组没有这个标记，按动作目录判断。 */
+  bodyweight?: boolean | null;
 }
 
 export interface StrengthExerciseGroup {

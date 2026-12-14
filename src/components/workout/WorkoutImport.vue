@@ -3,8 +3,11 @@
    导入的运动只进本机（后端 core::import / storage::imports）。
    四个来源是四张带图标的小卡（扩展名小字标在下面）；读文件时点的那张卡上走一道光、其余变淡，
    结果提示和新的一批导入记录都是长出来的，不「啪」地出现。 */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, useId } from 'vue';
 import Icon, { type IconName } from '../Icon.vue';
+import GlassSwitch from '../GlassSwitch.vue';
+import SegmentTrack from '../SegmentTrack.vue';
+import { lessMotion } from '../../lib/motion/lessMotion';
 import { tauriApi, toUserMessage } from '../../composables/useTauriApi';
 import { useSyncController } from '../../composables/useSyncController';
 import { useMessages } from '../../i18n';
@@ -65,6 +68,30 @@ const xunjiOpen = ref(false);
 const xunjiHasKey = ref(false);
 const xunjiKey = ref('');
 const xunjiDays = ref<number>(30);
+/** 和手表记录重叠的那次训练：勾上就把组补进手表那条（心率、时长照旧用手表的），不勾就跳过。 */
+const xunjiFillWatch = ref(false);
+const fillId = useId();
+const dayItems = computed(() => XUNJI_DAYS.map(days => ({ value: days, label: t.value.days(days) })));
+/* 填 Key ↔ 选天数两种样子换的时候，外框高度从旧的长到新的，不跳。out-in：旧的淡出时先把高度钉住，新的进来再放开长过去。 */
+const xunjiBody = ref<HTMLElement>();
+let heldHeight = 0;
+const holdXunjiHeight = () => {
+  const body = xunjiBody.value;
+  if (!body) return;
+  heldHeight = body.offsetHeight;
+  body.style.height = `${heldHeight}px`;
+};
+const growXunjiHeight = () => {
+  const body = xunjiBody.value;
+  const from = heldHeight;
+  heldHeight = 0;
+  if (!body) return;
+  body.style.height = '';
+  if (!from || lessMotion()) return;
+  const to = body.offsetHeight;
+  if (Math.abs(to - from) < 1) return;
+  body.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 320, easing: 'cubic-bezier(.2, .9, .25, 1)' });
+};
 const loadXunji = async () => {
   try { xunjiHasKey.value = (await tauriApi.xunjiState()).has_key; } catch { xunjiHasKey.value = false; }
 };
@@ -85,7 +112,7 @@ const importXunji = async () => {
   if (busy.value) return;
   busy.value = true; reading.value = 'xunji'; error.value = ''; note.value = t.value.reading;
   try {
-    const report = await tauriApi.importXunji(xunjiDays.value);
+    const report = await tauriApi.importXunji(xunjiDays.value, xunjiFillWatch.value);
     note.value = importReportText(report, t.value);
     await loadBatches();
     if (report.added) { markDataChanged(); }
@@ -130,22 +157,35 @@ const span = (batch: ImportBatch): string => {
         <span class="source-text"><b>{{ t.xunji }}</b><small>{{ t.xunjiTag }}</small></span>
       </button>
     </div>
-    <Transition name="import-note">
-      <form v-if="xunjiOpen && !xunjiHasKey" key="key" class="xunji-row" @submit.prevent="saveXunjiKey">
-        <input v-model="xunjiKey" class="xunji-key" type="password" autocomplete="off" spellcheck="false"
-          :placeholder="t.xunjiKey" :aria-label="t.xunjiKey" :disabled="busy" />
-        <button class="pill-button" type="submit" :disabled="busy || !xunjiKey.trim()"><Icon name="key" :size="14" />{{ t.saveKey }}</button>
-        <small class="xunji-hint">{{ t.xunjiKeyHint }}</small>
-      </form>
-      <div v-else-if="xunjiOpen" key="days" class="xunji-row">
-        <div class="xunji-days" role="radiogroup" :aria-label="t.xunji">
-          <button v-for="days in XUNJI_DAYS" :key="days" type="button" role="radio" :aria-checked="xunjiDays === days"
-            :class="['xunji-day', { 'is-on': xunjiDays === days }]" :disabled="busy" @click="xunjiDays = days">{{ t.days(days) }}</button>
-        </div>
-        <button class="pill-button" type="button" :disabled="busy" @click="importXunji"><Icon name="download" :size="14" />{{ t.importNow }}</button>
-        <button class="pill-button quiet" type="button" :disabled="busy" @click="forgetXunjiKey">{{ t.changeKey }}</button>
-      </div>
-    </Transition>
+    <div :class="['xunji-expand', { open: xunjiOpen }]" :inert="!xunjiOpen || undefined" :aria-hidden="!xunjiOpen">
+      <div class="xunji-clip"><div ref="xunjiBody" class="xunji-body">
+        <Transition name="xunji-swap" mode="out-in" @before-leave="holdXunjiHeight" @enter="growXunjiHeight">
+          <form v-if="!xunjiHasKey" key="key" class="xunji-key-form" @submit.prevent="saveXunjiKey">
+            <div class="xunji-key-field">
+              <Icon name="key" :size="15" />
+              <input v-model="xunjiKey" class="xunji-key" type="password" autocomplete="off" spellcheck="false"
+                :placeholder="t.xunjiKey" :aria-label="t.xunjiKey" :disabled="busy" />
+              <button class="pill-button xunji-key-save" type="submit" :disabled="busy || !xunjiKey.trim()"><Icon name="check" :size="14" />{{ t.saveKey }}</button>
+            </div>
+            <small class="xunji-hint">{{ t.xunjiKeyHint }}</small>
+          </form>
+          <div v-else key="days" class="xunji-run">
+            <div class="xunji-line">
+              <SegmentTrack compact :items="dayItems" :model-value="xunjiDays" :aria-label="t.xunji" :disabled="busy"
+                @update:model-value="value => (xunjiDays = value as number)" />
+              <span class="xunji-buttons">
+                <button class="pill-button" type="button" :disabled="busy" @click="importXunji"><Icon name="download" :size="14" />{{ t.importNow }}</button>
+                <button class="pill-button quiet" type="button" :disabled="busy" @click="forgetXunjiKey">{{ t.changeKey }}</button>
+              </span>
+            </div>
+            <div class="xunji-fill">
+              <span :id="fillId">{{ t.fillWatch }}</span>
+              <GlassSwitch v-model="xunjiFillWatch" :aria-labelledby="fillId" :disabled="busy" />
+            </div>
+          </div>
+        </Transition>
+      </div></div>
+    </div>
     <Transition name="import-note" mode="out-in">
       <p v-if="error" key="error" class="import-error" role="alert">{{ error }}</p>
       <p v-else-if="note" :key="note" :class="['import-note', { 'is-busy': busy }]" role="status">{{ note }}</p>
@@ -203,16 +243,30 @@ const span = (batch: ImportBatch): string => {
 .import-note-leave-active { transition: opacity 140ms ease, transform 140ms ease-in; }
 .import-note-enter-from { opacity: 0; transform: translateY(6px) scale(.96); }
 .import-note-leave-to { opacity: 0; transform: translateY(-4px); }
-.xunji-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.xunji-key { flex: 1 1 220px; min-width: 0; max-width: 360px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); font: inherit; font-family: var(--font-mono); font-size: var(--fs-sm); }
-.xunji-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.xunji-hint { color: var(--subtle); font-size: var(--fs-xs); }
-.xunji-days { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.xunji-day { padding: 5px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease; }
-.xunji-day.is-on { background: var(--cap-thumb); box-shadow: var(--cap-thumb-rim); color: var(--ink); }
-.xunji-day:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* 训记那一行：卡片点开时从卡下面长出来（行高 0fr → 1fr），收起时原路缩回。收着时连同上面的间距一起让出来。 */
+.xunji-expand { display: grid; grid-template-rows: 0fr; margin-top: -12px; opacity: 0;
+  transition: grid-template-rows 320ms cubic-bezier(.2, .9, .25, 1), margin-top 320ms cubic-bezier(.2, .9, .25, 1), opacity 200ms ease; }
+.xunji-expand.open { grid-template-rows: 1fr; margin-top: 0; opacity: 1; }
+/* 胶囊按下时会放大、开关的玻璃会浮起来：裁切框四周多留几像素，不切到它们。 */
+.xunji-clip { min-height: 0; margin: -6px; overflow: hidden; }
+.xunji-body { padding: 6px; }
+.xunji-key-form, .xunji-run { display: grid; gap: 8px; }
+/* Key 输入框：和表单里一样的凹槽，保存键嵌在右端；聚焦时外圈淡入一道焦点色。 */
+.xunji-key-field { display: flex; align-items: center; gap: 8px; max-width: 460px; padding: 4px 4px 4px 14px; border-radius: 999px;
+  background: var(--cap-track); box-shadow: var(--cap-track-shadow); color: var(--subtle); transition: box-shadow 220ms ease, color 220ms ease; }
+.xunji-key-field:focus-within { box-shadow: var(--cap-track-shadow), 0 0 0 2px var(--focus); color: var(--accent); }
+.xunji-key { flex: 1 1 auto; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-sm); outline: none; }
+.xunji-key::placeholder { color: var(--subtle); }
+.xunji-key-save { flex: none; transition: opacity 200ms ease, scale var(--dur-fast) var(--ease-out); }
+.xunji-key-save:disabled { opacity: .45; }
+.xunji-hint { padding-inline: 14px; color: var(--subtle); font-size: var(--fs-xs); }
+.xunji-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.xunji-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.xunji-fill { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 460px; color: var(--muted); font-size: var(--fs-sm); }
+.xunji-swap-enter-active { transition: opacity 240ms ease, transform 320ms cubic-bezier(.2, .9, .25, 1); }
+.xunji-swap-leave-active { transition: opacity 140ms ease, transform 140ms ease-in; }
+.xunji-swap-enter-from { opacity: 0; transform: translateY(8px); }
+.xunji-swap-leave-to { opacity: 0; transform: translateY(-4px); }
 .import-subtitle { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--muted); font-weight: 600; }
 .import-batches { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .import-batches li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 40px; padding: 4px 6px 4px 14px;
@@ -229,5 +283,6 @@ const span = (batch: ImportBatch): string => {
 @media (prefers-reduced-motion: reduce) {
   .import-source.is-reading::after, .import-source.is-reading .source-glyph { animation: none; }
   .import-note-enter-active, .import-note-leave-active, .import-batch-enter-active, .import-batch-move { transition: none; }
+  .xunji-expand, .xunji-swap-enter-active, .xunji-swap-leave-active, .xunji-key-field { transition: none; }
 }
 </style>

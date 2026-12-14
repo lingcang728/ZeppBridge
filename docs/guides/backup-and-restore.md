@@ -41,6 +41,22 @@ All snapshots stay in `data/backups/` on this machine and are never uploaded.
 They sit on the same drive as `zepp.db` — **if what you are worried about is
 drive failure, copy a snapshot somewhere else yourself.**
 
+### Moving to a new computer or reinstalling
+
+A snapshot is two files with the same name: `<id>.db` (the database) and
+`<id>.json` (its manifest). Copy both if you can; the `.db` alone also works.
+Put it in `data/backups/` on the new machine and open Backup and restore: the
+app rebuilds the manifest from the `.db` itself (integrity check, row counts and
+SHA-256 are computed fresh), and the snapshot shows up in the list to preview
+and queue like any other. A file whose name the app did not generate (such as
+`my backup (1).db`) is renamed to start with `manual-`; files that do not open
+as a database are left alone.
+
+Snapshots contain no sign-in secrets: the Zepp account tokens, the local API
+token, the Xunji key and the "Push to your own site" connection code live in the
+operating system's credential store, not in `data/`. After reinstalling the OS
+and restoring a snapshot, sign in and enter those again.
+
 ## Restoring
 
 Restoring happens in two steps, deliberately.

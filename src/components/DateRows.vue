@@ -8,7 +8,8 @@ import { useMessages } from '../i18n';
 import { useRepairText } from './journal/repair.i18n';
 import { lessMotion } from '../lib/motion/lessMotion';
 
-const props = defineProps<{ start: string; end?: string | null; startLabel: string; endLabel?: string }>();
+/* max：最晚能拨到哪天（称重不能记在以后）。 */
+const props = defineProps<{ start: string; end?: string | null; startLabel: string; endLabel?: string; max?: string }>();
 const emit = defineEmits<{ 'update:start': [value: string]; 'update:end': [value: string | null] }>();
 const t = useMessages(lifeEventMessages);
 const repair = useRepairText();
@@ -68,7 +69,7 @@ onBeforeUnmount(() => revision++);
             <button v-if="row === 'start'" type="button" class="pill-button quiet" @click="update(row, yesterday())">{{ t.yesterday }}</button>
             <button v-else type="button" class="pill-button quiet" @click="update(row, start)">{{ t.sameAsStart }}</button>
           </div>
-          <WheelDatePicker :model-value="row === 'start' ? start : end || start" :min="row === 'end' ? start : undefined" :aria-label="row === 'start' ? startLabel : endLabel" @update:model-value="update(row, $event)" />
+          <WheelDatePicker :model-value="row === 'start' ? start : end || start" :min="row === 'end' ? start : undefined" :max="max" :aria-label="row === 'start' ? startLabel : endLabel" @update:model-value="update(row, $event)" />
         </div></div>
       </div>
     </div>

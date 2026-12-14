@@ -369,6 +369,7 @@ fn read_strength_set(message: &Message, set_index: i32) -> Option<StrengthSetRow
         calories_kcal: None,
         exercise_name: None,
         secondary_muscle_groups: Vec::new(),
+        bodyweight: None,
     })
 }
 

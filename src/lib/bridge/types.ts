@@ -579,7 +579,7 @@ export interface BridgeBackend {
   xunjiSaveKey(key: string): Promise<void>;
   xunjiForgetKey(): Promise<void>;
   /** 拉训记最近 days 天（含今天）的训练，作为一批导入。 */
-  importXunji(days: number): Promise<import('../../types/imports').ImportReport>;
+  importXunji(days: number, fillWatch: boolean): Promise<import('../../types/imports').ImportReport>;
   /** 最近的称重（新的在前），本机删掉的也在里面。 */
   bodyWeighIns(limit?: number): Promise<import('../../types/bodyEntries').WeighIn[]>;
   /** 记一次称重（at 是 RFC 3339），返回这一次的编号。 */

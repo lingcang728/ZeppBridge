@@ -348,6 +348,9 @@ pub struct StrengthSetRow {
     /// Zepp 目录里这个动作的辅助肌群（九大肌群键，已去掉主肌群）。
     #[serde(default)]
     pub secondary_muscle_groups: Vec<String>,
+    /// 这一组明确记成了自重（训记的 `selfWeight`）。Zepp 的组不带这个标记，是不是自重动作按动作目录判断。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bodyweight: Option<bool>,
 }
 
 /// 按动作聚合的组数与总次数（有逐组明细时由明细聚合，未拉到明细时由汇总流兜底）。

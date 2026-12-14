@@ -4427,6 +4427,7 @@ Règles :
       timeHint: 'h:mm:ss, ex. 1:45:00',
       badTime: 'Temps non reconnu. Utilisez 1:45:00 ou 45:30.',
       required: 'Le nom et la date sont obligatoires.',
+      badDistance: 'Saisissez la distance en kilomètres, par exemple 21.0975, ou laissez le champ vide.',
       km: (value: string) => `${value} km`,
       pace: (value: string) => `${value} /km`,
 
@@ -4660,12 +4661,14 @@ Règles :
       },
     },
 
+    'components/TimeRow': { hour: 'Heure', minute: 'Minute' },
     'components/body/weighIn': {
       notNumber: (names: string) => `Ces valeurs ne sont pas numériques. Corrigez-les avant d’enregistrer : ${names}`,
       title: 'Pesées',
       localOnly: 'Sur cet appareil uniquement',
       add: 'Ajouter',
-      when: 'Date et heure',
+      day: 'Date',
+      when: 'Heure',
       more: 'Plus',
       save: 'Enregistrer',
       cancel: 'Annuler',
@@ -4731,6 +4734,10 @@ Règles :
         plural(n, { one: `${n} déjà présente, ignorée`, other: `${n} déjà présentes, ignorées` }),
       unreadable: (n: number) =>
         plural(n, { one: `${n} illisible`, other: `${n} illisibles` }),
+      refreshed: (n: number) => `Séances déjà importées mises à jour : ${n}`,
+      filled: (n: number) => `Séances de la montre complétées avec les séries de Xunji : ${n}`,
+      failedDays: (n: number) => `Jours non téléchargés : ${n}. Relancez l’importation pour les récupérer.`,
+      fillWatch: 'En cas de chevauchement, ajouter les séries à la séance de la montre',
       batches: 'Historique des imports',
       count: (n: number) => `${n}`,
       undo: 'Annuler cet import',

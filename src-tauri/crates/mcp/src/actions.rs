@@ -18,6 +18,17 @@ pub(super) const ACTION_TOOLS: [&str; 3] = ["sync_now", "export_data", "import_x
 
 const SYNC_WAIT: StdDuration = StdDuration::from_secs(45);
 
+/// 超过 [`SYNC_WAIT`] 还没拉完的那次训记导入：后台跑完把结果放这里，下一次调用先交出它。
+/// MCP 是常驻进程，这一份活到进程结束。
+static XUNJI_BACKGROUND: std::sync::Mutex<XunjiBackground> =
+    std::sync::Mutex::new(XunjiBackground::Idle);
+
+enum XunjiBackground {
+    Idle,
+    Running,
+    Finished(Value),
+}
+
 fn cli_path() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let path = exe
@@ -122,9 +133,54 @@ fn wait_for_sync(mut child: Child, wait: StdDuration) -> Result<Value, CallFailu
     }
 }
 
+/// CLI 跑完一次训记导入 → 交给 AI 的结果。
+fn xunji_result(code: Option<i32>, report: Value) -> Value {
+    let state = match (code, report["errorKind"].as_str()) {
+        (Some(0), _) => "done",
+        (_, Some("xunji_auth")) => "key_rejected",
+        (Some(3), _) => "not_configured",
+        (Some(4), _) => "busy",
+        (Some(5), _) => "upstream_error",
+        _ => "failed",
+    };
+    json!({
+        "state": state,
+        "report": report,
+        "note": "导入的训练只在本机，不写回 Zepp 云端和手表。和本机已有运动时间重叠的：上次从训记导入的会就地更新；手表记录默认跳过，fill_watch=true 时把组补进手表那条。report.failedDays 里的日期没拉下来，再导一次会补上。not_configured / key_rejected：请用户在 ZeppBridge 运动页「导入 → 训记」里填训记 App 里申请的 Key。",
+    })
+}
+
 /// 训记导入：和桌面端同一条 core 路径，由 CLI 的 `import-xunji` 联网拉、落库。
 /// Key 只在桌面端填；导入的运动只进本机，在桌面端的导入记录里能整批撤销。
 pub(super) fn run_import_xunji(args: &Value) -> Result<Value, CallFailure> {
+    {
+        let mut slot = XUNJI_BACKGROUND
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match std::mem::replace(&mut *slot, XunjiBackground::Idle) {
+            XunjiBackground::Running => {
+                *slot = XunjiBackground::Running;
+                return Ok(json!({
+                    "state": "running",
+                    "note": "上一次导入还在后台拉，没有另起一次。过一会再调用 import_xunji 拿它的结果。",
+                }));
+            }
+            XunjiBackground::Finished(mut result) => {
+                result["previousRun"] = json!(true);
+                result["note"] = json!(format!(
+                    "{} 这是上一次（当时回了 running）导入的最终结果，这次没有另起导入；要再导一次就再调用一次。",
+                    result["note"].as_str().unwrap_or_default()
+                ));
+                return Ok(result);
+            }
+            XunjiBackground::Idle => {}
+        }
+    }
+    let fill_watch = match args.get("fill_watch") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(value)) => *value,
+        Some(_) => return Err(CallFailure::plain("fill_watch 要是 true 或 false")),
+    };
     let days = match args.get("days") {
         None | Some(Value::Null) => 30,
         Some(value) => value
@@ -139,8 +195,11 @@ pub(super) fn run_import_xunji(args: &Value) -> Result<Value, CallFailure> {
         ));
     };
     let mut command = Command::new(cli);
+    command.args(["import-xunji", "--json", "--days", &days.to_string()]);
+    if fill_watch {
+        command.arg("--fill-watch");
+    }
     command
-        .args(["import-xunji", "--json", "--days", &days.to_string()])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -164,32 +223,27 @@ pub(super) fn run_import_xunji(args: &Value) -> Result<Value, CallFailure> {
         match child.try_wait() {
             Ok(Some(status)) => {
                 let report = report_reader.join().ok().flatten().unwrap_or(Value::Null);
-                let state = match (status.code(), report["errorKind"].as_str()) {
-                    (Some(0), _) => "done",
-                    (_, Some("xunji_auth")) => "key_rejected",
-                    (Some(3), _) => "not_configured",
-                    (Some(4), _) => "busy",
-                    (Some(5), _) => "upstream_error",
-                    _ => "failed",
-                };
-                return Ok(json!({
-                    "state": state,
-                    "report": report,
-                    "note": "导入的训练只在本机，不写回 Zepp 云端和手表；和本机已有运动时间重叠的算重复、不导入。                             not_configured / key_rejected：请用户在 ZeppBridge 运动页「导入 → 训记」里填训记 App 里申请的 Key。",
-                }));
+                return Ok(xunji_result(status.code(), report));
             }
             Ok(None) if started.elapsed() < SYNC_WAIT => {
                 std::thread::sleep(StdDuration::from_millis(250));
             }
             other => {
+                *XUNJI_BACKGROUND
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = XunjiBackground::Running;
                 std::thread::spawn(move || {
-                    let _ = child.wait();
-                    let _ = report_reader.join();
+                    let code = child.wait().ok().and_then(|status| status.code());
+                    let report = report_reader.join().ok().flatten().unwrap_or(Value::Null);
+                    *XUNJI_BACKGROUND
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                        XunjiBackground::Finished(xunji_result(code, report));
                 });
                 return match other {
                     Ok(_) => Ok(json!({
                         "state": "running",
-                        "note": "还在后台拉（训记按日期限频，天数多会慢）。稍后用 list_workouts 看，不要重复触发。",
+                        "note": "还在后台拉（训记按日期限频，天数多会慢）。过一会再调用一次 import_xunji 拿最终结果（不会重复导入）。",
                     })),
                     Err(error) => Err(CallFailure::plain(format!("等待导入结果失败：{error}"))),
                 };

@@ -70,7 +70,7 @@ pub(super) fn respiratory_rate_metrics(items: &[Value], out: &mut WellnessNormal
         else {
             continue;
         };
-        let Ok(bytes) = STANDARD.decode(encoded) else {
+        let Ok(bytes) = PADDING_OPTIONAL.decode(encoded) else {
             out.diagnostics
                 .push("respiratory_rate: measurements 不是合法 base64".into());
             continue;

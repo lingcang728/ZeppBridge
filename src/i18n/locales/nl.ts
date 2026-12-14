@@ -4737,6 +4737,7 @@ Regels:
       saved: 'Opgeslagen',
     },
     'components/journal/journal': {
+      badDistance: 'Voer de afstand in kilometers in, bijvoorbeeld 21.0975; laat dit leeg als je de afstand niet weet.',
       title: 'Logboek',
       save: 'Opslaan',
       cancel: 'Annuleren',
@@ -4977,11 +4978,13 @@ Regels:
       imported: (title: string) => `“${title}” geïmporteerd. Kies trainingen en je kunt aan de slag.`,
       fileFilter: 'ZeppBridge-prompt',
     },
+    'components/TimeRow': { hour: 'Uur', minute: 'Minuut' },
     'components/body/weighIn': {
       notNumber: (names: string) => `Deze waarden zijn geen getallen. Pas ze aan voordat je opslaat: ${names}`,
       title: 'Wegingen',
       localOnly: 'Alleen lokaal',
       add: 'Noteren',
+      day: 'Datum',
       when: 'Tijdstip',
       more: 'Meer',
       save: 'Opslaan',
@@ -4996,6 +4999,10 @@ Regels:
     },
 
     'components/workout/workoutImport': {
+      refreshed: (n: number) => `Eerder geïmporteerde trainingen bijgewerkt: ${n}`,
+      filled: (n: number) => `Horlogetrainingen aangevuld met sets uit Xunji: ${n}`,
+      failedDays: (n: number) => `Niet opgehaalde dagen: ${n}. Importeer opnieuw om ze op te halen.`,
+      fillWatch: 'Sets bij overlap toevoegen aan de horlogetraining',
       open: 'Trainingen importeren',
       close: 'Import sluiten',
       title: 'Van elders importeren',

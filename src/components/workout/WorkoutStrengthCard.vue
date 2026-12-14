@@ -17,7 +17,7 @@ import { bodyMassUnitLabel } from '../../lib/units';
 import { kgIn, splitSetDuration, volumeUnitFor } from '../../lib/strengthFormat';
 import { useMessages } from '../../i18n';
 import { workoutStrengthMessages } from './WorkoutStrengthCard.i18n';
-import { recordedWeight, useStrengthDetail, type StrengthDetail } from '../../composables/useStrengthDetail';
+import { isTimedOnly, recordedWeight, useStrengthDetail, type StrengthDetail } from '../../composables/useStrengthDetail';
 
 const props = defineProps<{
   strength: StrengthWorkoutDetail;
@@ -62,6 +62,8 @@ const volumeLabel = computed(() => {
 const loadText = (set: StrengthSetRow): string => {
   const weight = recordedWeight(set);
   if (weight != null) return t.value.weightedLoad(num(weight, 2), set.weight_unit, set.reps);
+  // 计时组（平板支撑）只有时长：写时长，不写「未记录 × 0」。
+  if (isTimedOnly(set)) return formatDurationMs(set.duration_ms);
   return d.isBodyweight(set) ? t.value.bodyweightLoad(set.reps) : `${t.value.weightMissing} × ${num(set.reps)}`;
 };
 
@@ -95,7 +97,8 @@ const exerciseRows = computed(() => {
     totalReps: num(item.totalReps),
     weights: [
       ...item.weights.map(({ unit, min, max }) => `${min === max ? num(min, 2) : `${num(min, 2)}–${num(max, 2)}`} ${unit}`),
-      ...(item.hasUnweighted ? [d.isBodyweight(item.row) ? t.value.bodyweight : t.value.weightMissing] : []),
+      ...(item.timedMs > 0 ? [formatDurationMs(item.timedMs)] : []),
+      ...(item.hasUnweighted ? [item.bodyweight || d.isBodyweight(item.row) ? t.value.bodyweight : t.value.weightMissing] : []),
     ],
     unweighted: !item.weights.length,
     ids: item.sets.map((set) => `s${set.set_index}`),

@@ -3141,6 +3141,10 @@ export default {
       saved: 'Сохранено',
     },
     'components/workout/workoutImport': {
+      refreshed: (n: number) => `Обновлено записей: ${n}`,
+      filled: (n: number) => `Тренировок с часов, дополненных подходами из Xunji: ${n}`,
+      failedDays: (n: number) => `Не удалось загрузить данные за ${n} дн. Повторите импорт, чтобы их получить.`,
+      fillWatch: 'Добавить подходы в тренировку на часах при совпадении по времени',
       open: 'Импортировать тренировки',
       close: 'Свернуть импорт',
       title: 'Импорт из других источников',
@@ -3269,11 +3273,13 @@ export default {
         hand: 'кисть',
       },
     },
+    'components/TimeRow': { hour: 'Часы', minute: 'Минуты' },
     'components/body/weighIn': {
       notNumber: (names: string) => `Эти значения не являются числами. Исправьте их перед сохранением: ${names}`,
       title: 'Взвешивания',
       localOnly: 'Только на этом компьютере',
       add: 'Записать',
+      day: 'Дата',
       when: 'Время',
       more: 'Ещё',
       save: 'Сохранить',
@@ -3287,6 +3293,7 @@ export default {
       empty: 'Пока нет записей о взвешивании',
     },
     'components/journal/journal': {
+      badDistance: 'Укажите расстояние в километрах, например 21.0975; если не знаете, оставьте поле пустым.',
       title: 'Журнал',
       save: 'Сохранить',
       cancel: 'Отмена',

@@ -179,11 +179,12 @@ pub(super) fn write_tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "import_xunji",
-            "description": "从训记（力量训练记录 App）的 Open API 拉最近 days 天（含今天，默认 30，最多 366）的训练，                 作为一批导入本机：动作名、每组重量和次数（热身组、没做完的组不算），只在本机，不写回 Zepp 云端和手表；                 和本机已有运动时间重叠的算重复、不导入。Key 由用户在 ZeppBridge 运动页「导入 → 训记」里填（在训记 App 里申请）。                 state：done / running（还在后台拉，稍后用 list_workouts 看）/ not_configured（还没填 Key）/ key_rejected /                 busy / upstream_error / failed。用户想撤销就在桌面端导入记录里整批撤销。不进改动账本。",
+            "description": "从训记（力量训练记录 App）的 Open API 拉最近 days 天（含今天，默认 30，最多 366）的训练，                 作为一批导入本机：动作名、每组重量和次数（热身组、没做完的组不算），只在本机，不写回 Zepp 云端和手表；                 上次从训记导入的同一次训练会就地更新；和手表记录时间重叠的默认跳过，fill_watch=true 时把组补进手表那条（保留手表心率）。Key 由用户在 ZeppBridge 运动页「导入 → 训记」里填（在训记 App 里申请）。                 state：done / running（还在后台拉，过一会再调用一次拿最终结果，不会重复导入）/ not_configured（还没填 Key）/ key_rejected /                 busy / upstream_error / failed。用户想撤销就在桌面端导入记录里整批撤销。不进改动账本。",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "days": { "type": "integer", "minimum": 1, "maximum": 366 }
+                    "days": { "type": "integer", "minimum": 1, "maximum": 366 },
+                    "fill_watch": { "type": "boolean" }
                 },
                 "additionalProperties": false
             },

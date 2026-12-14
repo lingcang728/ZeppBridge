@@ -41,8 +41,10 @@ async function save() {
   const goalSeconds = goal.value.trim() ? parseClock(goal.value) : null;
   const resultSeconds = result.value.trim() ? parseClock(result.value) : null;
   if ((goal.value.trim() && !goalSeconds) || (result.value.trim() && !resultSeconds)) { local.value = t.value.badTime; return; }
-  const meters = km.value.trim() ? Number(km.value) * 1000 : null;
-  if (meters !== null && !(meters >= 50)) { local.value = t.value.required; return; }
+  // 距离：逗号小数、带 km / 公里的也收；看不懂时单独说距离，别报「名字和日期必填」。
+  const kmText = km.value.trim().replace(',', '.').replace(/\s*(km|\u516c\u91cc|\u5343\u7c73)$/i, '');
+  const meters = kmText ? Number(kmText) * 1000 : null;
+  if (meters !== null && !(meters >= 50)) { local.value = t.value.badDistance; return; }
   const input = { ...draft.value, name, distance_m: meters, goal_seconds: goalSeconds, result_seconds: resultSeconds };
   if (await write(() => backend.raceSave(input), ['races', 'records'])) emit('close');
 }

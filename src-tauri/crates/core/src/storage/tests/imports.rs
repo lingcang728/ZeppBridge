@@ -472,3 +472,131 @@ fn xunji_strength_sets_keep_their_exercise_names_through_the_database() {
         vec![(id, "xunji".to_string())]
     );
 }
+
+fn xunji_day(start: DateTime<Utc>, minutes: i64, weight: f64) -> ParsedFile {
+    let start_ms = start.timestamp_millis();
+    crate::import::xunji::parse_day(&serde_json::json!({"trains": [{
+        "title": "推日",
+        "start": start_ms,
+        "end": start_ms + minutes * 60_000,
+        "movements": [
+            {"name": "杠铃卧推", "sets": [{"weight": weight, "reps": 8, "done": true}]},
+            {"name": "引体向上", "sets": [{"weight": null, "reps": 10, "selfWeight": true, "done": true}]}
+        ]
+    }]}))
+}
+
+#[test]
+fn reimporting_xunji_updates_the_earlier_import_in_place() {
+    use crate::storage::imports::ImportOptions;
+    let db = Database::in_memory().unwrap();
+    let options = ImportOptions {
+        refresh_same_source: true,
+        ..Default::default()
+    };
+    let first = db
+        .import_activities_with(
+            ImportSource::Xunji,
+            None,
+            xunji_day(ts(), 50, 60.0),
+            options,
+            ts(),
+        )
+        .unwrap();
+    let id = format!("import-{}-1", first.batch_id.unwrap());
+    // 在训记里把卧推改成 65 kg 后重导：同一条运动，新的重量，不算重复。
+    let second = db
+        .import_activities_with(
+            ImportSource::Xunji,
+            None,
+            xunji_day(ts(), 50, 65.0),
+            options,
+            ts(),
+        )
+        .unwrap();
+    assert_eq!(
+        (second.added, second.refreshed, second.duplicates),
+        (1, 1, 0)
+    );
+    let sets = db.load_workout_strength(&id).unwrap().unwrap().sets;
+    assert_eq!(sets[0].weight_kg, Some(65.0));
+    assert_eq!(sets[1].bodyweight, Some(true));
+    assert_eq!(
+        db.workout_import_sources().unwrap(),
+        vec![(id.clone(), "xunji".to_string())]
+    );
+    // 撤销第一批不再碰这条（它已经归到第二批）；撤销第二批才删掉。
+    assert_eq!(
+        db.undo_import_batch(first.batch_id.unwrap(), ts()).unwrap(),
+        0
+    );
+    assert!(db.get_workout_detail(&id).unwrap().is_some());
+    assert_eq!(
+        db.undo_import_batch(second.batch_id.unwrap(), ts())
+            .unwrap(),
+        1
+    );
+    assert!(db.get_workout_detail(&id).unwrap().is_none());
+}
+
+#[test]
+fn xunji_sets_fill_an_overlapping_watch_workout_and_undo_puts_it_back() {
+    use crate::storage::imports::ImportOptions;
+    let db = Database::in_memory().unwrap();
+    let watch = workout_with_type(None, "strength", "numeric_mapped");
+    db.insert_workout(&watch).unwrap();
+    // 训记比手表晚 5 分钟按开始，重叠 25 分钟：起点差超过两分钟，不勾补组时另建一条。
+    let late = ts() + chrono::Duration::minutes(5);
+    let separate = db
+        .import_activities(ImportSource::Xunji, None, xunji_day(late, 40, 60.0), ts())
+        .unwrap();
+    assert_eq!((separate.added, separate.filled), (1, 0));
+    db.undo_import_batch(separate.batch_id.unwrap(), ts())
+        .unwrap();
+
+    let fill = ImportOptions {
+        refresh_same_source: true,
+        fill_overlapping_strength: true,
+    };
+    let report = db
+        .import_activities_with(
+            ImportSource::Xunji,
+            None,
+            xunji_day(late, 40, 60.0),
+            fill,
+            ts(),
+        )
+        .unwrap();
+    assert_eq!((report.added, report.filled), (1, 1));
+    assert!(db.workout_import_sources().unwrap().is_empty());
+    let sets = db
+        .load_workout_strength(&watch.workout_id)
+        .unwrap()
+        .unwrap()
+        .sets;
+    assert_eq!(sets.len(), 2);
+    assert_eq!(sets[0].exercise_name.as_deref(), Some("杠铃卧推"));
+
+    // 云端序列重写（同步 / 重放）后，补进去的组还在。
+    db.replace_workout_series(
+        &watch.workout_id,
+        &crate::decoder::DecodedWorkout::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        db.load_workout_strength(&watch.workout_id)
+            .unwrap()
+            .unwrap()
+            .sets
+            .len(),
+        2
+    );
+    // 撤销这一批：手表那条回到补之前（没有组），运动本身留着。
+    db.undo_import_batch(report.batch_id.unwrap(), ts())
+        .unwrap();
+    assert!(db
+        .load_workout_strength(&watch.workout_id)
+        .unwrap()
+        .is_none_or(|detail| detail.sets.is_empty()));
+    assert!(db.get_workout_detail(&watch.workout_id).unwrap().is_some());
+}

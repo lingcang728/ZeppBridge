@@ -1175,6 +1175,7 @@ export default {
       workoutRecovery: (label: string) => `這次${label}之後恢復得夠嗎？`,
       workoutReview: (label: string) => `這次${label}練得怎麼樣？`,
     },
+    'components/TimeRow': { hour: '小時', minute: '分鐘' },
     'components/body/weighIn': {
       notNumber: (names: string) => `以下項目不是數字，請修正後再儲存：${names}`,
       add: '記一次',
@@ -1190,6 +1191,7 @@ export default {
       restore: '復原',
       save: '儲存',
       title: '稱重',
+      day: '日期',
       when: '時間',
     },
     'components/cards/cards': {
@@ -1422,6 +1424,7 @@ export default {
       sided: (base: string, side: 'l' | 'r', _key: string) => `${side === 'l' ? '左' : '右'}${base}`,
     },
     'components/journal/journal': {
+      badDistance: '距離請以公里數填寫，例如 21.0975；不確定時可以留空',
       add: '新增',
       addEpoch: '新紀元',
       addEvent: '記一件事',
@@ -2576,6 +2579,10 @@ export default {
       undone: '已恢復整場',
     },
     'components/workout/workoutImport': {
+      refreshed: (n: number) => `已更新 ${n} 條上次匯入的訓練`,
+      filled: (n: number) => `${n} 條訓練的組數已補進手錶記錄`,
+      failedDays: (n: number) => `${n} 天未能匯入，再匯入一次即可補上`,
+      fillWatch: '與手錶記錄重疊時，將組數補進手錶訓練',
       added: (n: number) => `匯入了 ${n} 條`,
       batches: '匯入記錄',
       changeKey: '換 Key',

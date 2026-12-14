@@ -137,6 +137,7 @@ fn set(code: i32, key: Option<&str>, group: Option<&str>) -> StrengthSetRow {
         calories_kcal: None,
         exercise_name: None,
         secondary_muscle_groups: Vec::new(),
+        bodyweight: None,
     }
 }
 

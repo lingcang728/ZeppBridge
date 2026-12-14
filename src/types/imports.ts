@@ -37,6 +37,12 @@ export interface ImportReport {
   unreadable: number;
   /** 补进来的健康数据条数（只有 unstrap 备份有；本机已有的不算）。 */
   health_added: number;
+  /** 换掉了几条上一批导入的同一次运动（训记重导；算在 added 里）。 */
+  refreshed?: number;
+  /** 把组补进了几条手表运动（训记；算在 added 里）。 */
+  filled?: number;
+  /** 没拉下来的日期数（训记按天联网拉）；再导一次会补上。 */
+  failed_days?: number;
 }
 
 export interface ImportBatch {

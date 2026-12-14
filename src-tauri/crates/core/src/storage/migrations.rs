@@ -1823,6 +1823,27 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(62, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v63：训记的自重组带上「自重」标记（不然没有重量的组只能显示「未记录」）；训记的组还能
+        // 补进时间重叠的那条手表运动（保留手表的心率和汇总，组数用训记的），补进去的组单独存一份，
+        // 重放、重新同步写完云端的组后再盖上，撤销那一批就放回云端的组。
+        self.ensure_table_columns("workout_strength_sets", &[("bodyweight", "INTEGER")])?;
+        self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS workout_strength_overlays (
+                workout_id TEXT PRIMARY KEY,
+                batch_id INTEGER NOT NULL,
+                source TEXT NOT NULL,
+                sets_json TEXT NOT NULL,
+                original_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS idx_workout_strength_overlays_batch
+                ON workout_strength_overlays(batch_id);",
+        )?;
+        self.conn.execute_batch("PRAGMA user_version = 63;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(63, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

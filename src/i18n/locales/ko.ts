@@ -2524,6 +2524,7 @@ export default {
           },
         },
     'components/journal/journal': {
+          badDistance: '거리는 km 단위로 입력하세요(예: 21.0975). 모르면 비워 두세요.',
           title: '기록장',
           save: '저장',
           cancel: '취소',
@@ -3580,6 +3581,7 @@ export default {
           'welcomeSkip': '건너뛰고 바로 사용',
           'welcomeStart': '둘러보기 시작'
         },
+    'components/TimeRow': { 'hour': '시간', 'minute': '분' },
     'components/body/weighIn': {
       notNumber: (names: string) => `이 항목들은 숫자가 아닙니다. 수정한 뒤 다시 저장하세요: ${names}`,
           'add': '기록하기',
@@ -3595,9 +3597,14 @@ export default {
           'restore': '복원',
           'save': '저장',
           'title': '체중 기록',
+          'day': '날짜',
           'when': '시간'
         },
     'components/workout/workoutImport': {
+          refreshed: (n: number) => `이전 가져오기에서 운동 ${n}개를 업데이트했습니다`,
+          filled: (n: number) => `운동 ${n}개의 세트를 워치 기록에 추가했습니다`,
+          failedDays: (n: number) => `가져오지 못한 날 ${n}일. 다시 가져오면 해당 날짜의 기록을 보완합니다.`,
+          fillWatch: '워치 기록과 겹치면 세트를 워치 기록에 추가',
           'added': (n: number) => `${n}개 가져옴`,
           'batches': '가져오기 기록',
           'changeKey': 'Key 변경',

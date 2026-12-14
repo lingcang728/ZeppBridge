@@ -142,6 +142,7 @@ fn strength(db: &Database, id: &str, start: DateTime<Utc>) {
         calories_kcal: None,
         exercise_name: None,
         secondary_muscle_groups: Vec::new(),
+        bodyweight: None,
     };
     db.replace_workout_series(
         id,

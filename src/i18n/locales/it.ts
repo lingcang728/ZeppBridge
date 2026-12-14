@@ -5013,6 +5013,10 @@ Regole:
   },
 
   'components/workout/workoutImport': {
+    refreshed: (n: number) => `Numero di allenamenti già importati e aggiornati: ${n}`,
+    filled: (n: number) => `Numero di allenamenti dell'orologio integrati con le serie di Xunji: ${n}`,
+    failedDays: (n: number) => `Numero di giorni non scaricati: ${n}. Una nuova importazione recupererà i dati mancanti.`,
+    fillWatch: 'Aggiungi le serie all\'allenamento dell\'orologio in caso di sovrapposizione',
     open: 'Importa allenamenti',
     close: 'Chiudi importazione',
     title: 'Importa da altre origini',
@@ -5064,12 +5068,14 @@ Regole:
     failed: 'Importazione non riuscita. Riprova.',
   },
 
+  'components/TimeRow': { hour: 'Ora', minute: 'Minuto' },
   'components/body/weighIn': {
     notNumber: (names: string) => `Questi valori non sono numeri. Correggili prima di salvare: ${names}`,
     title: 'Pesate',
     localOnly: 'Solo in locale',
     add: 'Registra',
-    when: 'Data e ora',
+    day: 'Data',
+    when: 'Ora',
     more: 'Altro',
     save: 'Salva',
     cancel: 'Annulla',
@@ -5082,6 +5088,7 @@ Regole:
     empty: 'Ancora nessuna pesata',
   },
   'components/journal/journal': {
+    badDistance: 'Inserisci la distanza in chilometri, ad esempio 21.0975; se non la conosci, puoi lasciare il campo vuoto.',
     title: 'Diario',
     save: 'Salva',
     cancel: 'Annulla',

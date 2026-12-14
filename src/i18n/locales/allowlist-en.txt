@@ -464,3 +464,7 @@ components/workout/swimCard.stroke.medley
 
 # Manual weigh-in badge in Catalan and Portuguese
 components/body/weighIn.manual
+
+# French Date and French/German Minute match English.
+components/body/weighIn.day
+components/TimeRow.minute

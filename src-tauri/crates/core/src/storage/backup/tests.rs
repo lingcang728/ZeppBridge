@@ -720,3 +720,38 @@ fn a_leftover_original_copy_does_not_block_the_next_restore() {
     assert!(pending_restore(&dir).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_snapshot_copied_without_its_manifest_is_listed_and_restorable() {
+    let dir = temp_dir("orphan-snapshot");
+    drop(seed(&dir, 4));
+    let made = create_backup(&dir, BackupKind::Manual, "1.0.0").unwrap();
+    // 换电脑时只带走了 .db：清单没了，另一份还被改了个不合法的名字。
+    std::fs::remove_file(manifest_path(&dir, &made.id)).unwrap();
+    std::fs::copy(
+        snapshot_path(&dir, &made.id),
+        backup_dir(&dir).join("我的备份 (1).db"),
+    )
+    .unwrap();
+    std::fs::write(backup_dir(&dir).join("not-a-database.db"), b"hello").unwrap();
+
+    let listed = list_backups(&dir).unwrap();
+    assert_eq!(listed.len(), 2, "{listed:?}");
+    let adopted = listed.iter().find(|m| m.id == made.id).unwrap();
+    // 文件名里的时间只到毫秒。
+    assert_eq!(adopted.created_at[..23], made.created_at[..23]);
+    assert_eq!(adopted.sha256, made.sha256);
+    assert_eq!(adopted.table_counts, made.table_counts);
+    assert_eq!(adopted.kind, BackupKind::Manual);
+    assert!(adopted.integrity_ok);
+    let renamed = listed.iter().find(|m| m.id != made.id).unwrap();
+    assert!(renamed.id.starts_with("manual-"), "{}", renamed.id);
+    assert!(snapshot_path(&dir, &renamed.id).exists());
+    // 不是 SQLite 的文件不碰、不出现。
+    assert!(backup_dir(&dir).join("not-a-database.db").exists());
+    assert!(!manifest_path(&dir, "not-a-database").exists());
+
+    let preview = restore_preview(&dir, &made.id).unwrap();
+    assert!(preview.can_restore, "{:?}", preview.blocker);
+    std::fs::remove_dir_all(dir).unwrap();
+}

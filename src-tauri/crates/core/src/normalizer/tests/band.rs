@@ -519,6 +519,18 @@ fn generated_time_heart_rate_data_reads_the_observed_single_byte_shape() {
 }
 
 #[test]
+fn unpadded_heart_rate_data_is_read_like_padded() {
+    // 有的区域服务器省掉结尾的 `==`（#186）：`Xg` 和 `Xg==` 是同一个读数，不能让整条流失败。
+    let raw = serde_json::json!({ "items": [
+        { "generatedTime": 1791095423_i64, "heartRateData": "Xg" },
+        { "generatedTime": 1791095483_i64, "heartRateData": "Xg==" }
+    ] });
+    let samples = Normalizer::normalize_heart_rate(&raw).unwrap();
+    assert_eq!(samples.len(), 2);
+    assert!(samples.iter().all(|sample| sample.value == 94.0));
+}
+
+#[test]
 fn multi_byte_heart_rate_data_is_reported_not_guessed() {
     let raw = serde_json::json!({ "items": [ {
         "generatedTime": 1791095423_i64,

@@ -206,6 +206,7 @@ pub async fn xunji_forget_key(
 pub async fn import_xunji(
     state: tauri::State<'_, AppState>,
     days: u32,
+    fill_watch: Option<bool>,
 ) -> std::result::Result<ImportReport, AppError> {
     let dir = state.data_dir.clone();
     let key = join_blocking(
@@ -217,7 +218,7 @@ pub async fn import_xunji(
     )?
     .ok_or_else(|| AppError::new("err.import.xunji_no_key", "还没填训记的 Key"))?;
     let (from, to) = xunji::recent_range(chrono::Local::now().date_naive(), days);
-    let parsed = xunji::fetch_range(&key, from, to).await.map_err(|error| {
+    let fetched = xunji::fetch_range(&key, from, to).await.map_err(|error| {
         let message = match error {
             xunji::XunjiError::Auth => "训记不认这个 Key",
             xunji::XunjiError::Network => "连不上训记",
@@ -227,8 +228,22 @@ pub async fn import_xunji(
         AppError::new(error.code(), message)
     })?;
     let label = xunji::batch_label(from, to);
-    spawn_independent_write(state.data_dir.clone(), WritePurpose::Metadata, move |db| {
-        db.import_activities(ImportSource::Xunji, Some(&label), parsed, Utc::now())
-    })
-    .await
+    let options = zeppbridge_core::storage::imports::ImportOptions {
+        refresh_same_source: true,
+        fill_overlapping_strength: fill_watch.unwrap_or(false),
+    };
+    let failed_days = fetched.failed_days.len();
+    let mut report =
+        spawn_independent_write(state.data_dir.clone(), WritePurpose::Metadata, move |db| {
+            db.import_activities_with(
+                ImportSource::Xunji,
+                Some(&label),
+                fetched.parsed,
+                options,
+                Utc::now(),
+            )
+        })
+        .await?;
+    report.failed_days = failed_days;
+    Ok(report)
 }
