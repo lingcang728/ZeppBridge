@@ -10,6 +10,15 @@ const PADDING_OPTIONAL: base64::engine::GeneralPurpose = base64::engine::General
         .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent),
 );
 
+/// 同上，再放过末位多余的比特。只用来认出「字符合法但不是规范编码」，不拿它解出的值当读数。
+const PADDING_OPTIONAL_TRAILING_BITS: base64::engine::GeneralPurpose =
+    base64::engine::GeneralPurpose::new(
+        &base64::alphabet::STANDARD,
+        base64::engine::GeneralPurposeConfig::new()
+            .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent)
+            .with_decode_allow_trailing_bits(true),
+    );
+
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 
 use serde_json::{Map, Value};

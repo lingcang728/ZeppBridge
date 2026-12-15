@@ -558,6 +558,56 @@ fn invalid_base64_heart_rate_data_is_reported() {
 }
 
 #[test]
+fn type_one_packed_heart_rate_is_skipped_as_unverified_not_failed() {
+    // #186 另一个区域的账号同一天回的 `type: 1`（数值为虚构）：两个字符、末位带
+    // 多余比特的非规范编码，和三个字符的两字节串。打包方式没有对照样本，不读成数，
+    // 但这页也不算看不懂。
+    let raw = serde_json::json!({ "items": [
+        { "generatedTime": 1791095423_i64, "heartRateData": "Xh", "type": 1 },
+        { "generatedTime": 1791095483_i64, "heartRateData": "Xko", "type": 1 },
+        { "generatedTime": 1791095543_i64, "heartRateData": "Xg", "type": 1 }
+    ] });
+    let batch = Normalizer::normalize_heart_rate_with_diagnostics(&raw).unwrap();
+    assert!(batch.records.is_empty(), "type 1 不能读成心率");
+    assert_eq!(batch.capability, CapabilityStatus::Unverified);
+    assert!(
+        batch.diagnostics[0].contains("非规范 base64"),
+        "{:?}",
+        batch.diagnostics
+    );
+    assert!(
+        batch.diagnostics[1].contains("type 1"),
+        "{:?}",
+        batch.diagnostics
+    );
+    assert!(Normalizer::heart_rate_payload_is_unverified(&raw));
+}
+
+#[test]
+fn type_two_readings_survive_next_to_unverified_type_one() {
+    let raw = serde_json::json!({ "items": [
+        { "generatedTime": 1791095423_i64, "heartRateData": "Xko", "type": 1 },
+        { "generatedTime": 1791095483_i64, "heartRateData": "Xg", "type": 2 }
+    ] });
+    let samples = Normalizer::normalize_heart_rate(&raw).unwrap();
+    assert_eq!(samples.len(), 1);
+    assert_eq!(samples[0].value, 94.0);
+    assert!(!Normalizer::heart_rate_payload_is_unverified(&raw));
+}
+
+#[test]
+fn unreadable_items_keep_a_page_failed_even_next_to_unverified_ones() {
+    let raw = serde_json::json!({ "items": [
+        { "generatedTime": 1791095423_i64, "heartRateData": "Xko", "type": 1 },
+        { "generatedTime": 1791095483_i64, "heartRateData": "***" }
+    ] });
+    let batch = Normalizer::normalize_heart_rate_with_diagnostics(&raw).unwrap();
+    assert_eq!(batch.capability, CapabilityStatus::Verified);
+    assert!(!Normalizer::heart_rate_payload_is_unverified(&raw));
+    assert!(Normalizer::normalize_heart_rate(&raw).is_err());
+}
+
+#[test]
 fn packed_heart_rate_data_still_rejects_the_zero_sentinel() {
     let raw = serde_json::json!({ "items": [ {
         "generatedTime": 1791095423_i64,

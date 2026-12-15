@@ -335,10 +335,16 @@ impl SyncManager {
             // 云端明确回了空集合：哪怕这条流的结构还没逐字段核实，「空」也不是「看不懂」。
             // Charge 也走这条：认得出的「那天没分数」已经是 Ok(空)，剩下的
             // DataUnavailable 是报文里有东西我们没看懂，不能静默记成「云端没有」（#157）。
+            // 心率页里只有还没对照样本的打包读数（#186 的 `type: 1`）：一条坏数据
+            // 都没有，只是还不敢读，同样记成未验证，不让整次同步变成部分失败。
             Err(error)
                 if error.is_unavailable()
                     && (capability == CapabilityStatus::Unverified
-                        || record.raw.source_key.starts_with("events:Charge:")) =>
+                        || record.raw.source_key.starts_with("events:Charge:")
+                        || (stream == "heart_rate"
+                            && crate::normalizer::Normalizer::heart_rate_payload_is_unverified(
+                                &record.raw.payload,
+                            ))) =>
             {
                 report.status = StreamStatus::Unverified;
                 report.capability = CapabilityStatus::Unverified;

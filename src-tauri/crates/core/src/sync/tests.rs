@@ -54,6 +54,19 @@ fn empty_heart_rate_response_stays_neutral_but_an_unreadable_payload_fails() {
         parse_state().error_kind.as_deref(),
         Some("unrecognized_payload")
     );
+    // 一页里只有还没对照样本的打包读数（#186 的 `type: 1`）：未验证，不是失败，
+    // 不能让整次同步变成部分失败。
+    let unverified = persist(serde_json::json!({"items":[
+        {"generatedTime": 1791095423_i64, "heartRateData": "Xh", "type": 1},
+        {"generatedTime": 1791095483_i64, "heartRateData": "Xko", "type": 1}
+    ]}));
+    assert_eq!(unverified.status, StreamStatus::Unverified);
+    // 同一页里混进真看不懂的条目，仍然是失败。
+    let mixed = persist(serde_json::json!({"items":[
+        {"generatedTime": 1791095423_i64, "heartRateData": "Xko", "type": 1},
+        {"generatedTime": 1791095483_i64, "heartRateData": "***"}
+    ]}));
+    assert_eq!(mixed.status, StreamStatus::Failed);
 }
 
 #[tokio::test]

@@ -13,6 +13,10 @@ impl Normalizer {
         let items = extract_items(raw)?;
         let mut records = Vec::new();
         let mut diagnostics = Vec::new();
+        // 认得出形状、只是编码没有对照样本的条目，和真看不懂的条目分开数：
+        // 一页里只有前者时，这页是「未验证」，不是「解析失败」（#186）。
+        let mut unverified = 0usize;
+        let mut unreadable = 0usize;
         for (index, item) in items.iter().enumerate() {
             let object = item_object(item);
             let timestamp = object
@@ -23,7 +27,7 @@ impl Normalizer {
             let (Some(timestamp), Some(value)) = (timestamp, value) else {
                 // 观测到的第二种形状：`generatedTime` + base64 `heartRateData`。
                 match object.and_then(packed_heart_rate_point) {
-                    Some(Ok((timestamp, value))) => {
+                    Some(PackedHeartRate::Reading(timestamp, value)) => {
                         // 0 bpm 是哨兵「没测到」，不是一次真实心跳——与主路径同一条规则。
                         if !value.is_finite() || !(1.0..=300.0).contains(&value) {
                             diagnostics.push(format!("item {index}: heart rate 数值无效"));
@@ -40,12 +44,19 @@ impl Normalizer {
                         });
                         continue;
                     }
-                    Some(Err(diagnostic)) => {
-                        diagnostics.push(diagnostic);
+                    Some(PackedHeartRate::Unverified(diagnostic)) => {
+                        unverified += 1;
+                        diagnostics.push(format!("item {index}: {diagnostic}"));
+                        continue;
+                    }
+                    Some(PackedHeartRate::Invalid(diagnostic)) => {
+                        unreadable += 1;
+                        diagnostics.push(format!("item {index}: {diagnostic}"));
                         continue;
                     }
                     None => {}
                 }
+                unreadable += 1;
                 diagnostics.push(format!("item {index}: 缺少 timestamp/value"));
                 continue;
             };
@@ -64,10 +75,24 @@ impl Normalizer {
                 device_id,
             });
         }
+        let capability = if records.is_empty() && unverified > 0 && unreadable == 0 {
+            CapabilityStatus::Unverified
+        } else {
+            CapabilityStatus::Verified
+        };
         Ok(NormalizedBatch {
             records,
             diagnostics,
-            capability: CapabilityStatus::Verified,
+            capability,
+        })
+    }
+
+    /// 这页心率报文的形状认得出，但里面只有编码还没对照样本的打包读数
+    /// （见 [`packed_heart_rate_point`]），一条也没读出来。同步把它记成
+    /// 「未验证」而不是「解析失败」：没有一条是看不懂的坏数据，只是还不敢猜。
+    pub fn heart_rate_payload_is_unverified(raw: &Value) -> bool {
+        Self::normalize_heart_rate_with_diagnostics(raw).is_ok_and(|batch| {
+            batch.records.is_empty() && batch.capability == CapabilityStatus::Unverified
         })
     }
 
@@ -780,30 +805,57 @@ impl Normalizer {
 /// 读数**（`"Xg=="` = `[0x5E]` = 94 bpm，与手表同时刻的单次测量一致）。
 /// 多字节没有任何对照样本，只接受一个字节，多字节报诊断跳过。
 ///
+/// 已验证的只有 `type: 2`。另一个区域的账号（#186）同一天还回了 `type: 1`：
+/// 两个字符、末位带多余比特的非规范编码（宽松读出的那个字节不像心率），
+/// 以及三个字符的两字节串。它的打包方式和 `type: 2` 不同，没有对照样本前
+/// 一律报诊断跳过，不猜。没有 `type` 的条目按已验证的单字节读。
+///
 /// `generatedTime` 是 Unix **秒**（1791095423 = 2026-10-04T06:30:23Z）；
 /// `parse_timestamp` 的秒/毫秒分界正好能处理它。
 ///
 /// 返回 `None` = 不是这个形状，走原来的 `缺少 timestamp/value` 诊断。
-fn packed_heart_rate_point(
-    object: &Map<String, Value>,
-) -> Option<std::result::Result<(DateTime<Utc>, f64), String>> {
+fn packed_heart_rate_point(object: &Map<String, Value>) -> Option<PackedHeartRate> {
     let encoded = first_value(object, &["heartRateData"]).and_then(Value::as_str)?;
     let timestamp = first_number(object, &["generatedTime", "createTime"])
         .filter(|value| value.is_finite() && *value > 0.0)
         .and_then(|seconds| parse_timestamp(&Value::from(seconds)))?;
-    let bytes = match PADDING_OPTIONAL.decode(encoded.trim()) {
+    let encoded = encoded.trim();
+    let bytes = match PADDING_OPTIONAL.decode(encoded) {
         Ok(bytes) => bytes,
+        // 字符都合法、只是末位多出比特：是 base64，但不是规范编码，不能把它读成数。
+        Err(_) if PADDING_OPTIONAL_TRAILING_BITS.decode(encoded).is_ok() => {
+            return Some(PackedHeartRate::Unverified(format!(
+                "heartRateData 是非规范 base64（{} 个字符，末位有多余比特），未解析",
+                encoded.chars().count()
+            )));
+        }
         Err(error) => {
-            return Some(Err(format!("heartRateData 不是合法 base64: {error}")));
+            return Some(PackedHeartRate::Invalid(format!(
+                "heartRateData 不是合法 base64: {error}"
+            )));
         }
     };
+    if let Some(kind) = first_number(object, &["type"]).filter(|kind| *kind != 2.0) {
+        return Some(PackedHeartRate::Unverified(format!(
+            "heartRateData（type {kind}，{} 字节）的打包方式未验证，未解析",
+            bytes.len()
+        )));
+    }
     let [reading] = bytes.as_slice() else {
-        return Some(Err(format!(
+        return Some(PackedHeartRate::Unverified(format!(
             "heartRateData 有 {} 字节，仅单字节读数已验证，未解析",
             bytes.len()
         )));
     };
-    Some(Ok((timestamp, f64::from(*reading))))
+    Some(PackedHeartRate::Reading(timestamp, f64::from(*reading)))
+}
+
+enum PackedHeartRate {
+    Reading(DateTime<Utc>, f64),
+    /// 形状认得出，编码还没有对照样本：报诊断跳过，不算看不懂。
+    Unverified(String),
+    /// 不是 base64：报文坏了。
+    Invalid(String),
 }
 
 /// Zepp 运动摘要的数字 `type` → 规范运动名。
