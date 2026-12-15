@@ -1844,6 +1844,16 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(63, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v64：运动历史摘要里的功率、上下坡、训练课程、个人纪录、外接设备
+        // （`decoder::workout_cloud_summary::WorkoutCloudSummary` 的 JSON）。已有的库靠重放补上。
+        self.ensure_table_columns("workouts", &[("cloud_summary_json", "TEXT")])?;
+        // `workouts_visible` 按列名逐个列出，加了列要重建才看得见。
+        self.ensure_overlay_schema()?;
+        self.conn.execute_batch("PRAGMA user_version = 64;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(64, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

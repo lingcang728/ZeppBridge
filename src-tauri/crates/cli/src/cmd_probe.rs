@@ -32,15 +32,20 @@ pub(super) fn cmd_probe(args: &[String]) -> u8 {
         .split(',')
         .map(str::trim)
         .collect();
-    if streams
-        .iter()
-        .any(|stream| !["blood_pressure", "heart_rate", "daily_summary"].contains(stream))
-    {
+    if streams.iter().any(|stream| {
+        ![
+            "blood_pressure",
+            "heart_rate",
+            "daily_summary",
+            "candidates",
+        ]
+        .contains(stream)
+    }) {
         return fail(
             json_mode,
             EXIT_USAGE,
             "usage",
-            "Allowed streams: blood_pressure,heart_rate,daily_summary",
+            "Allowed streams: blood_pressure,heart_rate,daily_summary,candidates",
         );
     }
     let days = match flags.get("days").unwrap_or("7").parse::<i64>() {
@@ -93,6 +98,11 @@ pub(super) fn cmd_probe(args: &[String]) -> u8 {
         if streams.contains(&"blood_pressure") {
             results.push(serde_json::json!({"stream":"blood_pressure", "candidates":
                 fetcher.probe_event_streams(Local::now().date_naive(), "UTC", Some(&["blood_pressure"])).await}));
+        }
+        if streams.contains(&"candidates") {
+            results.push(serde_json::json!({"stream":"candidates", "candidates":
+                fetcher.probe_event_streams(Local::now().date_naive(), "UTC",
+                    Some(&zeppbridge_core::fetcher::UNSYNCED_CANDIDATES)).await}));
         }
         let window = FetchWindow::days(days).expect("validated days");
         for stream in ["heart_rate", "daily_summary"] {

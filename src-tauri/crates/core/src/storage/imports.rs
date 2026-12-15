@@ -479,6 +479,7 @@ fn imported_workout(workout_id: &str, activity: &ParsedActivity, now: DateTime<U
         sport_title: None,
         memo: None,
         swim: None,
+        cloud_summary: None,
         heart_rate_recovery: None,
     }
 }

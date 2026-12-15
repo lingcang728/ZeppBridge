@@ -361,6 +361,7 @@ impl Database {
                 sport_title,
                 memo: None,
                 swim: None,
+                cloud_summary: None,
                 heart_rate_recovery: None,
             });
         }

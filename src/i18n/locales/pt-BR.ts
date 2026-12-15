@@ -1307,7 +1307,7 @@ export default {
       training_load: 'Carga de treino',
       blood_oxygen: 'Oxigenação sanguínea',
       breathing_rate: 'Frequência respiratória',
-      skin_temperature: 'Temperatura da pele',
+      skin_temp_deviation: 'Temperatura da pele',
     },
 
     'lib/units': {
@@ -1338,6 +1338,7 @@ export default {
 
 
     'views/BodyStatus': {
+      skinTempLabel: 'Variação da temperatura da pele',
       vitalsGroupTitle: 'Recuperação e sinais vitais',
       title: 'Estado corporal',
       intro: 'Tendências locais de prontidão, estresse, SpO2, HRV, frequência respiratória, FC em repouso, composição corporal e nutrição. Calculado com base nos dados sincronizados.',
@@ -2620,6 +2621,7 @@ Se precisar de alguma informação minha (qual cliente uso, onde o arquivo está
     },
 
     'lib/aiTask/metrics': {
+      skin_temp_deviation: 'Variação da temperatura da pele',
       resting_hr: 'FC em repouso', readiness: 'Prontidão', physical_readiness: 'Prontidão física', mental_readiness: 'Prontidão mental',
       hybrid_charge: 'Charge híbrido', physical_charge: 'Charge físico', mental_charge: 'Charge mental', stress: 'Estresse',
       respiratory_rate: 'Frequência respiratória', sleep_hrv: 'HRV do sono', sleep_rhr: 'FC em repouso durante o sono', hrv_baseline: 'Linha de base de HRV',
@@ -3980,6 +3982,9 @@ Regras:
     },
 
     'lib/metricInfo/vitals': {
+      skin_temp_deviationWhat: 'Variação da temperatura da pele: quanto a pele do pulso ficou mais quente ou mais fria que o habitual durante a noite. Não é a temperatura corporal.',
+      skin_temp_deviationChart: 'Um ponto por dia. 0 significa igual ao habitual; acima, mais quente; abaixo, mais fria.',
+      skin_temp_deviationHow: 'O relógio calcula essa medida como parte da prontidão e a sincroniza via Dados avançados. A API oficial ainda não fornece a temperatura da pele.',
       readinessWhat: 'Uma pontuação de prontidão calculada pelo relógio combinando o sono, o HRV e a frequência cardíaca em repouso da noite anterior.',
       readinessChart: 'Um ponto por dia formando uma tendência; reflete apenas as suas próprias variações, sem comparação com outras pessoas.',
       readinessHow: 'A pontuação é calculada no relógio e sincronizada via "dados avançados" — a API oficial não possui prontidão.',

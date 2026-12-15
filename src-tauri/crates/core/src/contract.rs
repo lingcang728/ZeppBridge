@@ -108,7 +108,7 @@ pub fn contract_json() -> serde_json::Value {
 ///
 /// 单位一律用机器可读的短串（`bpm`、`ml/kg/min`），中文说明单独放在
 /// `description`，这样 MCP schema 里的单位不会因为语言而变。
-pub const METRICS: [MetricContract; 43] = [
+pub const METRICS: [MetricContract; 44] = [
     MetricContract {
         metric: "blood_pressure_systolic",
         unit: "mmHg",
@@ -247,6 +247,11 @@ pub const METRICS: [MetricContract; 43] = [
         metric: "sleep_hrv",
         unit: "ms",
         description: "准备度报文的 sleepHRV，按报文本地日归属。缺失时留空，不用其他 HRV 算法补值",
+    },
+    MetricContract {
+        metric: "skin_temp_deviation",
+        unit: "°C",
+        description: "准备度报文的 skinTempCalibrated ÷ 100：夜间皮温相对个人基线的偏移（+0.24 = 比平时高 0.24 °C），不是体温；没测到的日子留空",
     },
     MetricContract {
         metric: "sleep_rhr",

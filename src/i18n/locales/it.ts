@@ -2401,6 +2401,7 @@ export default {
     mental_charge: 'Carica mentale',
     stress: 'Livello di stress',
     respiratory_rate: 'Frequenza respiratoria',
+    skin_temp_deviation: 'Variazione della temperatura cutanea',
     sleep_hrv: 'HRV nel sonno',
     sleep_rhr: 'FC a riposo nel sonno',
     hrv_baseline: 'HRV di riferimento',
@@ -2916,6 +2917,9 @@ export default {
       "Mediata in un punto al giorno; l’area ombreggiata rappresenta l’intervallo misurato nella giornata.",
     respiratory_rateHow:
       "Misurata dall’orologio durante il sonno, tramite i Dati avanzati; l’API ufficiale non include la frequenza respiratoria.",
+    skin_temp_deviationWhat: 'Variazione della temperatura cutanea: di quanto la pelle del polso è stata più calda o più fredda del solito durante la notte. Non è la temperatura corporea.',
+    skin_temp_deviationChart: 'Un punto al giorno. 0 indica il valore abituale, sopra indica una temperatura più alta, sotto una più bassa.',
+    skin_temp_deviationHow: 'L’orologio la calcola nell’ambito della preparazione e la sincronizza tramite i Dati avanzati; l’API ufficiale non fornisce ancora la temperatura cutanea.',
     resting_hrWhat:
       "Frequenza cardiaca a riposo: battiti al minuto in stato di riposo.",
     resting_hrChart:
@@ -3120,7 +3124,7 @@ export default {
     lactate_threshold_hr: "Frequenza cardiaca alla soglia del lattato",
     lactate_threshold_pace: "Andatura alla soglia del lattato",
     resting_heart_rate: "Frequenza cardiaca a riposo",
-    skin_temperature: "Temperatura cutanea",
+    skin_temp_deviation: "Temperatura cutanea",
     sleep: "Sonno",
     training_load: "Carico di allenamento",
     vo2max: "VO₂ max",
@@ -3442,6 +3446,7 @@ export default {
     spo2Empty: "Nessuna misurazione singola di SpO₂ in questo intervallo.",
     odiLabel: "ODI di SpO₂ notturno",
     respiratoryLabel: "Frequenza respiratoria",
+    skinTempLabel: 'Variazione della temperatura cutanea',
     restingLabel: "Frequenza cardiaca a riposo",
     systolicLabel: "Pressione arteriosa · Sistolica",
     diastolicLabel: "Pressione arteriosa · Diastolica",

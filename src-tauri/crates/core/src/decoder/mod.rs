@@ -1,6 +1,7 @@
 pub mod strength;
 pub mod strength_catalog;
 pub mod swim_summary;
+pub mod workout_cloud_summary;
 pub mod workout_detail;
 
 pub use workout_detail::{

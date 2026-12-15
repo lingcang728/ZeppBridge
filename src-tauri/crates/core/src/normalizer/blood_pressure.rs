@@ -1,5 +1,6 @@
-//! Experimental numeric blood-pressure shapes seen in public clients, not a
-//! captured response from issue #115. Never derive a pair or time from a chart.
+//! Numeric blood-pressure shapes. `blood_pressure_days` answers with a bare array of
+//! `{sbp, dbp, bpm, measureTime, timezone, type}` (seen on a real account, 2026-12);
+//! the other aliases come from public clients. Never derive a pair or time from a chart.
 use super::*;
 
 pub(super) fn blood_pressure_samples(items: &[Value], out: &mut WellnessNormalizedData) {
@@ -15,7 +16,13 @@ pub(super) fn blood_pressure_samples(items: &[Value], out: &mut WellnessNormaliz
         let timestamp = first_value_from(
             object,
             Some(values),
-            &["timestamp", "time", "startTime", "generatedTime"],
+            &[
+                "timestamp",
+                "time",
+                "startTime",
+                "generatedTime",
+                "measureTime",
+            ],
         )
         .and_then(|value| {
             value
@@ -29,8 +36,8 @@ pub(super) fn blood_pressure_samples(items: &[Value], out: &mut WellnessNormaliz
                 })
         })
         .filter(|at| at.year() >= 2000 && timestamp_not_unreasonably_future(*at));
-        let systolic = first_number(values, &["systolic", "highPressure", "sys"]);
-        let diastolic = first_number(values, &["diastolic", "lowPressure", "dia"]);
+        let systolic = first_number(values, &["systolic", "highPressure", "sys", "sbp"]);
+        let diastolic = first_number(values, &["diastolic", "lowPressure", "dia", "dbp"]);
         let (Some(timestamp), Some(systolic), Some(diastolic)) = (timestamp, systolic, diastolic)
         else {
             out.diagnostics
@@ -64,7 +71,7 @@ pub(super) fn blood_pressure_samples(items: &[Value], out: &mut WellnessNormaliz
                 device_id: None,
             });
         }
-        if let Some(pulse) = first_number(values, &["pulse", "heartRate", "heart_rate"])
+        if let Some(pulse) = first_number(values, &["pulse", "heartRate", "heart_rate", "bpm"])
             .filter(|value| value.is_finite() && (1.0..=300.0).contains(value))
         {
             out.metric_samples.push(MetricSample {

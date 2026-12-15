@@ -274,6 +274,8 @@ export const useWorkoutPresentation = (
     const s = detail.summary;
     const none = t.value.notProvided;
     const withUnit = (value: unknown, unit: string) => (isFiniteNumber(value) ? `${numberValue(value)} ${unit}` : none);
+    const cloud = item.cloud_summary;
+    const climbText = (meters: number, seconds?: number) => (isFiniteNumber(seconds) ? `${formatDistance(meters)} · ${formatClock(seconds / 60)}` : formatDistance(meters));
     return [
       { label: t.value.decodedRoutePoints, value: detail.route.length ? numberValue(detail.route.length) : none, ...WORKOUT_GLYPH.route },
       { label: t.value.decodedSamples, value: detail.samples.length ? numberValue(detail.samples.length) : none, ...WORKOUT_GLYPH.samples },
@@ -292,8 +294,12 @@ export const useWorkoutPresentation = (
       { label: t.value.decodedDescent, value: isFiniteNumber(s.elevation_loss_m) ? `${numberValue(toElevation(s.elevation_loss_m))} ${elevationUnitLabel()}` : none, ...WORKOUT_GLYPH.descent },
       { label: t.value.decodedMaxHr, value: withUnit(item.max_hr, 'bpm'), ...WORKOUT_GLYPH.hrMax },
       // 跑步功率和跑姿只有测得出来的表、只在跑步时才有；没有就写「未提供」，不写 0。
-      { label: t.value.decodedAvgPower, value: withUnit(s.average_power_watts, 'W'), ...WORKOUT_GLYPH.power },
-      { label: t.value.decodedMaxPower, value: withUnit(s.max_power_watts, 'W'), ...WORKOUT_GLYPH.powerMax },
+      // 功率先用手表自己的整场汇总（历史摘要），没有再用逐点序列算的。
+      { label: t.value.decodedAvgPower, value: withUnit(cloud?.avg_power_w ?? s.average_power_watts, 'W'), ...WORKOUT_GLYPH.power },
+      { label: t.value.decodedMaxPower, value: withUnit(cloud?.max_power_w ?? s.max_power_watts, 'W'), ...WORKOUT_GLYPH.powerMax },
+      // 上下坡：手表把路线切成上坡 / 下坡两类路段，各自的距离和用时。没有就不出这两行。
+      ...(isFiniteNumber(cloud?.uphill_distance_m) ? [{ label: t.value.decodedUphill, value: climbText(cloud!.uphill_distance_m!, cloud!.uphill_seconds), ...WORKOUT_GLYPH.ascent }] : []),
+      ...(isFiniteNumber(cloud?.downhill_distance_m) ? [{ label: t.value.decodedDownhill, value: climbText(cloud!.downhill_distance_m!, cloud!.downhill_seconds), ...WORKOUT_GLYPH.descent }] : []),
       { label: t.value.decodedGroundContact, value: withUnit(s.average_ground_contact_ms, 'ms'), ...WORKOUT_GLYPH.contact },
       { label: t.value.decodedVerticalOscillation, value: isFiniteNumber(s.average_vertical_oscillation_mm) ? `${(s.average_vertical_oscillation_mm / 10).toFixed(1)} cm` : none, ...WORKOUT_GLYPH.oscillation },
       { label: t.value.decodedVerticalRatio, value: isFiniteNumber(s.average_vertical_ratio_pct) ? `${s.average_vertical_ratio_pct.toFixed(1)} %` : none, ...WORKOUT_GLYPH.ratio },

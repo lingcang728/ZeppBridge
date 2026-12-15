@@ -269,6 +269,7 @@ impl Database {
             "hrv_baseline",
             "rhr_baseline",
             "ahi_baseline",
+            "skin_temp_deviation",
         ]
         .into_iter()
         .collect();

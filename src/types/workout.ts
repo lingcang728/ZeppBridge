@@ -74,6 +74,8 @@ export interface Workout {
   memo?: string;
   /** 泳池游泳的整场汇总。只在详情里有。 */
   swim?: SwimSummary;
+  /** 历史摘要里的功率、上下坡、训练课程、个人纪录、外接设备。只在详情里有。 */
+  cloud_summary?: WorkoutCloudSummary;
   /** 运动结束后的心率回落：结束时的运动心率对上之后几分钟的全天心率。只在详情里有。 */
   heart_rate_recovery?: HeartRateRecovery;
 }
@@ -86,6 +88,22 @@ export interface HeartRateRecovery {
 }
 
 /** 泳池游泳整场汇总；云端没给的项不出现。配速是秒每 100 米。 */
+/** 运动历史摘要里的几样（core::decoder::workout_cloud_summary）。云端没给的项不出现。 */
+export interface WorkoutCloudSummary {
+  avg_power_w?: number;
+  max_power_w?: number;
+  /** 米 */
+  uphill_distance_m?: number;
+  uphill_seconds?: number;
+  /** 米 */
+  downhill_distance_m?: number;
+  downhill_seconds?: number;
+  course_title?: string;
+  /** 键原样来自云端，单位在键名里（见 lib/personalRecords）。 */
+  personal_records?: Record<string, number>;
+  external_sensors?: string[];
+}
+
 export interface SwimSummary {
   pool_length_m?: number;
   main_stroke?: 'freestyle' | 'breaststroke' | 'medley' | string;

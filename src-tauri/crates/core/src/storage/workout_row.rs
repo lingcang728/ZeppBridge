@@ -21,7 +21,7 @@ pub(crate) const WORKOUT_DETAIL_COLUMNS: &str = "workout_id, workout_type, start
         training_effect, anaerobic_training_effect, rpe,
         avg_cadence_spm, max_cadence_spm, avg_stride_cm, gear_id,
         avg_cadence_rpm, max_cadence_rpm,
-        sport_title, memo_summary, swim_summary_json, zepp_source";
+        sport_title, memo_summary, swim_summary_json, zepp_source, cloud_summary_json";
 
 pub(crate) struct WorkoutDetailRow {
     pub(crate) workout_id: String,
@@ -62,6 +62,7 @@ pub(crate) struct WorkoutDetailRow {
     memo: Option<String>,
     swim_json: Option<String>,
     zepp_source: Option<String>,
+    cloud_json: Option<String>,
 }
 
 /// 装配时要从别的表补进来的东西。
@@ -118,6 +119,7 @@ impl WorkoutDetailRow {
             memo: row.get(35)?,
             swim_json: row.get(36)?,
             zepp_source: row.get(37)?,
+            cloud_json: row.get(38)?,
         })
     }
 
@@ -178,6 +180,10 @@ impl WorkoutDetailRow {
             // 存进去的是自己序列化的 JSON；读不回来就当没有，不让一列坏数据拖垮整条运动。
             swim: self
                 .swim_json
+                .as_deref()
+                .and_then(|text| serde_json::from_str(text).ok()),
+            cloud_summary: self
+                .cloud_json
                 .as_deref()
                 .and_then(|text| serde_json::from_str(text).ok()),
             // 只在运动详情里算（get_workout_detail）。

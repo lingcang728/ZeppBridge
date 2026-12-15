@@ -518,11 +518,22 @@ pub fn metric_category(metric: &str) -> Option<AccessCategory> {
         "sleep_score" | "spo2" | "spo2_odi" | "spo2_night_score" | "spo2_measured_minutes" => {
             AccessCategory::Sleep
         }
-        "readiness" | "physical_readiness" | "mental_readiness" | "hybrid_charge"
-        | "physical_charge" | "mental_charge" | "stress" | "respiratory_rate" | "sleep_hrv"
-        | "sleep_rhr" | "hrv" | "hrv_rmssd" | "hrv_baseline" | "rhr_baseline" | "ahi_baseline" => {
-            AccessCategory::Recovery
-        }
+        "readiness"
+        | "physical_readiness"
+        | "mental_readiness"
+        | "hybrid_charge"
+        | "physical_charge"
+        | "mental_charge"
+        | "stress"
+        | "respiratory_rate"
+        | "sleep_hrv"
+        | "sleep_rhr"
+        | "hrv"
+        | "hrv_rmssd"
+        | "hrv_baseline"
+        | "rhr_baseline"
+        | "ahi_baseline"
+        | "skin_temp_deviation" => AccessCategory::Recovery,
         "resting_hr" => AccessCategory::RestingHr,
         // 训练负荷与按日活动量同归一类：它们是「练了多少」的同一份账。
         "training_load"
@@ -702,6 +713,30 @@ pub fn project_workout_detail(value: &mut serde_json::Value, excluded: &BTreeSet
     if excluded.contains("elevation_gain_m") || excluded.contains("elevation_loss_m") {
         object.remove("max_altitude_m");
         object.remove("min_altitude_m");
+    }
+    // 云端汇总里的上下坡距离加起来接近总距离，个人纪录直接就是某段距离的用时：
+    // 距离被排除时它们都不出去；爬升 / 下降被排除时上下坡那四项也不出去。
+    if let Some(cloud) = object
+        .get_mut("cloud_summary")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        let climb = [
+            "uphill_distance_m",
+            "uphill_seconds",
+            "downhill_distance_m",
+            "downhill_seconds",
+        ];
+        if excluded.contains("distance_meters") {
+            for key in climb {
+                cloud.remove(key);
+            }
+            cloud.remove("personal_records");
+        }
+        if excluded.contains("elevation_gain_m") || excluded.contains("elevation_loss_m") {
+            for key in climb {
+                cloud.remove(key);
+            }
+        }
     }
 }
 

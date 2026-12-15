@@ -2151,7 +2151,7 @@ export default {
       training_load: 'Тренировочная нагрузка',
       blood_oxygen: 'Кислород в крови',
       breathing_rate: 'Частота дыхания',
-      skin_temperature: 'Температура кожи',
+      skin_temp_deviation: 'Температура кожи',
     },
 
     'lib/units': {
@@ -2210,6 +2210,7 @@ export default {
       statLowest: 'Мин',
       statHighest: 'Макс',
       stressTooltip: (clock: string, value: number) => `${clock} <b>${value}</b>`,
+      skinTempLabel: 'Изменение температуры кожи',
       spo2Label: 'Кислород в крови',
       spo2Empty: 'В этом диапазоне отдельных отсчётов SpO₂ нет.',
       odiLabel: 'Ночной ODI по SpO₂',
@@ -4244,6 +4245,7 @@ export default {
       hrv_baseline: 'Базовая ВСР',
       rhr_baseline: 'Базовый пульс покоя',
       ahi_baseline: 'Базовый AHI',
+      skin_temp_deviation: 'Изменение температуры кожи',
       spo2_odi: 'ODI по SpO2',
       spo2_night_score: 'Ночная оценка SpO2',
       spo2_measured_minutes: 'Время замеров SpO2',
@@ -4430,6 +4432,9 @@ export default {
     },
 
     'lib/metricInfo/vitals': {
+      skin_temp_deviationWhat: 'Изменение температуры кожи: насколько теплее или холоднее была кожа запястья ночью по сравнению с вашим обычным уровнем. Это не температура тела.',
+      skin_temp_deviationChart: 'Одна точка в день. 0 означает обычный уровень, выше — теплее, ниже — холоднее.',
+      skin_temp_deviationHow: 'Часы рассчитывают показатель в составе оценки готовности, он синхронизируется через «расширенные данные». В официальном API температуры кожи пока нет.',
       readinessWhat: 'Оценка готовности, рассчитываемая часами на основе сна за прошлую ночь, ВСР и пульса в покое.',
       readinessChart: 'По одной точке на каждый день; тренд отражает ваши собственные колебания без сравнения с другими.',
       readinessHow: 'Балл рассчитывается на часах и поступает через «расширенные данные» — в официальном API готовность отсутствует.',

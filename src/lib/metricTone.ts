@@ -26,6 +26,7 @@ const TONES: Record<string, MetricTone> = {
   spo2: 'pace',
   spo2_odi: 'altitude',
   respiratory_rate: 'sleepRem',
+  skin_temp_deviation: 'calories',
   // 心率（AI 页「静息心率 / 全天心率」两类，1A·A10）：都是心率页那条红线的颜色
   heart_rate: 'heart',
   // 本地周报（这一周）里的几项：与睡眠页 / 运动列表同色

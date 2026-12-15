@@ -3,8 +3,10 @@ import { isFiniteNumber } from '../../lib/format';
 import {
   bodyHeightUnitLabel,
   bodyMassUnitLabel,
+  temperatureDeltaUnitLabel,
   toBodyHeight,
   toBodyMass,
+  toTemperatureDelta,
 } from '../../lib/units';
 import type { MetricSeries, MetricSeriesPoint } from '../../types';
 import type { bodyStatusMessages } from '../BodyStatus.i18n';
@@ -45,6 +47,7 @@ const VITALS_METRICS = [
   'hrv',
   'hrv_rmssd',
   'respiratory_rate',
+  'skin_temp_deviation',
   'resting_hr',
 ];
 
@@ -140,6 +143,15 @@ export const buildBodyCards = (t: BodyStatusText): BodyCard[] => [
     unit: t.unitBreathsPerMinute,
     decimals: 1,
     showSpread: true,
+  },
+  {
+    // 相对个人基线的偏移，不是体温：0 就是「和平时一样」。
+    metric: 'skin_temp_deviation',
+    label: t.skinTempLabel,
+    color: metricColor('skin_temp_deviation'),
+    unit: temperatureDeltaUnitLabel(),
+    decimals: 2,
+    convert: toTemperatureDelta,
   },
   {
     metric: 'resting_hr',

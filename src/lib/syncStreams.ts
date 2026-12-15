@@ -30,7 +30,7 @@ const messages = defineMessages(
     training_load: '训练负荷',
     blood_oxygen: '血氧',
     breathing_rate: '呼吸率',
-    skin_temperature: '皮温',
+    skin_temp_deviation: '皮温',
   },
   {
     heart_rate: 'Heart rate',
@@ -50,7 +50,7 @@ const messages = defineMessages(
     training_load: 'Training load',
     blood_oxygen: 'Blood oxygen',
     breathing_rate: 'Respiratory rate',
-    skin_temperature: 'Skin temperature',
+    skin_temp_deviation: 'Skin temperature',
   },
   {
     heart_rate: 'Frecuencia cardíaca',
@@ -70,7 +70,7 @@ const messages = defineMessages(
     training_load: 'Carga de entrenamiento',
     blood_oxygen: 'Oxígeno en sangre',
     breathing_rate: 'Frecuencia respiratoria',
-    skin_temperature: 'Temperatura cutánea',
+    skin_temp_deviation: 'Temperatura cutánea',
   },
   'lib/syncStreams',
 );

@@ -171,7 +171,8 @@ workout-details options:
   Rerun to resume. Ctrl+C pauses safely; persisted and cloud-empty details are skipped.
 
 probe options:
-  --streams <a,b,c>          Default: blood_pressure; also heart_rate,daily_summary
+  --streams <a,b,c>          Default: blood_pressure; also heart_rate,daily_summary,
+                            candidates (event types not synced yet, e.g. skin temperature)
   --days <N>                Heart rate / daily summary window; 1-365 (default 7)
   --json                    Emit counts, field names and errors only; no readings
 

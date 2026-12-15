@@ -40,7 +40,7 @@ const METRIC_UNITS: Record<string, string> = {
   bone_mass: 'kg', visceral_fat: 'level', bmr: 'kcal', height: 'cm', protein_rate: '%',
   active_calories: 'kcal', active_minutes: 'min', pai_daily: 'score', pai_total: 'score',
   lactate_threshold_hr: 'bpm', lactate_threshold_pace: '秒/公里', sleep_hrv: 'ms',
-  spo2_odi: 'events/h', intake_calories: 'kcal', intake_protein_g: 'g', intake_fat_g: 'g', intake_carbs_g: 'g',
+  spo2_odi: 'events/h', skin_temp_deviation: '°C', intake_calories: 'kcal', intake_protein_g: 'g', intake_fat_g: 'g', intake_carbs_g: 'g',
 };
 
 /* —— 睡眠 —— */
@@ -294,6 +294,14 @@ const buildExtraMetrics = (now: Date, sleepScore: Map<string, number>, out: Reco
       out.intake_fat_g.push({ date, value: fat });
       out.intake_carbs_g.push({ date, value: carbs });
     }
+  }
+  // 皮温变化：相对基线的偏移，多数夜里在 ±0.15 °C 内，偶尔一晚偏高（像是要感冒）。独立种子，不碰上面的序列。
+  const skin = makeRng(DEMO_SEED + 341);
+  for (let back = DAYS - 1; back >= 0; back -= 1) {
+    const date = dayKey(at(now, -back));
+    if (!sleepScore.has(date)) continue;
+    const spike = back % 23 === 5 ? 0.35 : 0;
+    out.skin_temp_deviation.push({ date, value: round(skin.between(-0.15, 0.15) + spike, 2) });
   }
 };
 

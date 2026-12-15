@@ -315,6 +315,62 @@ fn zepp_title_memo_and_pool_summary_reach_list_and_detail() {
     assert_eq!(detail.sport_title, None, "标题在 Zepp 里清空了，这里也清空");
 }
 
+/// 历史摘要里的功率、上下坡、课程、个人纪录、外接设备：重放后进详情；云端不再给就跟着清掉。
+#[test]
+fn history_cloud_summary_reaches_the_detail_and_clears_with_the_cloud() {
+    let db = Database::in_memory().unwrap();
+    let history = |extra: serde_json::Value| {
+        let mut item = serde_json::json!({
+            "trackid": "1700000000", "end_time": "1700001800", "type": 1, "dis": "5000"
+        });
+        item.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        RawRecord {
+            stream: "workouts".into(),
+            source_key: "sport_history:all:cloud".into(),
+            source_scope: SourceScope::Device,
+            device_id: None,
+            start_utc: ts(),
+            end_utc: None,
+            payload: serde_json::json!({"data": {"summary": [item]}}),
+            capability: CapabilityStatus::Verified,
+        }
+    };
+    db.insert_raw_record(&history(serde_json::json!({
+        "average_power": 240, "max_power": -1, "distance_ascend": 900,
+        "climb_dis_ascend_time": 330, "course_title": "Tempo intervals",
+        "pb": "{\"run_5_km\":1500}",
+        "extDevDataList": "[{\"deviceName\":\"Chest strap\",\"deviceMac\":\"00:11:22:33:44:55\"}]"
+    })))
+    .unwrap();
+    db.reprocess_raw_records().unwrap();
+
+    let detail = db
+        .get_workout_detail("1700000000")
+        .unwrap()
+        .expect("有这场");
+    let cloud = detail.cloud_summary.expect("云端汇总");
+    assert_eq!(cloud.avg_power_w, Some(240.0));
+    assert_eq!(cloud.max_power_w, None, "-1 是没测到");
+    assert_eq!(cloud.uphill_distance_m, Some(900.0));
+    assert_eq!(cloud.uphill_seconds, Some(330));
+    assert_eq!(cloud.course_title.as_deref(), Some("Tempo intervals"));
+    assert_eq!(cloud.personal_records.get("run_5_km"), Some(&1500.0));
+    assert_eq!(cloud.external_sensors, vec!["Chest strap".to_string()]);
+    let json = serde_json::to_string(&cloud).unwrap();
+    assert!(!json.contains("00:11"), "设备地址不入库");
+
+    db.insert_raw_record(&RawRecord {
+        source_key: "sport_history:all:cloud-2".into(),
+        ..history(serde_json::json!({"sport_title": "Run"}))
+    })
+    .unwrap();
+    db.reprocess_raw_records().unwrap();
+    let detail = db.get_workout_detail("1700000000").unwrap().unwrap();
+    assert!(detail.cloud_summary.is_none(), "云端不再给，本地跟着清掉");
+}
+
 /// 详情要带上云端来源：「从云端重取」和写回 Zepp 都靠它判断这一场能不能操作。
 #[test]
 fn workout_detail_carries_the_cloud_source() {

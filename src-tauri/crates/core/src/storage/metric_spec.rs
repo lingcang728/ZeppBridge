@@ -7,7 +7,7 @@
 /// `metric_samples` metrics are aggregated to one point per local day; the
 /// spread of that day's samples becomes `min` / `max`, which is real rather
 /// than derived.
-pub(super) const SERIES_METRICS: [(&str, MetricSource, &str); 63] = [
+pub(super) const SERIES_METRICS: [(&str, MetricSource, &str); 64] = [
     ("blood_pressure_systolic", MetricSource::Samples, "mmHg"),
     ("blood_pressure_diastolic", MetricSource::Samples, "mmHg"),
     ("blood_pressure_pulse", MetricSource::Samples, "bpm"),
@@ -63,6 +63,8 @@ pub(super) const SERIES_METRICS: [(&str, MetricSource, &str); 63] = [
     ("hrv_baseline", MetricSource::Daily(None), "ms"),
     ("rhr_baseline", MetricSource::Daily(None), "bpm"),
     ("ahi_baseline", MetricSource::Daily(None), "events/h"),
+    // 准备度报文的 `skinTempCalibrated`：相对个人基线的偏移，不是体温。
+    ("skin_temp_deviation", MetricSource::Daily(None), "°C"),
     ("step_goal", MetricSource::Daily(None), "步"),
     ("calorie_goal", MetricSource::Daily(None), "千卡"),
     ("active_minutes_goal", MetricSource::Daily(None), "分钟"),

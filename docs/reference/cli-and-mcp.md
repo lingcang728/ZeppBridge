@@ -327,7 +327,8 @@ local API token. The request and response contract is in
 
 `probe` checks whether candidate endpoints return anything, without importing
 data: `--streams` (default `blood_pressure`; also `heart_rate`,
-`daily_summary`), `--days` (1–365, default 7). `--json` prints counts, field
+`daily_summary`, and `candidates`: event types other clients list that ZeppBridge does not
+sync yet, such as `skinTemp/real_data`), `--days` (1–365, default 7). `--json` prints counts, field
 names and errors only, never readings.
 
 ### Exit codes

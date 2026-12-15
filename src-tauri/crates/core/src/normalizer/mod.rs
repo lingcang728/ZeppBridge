@@ -100,11 +100,13 @@ impl<T> NormalizedBatch<T> {
     }
 }
 
-/// 运动历史摘要里除了常规字段之外的两样：运动自己的标题、泳池游泳的整场汇总（JSON）。
+/// 运动历史摘要里除了常规字段之外的几样：运动自己的标题、泳池游泳的整场汇总、功率 / 上下坡 / 课程 / 个人纪录（JSON）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct WorkoutHistoryExtras {
     pub title: Option<String>,
     pub swim_json: Option<String>,
+    /// `decoder::workout_cloud_summary::WorkoutCloudSummary` 的 JSON。
+    pub cloud_json: Option<String>,
 }
 
 pub struct Normalizer;

@@ -89,6 +89,18 @@ impl ProbeCadence {
 /// drops every record whose `memberId` is not the holder's.
 pub const SCALE_ACCOUNT_MEMBER: &str = "-1";
 
+/// 别的客户端列出过、我们还没同步的事件类型（`zeppbridge-cli probe --streams candidates`）。
+/// `skinTemp/real_data` 和 `Emotion/real_data` 两个独立客户端都写过；其余几个出自
+/// 另一个客户端的候选名单，没有人在真实账号上确认过有数据。
+pub const UNSYNCED_CANDIDATES: [&str; 6] = [
+    "skin_temp",
+    "emotion",
+    "exertion",
+    "recovery_hr",
+    "emotion_baseline",
+    "readiness_data",
+];
+
 /// How many weight readings to ask for per window.
 ///
 /// The endpoint truncates rather than paging, so the window is sliced by year
@@ -96,7 +108,7 @@ pub const SCALE_ACCOUNT_MEMBER: &str = "-1";
 /// year of one person weighing themselves. 300 covers weighing in twice a day.
 pub(super) const WEIGHT_RECORD_LIMIT: i64 = 300;
 
-pub(super) const CAPABILITY_PROBES: [(&str, ProbeSurface, &str, Option<&str>, ProbeCadence); 22] = [
+pub(super) const CAPABILITY_PROBES: [(&str, ProbeSurface, &str, Option<&str>, ProbeCadence); 27] = [
     (
         "blood_pressure",
         ProbeSurface::BloodPressureDays,
@@ -244,6 +256,43 @@ pub(super) const CAPABILITY_PROBES: [(&str, ProbeSurface, &str, Option<&str>, Pr
         "Emotion",
         Some("real_data"),
         ProbeCadence::Episodic,
+    ),
+    // 别的客户端列出、我们还没同步过的事件类型（见 `UNSYNCED_CANDIDATES`）。只探有没有，
+    // 不进同步时的静默探测：有了数据再建流。
+    (
+        "skin_temp",
+        ProbeSurface::V2Events,
+        "skinTemp",
+        Some("real_data"),
+        ProbeCadence::Continuous,
+    ),
+    (
+        "exertion",
+        ProbeSurface::V2Events,
+        "exertion",
+        Some("algo_result"),
+        ProbeCadence::Continuous,
+    ),
+    (
+        "recovery_hr",
+        ProbeSurface::V2Events,
+        "sport",
+        Some("recovery_hr"),
+        ProbeCadence::Episodic,
+    ),
+    (
+        "emotion_baseline",
+        ProbeSurface::V2Events,
+        "EmotionBaseline",
+        Some("real_data"),
+        ProbeCadence::Continuous,
+    ),
+    (
+        "readiness_data",
+        ProbeSurface::V2Events,
+        "readiness",
+        Some("watch_score_data"),
+        ProbeCadence::Continuous,
     ),
     // Weight was probed on `/v2/users/me/events` for a year and answered "no
     // records" every single time — to four different people who owned a scale

@@ -705,6 +705,23 @@ pub(super) fn collect_daily_metrics(
         }
     }
 
+    // 皮温：`skinTempCalibrated` 是相对个人基线的偏移，单位 0.01 °C（`+26` = 高 0.26 °C），
+    // 不是绝对体温，所以入库成 °C 的偏移，不加任何假想的基准温度。`32767` 是「没测到」；
+    // 本机 518 天实测落在 -49…+32，±10 °C 以外一律当成没测到。
+    if let Some(value) = first_number_from(object, parent, &["skinTempCalibrated"])
+        .filter(|value| value.is_finite() && (-1000.0..=1000.0).contains(value))
+    {
+        records.push(DailyMetric {
+            date: date.clone(),
+            metric: "skin_temp_deviation".into(),
+            value: value / 100.0,
+            unit: "°C".into(),
+            source_scope: scope.clone(),
+            device_id: source_device.clone(),
+        });
+        count += 1;
+    }
+
     let event_type = parent
         .and_then(|value| first_string(value, &["eventType"]))
         .or_else(|| first_string(object, &["eventType"]));

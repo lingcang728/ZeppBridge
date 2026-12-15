@@ -370,7 +370,7 @@ fn metric_cadence(metric: &str) -> StreamCadence {
         "heart_rate" => StreamCadence::Continuous,
         "steps" | "calories" | "distance" | "active_minutes" | "resting_heart_rate"
         | "training_load" | "stress" | "blood_oxygen" | "all_day_stress" => StreamCadence::Daily,
-        "hrv" | "hrv_rmssd" | "sleep_score" | "breathing_rate" | "skin_temperature" => {
+        "hrv" | "hrv_rmssd" | "sleep_score" | "breathing_rate" | "skin_temp_deviation" => {
             StreamCadence::Nightly
         }
         _ => StreamCadence::Occasional,
@@ -386,7 +386,7 @@ fn metric_label(metric: &str) -> String {
         "training_load" => "训练负荷".into(),
         "blood_oxygen" => "血氧".into(),
         "breathing_rate" => "呼吸率".into(),
-        "skin_temperature" => "皮温".into(),
+        "skin_temp_deviation" => "皮温".into(),
         other => other.to_string(),
     }
 }

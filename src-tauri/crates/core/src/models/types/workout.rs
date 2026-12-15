@@ -57,6 +57,7 @@ impl Default for Workout {
             sport_title: None,
             memo: None,
             swim: None,
+            cloud_summary: None,
             heart_rate_recovery: None,
         }
     }
@@ -182,6 +183,9 @@ pub struct Workout {
     /// 泳池游泳的整场汇总。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swim: Option<crate::decoder::swim_summary::SwimSummary>,
+    /// 历史摘要里的功率、上下坡、训练课程、个人纪录、外接设备（见 `decoder::workout_cloud_summary`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloud_summary: Option<crate::decoder::workout_cloud_summary::WorkoutCloudSummary>,
     /// 运动结束后的心率回落。云端的运动记录没有这一项，是拿结束时的运动心率和
     /// 之后几分钟的全天心率（每分钟一个点）算的，只在运动详情里给。
     #[serde(default, skip_serializing_if = "Option::is_none")]

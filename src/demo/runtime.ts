@@ -21,7 +21,7 @@ import { connectData, connectStatus, demoConnect } from './connect';
 import { at, dayKey, iso } from './rng';
 import { hostPost } from './host';
 import { demoText } from './texts';
-import { demoHeartRateRecovery, demoSwimSummary, demoZeppNotes } from './sports';
+import { demoCloudSummary, demoHeartRateRecovery, demoSwimSummary, demoZeppNotes } from './sports';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
 import type { AiTask } from '../lib/bridge/types';
 import type { PlanPublishAction } from '../types/trainingPlan';
@@ -94,11 +94,13 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     if (!detail) return base;
     const swim = demoSwimSummary(w);
     const heartRateRecovery = demoHeartRateRecovery(w);
+    const cloudSummary = demoCloudSummary(w);
     return {
       ...base,
       ...(memo != null ? { memo } : {}),
       ...(swim ? { swim } : {}),
       ...(heartRateRecovery ? { heart_rate_recovery: heartRateRecovery } : {}),
+      ...(cloudSummary ? { cloud_summary: cloudSummary } : {}),
     };
   };
   /* 教练档案：演示里收件箱有一条 AI 的提议、档案里有一条自己写的。 */

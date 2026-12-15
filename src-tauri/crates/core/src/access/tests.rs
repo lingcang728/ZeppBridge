@@ -644,6 +644,7 @@ fn insert_run(db: &Database, workout_id: &str, month: u32, day: u32) {
         sport_title: None,
         memo: None,
         swim: None,
+        cloud_summary: None,
         heart_rate_recovery: None,
     };
     db.insert_workout(&workout).unwrap();
@@ -958,4 +959,34 @@ fn a_task_whose_workouts_are_all_missing_grants_nothing() {
     )]);
     let grants = shared_task_grants(&db).unwrap();
     assert!(grants[0].windows.is_empty());
+}
+
+/// 距离被排除时，云端汇总里能算回距离的上下坡和个人纪录一并不出；功率、课程留着。
+#[test]
+fn excluded_distance_also_strips_climb_segments_and_personal_records() {
+    let mut value = serde_json::json!({
+        "distance_meters": 5000.0,
+        "cloud_summary": {
+            "avg_power_w": 240.0,
+            "uphill_distance_m": 900.0, "uphill_seconds": 330,
+            "downhill_distance_m": 850.0, "downhill_seconds": 290,
+            "course_title": "Tempo",
+            "personal_records": {"run_5_km": 1500.0}
+        }
+    });
+    let excluded: BTreeSet<String> = ["distance_meters".to_string()].into();
+    project_workout_detail(&mut value, &excluded);
+    let cloud = value["cloud_summary"].as_object().unwrap();
+    assert!(value.get("distance_meters").is_none());
+    for key in [
+        "uphill_distance_m",
+        "uphill_seconds",
+        "downhill_distance_m",
+        "downhill_seconds",
+        "personal_records",
+    ] {
+        assert!(!cloud.contains_key(key), "{key}");
+    }
+    assert_eq!(cloud["avg_power_w"], 240.0);
+    assert_eq!(cloud["course_title"], "Tempo");
 }

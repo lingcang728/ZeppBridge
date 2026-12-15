@@ -57,3 +57,33 @@ fn empty_bp_response_is_distinct_from_unknown_payload() {
     );
     assert!(!unknown.diagnostics.is_empty());
 }
+
+/// `blood_pressure_days` 的真实形状：顶层就是数组，字段叫 `sbp` / `dbp` / `bpm`，
+/// 时间是毫秒的 `measureTime`。以前只认 `systolic` 一类别名，这种报文整条被丢掉。
+/// 数值是虚构的。
+#[test]
+fn the_days_endpoint_shape_with_sbp_and_dbp_is_read() {
+    let raw = json!([
+        {"bpm": 70, "dbp": 72, "measureTime": 1738500000000i64, "sbp": 118, "timezone": 28800, "type": 0}
+    ]);
+    let parsed = Normalizer::normalize_wellness(
+        "wellness:blood_pressure:blood_pressure_days:2025-02-01:2025-02-02",
+        &raw,
+    );
+    let value = |metric: &str| {
+        parsed
+            .metric_samples
+            .iter()
+            .find(|s| s.metric == metric)
+            .map(|s| (s.value, s.timestamp.timestamp_millis()))
+    };
+    assert_eq!(
+        value("blood_pressure_systolic"),
+        Some((118.0, 1738500000000))
+    );
+    assert_eq!(
+        value("blood_pressure_diastolic"),
+        Some((72.0, 1738500000000))
+    );
+    assert_eq!(value("blood_pressure_pulse"), Some((70.0, 1738500000000)));
+}

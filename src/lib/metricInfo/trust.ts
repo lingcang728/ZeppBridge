@@ -55,6 +55,7 @@ const TRUST: Record<string, MetricTrust> = {
   lactate_threshold: 'modeled',
   training_load: 'modeled',
   readiness: 'modeled',
+  skin_temp_deviation: 'modeled',
   body_fat_rate: 'modeled',
   muscle_mass: 'modeled',
   body_water_rate: 'modeled',

@@ -168,6 +168,31 @@ fn readiness_sentinels_are_absent_but_valid_boundaries_and_charge_survive() {
     }
 }
 
+/// `skinTempCalibrated` 是 0.01 °C 的基线偏移：fixture 里的 11 入库成 +0.11 °C；
+/// `32767` 是「没测到」，不能变成 +327.67 °C。
+#[test]
+fn skin_temperature_is_stored_as_a_deviation_in_celsius() {
+    let rows =
+        Normalizer::normalize_daily_summary(&json!({ "items": [readiness_item()] })).unwrap();
+    let row = rows
+        .iter()
+        .find(|row| row.metric == "skin_temp_deviation")
+        .unwrap();
+    assert!((row.value - 0.11).abs() < 1e-9);
+    assert_eq!(row.unit, "°C");
+
+    for (raw, expected) in [(-49, Some(-0.49)), (0, Some(0.0)), (32767, None)] {
+        let mut item = readiness_item();
+        item["value"]["skinTempCalibrated"] = json!(raw);
+        let rows = Normalizer::normalize_daily_summary(&json!({ "items": [item] })).unwrap();
+        let value = rows
+            .iter()
+            .find(|row| row.metric == "skin_temp_deviation")
+            .map(|row| row.value);
+        assert_eq!(value, expected);
+    }
+}
+
 #[test]
 fn a_baseline_of_255_is_dropped_rather_than_stored_as_a_reading() {
     let mut item = readiness_item();

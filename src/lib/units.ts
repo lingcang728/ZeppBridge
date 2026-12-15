@@ -158,5 +158,14 @@ export const bodyMassUnitLabel = (): string => (imperial() ? 'lb' : 'kg');
 export const toBodyHeight = (centimetres: number): number =>
   imperial() ? centimetres / CENTIMETRES_PER_INCH : centimetres;
 
+/**
+ * 温度**差**：°C → °C 或 °F。皮温存的是相对基线的偏移，差值换算只乘 1.8、不加 32——
+ * 加了 32 就把「比平时高 0.2 度」变成了「32.4 °F」。
+ */
+export const toTemperatureDelta = (celsius: number): number => (imperial() ? celsius * 1.8 : celsius);
+
+/** 温差的单位名：`°C` / `°F`。 */
+export const temperatureDeltaUnitLabel = (): string => (imperial() ? '°F' : '°C');
+
 /** 身高的单位名：`cm` / `in`。 */
 export const bodyHeightUnitLabel = (): string => (imperial() ? 'in' : 'cm');

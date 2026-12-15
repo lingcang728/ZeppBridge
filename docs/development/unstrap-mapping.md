@@ -45,7 +45,7 @@ unstrap 的自动备份每天写一份 `unstrap-backup-<日期>.zip`；用 Synct
 | `hrv_sdnn.csv` | 是 SDNN，但本机的 `hrv` 是 Zepp 自己的口径；带子的 SDNN 塞进去会和它混成一条线。 |
 | `stress.csv` | 本机的全天压力是按天的最小 / 平均 / 最大，逐条压力没有对应的列；从逐条值算日均是派生，不做。 |
 | `breath_rate.csv` | 本机呼吸率是按晚的一个值，逐条均值是派生。 |
-| `skin_temperature.csv` | 本机没有皮温样本指标。 |
+| `skin_temperature.csv` | 不写。Zepp 只给每晚相对基线的偏移（`skin_temp_deviation`），没有 unstrap 要的逐条皮温读数。 |
 | `activity_extended.csv` | 逐分钟热量、距离、站立等；没核对过和 Zepp 的日热量、日距离是不是同一个口径，加总当派生，不做。 |
 | `pai.csv` | 分数，不顶替 Zepp 的 PAI。 |
 | `sleep_spo2.csv` / `osa_result.csv` / `osa_event.csv` | 禁令：不从稀疏血氧反算 ODI；OSA 结果是 unstrap / 带子的算法分数。 |

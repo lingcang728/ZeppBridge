@@ -269,6 +269,7 @@ pub(crate) fn category_metric_specs(category: AiTaskCategory) -> Vec<CategoryMet
             "hrv_baseline",
             "rhr_baseline",
             "ahi_baseline",
+            "skin_temp_deviation",
             "spo2_odi",
             "spo2_night_score",
             "spo2_measured_minutes",

@@ -151,7 +151,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
             <GlyphTile :name="workoutArt" tone="activity" :size="46" />
             <div class="detail-name">
               <h1 id="workout-detail-title">{{ sportName }}</h1>
-              <p class="detail-time"><Icon name="clock" :size="14" />{{ formatDate(workout.start_time, 'dated') }} {{ formatTime(workout.start_time) }} · {{ formatClock(durationMinutes) }}<span v-if="workout.local_trim" class="trim-badge">{{ trimText.badge }}</span></p>
+              <p class="detail-time"><Icon name="clock" :size="14" />{{ formatDate(workout.start_time, 'dated') }} {{ formatTime(workout.start_time) }} · {{ formatClock(durationMinutes) }}<span v-if="workout.local_trim" class="trim-badge">{{ trimText.badge }}</span><span v-if="workout.cloud_summary?.course_title" class="trim-badge course-badge" :title="t.courseBadge">{{ workout.cloud_summary.course_title }}</span></p>
             </div>
           </div>
           <p v-if="workout.effective_type === 'strength' && !series?.strength?.sets?.length" class="footnote">{{ tools.strengthHint }}</p>
@@ -197,7 +197,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         </template>
         <template #hr-zones><WorkoutHrZonesCard v-if="hrZones" :zones="hrZones" :recovery="workout?.heart_rate_recovery" /></template>
         <template #series-status><WorkoutSeriesStatusCard :error="seriesError" @retry="loadDetail" /></template>
-        <template #decoded><WorkoutDecodedCard :decoded="decodedMetrics" /></template>
+        <template #decoded><WorkoutDecodedCard :decoded="decodedMetrics" :records="workout.cloud_summary?.personal_records" /></template>
         <template #export>
           <WorkoutExportCard
             v-model:format="activeFormat"
@@ -230,6 +230,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
 .detail-name { min-width: 0; }
 .detail-name h1 { margin: 0; overflow: hidden; color: var(--ink); font-size: clamp(22px, 2.4vw, 32px); line-height: 1.15; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
 .detail-time { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.course-badge { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .trim-badge { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: var(--fs-xs); white-space: nowrap; }
 .type-correct { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--fs-xs); }
 .footnote { margin: 6px 0 0; }

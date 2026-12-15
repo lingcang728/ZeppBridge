@@ -257,7 +257,8 @@ zeppbridge-cli races delete --id 2 --json
 ### probe
 
 `probe` 检查候选端点有没有返回内容，不导入数据：`--streams`（默认 `blood_pressure`；
-还有 `heart_rate`、`daily_summary`），`--days`（1–365，默认 7）。`--json` 只打印条数、
+还有 `heart_rate`、`daily_summary`，以及 `candidates`：别的客户端列出、ZeppBridge 还没同步的事件类型，
+比如 `skinTemp/real_data`），`--days`（1–365，默认 7）。`--json` 只打印条数、
 字段名和错误，从不打印读数。
 
 ### 退出码

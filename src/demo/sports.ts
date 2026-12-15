@@ -8,7 +8,7 @@
  */
 import { at, clamp, iso, makeRng, round, type Rng } from './rng';
 import { demoText } from './texts';
-import type { HeartRateRecovery, HeartRateZoneBucket, SwimSummary, Workout, WorkoutLapRow, WorkoutSeries } from '../types';
+import type { HeartRateRecovery, HeartRateZoneBucket, SwimSummary, Workout, WorkoutCloudSummary, WorkoutLapRow, WorkoutSeries } from '../types';
 
 const SEED = 20261207;
 const INDOOR_SEED = 20261219;
@@ -264,6 +264,39 @@ export const demoHeartRateRecovery = (workout: Workout): HeartRateRecovery | und
   const fit = workout.effective_type === 'yoga' ? 0.4 : 1;
   const drops = [21, 34, 42].map((d, i) => Math.round(d * fit + ((idMin >> i) % 4)));
   return { end_bpm: end, after: drops.map((drop, i) => ({ minutes: i + 1, bpm: end - drop, drop_bpm: drop })), source: 'all_day_heart_rate' };
+};
+
+/**
+ * 跑步 / 骑行 / 徒步的历史摘要：上下坡路段、功率、心率带；每隔几场破一次纪录（按这一场自己的配速算，对得上）。
+ */
+export const demoCloudSummary = (workout: Workout): WorkoutCloudSummary | undefined => {
+  const kind = workout.effective_type;
+  const meters = workout.distance_meters ?? 0;
+  if (!['running', 'trail_running', 'outdoor_cycling', 'hiking'].includes(kind) || meters < 1000) return undefined;
+  const seconds = (new Date(workout.end_time).getTime() - new Date(workout.start_time).getTime()) / 1000;
+  const idMin = Math.floor(Number(workout.workout_id) / 60);
+  const up = Math.round(meters * (0.18 + (idMin % 7) / 100));
+  const down = Math.round(meters * (0.16 + (idMin % 5) / 100));
+  const summary: WorkoutCloudSummary = {
+    uphill_distance_m: up,
+    uphill_seconds: Math.round((seconds * up) / meters * 1.15),
+    downhill_distance_m: down,
+    downhill_seconds: Math.round((seconds * down) / meters * 0.9),
+  };
+  if (kind === 'running' || kind === 'trail_running') {
+    summary.avg_power_w = 228 + (idMin % 31);
+    summary.max_power_w = 340 + (idMin % 57);
+    summary.external_sensors = ['Helio Strap'];
+    if (idMin % 4 === 1) {
+      const pace = seconds / meters;
+      const pb: Record<string, number> = { run_1_km: Math.round(pace * 1000 * 0.94) };
+      if (meters >= 5000) pb.run_5_km = Math.round(pace * 5000 * 0.97);
+      if (meters >= 10000) pb.run_10_km = Math.round(pace * 10000);
+      pb.run_furthest_km = Math.round(meters / 10) / 100;
+      summary.personal_records = pb;
+    }
+  }
+  return summary;
 };
 
 /**

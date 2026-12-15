@@ -422,6 +422,7 @@ impl Normalizer {
                 sport_title: None,
                 memo: None,
                 swim: None,
+                cloud_summary: None,
                 heart_rate_recovery: None,
             });
         }
@@ -596,7 +597,8 @@ impl Normalizer {
                 .map(|value| value.trim().to_owned())
                 .filter(|value| !value.is_empty());
             let swim = crate::decoder::swim_summary::history_swim_summary(object, zepp_type);
-            if title.is_none() && swim.is_none() {
+            let cloud = crate::decoder::workout_cloud_summary::history_cloud_summary(object);
+            if title.is_none() && swim.is_none() && cloud.is_none() {
                 continue;
             }
             let Some(workout_id) = first_string(
@@ -610,6 +612,7 @@ impl Normalizer {
                 WorkoutHistoryExtras {
                     title,
                     swim_json: swim.and_then(|summary| serde_json::to_string(&summary).ok()),
+                    cloud_json: cloud.and_then(|summary| serde_json::to_string(&summary).ok()),
                 },
             );
         }

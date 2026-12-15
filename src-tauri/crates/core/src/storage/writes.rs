@@ -451,12 +451,14 @@ impl Database {
         extras: Option<&crate::normalizer::WorkoutHistoryExtras>,
     ) -> Result<()> {
         self.conn.execute(
-            "UPDATE workouts SET sport_title = ?2, swim_summary_json = COALESCE(?3, swim_summary_json)
+            "UPDATE workouts SET sport_title = ?2, swim_summary_json = COALESCE(?3, swim_summary_json),
+                 cloud_summary_json = ?4
              WHERE workout_id = ?1",
             params![
                 workout_id,
                 extras.and_then(|value| value.title.as_deref()),
                 extras.and_then(|value| value.swim_json.as_deref()),
+                extras.and_then(|value| value.cloud_json.as_deref()),
             ],
         )?;
         Ok(())

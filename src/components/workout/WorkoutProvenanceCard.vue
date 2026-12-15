@@ -50,6 +50,7 @@ const imported = (workout: WorkoutMetrics) => workout.type_source === 'imported'
       <div><dt>{{ imported(workout) ? t.provenanceImportedAt : t.provenanceSynced }}</dt><dd>{{ syncBadge }}</dd></div>
       <div><dt>{{ t.provenanceRecordId }}</dt><dd>{{ workout.workout_id }}</dd></div>
       <div><dt>{{ t.provenanceDevice }}</dt><dd>{{ deviceName }}</dd></div>
+      <div v-if="workout.cloud_summary?.external_sensors?.length"><dt>{{ t.provenanceSensors }}</dt><dd>{{ workout.cloud_summary.external_sensors.join(' · ') }}</dd></div>
       <template v-if="fit.override">
         <div class="fit-row"><dt>{{ t.provenanceFit }}</dt><dd>{{ fit.override.fileName ?? '.fit' }}</dd></div>
         <div v-if="fit.override.originalDistanceM"><dt>{{ t.fitCloudDistance }}</dt><dd>{{ formatDistance(fit.override.originalDistanceM) }}</dd></div>
