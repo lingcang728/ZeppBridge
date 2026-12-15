@@ -379,6 +379,34 @@ fn unverified_notices_can_fold_into_success_when_nothing_failed() {
 }
 
 #[test]
+fn unverified_notice_outranks_a_later_empty_page() {
+    for reports in [
+        [
+            sample_report(StreamStatus::Unverified, 0, Some("跳过了读不懂的条目")),
+            sample_report(StreamStatus::Unavailable, 0, Some("响应 items 为空")),
+        ],
+        [
+            sample_report(StreamStatus::Unavailable, 0, Some("响应 items 为空")),
+            sample_report(StreamStatus::Unverified, 0, Some("跳过了读不懂的条目")),
+        ],
+    ] {
+        let aggregate = aggregate_stream_reports("heart_rate", &reports);
+        assert_eq!(aggregate.status, StreamStatus::Unverified);
+        assert_eq!(aggregate.capability, CapabilityStatus::Unverified);
+        assert_eq!(aggregate.message.as_deref(), Some("跳过了读不懂的条目"));
+    }
+
+    let only_empty = aggregate_stream_reports(
+        "heart_rate",
+        &[
+            sample_report(StreamStatus::Unavailable, 0, Some("响应 items 为空")),
+            sample_report(StreamStatus::Unavailable, 0, Some("响应 items 为空")),
+        ],
+    );
+    assert_eq!(only_empty.status, StreamStatus::Unavailable);
+}
+
+#[test]
 fn pending_details_all_failed_is_an_error() {
     let http = ZeppBridgeError::HttpStatus {
         status: 500,

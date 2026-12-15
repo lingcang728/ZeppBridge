@@ -425,7 +425,12 @@ pub(super) fn aggregate_stream_reports(stream: &str, reports: &[StreamReport]) -
             }
             StreamStatus::Unavailable | StreamStatus::Unverified => {
                 notices += 1;
-                last_notice = Some(one);
+                // 「拿到了但读不懂」比「没拿到」信息多：后面的空页不能盖掉前面的未验证页。
+                let keeps_unverified = one.status == StreamStatus::Unavailable
+                    && last_notice.is_some_and(|kept| kept.status == StreamStatus::Unverified);
+                if !keeps_unverified {
+                    last_notice = Some(one);
+                }
             }
         }
     }
