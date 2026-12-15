@@ -275,7 +275,8 @@ export const useWorkoutPresentation = (
     const none = t.value.notProvided;
     const withUnit = (value: unknown, unit: string) => (isFiniteNumber(value) ? `${numberValue(value)} ${unit}` : none);
     const cloud = item.cloud_summary;
-    const climbText = (meters: number, seconds?: number) => (isFiniteNumber(seconds) ? `${formatDistance(meters)} · ${formatClock(seconds / 60)}` : formatDistance(meters));
+    const minSec = (seconds: number) => { const whole = Math.round(seconds); const h = Math.floor(whole / 3600); const m = Math.floor((whole % 3600) / 60); const s = String(whole % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+    const climbText = (meters: number, seconds?: number) => (isFiniteNumber(seconds) ? `${formatDistance(meters)} · ${minSec(seconds)}` : formatDistance(meters));
     return [
       { label: t.value.decodedRoutePoints, value: detail.route.length ? numberValue(detail.route.length) : none, ...WORKOUT_GLYPH.route },
       { label: t.value.decodedSamples, value: detail.samples.length ? numberValue(detail.samples.length) : none, ...WORKOUT_GLYPH.samples },
