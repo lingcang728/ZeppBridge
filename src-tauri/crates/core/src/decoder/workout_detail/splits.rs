@@ -159,10 +159,41 @@ pub(super) fn parse_laps(value: Option<&Value>, start: DateTime<Utc>) -> Vec<Wor
             avg_hr: (heart_rate > 0).then_some(heart_rate as i32),
             max_hr: None,
             pool: None,
+            stats: lap_stats(&columns),
         });
         previous_elapsed = elapsed;
     }
     laps
+}
+
+/// 一行 `lap` 里手表算好的数（列号见 [`LapStats`]）。行不够宽、一样都读不出就是 `None`。
+fn lap_stats(columns: &[&str]) -> Option<LapStats> {
+    let int = |index: usize| columns.get(index)?.trim().parse::<i64>().ok();
+    let float = |index: usize| {
+        columns
+            .get(index)?
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())
+    };
+    // 毫秒列必须和第 1 列的秒数对得上（差不过 1.5 秒），对不上说明这一行的列不是这个排法。
+    let moving_ms = match (int(43), int(1)) {
+        (Some(ms), Some(seconds)) if ms > 0 && (ms - seconds * 1000).abs() <= 1500 => Some(ms),
+        _ => None,
+    };
+    let stats = LapStats {
+        kind: int(27).and_then(LapKind::from_code),
+        moving_ms,
+        pace_s_per_km: float(9)
+            .filter(|value| *value > 0.0)
+            .map(|value| (value * 1000.0 * 10.0).round() / 10.0),
+        cadence_spm: float(16).filter(|value| *value > 0.0 && *value < 300.0),
+        // 不足一圈的尾巴偶尔给出 400、700 多厘米这种没法跑出来的步幅，不收。
+        stride_cm: float(45).filter(|value| *value > 0.0 && *value <= 300.0),
+        calories_kcal: float(15).filter(|value| *value > 0.0 && *value < 10_000.0),
+    };
+    (stats != LapStats::default()).then_some(stats)
 }
 
 /// Do the laps agree with the workout they belong to?

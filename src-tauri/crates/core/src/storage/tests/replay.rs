@@ -1165,3 +1165,35 @@ fn the_acknowledged_update_letter_is_remembered_in_the_library() {
     );
     assert_eq!(db.update_notice_seen().unwrap().as_deref(), Some("3.4.0"));
 }
+
+/// 对着一份库副本重放运动摘要和明细，再把几场运动导成表格逐格核对：
+/// `ZB_SHEET_DB=<副本> ZB_SHEET_OUT=<目录> ZB_SHEET_IDS=<id,id> cargo test -p zeppbridge-core real_library_workout_sheets -- --ignored`
+#[test]
+#[ignore = "needs a copy of a real library"]
+fn real_library_workout_sheets() {
+    let (Ok(db_path), Ok(out), Ok(ids)) = (
+        std::env::var("ZB_SHEET_DB"),
+        std::env::var("ZB_SHEET_OUT"),
+        std::env::var("ZB_SHEET_IDS"),
+    ) else {
+        return;
+    };
+    let db = Database::open_migrated(std::path::Path::new(&db_path)).unwrap();
+    db.reprocess_raw_records_for_stream(Some(&["workouts", "workout_detail"]))
+        .unwrap();
+    let offset = chrono::FixedOffset::east_opt(8 * 3600).unwrap();
+    for id in ids.split(',') {
+        let series = db.get_workout_series(id).unwrap();
+        let workout = db.get_workout_detail(id).unwrap();
+        let (sheet, _) =
+            crate::workout_sheet::workout_sheet_csv(&series, workout.as_ref(), offset).unwrap();
+        std::fs::write(std::path::Path::new(&out).join(format!("{id}.csv")), sheet).unwrap();
+        if let Ok((intervals, _)) = crate::workout_sheet::workout_intervals_csv(&series, offset) {
+            std::fs::write(
+                std::path::Path::new(&out).join(format!("{id}-intervals.csv")),
+                intervals,
+            )
+            .unwrap();
+        }
+    }
+}

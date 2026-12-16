@@ -676,8 +676,8 @@ export const tauriBackend: BridgeBackend = {
     return call<ExportResult>('save_csv_export', { selection, path });
   },
 
-  saveWorkoutSplitsCsv(workoutId: string, path: string) {
-    return call<ExportResult>('save_workout_splits_csv', { workoutId, path });
+  saveWorkoutSplitsCsv(workoutId: string, path: string, intervalsOnly = false) {
+    return call<ExportResult>('save_workout_splits_csv', { workoutId, path, intervalsOnly });
   },
 
   openExternalUrl(url: string) {

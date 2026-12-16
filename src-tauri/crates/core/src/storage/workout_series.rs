@@ -3,32 +3,146 @@
 use super::*;
 
 /// 有步频的采样点：(时刻, 步/分)。和 `workout_series_summary` 用同一个合理范围。
-pub(super) fn cadence_points(samples: &[WorkoutSeriesSample]) -> Vec<(DateTime<Utc>, f64)> {
+/// 暂停期间的不算：停下来那几十秒手表还在记零碎的步子，平均进去会把这一公里的步频拉低。
+pub(super) fn cadence_points(
+    samples: &[WorkoutSeriesSample],
+    pauses: &[(DateTime<Utc>, DateTime<Utc>)],
+) -> Vec<(DateTime<Utc>, f64)> {
     samples
         .iter()
         .filter_map(|sample| {
             let cadence = sample
                 .cadence
                 .filter(|value| value.is_finite() && *value > 0.0 && *value < 300.0)?;
-            let at = DateTime::parse_from_rfc3339(&sample.timestamp).ok()?;
-            Some((at.with_timezone(&Utc), cadence))
+            let at = DateTime::parse_from_rfc3339(&sample.timestamp)
+                .ok()?
+                .with_timezone(&Utc);
+            if pauses.iter().any(|(start, end)| at >= *start && at < *end) {
+                return None;
+            }
+            Some((at, cadence))
         })
         .collect()
 }
 
+/// 有心率的采样点：(时刻, 次/分)，暂停期间的不算。
+///
+/// 公里分段存的平均心率是解码时按整段墙钟求的、还截了尾：中途停过的那一公里会被停着时
+/// 落下来的心率拉低（真实一例低了 4），其余每公里也常低 1。Zepp「公里详情」的心率是
+/// 运动中的读数四舍五入。
+pub(super) fn heart_rate_points(
+    samples: &[WorkoutSeriesSample],
+    pauses: &[(DateTime<Utc>, DateTime<Utc>)],
+) -> Vec<(DateTime<Utc>, f64)> {
+    samples
+        .iter()
+        .filter_map(|sample| {
+            let heart_rate = sample
+                .heart_rate
+                .filter(|value| (25..=250).contains(value))?;
+            let at = DateTime::parse_from_rfc3339(&sample.timestamp)
+                .ok()?
+                .with_timezone(&Utc);
+            if pauses.iter().any(|(start, end)| at >= *start && at < *end) {
+                return None;
+            }
+            Some((at, f64::from(heart_rate)))
+        })
+        .collect()
+}
+
+/// 暂停区间，解析不了的跳过。
+pub(super) fn pause_spans(pauses: &[WorkoutPause]) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
+    pauses
+        .iter()
+        .filter_map(|pause| {
+            let start = DateTime::parse_from_rfc3339(&pause.start_time).ok()?;
+            let end = DateTime::parse_from_rfc3339(&pause.end_time).ok()?;
+            (end > start).then(|| (start.with_timezone(&Utc), end.with_timezone(&Utc)))
+        })
+        .collect()
+}
+
+/// 给一个公里分段补上运动用时、按运动用时算的配速和步幅。
+///
+/// 存下来的 `duration_seconds` 是墙钟：中途按了暂停，那一公里就把停着的时间也算了进去，
+/// 配速跟着慢了一截（真实一例：第 1 公里停了 74 秒，存的是 6'35"，Zepp 是 5'20"）。
+/// 落在这一段里的暂停扣掉之后，和 Zepp「公里详情」的本段用时差不过 1 秒。
+pub(super) fn apply_moving_time(
+    split: &mut WorkoutSplitRow,
+    pauses: &[(DateTime<Utc>, DateTime<Utc>)],
+) {
+    let (Ok(start), Ok(end)) = (
+        DateTime::parse_from_rfc3339(&split.start_time),
+        DateTime::parse_from_rfc3339(&split.end_time),
+    ) else {
+        return;
+    };
+    let (start, end) = (start.with_timezone(&Utc), end.with_timezone(&Utc));
+    let paused: i64 = pauses
+        .iter()
+        .map(|(from, to)| (*to.min(&end) - *from.max(&start)).num_seconds().max(0))
+        .sum();
+    set_moving_seconds(split, split.duration_seconds - paused);
+}
+
+/// 最后不足一公里的那段：手表停表之后到运动结束之间常有几秒既不算暂停、也不算运动，
+/// 扣暂停扣不掉。整场运动用时减去前面各公里的运动用时才是它（真实一例：78 → 70 秒，
+/// Zepp 是 70.10）。只往小里改，整场用时缺失或对不上就不动。
+pub(super) fn settle_last_partial(
+    splits: &mut [WorkoutSplitRow],
+    workout_moving_seconds: Option<i64>,
+) {
+    let (Some(total), Some((last, earlier))) = (workout_moving_seconds, splits.split_last_mut())
+    else {
+        return;
+    };
+    if !last.partial {
+        return;
+    }
+    let before: i64 = earlier
+        .iter()
+        .map(|split| split.moving_seconds.unwrap_or(split.duration_seconds))
+        .sum();
+    let remaining = total - before;
+    let current = last.moving_seconds.unwrap_or(last.duration_seconds);
+    if remaining > 0 && remaining < current {
+        set_moving_seconds(last, remaining);
+    }
+}
+
+fn set_moving_seconds(split: &mut WorkoutSplitRow, moving: i64) {
+    if moving <= 0 {
+        return;
+    }
+    split.moving_seconds = Some(moving);
+    if split.distance_m > 0.0 {
+        split.pace_min_per_km = Some((moving as f64 / 60.0) / (split.distance_m / 1000.0));
+        if let Some(cadence) = split.avg_cadence_spm.filter(|value| *value > 0.0) {
+            let stride = split.distance_m * 100.0 / (moving as f64 / 60.0 * cadence);
+            split.avg_stride_cm = Some((stride * 10.0).round() / 10.0);
+        }
+    }
+}
+
 /// `[start, end)` 里步频的平均，保留一位小数；区间里一个读数都没有就是 `None`。
 pub(super) fn mean_cadence(points: &[(DateTime<Utc>, f64)], start: &str, end: &str) -> Option<f64> {
+    let mean = mean_between(points, start, end)?;
+    Some((mean * 10.0).round() / 10.0)
+}
+
+/// `[start, end)` 里读数的平均，不取整；区间里一个读数都没有就是 `None`。
+pub(super) fn mean_between(points: &[(DateTime<Utc>, f64)], start: &str, end: &str) -> Option<f64> {
     let start = DateTime::parse_from_rfc3339(start)
         .ok()?
         .with_timezone(&Utc);
     let end = DateTime::parse_from_rfc3339(end).ok()?.with_timezone(&Utc);
-    let mean = average_finite(
+    average_finite(
         points
             .iter()
             .filter(|(at, _)| *at >= start && *at < end)
-            .map(|(_, cadence)| *cadence),
-    )?;
-    Some((mean * 10.0).round() / 10.0)
+            .map(|(_, value)| *value),
+    )
 }
 
 pub(super) fn workout_series_summary(samples: &[WorkoutSeriesSample]) -> WorkoutSeriesSummary {
@@ -458,8 +572,8 @@ impl Database {
             let mut insert = self.conn.prepare(
                 "INSERT INTO workout_laps
                     (workout_id, lap_index, start_time, end_time, distance_m,
-                     duration_seconds, avg_hr, max_hr, pool_json)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                     duration_seconds, avg_hr, max_hr, pool_json, stats_json)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             )?;
             for lap in &decoded.laps {
                 insert.execute(params![
@@ -472,6 +586,7 @@ impl Database {
                     lap.avg_hr,
                     lap.max_hr,
                     lap.pool.as_ref().map(serde_json::to_string).transpose()?,
+                    lap.stats.as_ref().map(serde_json::to_string).transpose()?,
                 ])?;
             }
         }
@@ -609,25 +724,31 @@ impl Database {
         };
 
         let summary = workout_series_summary(&samples);
-        let recorded_distance_m: Option<f64> = self
+        let (recorded_distance_m, recorded_moving_seconds): (Option<f64>, Option<i64>) = self
             .conn
             .query_row(
-                "SELECT distance_meters FROM workouts_visible WHERE workout_id = ?1 LIMIT 1",
+                "SELECT distance_meters, moving_seconds FROM workouts_visible WHERE workout_id = ?1 LIMIT 1",
                 [workout_id],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?
-            .flatten();
+            .unwrap_or((None, None));
         let climbs = crate::workout_climbs::detect_climbs(&samples, recorded_distance_m);
 
         let mut splits = self.load_workout_splits(workout_id)?;
         let mut laps = self.load_workout_laps(workout_id)?;
         // 分段和记圈本身不存步频；按它们的起止时间从逐点采样里求平均。
-        // 交给 AI 的间歇课「每段步频」就是这样来的（2026-11 来信）。
-        let cadence_at = cadence_points(&samples);
+        let spans = pause_spans(&pauses);
+        let cadence_at = cadence_points(&samples, &spans);
+        let heart_rate_at = heart_rate_points(&samples, &spans);
         for split in &mut splits {
             split.avg_cadence_spm = mean_cadence(&cadence_at, &split.start_time, &split.end_time);
+            if let Some(mean) = mean_between(&heart_rate_at, &split.start_time, &split.end_time) {
+                split.avg_hr = Some(mean.round() as i32);
+            }
+            apply_moving_time(split, &spans);
         }
+        settle_last_partial(&mut splits, recorded_moving_seconds);
         for lap in &mut laps {
             lap.avg_cadence_spm = mean_cadence(&cadence_at, &lap.start_time, &lap.end_time);
         }
@@ -807,7 +928,7 @@ impl Database {
     pub(super) fn load_workout_laps(&self, workout_id: &str) -> Result<Vec<WorkoutLapRow>> {
         let mut stmt = self.conn.prepare(
             "SELECT lap_index, start_time, end_time, distance_m, duration_seconds,
-                    avg_hr, max_hr, pool_json
+                    avg_hr, max_hr, pool_json, stats_json
              FROM workout_laps_shown WHERE workout_id = ?1 ORDER BY lap_index",
         )?;
         let rows = stmt.query_map([workout_id], |row| {
@@ -822,6 +943,9 @@ impl Database {
                 avg_cadence_spm: None,
                 pool: row
                     .get::<_, Option<String>>(7)?
+                    .and_then(|text| serde_json::from_str(&text).ok()),
+                stats: row
+                    .get::<_, Option<String>>(8)?
                     .and_then(|text| serde_json::from_str(&text).ok()),
             })
         })?;
@@ -848,6 +972,8 @@ impl Database {
                 elevation_loss_m: row.get(9)?,
                 partial: row.get::<_, i64>(10)? != 0,
                 avg_cadence_spm: None,
+                moving_seconds: None,
+                avg_stride_cm: None,
             })
         })?;
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)

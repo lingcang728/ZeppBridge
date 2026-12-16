@@ -205,6 +205,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
             :exported-note="exportedNote"
             :action-error="actionError"
             :has-splits="Boolean((series?.splits.length ?? 0) > 0 || (series?.laps.length ?? 0) > 0)"
+            :has-intervals="Boolean(series?.laps.some((lap) => lap.stats?.kind))"
             @export="exportRecord"
             @save-splits-csv="saveSplitsCsv"
           />

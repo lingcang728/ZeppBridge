@@ -408,6 +408,7 @@ fn read_lap(message: &Message, index: i32) -> Option<WorkoutLap> {
         avg_hr: number(message, mesgdef::Lap::AVG_HEART_RATE).map(|value| value as i32),
         max_hr: number(message, mesgdef::Lap::MAX_HEART_RATE).map(|value| value as i32),
         pool: None,
+        stats: None,
     })
 }
 

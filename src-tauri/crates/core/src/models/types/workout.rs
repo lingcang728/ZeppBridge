@@ -292,10 +292,17 @@ pub struct WorkoutSplitRow {
     pub elevation_gain_m: Option<f64>,
     pub elevation_loss_m: Option<f64>,
     pub partial: bool,
-    /// 这一段里逐点步频（步/分）的平均，只算大于 0 的读数。没有逐点步频
-    /// 就是 `None`——不拿整次运动的平均顶替，也不写 0。
+    /// 这一段里逐点步频（步/分）的平均，只算大于 0 的读数，暂停期间的不算。
+    /// 没有逐点步频就是 `None`——不拿整次运动的平均顶替，也不写 0。
     #[serde(default)]
     pub avg_cadence_spm: Option<f64>,
+    /// 本段运动用时：`duration_seconds`（墙钟）减去落在这一段里的暂停。Zepp「公里详情」的
+    /// 「本段用时」就是它；`pace_min_per_km` 也按它算。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moving_seconds: Option<i64>,
+    /// 本段步幅（厘米）= 距离 ÷（运动用时 × 平均步频），和 Zepp「公里详情」的步幅同一个算法。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avg_stride_cm: Option<f64>,
 }
 
 /// 手表自己记的一圈，从库里读出来的形状。
@@ -318,6 +325,9 @@ pub struct WorkoutLapRow {
     /// 泳池里的一趟才有：泳姿、划水次数、SWOLF、每划距离、这一趟之后的池边休息。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pool: Option<crate::decoder::PoolLength>,
+    /// 手表给这一圈算好的运动用时、配速、步频、步幅、消耗，以及间歇课的段落类型。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<crate::decoder::LapStats>,
 }
 
 /// 力量训练的一组明细（来自云端 detail `lap` 62 列）。

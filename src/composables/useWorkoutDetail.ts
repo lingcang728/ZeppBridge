@@ -190,7 +190,8 @@ export const useWorkoutDetail = (workoutId: Ref<string>) => {
     finally { exportBusy.value = false; }
   };
 
-  const saveSplitsCsv = async () => {
+  /* 整份表格（摘要 + 公里详情 + 间歇详情 + 计圈），或 intervalsOnly 时只有间歇详情一张表。 */
+  const saveSplitsCsv = async (intervalsOnly = false) => {
     if (!workout.value || exportBusy.value || !isTauri()) return;
     const exportWorkoutId = workout.value.workout_id;
     actionError.value = null;
@@ -203,13 +204,13 @@ export const useWorkoutDetail = (workoutId: Ref<string>) => {
     try {
       const dateStamp = workout.value.start_time.slice(0, 10) || exportWorkoutId;
       const path = await showSaveDialog({
-        title: t.value.saveSplitsCsvDialog,
-        defaultPath: `ZeppBridge-${dateStamp}-splits.csv`,
+        title: intervalsOnly ? t.value.saveIntervalsCsvDialog : t.value.saveSplitsCsvDialog,
+        defaultPath: `ZeppBridge-${dateStamp}-${intervalsOnly ? 'intervals' : 'splits'}.csv`,
         filters: [{ name: 'CSV', extensions: ['csv'] }],
       });
       if (!path || typeof path !== 'string') return;
-      const result = await tauriApi.saveWorkoutSplitsCsv(exportWorkoutId, path);
-      exportedNote.value = t.value.savedSplitsCsv(result.record_count);
+      const result = await tauriApi.saveWorkoutSplitsCsv(exportWorkoutId, path, intervalsOnly);
+      exportedNote.value = intervalsOnly ? t.value.savedIntervalsCsv(result.record_count) : t.value.savedSplitsCsv(result.record_count);
     } catch (cause) { actionError.value = toUserMessage(cause, t.value.exportFailed); }
     finally { exportBusy.value = false; }
   };

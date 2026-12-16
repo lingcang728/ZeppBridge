@@ -157,6 +157,70 @@ pub struct WorkoutLap {
     /// 泳池里的一趟才有：泳姿、划水、池边休息。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pool: Option<PoolLength>,
+    /// 手表给这一圈算好的数和间歇课的段落类型（`lap` 行的固定列）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<LapStats>,
+}
+
+/// 间歇课里一段的类型：`lap` 第 27 列。
+///
+/// 对着 Zepp App「间歇详情」的类型列逐行核过（800 m 间歇 12 段、金字塔法特莱克 15 段）：
+/// 1 热身、2 训练、3 休息、4 放松、5 恢复。手动按圈、按距离自动分段的圈这一列是 -1 或 0，
+/// 不是间歇段。
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum LapKind {
+    Warmup,
+    Work,
+    Rest,
+    Cooldown,
+    Recovery,
+}
+
+impl LapKind {
+    pub fn from_code(code: i64) -> Option<Self> {
+        match code {
+            1 => Some(Self::Warmup),
+            2 => Some(Self::Work),
+            3 => Some(Self::Rest),
+            4 => Some(Self::Cooldown),
+            5 => Some(Self::Recovery),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Warmup => "warmup",
+            Self::Work => "work",
+            Self::Rest => "rest",
+            Self::Cooldown => "cooldown",
+            Self::Recovery => "recovery",
+        }
+    }
+}
+
+/// 手表给一圈算好的数，和 Zepp App 计圈 / 间歇详情里那一行一致。
+///
+/// 列号对着真实库 37 场、372 行圈核过（60 / 62 / 66 / 70 列宽都一样）：
+/// 本段用时 = 第 43 列毫秒（和第 1 列的秒数差不过 1 秒）；配速 = 第 9 列秒/米 × 1000；
+/// 步频 = 第 16 列；步幅 = 第 45 列厘米（和「距离 ÷ 时间 ÷ 步频」算出来的对得上）；
+/// 消耗 = 第 15 列千卡。读不出、或是 -1 / 0 这种「没测到」的就是 `None`。
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct LapStats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<LapKind>,
+    /// 本段运动用时（不含暂停），毫秒。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moving_ms: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pace_s_per_km: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cadence_spm: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stride_cm: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calories_kcal: Option<f64>,
 }
 
 /// Altitude has to move by at least this much before it counts as climbing.

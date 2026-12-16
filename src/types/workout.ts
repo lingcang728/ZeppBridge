@@ -102,6 +102,19 @@ export interface WorkoutCloudSummary {
   /** 键原样来自云端，单位在键名里（见 lib/personalRecords）。 */
   personal_records?: Record<string, number>;
   external_sensors?: string[];
+  /** 运动时的天气（Zepp 首屏地图下方那一行）。 */
+  weather?: WorkoutWeather;
+}
+
+/** 运动时的天气；云端没给的项不出现。风向是风吹来的方向，罗盘缩写。 */
+export interface WorkoutWeather {
+  temperature_c?: number;
+  humidity_pct?: number;
+  wind_speed_kmh?: number;
+  wind_level?: number;
+  wind_direction?: 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW';
+  /** Zepp 天气图标编号，原样。 */
+  condition_code?: number;
 }
 
 export interface SwimSummary {
@@ -293,6 +306,22 @@ export interface WorkoutLapRow {
   avg_cadence_spm?: number | null;
   /** Pool swimming only: stroke, stroke count, SWOLF and the rest at the wall after this length. */
   pool?: WorkoutPoolLength | null;
+  /** What the watch computed for this lap, plus the segment type of an interval session. */
+  stats?: WorkoutLapStats | null;
+}
+
+/** Interval segment type (Zepp: 热身 / 训练 / 休息 / 放松 / 恢复). */
+export type WorkoutLapKind = 'warmup' | 'work' | 'rest' | 'cooldown' | 'recovery';
+
+/** Per-lap numbers the watch computed; a field is absent when the watch did not record it. */
+export interface WorkoutLapStats {
+  /** Present only on interval-session segments; manual and auto laps have none. */
+  kind?: WorkoutLapKind;
+  moving_ms?: number;
+  pace_s_per_km?: number;
+  cadence_spm?: number;
+  stride_cm?: number;
+  calories_kcal?: number;
 }
 
 /** One pool length; a field is absent when the watch did not record it. */
@@ -325,6 +354,10 @@ export interface WorkoutSplitRow {
   partial: boolean;
   /** Mean of per-point cadence inside the split (steps/min); null without samples. */
   avg_cadence_spm?: number | null;
+  /** Wall-clock duration minus pauses inside the split; `pace_min_per_km` uses it. */
+  moving_seconds?: number;
+  /** distance ÷ (moving time × cadence), the same formula as Zepp's per-km stride. */
+  avg_stride_cm?: number;
 }
 
 export interface WorkoutSeriesSummary {

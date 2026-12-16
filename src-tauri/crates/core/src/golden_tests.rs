@@ -188,6 +188,7 @@ fn pool(db: &Database, id: &str, start: DateTime<Utc>) {
             rest_after_seconds: rest,
             ..Default::default()
         }),
+        stats: None,
     };
     db.replace_workout_series(
         id,

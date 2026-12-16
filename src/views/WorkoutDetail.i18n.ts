@@ -149,6 +149,9 @@ export const workoutDetailMessages = defineMessages(
     saveSplitsCsv: '保存分段表格 (.csv)',
     saveSplitsCsvDialog: '保存分段与计圈 CSV',
     savedSplitsCsv: (rows: number) => `分段表格已保存（${rows} 行），可直接用 Excel 打开`,
+    saveIntervalsCsv: '只保存间歇表 (.csv)',
+    saveIntervalsCsvDialog: '保存间歇详情 CSV',
+    savedIntervalsCsv: (rows: number) => `间歇表已保存（${rows} 段），可直接用 Excel 打开`,
     exportFailed: '导出失败',
 
     preparing: '正在准备…',
@@ -332,6 +335,9 @@ export const workoutDetailMessages = defineMessages(
     saveSplitsCsv: 'Save splits table (.csv)',
     saveSplitsCsvDialog: 'Save splits & laps CSV',
     savedSplitsCsv: (rows: number) => `Splits CSV saved (${rows} rows) — ready for Excel`,
+    saveIntervalsCsv: 'Save intervals only (.csv)',
+    saveIntervalsCsvDialog: 'Save interval details CSV',
+    savedIntervalsCsv: (rows: number) => `Intervals CSV saved (${rows} segments) — ready for Excel`,
     exportFailed: 'Export failed',
 
     preparing: 'Preparing…',
@@ -515,6 +521,9 @@ export const workoutDetailMessages = defineMessages(
     saveSplitsCsv: 'Guardar tabla de parciales (.csv)',
     saveSplitsCsvDialog: 'Guardar CSV de parciales y vueltas',
     savedSplitsCsv: (rows: number) => `CSV de parciales guardado (${rows} filas), listo para Excel`,
+    saveIntervalsCsv: 'Guardar solo intervalos (.csv)',
+    saveIntervalsCsvDialog: 'Guardar CSV de intervalos',
+    savedIntervalsCsv: (rows: number) => `CSV de intervalos guardado (${rows} tramos), listo para Excel`,
     exportFailed: 'La exportación falló',
 
     preparing: 'Preparando…',

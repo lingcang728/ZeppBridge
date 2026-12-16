@@ -157,6 +157,7 @@ fn try_parse(
                 swim_ms: Some(swim_ms),
                 rest_after_seconds: None,
             }),
+            stats: None,
         });
     }
     // 最后一趟后面那截「休息」是等着按结束，不是组间歇。

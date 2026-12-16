@@ -280,10 +280,76 @@ fn each_split_gets_the_cadence_measured_inside_it() {
             ..Default::default()
         })
         .collect();
-    let points = super::super::workout_series::cadence_points(&samples);
+    let points = super::super::workout_series::cadence_points(&samples, &[]);
     assert_eq!(mean_cadence(&points, &at(0), &at(60)), Some(172.0));
     assert_eq!(mean_cadence(&points, &at(60), &at(120)), Some(150.0));
     assert_eq!(mean_cadence(&points, &at(120), &at(180)), None);
+}
+
+/// 中途按了暂停的那一公里：本段用时扣掉暂停，配速和步幅按运动用时算，
+/// 暂停期间的零碎步频不平均进去（和 Zepp「公里详情」对得上）。
+#[test]
+fn a_paused_kilometre_reports_moving_time_pace_and_stride() {
+    use super::super::workout_series::{
+        apply_moving_time, cadence_points, heart_rate_points, mean_between,
+    };
+    let base = Utc.with_ymd_and_hms(2026, 7, 1, 9, 0, 0).unwrap();
+    let at = |second: i64| (base + chrono::Duration::seconds(second)).to_rfc3339();
+    // 400 秒墙钟，其中 100–170 秒停着。
+    let pauses = vec![(
+        base + chrono::Duration::seconds(100),
+        base + chrono::Duration::seconds(170),
+    )];
+    let samples: Vec<WorkoutSeriesSample> = (0..400)
+        .step_by(10)
+        .map(|second| WorkoutSeriesSample {
+            timestamp: at(second),
+            cadence: Some(if (100..170).contains(&second) {
+                40.0
+            } else {
+                165.0
+            }),
+            // 跑着时 150 / 151 交替（平均 150.5，四舍五入 151）；停着时掉到 110。
+            heart_rate: Some(if (100..170).contains(&second) {
+                110
+            } else if second % 20 == 0 {
+                150
+            } else {
+                151
+            }),
+            ..Default::default()
+        })
+        .collect();
+    let points = cadence_points(&samples, &pauses);
+    let mut split = WorkoutSplitRow {
+        index: 1,
+        start_time: at(0),
+        end_time: at(400),
+        distance_m: 1000.0,
+        duration_seconds: 400,
+        pace_min_per_km: Some(400.0 / 60.0),
+        avg_hr: None,
+        max_hr: None,
+        elevation_gain_m: None,
+        elevation_loss_m: None,
+        partial: false,
+        avg_cadence_spm: mean_cadence(&points, &at(0), &at(400)),
+        moving_seconds: None,
+        avg_stride_cm: None,
+    };
+    assert_eq!(split.avg_cadence_spm, Some(165.0), "暂停期间的步频不算");
+    let heart_rate = mean_between(&heart_rate_points(&samples, &pauses), &at(0), &at(400));
+    assert_eq!(
+        heart_rate.map(f64::round),
+        Some(151.0),
+        "暂停期间的心率不算，四舍五入"
+    );
+    apply_moving_time(&mut split, &pauses);
+    assert_eq!(split.moving_seconds, Some(330));
+    assert_eq!(split.pace_min_per_km, Some(5.5));
+    // 1000 m ÷ (5.5 分 × 165 步/分) = 110.2 cm
+    assert_eq!(split.avg_stride_cm, Some(110.2));
+    assert_eq!(split.duration_seconds, 400, "墙钟时长原样留着");
 }
 
 #[test]
@@ -854,4 +920,44 @@ fn resting_hr_prefers_the_readiness_value_the_zepp_app_shows() {
     assert_eq!(values, vec![52.0, 50.0], "没有准备度的日子仍用睡眠汇总的值");
     assert_eq!(series[0].days_with_data, 2);
     assert_eq!(db.get_health_overview().unwrap().resting_hr, Some(50));
+}
+
+/// 最后不足一公里的那段按「整场运动用时 − 前面各公里」收口，只往小里改。
+#[test]
+fn the_trailing_partial_split_is_settled_against_the_workout_moving_time() {
+    use super::super::workout_series::settle_last_partial;
+    let row = |index: i32, distance_m: f64, seconds: i64, partial: bool| WorkoutSplitRow {
+        index,
+        start_time: String::new(),
+        end_time: String::new(),
+        distance_m,
+        duration_seconds: seconds,
+        pace_min_per_km: None,
+        avg_hr: None,
+        max_hr: None,
+        elevation_gain_m: None,
+        elevation_loss_m: None,
+        partial,
+        avg_cadence_spm: Some(160.0),
+        moving_seconds: Some(seconds),
+        avg_stride_cm: None,
+    };
+    let mut splits = vec![row(1, 1000.0, 300, false), row(2, 200.0, 70, true)];
+    settle_last_partial(&mut splits, Some(360));
+    assert_eq!(splits[1].moving_seconds, Some(60));
+    assert_eq!(splits[1].pace_min_per_km, Some(5.0));
+    assert_eq!(splits[1].avg_stride_cm, Some(125.0));
+    assert_eq!(splits[0].moving_seconds, Some(300), "整公里不动");
+
+    // 整场用时比分段加起来还长（比如裁剪过）：不往大里改。
+    let mut longer = vec![row(1, 1000.0, 300, false), row(2, 200.0, 70, true)];
+    settle_last_partial(&mut longer, Some(400));
+    assert_eq!(longer[1].moving_seconds, Some(70));
+
+    // 最后一段是整公里、或不知道整场用时：都不动。
+    let mut whole = vec![row(1, 1000.0, 300, false), row(2, 1000.0, 310, false)];
+    settle_last_partial(&mut whole, Some(500));
+    assert_eq!(whole[1].moving_seconds, Some(310));
+    settle_last_partial(&mut splits, None);
+    assert_eq!(splits[1].moving_seconds, Some(60));
 }

@@ -10,9 +10,9 @@ import { isTauri } from '../../composables/useTauriApi';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
 
-defineProps<{ exportBusy: boolean; exportedNote: string | null; actionError: string | null; hasSplits?: boolean }>();
+defineProps<{ exportBusy: boolean; exportedNote: string | null; actionError: string | null; hasSplits?: boolean; hasIntervals?: boolean }>();
 const format = defineModel<ExportFormat>('format', { required: true });
-const emit = defineEmits<{ export: []; saveSplitsCsv: [] }>();
+const emit = defineEmits<{ export: []; saveSplitsCsv: [intervalsOnly: boolean] }>();
 const t = useMessages(workoutDetailMessages);
 const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
 </script>
@@ -31,7 +31,8 @@ const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
       @update:model-value="(value) => { format = value as ExportFormat; }"
     />
     <button class="button primary wide" type="button" :disabled="exportBusy" @click="emit('export')"><GlyphTile name="cloud-output" :size="20" />{{ format === 'fit' ? t.saveFit : t.exportGo(format.toUpperCase()) }}</button>
-    <button v-if="hasSplits && isTauri()" class="button secondary wide splits-btn" type="button" :disabled="exportBusy" @click="emit('saveSplitsCsv')"><Icon name="table" :size="15" />{{ t.saveSplitsCsv }}</button>
+    <button v-if="hasSplits && isTauri()" class="button secondary wide splits-btn" type="button" :disabled="exportBusy" @click="emit('saveSplitsCsv', false)"><Icon name="table" :size="15" />{{ t.saveSplitsCsv }}</button>
+    <button v-if="hasIntervals && isTauri()" class="button secondary wide splits-btn" type="button" :disabled="exportBusy" @click="emit('saveSplitsCsv', true)"><Icon name="table" :size="15" />{{ t.saveIntervalsCsv }}</button>
     <p v-if="exportedNote" class="action-note ok" role="status"><Icon name="circle-check" :size="13" />{{ exportedNote }}</p>
     <p v-if="actionError" class="action-note bad" role="alert"><Icon name="warning" :size="13" />{{ actionError }}</p>
   </section>

@@ -1866,6 +1866,14 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(65, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v66：手表给每一圈算好的运动用时、配速、步频、步幅、消耗和间歇课的段落类型
+        // （`decoder::LapStats` 的 JSON）。导入的圈是 NULL。已有的库靠重放原始报文补上。
+        self.ensure_table_columns("workout_laps", &[("stats_json", "TEXT")])?;
+        self.conn.execute_batch("PRAGMA user_version = 66;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(66, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

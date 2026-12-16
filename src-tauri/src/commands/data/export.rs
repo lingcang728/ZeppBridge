@@ -148,20 +148,37 @@ pub async fn save_csv_export(
     })
 }
 
-/// 运动详情「导出分段表格」：把单次运动的每公里分段与计圈/泳池逐趟写成带 BOM 的 CSV，供 Excel 直接打开。
+/// 运动详情「导出分段表格」：整场摘要、公里详情、间歇详情、计圈 / 泳池逐趟写成一份带 BOM 的
+/// CSV，供 Excel 直接打开（格式见 `zeppbridge_core::workout_sheet`）。`intervals_only` 时只导
+/// 间歇详情一张表。
 #[tauri::command]
 pub async fn save_workout_splits_csv(
     state: tauri::State<'_, AppState>,
     workout_id: String,
     path: String,
+    intervals_only: Option<bool>,
 ) -> std::result::Result<ExportResult, AppError> {
     let path = validate_csv_path(&path)?;
-    let series = spawn_independent_read(state.data_dir.clone(), move |db| {
-        db.get_workout_series(&workout_id)
+    let (series, workout) = spawn_independent_read(state.data_dir.clone(), move |db| {
+        let series = db.get_workout_series(&workout_id)?;
+        let workout = db.get_workout_detail(&workout_id)?;
+        Ok((series, workout))
     })
     .await?;
-    let (text, rows) = zeppbridge_core::export_formats::to_workout_splits_csv(&series)
-        .map_err(|message| AppError::new("err.export.empty_range", message))?;
+    // 摘要和各行起止写成运动那一刻本机的当地时间，和界面上显示的一致。
+    let start = workout
+        .as_ref()
+        .map(|workout| workout.start_time)
+        .unwrap_or_else(Utc::now);
+    let offset =
+        *<chrono::Local as chrono::TimeZone>::from_utc_datetime(&chrono::Local, &start.naive_utc())
+            .offset();
+    let built = if intervals_only.unwrap_or(false) {
+        zeppbridge_core::workout_sheet::workout_intervals_csv(&series, offset)
+    } else {
+        zeppbridge_core::workout_sheet::workout_sheet_csv(&series, workout.as_ref(), offset)
+    };
+    let (text, rows) = built.map_err(|message| AppError::new("err.export.empty_range", message))?;
     let bytes = text.len();
     let target = path.clone();
     crate::commands::join_blocking(

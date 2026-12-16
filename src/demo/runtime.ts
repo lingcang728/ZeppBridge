@@ -308,7 +308,8 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     save_workout_splits_csv: (a: Record<string, unknown>) => {
       const w = data.workouts.find(item => item.workout_id === a.workoutId);
       const s = w ? demoWorkoutSeries(w) : null;
-      const rows = (s?.splits.length ?? 0) + (s?.laps.length ?? 0);
+      const intervals = s?.laps.filter(lap => lap.stats?.kind).length ?? 0;
+      const rows = a.intervalsOnly ? intervals : (s?.splits.length ?? 0) + (s?.laps.length ?? 0);
       return { path: String(a.path || 'ZeppBridge-splits.csv'), record_count: Math.max(rows, 1), bytes: Math.max(rows, 1) * 96 + 180, generated_at: new Date().toISOString() };
     },
     unstrap_folder: (a: Record<string, unknown>) => {

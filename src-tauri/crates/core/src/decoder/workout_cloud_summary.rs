@@ -12,7 +12,9 @@
 //! - `extDevDataList`：这一场连着的外接设备（比如当心率源的 Helio Strap），只留名字，
 //!   不留设备地址。
 //!
-//! 没收、等核对的：`weatherInfo`（六个数，编码没核过）、`averageRTPC` 一组（含义没核过）、
+//! - `weatherInfo`：运动时的天气，六个数，见 [`WorkoutWeather`]。
+//!
+//! 没收、等核对的：`averageRTPC` 一组（含义没核过）、
 //! `target_type` / `target_value`（类型编号没核过）、`lactateThresholdUpdateFlag`（3 / 7 的含义没核过）。
 
 use serde::{Deserialize, Serialize};
@@ -49,6 +51,71 @@ pub struct WorkoutCloudSummary {
     /// 这一场连着的外接设备名字。
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_sensors: Vec<String>,
+    /// 运动时的天气（Zepp 首屏地图下方那一行）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weather: Option<WorkoutWeather>,
+}
+
+/// 运动时的天气：历史摘要的 `weatherInfo`，形如 `"28,21,26,4,0,81"`。
+///
+/// 六个数对着本机真实库 333 条和 Zepp App 首屏 8 张截图逐个核过：
+///
+/// | 位 | 含义 | 核法 |
+/// |---|---|---|
+/// | 0 | 天气图标编号 | 3 晴、0 白天多云、4 阴、28 夜间晴、26 夜间多云；其余编号没见过图，原样留着 |
+/// | 1 | 气温 °C | 截图 8/8 一致 |
+/// | 2 | 风速 km/h | 截图 8/8 一致 |
+/// | 3 | 风力等级 | 和风速按蒲福风级一一对应（1 级 1–6、2 级 6–12、3 级 12–18、4 级 20–29、5 级 30–33） |
+/// | 4 | 风向 | 0 北风起顺时针每 45° 一档：0 北、1 东北、2 东、3 东南、4 南、5 西南、6 西、7 西北，截图 8/8 一致 |
+/// | 5 | 相对湿度 % | 截图 8/8 一致 |
+///
+/// 风向存成罗盘缩写（`N` / `NE` / …，指风吹来的方向），界面和导出各自按语言显示。
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct WorkoutWeather {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature_c: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub humidity_pct: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wind_speed_kmh: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wind_level: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wind_direction: Option<String>,
+    /// Zepp 的天气图标编号，原样。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition_code: Option<i32>,
+}
+
+const WIND_DIRECTIONS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+/// 读 `weatherInfo`。不是六个数、或者温度和湿度都读不出（空串、`null`）就是 `None`。
+pub fn parse_weather_info(text: &str) -> Option<WorkoutWeather> {
+    let values: Vec<Option<f64>> = text
+        .split(',')
+        .map(|part| part.trim().parse::<f64>().ok().filter(|v| v.is_finite()))
+        .collect();
+    if values.len() != 6 {
+        return None;
+    }
+    let temperature_c = values[1].filter(|v| (-60.0..=60.0).contains(v));
+    let humidity_pct = values[5].filter(|v| (0.0..=100.0).contains(v));
+    if temperature_c.is_none() && humidity_pct.is_none() {
+        return None;
+    }
+    let wind_speed_kmh = values[2].filter(|v| (0.0..=300.0).contains(v));
+    Some(WorkoutWeather {
+        temperature_c,
+        humidity_pct,
+        wind_speed_kmh,
+        wind_level: values[3]
+            .filter(|v| (0.0..=17.0).contains(v) && wind_speed_kmh.is_some())
+            .map(|v| v as i32),
+        wind_direction: values[4]
+            .filter(|v| v.fract() == 0.0 && (0.0..8.0).contains(v) && wind_speed_kmh.is_some())
+            .map(|v| WIND_DIRECTIONS[v as usize].to_owned()),
+        condition_code: values[0].filter(|v| *v >= 0.0).map(|v| v as i32),
+    })
 }
 
 fn number(object: &Map<String, Value>, key: &str) -> Option<f64> {
@@ -118,6 +185,10 @@ pub fn history_cloud_summary(object: &Map<String, Value>) -> Option<WorkoutCloud
             .map(str::to_owned),
         personal_records,
         external_sensors,
+        weather: object
+            .get("weatherInfo")
+            .and_then(Value::as_str)
+            .and_then(parse_weather_info),
     };
     (summary != WorkoutCloudSummary::default()).then_some(summary)
 }
@@ -161,6 +232,30 @@ mod tests {
         assert!(!encoded.contains("AABBCC"), "设备地址不能存");
     }
 
+    /// 截图核对过的两条（数值照截图，和真实摘要同形）。
+    #[test]
+    fn reads_weather_info() {
+        let summary =
+            history_cloud_summary(&object(json!({ "weatherInfo": "4,21,9,2,1,74" }))).unwrap();
+        assert_eq!(
+            summary.weather,
+            Some(WorkoutWeather {
+                temperature_c: Some(21.0),
+                humidity_pct: Some(74.0),
+                wind_speed_kmh: Some(9.0),
+                wind_level: Some(2),
+                wind_direction: Some("NE".to_owned()),
+                condition_code: Some(4),
+            })
+        );
+        let west = parse_weather_info("3,35,5,1,6,54").unwrap();
+        assert_eq!(west.wind_direction.as_deref(), Some("W"));
+        assert_eq!(west.temperature_c, Some(35.0));
+        assert_eq!(parse_weather_info(""), None);
+        assert_eq!(parse_weather_info("1,2,3"), None);
+        assert_eq!(parse_weather_info("0,x,3,1,9,y"), None);
+    }
+
     #[test]
     fn sentinels_and_empty_strings_are_nothing() {
         assert_eq!(
@@ -168,7 +263,7 @@ mod tests {
                 "average_power": -1.0, "max_power": -1.0,
                 "distance_ascend": -1, "climb_dis_ascend_time": -1,
                 "climb_dis_descend": -1, "climb_dis_descend_time": -1,
-                "course_title": "", "pb": "", "extDevDataList": ""
+                "course_title": "", "pb": "", "extDevDataList": "", "weatherInfo": ""
             }))),
             None
         );

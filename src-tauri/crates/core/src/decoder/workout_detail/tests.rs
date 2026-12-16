@@ -941,3 +941,102 @@ fn memo_reads_only_the_summary_of_the_json_note() {
     let plain = serde_json::json!({"data": {"trackid": 1_700_000_000, "memo": "easy run"}});
     assert_eq!(memo_summary(&plain).as_deref(), Some("easy run"));
 }
+
+/// 一行 60 列的 `lap`：间歇课一段。数值是虚构的，列的位置照真实报文。
+fn interval_row(
+    index: usize,
+    seconds: i64,
+    metres: i64,
+    hr: i64,
+    elapsed: i64,
+    kind: i64,
+) -> String {
+    let mut columns = vec!["0".to_owned(); 60];
+    columns[0] = index.to_string();
+    columns[1] = seconds.to_string();
+    columns[2] = metres.to_string();
+    columns[3] = "s00000000000".to_owned();
+    columns[4] = hr.to_string();
+    columns[5] = elapsed.to_string();
+    columns[6] = "-20000".to_owned();
+    columns[9] = format!("{:.3}", seconds as f64 / metres as f64);
+    columns[15] = "21".to_owned();
+    columns[16] = "172".to_owned();
+    columns[27] = kind.to_string();
+    columns[43] = (seconds * 1000 + 480).to_string();
+    columns[45] = "138".to_owned();
+    columns.join(",")
+}
+
+#[test]
+fn interval_laps_carry_kind_and_watch_stats() {
+    let rows = [
+        interval_row(0, 300, 900, 130, 300, 1),
+        interval_row(1, 100, 400, 170, 400, 2),
+        interval_row(2, 60, 100, 150, 460, 3),
+        interval_row(3, 120, 400, 140, 580, 4),
+    ];
+    let raw = json!({
+        "trackid": 1_700_000_000i64,
+        "time": "0;580;",
+        "heart_rate": "0,150;580,2;",
+        "lap": rows.join(";"),
+    });
+    let decoded = decode_workout_detail(&raw, None, Some(1800.0)).unwrap();
+    assert_eq!(decoded.laps.len(), 4);
+    let kinds: Vec<_> = decoded
+        .laps
+        .iter()
+        .map(|lap| lap.stats.as_ref().and_then(|stats| stats.kind))
+        .collect();
+    assert_eq!(
+        kinds,
+        vec![
+            Some(LapKind::Warmup),
+            Some(LapKind::Work),
+            Some(LapKind::Rest),
+            Some(LapKind::Cooldown)
+        ]
+    );
+    let work = decoded.laps[1].stats.as_ref().unwrap();
+    assert_eq!(work.moving_ms, Some(100_480));
+    assert_eq!(work.pace_s_per_km, Some(250.0));
+    assert_eq!(work.cadence_spm, Some(172.0));
+    assert_eq!(work.stride_cm, Some(138.0));
+    assert_eq!(work.calories_kcal, Some(21.0));
+}
+
+#[test]
+fn manual_laps_have_stats_but_no_kind() {
+    let mut row = interval_row(0, 300, 1000, 150, 300, -1);
+    // 尾巴上那种没法跑出来的步幅不收；毫秒和秒对不上也不收。
+    let mut columns: Vec<String> = row.split(',').map(str::to_owned).collect();
+    columns[45] = "745".to_owned();
+    columns[43] = "9000".to_owned();
+    row = columns.join(",");
+    let raw = json!({
+        "trackid": 1_700_000_000i64,
+        "time": "0;300;",
+        "heart_rate": "0,150;300,2;",
+        "lap": row,
+    });
+    let decoded = decode_workout_detail(&raw, None, Some(1000.0)).unwrap();
+    let stats = decoded.laps[0].stats.as_ref().unwrap();
+    assert_eq!(stats.kind, None);
+    assert_eq!(stats.stride_cm, None);
+    assert_eq!(stats.moving_ms, None);
+    assert_eq!(stats.cadence_spm, Some(172.0));
+}
+
+#[test]
+fn short_lap_rows_have_no_stats() {
+    let raw = json!({
+        "trackid": 1_700_000_000i64,
+        "time": "0;300;300;",
+        "heart_rate": "0,150;300,2;300,-2;",
+        "lap": "0,300,500,s00000000000,150,300,-20000;\
+    1,300,500,s00000000000,152,600,-20000;",
+    });
+    let decoded = decode_workout_detail(&raw, None, Some(1000.0)).unwrap();
+    assert!(decoded.laps.iter().all(|lap| lap.stats.is_none()));
+}

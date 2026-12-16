@@ -232,6 +232,7 @@ fn pool_lengths_round_trip_through_the_library() {
         avg_hr: None,
         max_hr: None,
         pool,
+        stats: None,
     };
     let pool = crate::decoder::PoolLength {
         stroke: Some("freestyle".into()),
