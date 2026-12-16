@@ -3413,7 +3413,6 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       'ui.training_plan.issue.unknown_kind': (p: Params) => `Tipo de etapa desconhecido «${String(p.value ?? '')}» (usa warmup, active, interval, recovery, rest ou cooldown)`,
       'ui.training_plan.issue.unknown_sport': (p: Params) => `Desporto desconhecido «${String(p.value ?? '')}» (usa running, cycling, pool_swim ou open_water_swim)`,
       'ui.training_plan.issue.workout_too_long': (p: Params) => `Um treino pode durar, no máximo, ${String(p.hours ?? '')} horas`,
-      'ui.training_plan.issue.sport_not_deliverable': (p: { activity: unknown }) => `O relógio só aceita corrida, ciclismo, natação em piscina e em águas abertas; ${String(p.activity)} não pode ser enviado. Remove o dia ou altera para um desporto compatível`,
       'ui.training_plan.issue.bad_variant': (p: { value: unknown }) => `«${String(p.value)}» não é uma variante deste desporto (corrida: outdoor, treadmill, track; ciclismo: outdoor, indoor)`,
       'ui.training_plan.issue.missing_focus': () => 'Indica o objetivo do treino (por exemplo, «Desenvolver a resistência»); será a primeira linha da descrição no relógio',
       'ui.training_plan.issue.focus_too_long': (p: { max: unknown }) => `O objetivo deve ser uma frase curta, com no máximo ${String(p.max)} caracteres e sem mudanças de linha`,

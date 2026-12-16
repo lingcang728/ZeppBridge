@@ -611,10 +611,13 @@ them.
 
 - `draft_training_plan` only saves a draft, with the same validation as the
   desktop app's "paste the AI's reply". Only running, cycling, pool and
-  open-water swimming reach the watch (a Zepp API limit: walking, hiking,
-  strength, inline skating and cross-country skiing are refused). Running also
-  takes `trail` and cycling `mountain`. Purpose and description are required;
-  the step syntax is in the tool description. A plan that fails validation
+  open-water swimming reach the watch (a Zepp API limit). Walking, hiking,
+  strength, yoga, rowing, elliptical, inline skating and skiing can still be
+  written: they stay on this computer, show in the day and week views, are
+  never sent to the watch and do not block publishing (the check adds a
+  `local_only` note). Running also takes `trail` and cycling `mountain`.
+  Purpose and description are required for workouts that go to the watch; the
+  step syntax is in the tool description. A plan that fails validation
   leaves no draft. The draft shows up on the desktop **Send to AI** page.
 - `publish_training_plan` refuses with `err.training_plan.ai_publish_disabled`
   until the user turns on **Let AI publish training plans directly** in

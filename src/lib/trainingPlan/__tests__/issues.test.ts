@@ -16,7 +16,7 @@ describe('planIssueText', () => {
       const date = planIssueText(issue('ui.training_plan.issue.too_far', { date: '2026-12-31', days: 28 }));
       expect(date).toContain('31/12');
       expect(date).toContain('28 dies');
-      const activity = planIssueText(issue('ui.training_plan.issue.sport_not_deliverable', { activity: 'hiking' }));
+      const activity = planIssueText(issue('ui.training_plan.issue.local_only', { activity: 'hiking' }));
       expect(activity).toContain('senderisme');
     } finally {
       setLocale(original);

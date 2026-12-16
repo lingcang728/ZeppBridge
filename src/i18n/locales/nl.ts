@@ -3336,10 +3336,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         yoga: 'Yoga / stretchen', rowing: 'Roeien', elliptical: 'Crosstrainer',
         inline_skating: 'inlineskaten', cross_country_skiing: 'langlaufen',
       },
-      'ui.training_plan.issue.sport_not_deliverable': (p: { activity?: string }) => {
-        const label = p.activity === 'walking' ? 'wandelen' : p.activity === 'hiking' ? 'wandelen in de bergen' : p.activity === 'strength' ? 'krachttraining' : p.activity === 'yoga' ? 'yoga / stretchen' : p.activity === 'rowing' ? 'roeien' : p.activity === 'elliptical' ? 'crosstrainer' : p.activity === 'inline_skating' ? 'inlineskaten' : p.activity === 'cross_country_skiing' ? 'langlaufen' : p.activity ?? '';
-        return `Het horloge accepteert alleen hardlopen, fietsen en zwemmen; '${label}' kan niet worden verstuurd.`;
-      },
       'ui.training_plan.issue.bad_variant': (p: { value?: string }) => `'${p.value ?? ''}' is geen geldig subtype voor deze sport.`,
       'ui.training_plan.issue.missing_focus': () => 'Vul het trainingsdoel in; dit verschijnt als eerste regel van de beschrijving op het horloge.',
       'ui.training_plan.issue.focus_too_long': (p: { max?: number }) => 'Het trainingsdoel moet kort zijn en mag niet langer zijn dan ' + String(p.max ?? '') + ' tekens.',

@@ -3495,7 +3495,6 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       'ui.training_plan.issue.unknown_sport': (p: { value?: unknown }) => `Sport inconnu : « ${String(p.value ?? '')} ». Utilisez running, cycling, pool_swim ou open_water_swim`,
       'ui.training_plan.issue.workout_too_long': (p: { hours?: unknown }) => `Une séance ne peut pas durer plus de ${String(p.hours ?? '')} heures`,
       activity: { walking: 'marche', hiking: 'randonnée', strength: 'renforcement musculaire', yoga: 'yoga / étirements', rowing: 'rameur', elliptical: 'vélo elliptique', inline_skating: 'roller en ligne', cross_country_skiing: 'ski de fond' },
-      'ui.training_plan.issue.sport_not_deliverable': (p: { activity?: unknown }) => `La montre accepte uniquement la course, le vélo et la natation en piscine ou en eau libre : « ${String(p.activity ?? '')} » ne peut pas lui être transmis. Supprimez ce jour ou choisissez une activité compatible.`,
       'ui.training_plan.issue.bad_variant': (p: { value?: unknown }) => `« ${String(p.value ?? '')} » n’est pas un sous-type valide pour ce sport (course : outdoor, treadmill, track ; vélo : outdoor, indoor).`,
       'ui.training_plan.issue.missing_focus': () => 'Indiquez un objectif (par exemple « Développer l’endurance ») ; il apparaîtra sur la première ligne de la description de la montre.',
       'ui.training_plan.issue.focus_too_long': (p: { max?: unknown }) => `L’objectif doit tenir en une courte formule, sur une seule ligne et en ${String(p.max ?? '')} caractères maximum.`,

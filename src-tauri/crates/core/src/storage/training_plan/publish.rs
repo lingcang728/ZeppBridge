@@ -21,7 +21,7 @@ use super::{
 use crate::models::error::Result;
 use crate::training_plan::v2::{clear_future_window, window_body, NumberedWorkout, WatchLocale};
 use crate::training_plan::window::Window;
-use crate::training_plan::{check_plan, Workout, MAX_DAYS_AHEAD, WINDOW_DAYS};
+use crate::training_plan::{check_plan, LocalWorkout, Workout, MAX_DAYS_AHEAD, WINDOW_DAYS};
 use chrono::{Duration, NaiveDate, Utc};
 use rusqlite::{params, OptionalExtension};
 use std::collections::BTreeMap;
@@ -118,9 +118,9 @@ impl Database {
     }
 
     fn workout_dates(&self, ids: &[i64]) -> Result<Vec<(i64, NaiveDate)>> {
-        let mut statement = self
-            .conn
-            .prepare("SELECT workout_date FROM training_plan_workouts WHERE id = ?1")?;
+        let mut statement = self.conn.prepare(
+            "SELECT workout_date FROM training_plan_workouts WHERE id = ?1 AND local = 0",
+        )?;
         let mut out = Vec::with_capacity(ids.len());
         for id in ids {
             let date: Option<String> = statement.query_row([id], |row| row.get(0)).optional()?;
@@ -358,6 +358,24 @@ impl Database {
                         "INSERT INTO training_plan_workouts(draft_id, workout_date, workout, active, created_at)
                          VALUES(?1, ?2, ?3, 1, ?4)",
                         params![id, workout.date.to_string(), text, now],
+                    )?;
+                    activated.push(self.conn.last_insert_rowid());
+                }
+                // 只存本机的条目（走路、滑雪……）同样换掉这几天原有的那些，同样能沿用原来那一行；
+                // 它们 `local = 1`，不算进下面的窗口比对，也不进报文。
+                for held in &check.held {
+                    let Some(local) = LocalWorkout::from_held(held) else {
+                        continue;
+                    };
+                    let text = serde_json::to_string(&local)?;
+                    if let Some(at) = keep.iter().position(|(_, old)| *old == text) {
+                        kept.push(keep.remove(at).0);
+                        continue;
+                    }
+                    self.conn.execute(
+                        "INSERT INTO training_plan_workouts(draft_id, workout_date, workout, active, created_at, local)
+                         VALUES(?1, ?2, ?3, 1, ?4, 1)",
+                        params![id, local.date.to_string(), text, now],
                     )?;
                     activated.push(self.conn.last_insert_rowid());
                 }

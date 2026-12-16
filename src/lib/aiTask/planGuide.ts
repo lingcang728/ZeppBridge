@@ -6,8 +6,8 @@
  *
  * 写法只用解析器真认、而且 2026-10-06 已在手表上实测过的那一套（`training_plan/parse.rs`、
  * `mod.rs` 的 `VERIFIED`）：
- *   - 手表只收 4 个大类，其余运动（走路、徒步……）会被 Zepp 静默丢掉——所以要 AI 在讨论阶段
- *     就说清「这条发不到手表」，绝不能藏进 rest.note；
+ *   - 手表只收 4 个大类，其余运动（走路、徒步、滑雪……）会被 Zepp 静默丢掉——照样写进 workouts，
+ *     ZeppBridge 把它们只存在本机、周视图照常显示（issue #190），绝不能藏进 rest.note；
  *   - 手表上第三方计划只到大类，子类型（户外 / 跑步机……）写进 variant，我们拼进描述第一行；
  *   - focus 和 description 必填；名字 14 个字以内（手表列表会截断）；
  *   - 按距离写步骤、配速目标、不设目标、同一天多条，都已核实可用。
@@ -81,7 +81,7 @@ const messages = defineMessages(
       '请在回复里附一个 ```json 代码块，用下面的格式；ZeppBridge 会读它，让我看过确认后发到手表。',
       '- date 写 YYYY-MM-DD，只排今天及以后，最远 56 天后。from / to 是这份计划管的日期范围：范围内你没写训练的日子会被当作休息日，原有的计划会被清掉；不写就取训练日期的最早到最晚。',
       '- 手表只收这 4 种 sport：running（variant 写 outdoor 户外 / treadmill 跑步机 / track 操场 / trail 越野路线；手表上没有越野跑可选，trail 会提醒在手表上选跑步开始）、cycling（variant 写 outdoor 户外 / indoor 室内）、pool_swim、open_water_swim（游泳不写 variant）。手表上会让我再选一次子类型，所以 variant 一定要写对。',
-      '- 走路、徒步、力量、瑜伽这类活动发不到手表（Zepp 会直接丢掉）。讨论时就明确告诉我「这条发不到手表」，由我决定换成上面能发的类型还是不排；不要把它藏进 rest 的 note 里。',
+      '- 走路、徒步、力量、瑜伽、滑雪这类活动发不到手表（Zepp 会直接丢掉），但照样写进 workouts（sport 写 walking、hiking、strength、yoga、rowing、elliptical、inline_skating 或 skiing）：它们只留在 ZeppBridge 的计划里、周视图照常显示，不发到手表。这类只要 date 和 name，focus、description、steps 可写可不写。不要把它们藏进 rest 的 note 里。',
       '- 每条训练都要写 focus（训练目的，一个短词，例如「强化耐力」「提升乳酸阈」）和 description（要点，一两句，可以用 \\n 换行）；它们会显示在手表上，第一行是「目的 · 子类型」。',
       '- name 控制在 14 个字以内，太长手表列表会截断。',
       '- 每一步的 kind 是 warmup、active、interval、recovery、rest、cooldown 之一；duration 可以写时间 20min、90s、1h，也可以写距离 400m、5km；target 可以写心率 hr 135-150、配速 pace 5:00-5:30（每公里）、功率 power 200-220，或者不写（不设目标）。',
@@ -111,7 +111,7 @@ const messages = defineMessages(
       'Add a ```json code block to your reply in the format below. ZeppBridge reads it, I review it, and then it is sent to my watch.',
       '- date is YYYY-MM-DD, today or later, at most 56 days ahead. from / to is the range this plan covers: days in that range with no workout are treated as rest days and any existing plan on them is cleared. If omitted, it spans the earliest to the latest workout date.',
       '- The watch only accepts these 4 sports: running (variant: outdoor / treadmill / track / trail; the watch has no trail run to pick, so trail tells me to start it as a run), cycling (variant: outdoor / indoor), pool_swim and open_water_swim (no variant for swimming). The watch asks me to pick the sub type again, so get variant right.',
-      '- Walking, hiking, strength, yoga and similar activities cannot be sent to the watch (Zepp silently drops them). Tell me during the discussion that such a session “cannot go to the watch” and let me decide whether to swap it for a sport above or leave it out. Never hide it in a rest note.',
+      '- Walking, hiking, strength, yoga, skiing and similar activities cannot reach the watch (Zepp silently drops them), but still write them in workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating or skiing): they stay in my ZeppBridge plan and show in the week view, and are never sent to the watch. They only need date and name; focus, description and steps are optional. Never hide them in a rest note.',
       '- Every workout needs focus (its purpose, a short phrase such as “Build endurance” or “Threshold”) and description (the key points in a sentence or two; \\n for a new line). Both appear on the watch, with “purpose · sub type” as the first line.',
       '- Keep name within about 14 characters; longer names get cut off in the watch list.',
       '- Each step\'s kind is one of warmup, active, interval, recovery, rest, cooldown; duration is time (20min, 90s, 1h) or distance (400m, 5km); target is heart rate hr 135-150, pace pace 5:00-5:30 (per km), power power 200-220, or omitted (no target).',
@@ -141,7 +141,7 @@ const messages = defineMessages(
       'Añade a tu respuesta un bloque de código ```json con el formato siguiente. ZeppBridge lo lee, yo lo reviso y luego se envía a mi reloj.',
       '- date es AAAA-MM-DD, de hoy en adelante y como máximo a 56 días. from / to es el rango que cubre este plan: los días de ese rango sin entrenamiento se tratan como descanso y se borra el plan que tuvieran. Si se omite, abarca de la primera a la última fecha de entrenamiento.',
       '- El reloj solo acepta estos 4 deportes: running (variant: outdoor / treadmill / track / trail; el reloj no tiene carrera de montaña, así que trail me recuerda empezarla como carrera), cycling (variant: outdoor / indoor), pool_swim y open_water_swim (la natación no lleva variant). El reloj me pide elegir el subtipo otra vez, así que acierta con variant.',
-      '- Caminar, senderismo, fuerza, yoga y actividades parecidas no llegan al reloj (Zepp las descarta sin avisar). Dímelo durante la conversación («esta sesión no llega al reloj») y déjame decidir si la cambio por un deporte de arriba o la quito. Nunca la escondas en una nota de rest.',
+      '- Caminar, senderismo, fuerza, yoga, esquí y actividades parecidas no llegan al reloj (Zepp las descarta sin avisar), pero escríbelas igualmente en workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating o skiing): se quedan en mi plan de ZeppBridge, aparecen en la vista semanal y nunca se envían al reloj. Solo necesitan date y name; focus, description y steps son opcionales. Nunca las escondas en una nota de rest.',
       '- Cada entrenamiento necesita focus (su objetivo, una frase corta como «Mejorar resistencia» o «Umbral») y description (los puntos clave en una o dos frases; \\n para un salto de línea). Ambos se ven en el reloj, con «objetivo · subtipo» en la primera línea.',
       '- Mantén name en unos 14 caracteres; los nombres largos se cortan en la lista del reloj.',
       '- El kind de cada paso es warmup, active, interval, recovery, rest o cooldown; duration es tiempo (20min, 90s, 1h) o distancia (400m, 5km); target es frecuencia hr 135-150, ritmo pace 5:00-5:30 (por km), potencia power 200-220, u omitido (sin objetivo).',

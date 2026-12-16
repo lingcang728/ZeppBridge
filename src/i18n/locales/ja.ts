@@ -1,7 +1,6 @@
 import type { LocalePack } from '../index';
 import type { ArchiveSpan } from '../../lib/letters/personal';
 import {
-  trainingPlanIssueActivity as activity,
   trainingPlanIssueDay as day,
   trainingPlanIssueValue as str,
   type TrainingPlanIssueParams as Params,
@@ -3304,7 +3303,6 @@ export default {
       "ui.training_plan.issue.power_out_of_range": (p: Params) => `パワーは妥当な範囲（${str(p.low)}～${str(p.high)} W）にし、両端は異なる値にしてください`,
       "ui.training_plan.issue.range_reversed": (p: Params) => `開始日（${day(p.from)}）が終了日（${day(p.to)}）より後になっています`,
       "ui.training_plan.issue.same_day_unverified": (p: Params) => `${day(p.date)}にワークアウトが2件あります。同じ日に2件ある場合のウォッチでの表示は、まだ確認されていません`,
-      "ui.training_plan.issue.sport_not_deliverable": (p: Params) => `このウォッチが受け付けるのはランニング、サイクリング、プールスイム、オープンウォータースイムのみです。「${activity(p.activity)}」は送信できません。この日を削除するか、送信できる種目に変更してください`,
       "ui.training_plan.issue.swim_pace_unsupported": () => '水泳にはまだペース目標を設定できません。心拍数の範囲を指定するか、目標を設定しないでください',
       "ui.training_plan.issue.too_far": (p: Params) => `${day(p.date)}は先の日付です。計画できるのは${str(p.days)}日先までです`,
       "ui.training_plan.issue.too_many_steps": (p: Params) => `ワークアウトのステップは${str(p.max)}個までです`,

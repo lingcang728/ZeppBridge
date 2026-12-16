@@ -3230,10 +3230,6 @@ export default {
       inline_skating: "pattinaggio in linea",
       cross_country_skiing: "sci di fondo",
     },
-    "ui.training_plan.issue.sport_not_deliverable": (p: {
-      activity?: unknown;
-    }) =>
-      `L’orologio accetta solo corsa, ciclismo, nuoto in piscina e in acque libere: «${String(p.activity ?? "")}» non può essergli inviato. Rimuovi questo giorno o scegli un’attività compatibile.`,
     "ui.training_plan.issue.bad_variant": (p: { value?: unknown }) =>
       `«${String(p.value ?? "")}» non è un sottotipo valido per questo sport (corsa: outdoor, treadmill, track; ciclismo: outdoor, indoor).`,
     "ui.training_plan.issue.missing_focus": () =>

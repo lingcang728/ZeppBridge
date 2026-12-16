@@ -49,8 +49,11 @@ const prev = computed(() => hub.rows.value[index.value - 1]?.date ?? null);
 const next = computed(() => hub.rows.value[index.value + 1]?.date ?? null);
 const allIssues = computed(() => hub.future.value?.check.issues ?? []);
 const issues = computed(() => allIssues.value.filter((issue) => issueDate(issue, hub.written.value) === date.value));
-/** 原文里被挡住的训练（校验结果里没有它们，按原文顺序数的时候要跳过）。 */
-const blocked = () => new Set(allIssues.value.filter((i) => i.severity !== 'warning' && i.workout !== undefined).map((i) => i.workout!));
+/** 原文里不在校验结果里的训练：被挡住的，和只存本机的（滑雪、走路……）。按原文顺序数的时候要跳过它们。 */
+const blocked = () => new Set([
+  ...allIssues.value.filter((i) => i.severity !== 'warning' && i.workout !== undefined).map((i) => i.workout!),
+  ...(hub.future.value?.check.held ?? []).filter((item) => item.local).map((item) => item.index),
+]);
 
 type Entry = { key: string; workout: PlanWorkout; locate: (doc: PlanDocument) => number | null; held: boolean };
 const entries = computed<Entry[]>(() => {

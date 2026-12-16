@@ -13,9 +13,9 @@ import { autoTaskTitle } from '../../lib/aiTask/title';
 import { directionText, templateName } from '../../lib/aiTask/prompt';
 import { displayableWorkouts } from '../../lib/workouts';
 import { addDays, dayKey, daysBetween } from '../../lib/aiTask/bridgeScale';
-import { dayRows } from '../../lib/trainingPlan/week';
+import { dayRows, localAsHeld } from '../../lib/trainingPlan/week';
 import { absorbPlanned, deleteDay, deleteWorkout, insertDay, moveDay, retypeWorkout } from '../../lib/trainingPlan/reshape';
-import { workoutToInput } from '../../lib/trainingPlan/edit';
+import { localToInput, workoutToInput } from '../../lib/trainingPlan/edit';
 import type { PlanCheck, PlanDocument, PlanDraftPreview, PlanSport } from '../../types/trainingPlan';
 import { useAiTaskDraft } from '../useAiTaskDraft';
 import { useAiTaskLibrary } from '../useAiTaskLibrary';
@@ -146,13 +146,16 @@ export const useAiHub = () => {
   const future = computed<PlanDraftPreview | null>(() => {
     if (plan.preview.value) return plan.preview.value;
     const active = plan.state.value?.planned.filter((w) => w.date >= today.value) ?? [];
+    const local = plan.state.value?.local?.filter((w) => w.date >= today.value) ?? [];
     const latest = history.exchanges.value.find((e) => e.publish_state === 'sent' && !e.undone && e.plan?.to && e.plan.to >= today.value);
-    if (!active.length && !latest) return null;
-    const endings = [active[active.length - 1]?.date, latest?.plan?.to, today.value].filter((d): d is string => !!d).sort();
+    if (!active.length && !local.length && !latest) return null;
+    const endings = [active[active.length - 1]?.date, local[local.length - 1]?.date, latest?.plan?.to, today.value].filter((d): d is string => !!d).sort();
     const last = endings[endings.length - 1]!;
+    // 只存本机的条目：下标接在能发的训练后面，和 editActive 写回草稿的顺序一致，单天页就地删改才找得到它。
     return planViewOf({
       from: today.value, to: last, workouts: active, issues: [], summary: latest?.plan?.summary,
       rest: latest?.plan?.rest?.filter((r) => r.date >= today.value),
+      held: localAsHeld(local, active.length),
     }, today.value);
   });
   const rows = computed(() => (future.value ? dayRows(future.value, today.value) : []));
@@ -161,14 +164,14 @@ export const useAiHub = () => {
   /** 草稿原文里每条训练写的日期：校验问题带的是原文里第几条。 */
   const written = computed(() => plan.document.value?.workouts ?? []);
   /** 能就地改：手上有草稿（不是 MCP 送来还没接受的），或者有已经生效的计划（改的时候先拿回来变成草稿）。 */
-  const editable = computed(() => (plan.preview.value ? plan.accepted.value : !!plan.state.value?.planned.length));
+  const editable = computed(() => (plan.preview.value ? plan.accepted.value : !!(plan.state.value?.planned.length || plan.state.value?.local?.length)));
 
   /** 改草稿：手上没有草稿、但有已经发出去的计划时，先把它拿回来变成草稿（发出后还能改，批次 4.3）。 */
   const edit = async (change: (document: PlanDocument) => PlanDocument, dates: string[] = []): Promise<void> => {
     if (!plan.document.value && !(await plan.editActive(today.value))) return;
     if (!plan.document.value || !plan.accepted.value) return;
     // 要改的日子在草稿范围外（那里显示的是已发的计划）：先把它们搬进草稿，见 absorbPlanned。
-    const planned = (plan.state.value?.planned ?? []).map(workoutToInput);
+    const planned = [...(plan.state.value?.planned ?? []).map(workoutToInput), ...(plan.state.value?.local ?? []).map(localToInput)];
     await plan.reshape(change(absorbPlanned(plan.document.value, planned, dates, today.value)));
   };
   /** 攒一下再改：返回的 Promise 在这批改动落定（新预览画上来）以后才 resolve。 */
@@ -210,6 +213,7 @@ export const useAiHub = () => {
       case 'rejected': return pt.value.noticeRejected;
       case 'partial': return pt.value.noticePartial(n.weeks.map((w) => w.slice(5).replace('-', '/')).join('、'));
       case 'not_needed': return pt.value.noticeNotNeeded;
+      case 'local_saved': return pt.value.noticeLocalSaved;
       case 'nothing_to_undo': return pt.value.noticeNothingToUndo;
       case 'invalid': return pt.value.noticeInvalid;
       case 'clipboard_not_a_plan': return t.value.receiveEmpty;

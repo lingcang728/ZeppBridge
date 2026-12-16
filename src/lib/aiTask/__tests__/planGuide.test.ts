@@ -33,8 +33,9 @@ describe('planGuide', () => {
     expect(guide).toContain('40');
     expect(guide).toContain('50');
     expect(guide).toContain('14');
-    // 发不到手表的活动要在讨论时说清，不能藏进休息日的备注。
+    // 发不到手表的活动照样写进 workouts（只存本机），不能藏进休息日的备注。
     expect(guide).toMatch(/走路|徒步/);
+    expect(guide).toContain('skiing');
     expect(guide).toContain('rest 的 note');
   });
 });

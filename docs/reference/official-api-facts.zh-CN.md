@@ -126,7 +126,7 @@ REM 睡眠真值、小睡、不可测时长、`validation` 可信度、FIT 的�
 真账号、手表和手机 Zepp App 上的实测结论。代码以 `training_plan/mod.rs` 的 `VERIFIED` 为准。
 
 - **只用 V2**（`POST /users/-/workouts`，`version=2.0.0`）。V1 不可用：目标显示成乱码、手机 Zepp App 点详情闪退、走路不显示；而且 V1 和 V2 共用同一个 7 天窗口，会互相覆盖。
-- **`sport` 只认 4 个大类**：RUNNING / CYCLING / LAP_SWIMMING / OPEN_WATER_SWIMMING。其余值（WALKING、HIKING、TREADMILL……）被**逐条静默丢弃**，服务端照样回 success。这类活动界面照原样显示，但校验会阻断发布（`sport_not_deliverable`）。
+- **`sport` 只认 4 个大类**：RUNNING / CYCLING / LAP_SWIMMING / OPEN_WATER_SWIMMING。其余值（WALKING、HIKING、TREADMILL……）被**逐条静默丢弃**，服务端照样回 success。所以 ZeppBridge 从不发它们：这类条目只存在本机的计划里，日视图和周视图照常显示，不挡发布（校验给一条 `local_only` 提醒）。
 - 越野跑、山地骑行作为跑步、骑行的子类型发出；力量的动作与组数发不过去。
 - 手表上第三方计划**只到大类**，会让用户再选一次子类型；ZeppBridge 把「目的 · 子类型」写进描述第一行提醒用户（描述里的换行在手机和手表上都正确显示）。
 - 单位：`DISTANCE` 是**米**（文档写秒是错的）；`PACE_LAP` 是**速度（米/秒）**，可带小数；`OPEN`（low = high = 0）表示不设目标。同一天两条、功率区间、重复组都能正确显示。

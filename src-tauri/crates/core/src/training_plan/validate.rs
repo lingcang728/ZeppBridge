@@ -1,9 +1,13 @@
 //! 发之前的全部校验。官方接口对任何 body 都回 success，所以这里是唯一的关口。
 //!
-//! 问题分三级：`error` 是写错了（日期不对、心率超过上限、缺目的或描述、发不到手表
-//! 的运动），`unverified` 是写法没错、但我们还没在手表上核实过它会被正确显示（见
-//! [`super::VERIFIED`]），`warning` 只是提醒（名字太长、手表列表里会被截断）。前两种
-//! 挡发布，`warning` 不挡；预览照常给，界面按码说明是哪一种。
+//! 问题分三级：`error` 是写错了（日期不对、心率超过上限、缺目的或描述），`unverified`
+//! 是写法没错、但我们还没在手表上核实过它会被正确显示（见 [`super::VERIFIED`]），
+//! `warning` 只是提醒（名字太长、手表列表里会被截断；这条只存本机）。前两种挡发布，
+//! `warning` 不挡；预览照常给，界面按码说明是哪一种。
+//!
+//! 走路、滑雪这类读得懂、但手表收不下的运动（[`Activity`]）不挡发布：它们是「本地条目」，
+//! 随计划一起存进账本、在日视图和周视图里照常显示，但永远不进发给手表的报文。它们不显示在
+//! 手表上，所以目的、描述、步骤都可以不写；写了就照常校验。
 //!
 //! 后端不出界面文案：每条问题带 `message_code`（`ui.training_plan.issue.*`）和
 //! 填空用的 `params`，`message` 只是 CLI / MCP / 日志用的中文兜底。
@@ -65,14 +69,14 @@ pub struct PlanCheck {
     pub from: Option<NaiveDate>,
     pub to: Option<NaiveDate>,
     pub workouts: Vec<Workout>,
-    /// 日期读得懂、但没通过校验的训练：走路这类手表收不下的（`activity` 有值，带着
-    /// `sport_not_deliverable`），以及缺目的、缺描述、步骤写错的。界面照原样显示（绝不画成
-    /// 休息日、也不让它从周视图里消失），在单天页里就地补齐或改掉。
+    /// 日期读得懂、但不进可发列表的训练：走路、滑雪这类手表收不下的（`activity` 有值；
+    /// 通过校验的 `local` 为真，只存本机），以及缺目的、缺描述、步骤写错的。界面照原样显示
+    /// （绝不画成休息日、也不让它从周视图里消失），写错的在单天页里就地补齐或改掉。
     pub held: Vec<HeldWorkout>,
     pub issues: Vec<PlanIssue>,
 }
 
-/// 一条还发不出去的训练，原样留着给界面显示和就地修改。
+/// 一条不发到手表的训练，原样留着给界面显示和就地修改。
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct HeldWorkout {
     /// 草稿原文里第几条（从 0 起），界面据此就地删掉、改类型、补目的。
@@ -83,6 +87,8 @@ pub struct HeldWorkout {
     /// 写的是走路这类读得懂、但手表收不下的活动；能发的大类（只是缺东西）为空。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub activity: Option<Activity>,
+    /// 通过了校验的本地条目：随计划存进账本、照常显示，只是不发到手表。为假的是写错了、要改的。
+    pub local: bool,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub focus: Option<String>,
@@ -93,7 +99,12 @@ pub struct HeldWorkout {
 }
 
 /// 没通过校验、但日期读得懂的训练，把它原样留下来（步骤只取读得懂的结构，不编）。
-fn held_workout(index: usize, workout: &PlanWorkout, context: PlanContext) -> Option<HeldWorkout> {
+fn held_workout(
+    index: usize,
+    workout: &PlanWorkout,
+    local: bool,
+    context: PlanContext,
+) -> Option<HeldWorkout> {
     let activity = match Sport::parse(&workout.sport) {
         Some(_) => None,
         None => Activity::parse(&workout.sport),
@@ -116,6 +127,7 @@ fn held_workout(index: usize, workout: &PlanWorkout, context: PlanContext) -> Op
         date,
         sport: workout.sport.trim().to_string(),
         activity,
+        local,
         name: workout.name.trim().to_string(),
         focus: text(&workout.focus),
         description: text(&workout.description),
@@ -234,21 +246,37 @@ pub fn check_plan(document: &PlanDocument, context: PlanContext) -> PlanCheck {
     }
 
     let mut workouts: Vec<(usize, Workout)> = Vec::new();
+    // 只存本机的条目：原文第几条、哪一天。
+    let mut local: Vec<(usize, NaiveDate)> = Vec::new();
+    let outside =
+        |date: NaiveDate| from.is_some_and(|from| date < from) || to.is_some_and(|to| date > to);
     for (index, workout) in document.workouts.iter().enumerate() {
-        if let Some(parsed) = check_workout(index, workout, context, &mut issues) {
-            if from.is_some_and(|from| parsed.date < from) || to.is_some_and(|to| parsed.date > to)
-            {
-                issues.push(
-                    Severity::Error,
-                    Some(index),
-                    None,
-                    "ui.training_plan.issue.outside_range",
-                    "这条训练的日期不在计划的 from 到 to 之间",
-                    json!({ "date": parsed.date.to_string() }),
-                );
-                continue;
-            }
-            workouts.push((index, parsed));
+        let activity =
+            Activity::parse(&workout.sport).filter(|_| Sport::parse(&workout.sport).is_none());
+        let (date, parsed) = match activity {
+            Some(activity) => match check_local(index, workout, activity, context, &mut issues) {
+                Some(date) => (date, None),
+                None => continue,
+            },
+            None => match check_workout(index, workout, context, &mut issues) {
+                Some(parsed) => (parsed.date, Some(parsed)),
+                None => continue,
+            },
+        };
+        if outside(date) {
+            issues.push(
+                Severity::Error,
+                Some(index),
+                None,
+                "ui.training_plan.issue.outside_range",
+                "这条训练的日期不在计划的 from 到 to 之间",
+                json!({ "date": date.to_string() }),
+            );
+            continue;
+        }
+        match parsed {
+            Some(parsed) => workouts.push((index, parsed)),
+            None => local.push((index, date)),
         }
     }
 
@@ -268,12 +296,19 @@ pub fn check_plan(document: &PlanDocument, context: PlanContext) -> PlanCheck {
         }
     }
 
-    // 没写 from / to 就取训练日期的两端；一条可用的训练都没有就没有范围。
+    // 没写 from / to 就取训练日期（连同本地条目）的两端；一条可用的都没有就没有范围。
     let valid: std::collections::BTreeSet<usize> =
         workouts.iter().map(|(index, _)| *index).collect();
+    let local_set: std::collections::BTreeSet<usize> =
+        local.iter().map(|(index, _)| *index).collect();
+    let dated: Vec<NaiveDate> = workouts
+        .iter()
+        .map(|(_, workout)| workout.date)
+        .chain(local.iter().map(|(_, date)| *date))
+        .collect();
     let workouts: Vec<Workout> = workouts.into_iter().map(|(_, workout)| workout).collect();
-    let from = from.or_else(|| workouts.iter().map(|w| w.date).min());
-    let to = to.or_else(|| workouts.iter().map(|w| w.date).max());
+    let from = from.or_else(|| dated.iter().min().copied());
+    let to = to.or_else(|| dated.iter().max().copied());
     let mut rest = Vec::new();
     let mut seen_rest = std::collections::BTreeSet::new();
     for item in &document.rest {
@@ -323,7 +358,9 @@ pub fn check_plan(document: &PlanDocument, context: PlanContext) -> PlanCheck {
         .iter()
         .enumerate()
         .filter(|(index, _)| !valid.contains(index))
-        .filter_map(|(index, workout)| held_workout(index, workout, context))
+        .filter_map(|(index, workout)| {
+            held_workout(index, workout, local_set.contains(&index), context)
+        })
         .collect();
     PlanCheck {
         summary: document.summary.clone(),
@@ -395,30 +432,17 @@ fn check_workout(
             None
         }
     };
+    // 走路这类读得懂的活动走 check_local，到这里的不是 4 个大类就是不认识。
     let sport = Sport::parse(&workout.sport);
     if sport.is_none() {
-        match Activity::parse(&workout.sport) {
-            // R1 实测：V2 只认 4 个大类，别的值单条静默丢弃。读得懂，但发不出去。
-            Some(activity) => issues.push(
-                Severity::Error,
-                at,
-                None,
-                "ui.training_plan.issue.sport_not_deliverable",
-                format!(
-                    "手表只收跑步、骑行、泳池游泳、开放水域游泳；这条是 {}",
-                    workout.sport
-                ),
-                json!({ "value": workout.sport, "activity": activity }),
-            ),
-            None => issues.push(
-                Severity::Error,
-                at,
-                None,
-                "ui.training_plan.issue.unknown_sport",
-                format!("不认识的运动类型：{}", workout.sport),
-                json!({ "value": workout.sport }),
-            ),
-        }
+        issues.push(
+            Severity::Error,
+            at,
+            None,
+            "ui.training_plan.issue.unknown_sport",
+            format!("不认识的运动类型：{}", workout.sport),
+            json!({ "value": workout.sport }),
+        );
     }
     let variant = match (workout.variant.as_deref().map(str::trim), sport) {
         (None | Some(""), _) => None,
@@ -506,34 +530,7 @@ fn check_workout(
 
     let steps = check_steps(index, sport, &workout.steps, context, issues);
     if let Some(steps) = steps.as_ref() {
-        let leaves: usize = steps
-            .iter()
-            .map(|node| match node {
-                StepNode::Step(_) => 1,
-                StepNode::Repeat { steps, .. } => steps.len(),
-            })
-            .sum();
-        if leaves > MAX_LEAF_STEPS {
-            issues.push(
-                Severity::Error,
-                at,
-                None,
-                "ui.training_plan.issue.too_many_steps",
-                format!("一条训练最多 {MAX_LEAF_STEPS} 步"),
-                json!({ "max": MAX_LEAF_STEPS }),
-            );
-        }
-        let total: Option<u64> = steps.iter().map(StepNode::seconds).sum();
-        if total.is_some_and(|total| total > MAX_WORKOUT_SECONDS) {
-            issues.push(
-                Severity::Error,
-                at,
-                None,
-                "ui.training_plan.issue.workout_too_long",
-                "一条训练最长 8 小时",
-                json!({ "hours": MAX_WORKOUT_SECONDS / 3600 }),
-            );
-        }
+        check_size(index, steps, issues);
     }
 
     if issues.blocked_since(before) {
@@ -559,6 +556,138 @@ fn check_workout(
         description: description.map(str::to_string),
         steps: steps?,
     })
+}
+
+/// 一条训练的总步数和总时长。
+fn check_size(index: usize, steps: &[StepNode], issues: &mut Issues) {
+    let leaves: usize = steps
+        .iter()
+        .map(|node| match node {
+            StepNode::Step(_) => 1,
+            StepNode::Repeat { steps, .. } => steps.len(),
+        })
+        .sum();
+    if leaves > MAX_LEAF_STEPS {
+        issues.push(
+            Severity::Error,
+            Some(index),
+            None,
+            "ui.training_plan.issue.too_many_steps",
+            format!("一条训练最多 {MAX_LEAF_STEPS} 步"),
+            json!({ "max": MAX_LEAF_STEPS }),
+        );
+    }
+    let total: Option<u64> = steps.iter().map(StepNode::seconds).sum();
+    if total.is_some_and(|total| total > MAX_WORKOUT_SECONDS) {
+        issues.push(
+            Severity::Error,
+            Some(index),
+            None,
+            "ui.training_plan.issue.workout_too_long",
+            "一条训练最长 8 小时",
+            json!({ "hours": MAX_WORKOUT_SECONDS / 3600 }),
+        );
+    }
+}
+
+/// 手表收不下的活动（R1 实测：V2 只认 4 个大类，别的值单条静默丢弃）：只存本机，返回它那一天。
+///
+/// 不显示在手表上，所以目的、描述、步骤都可以不写；写了就和能发的训练一样校验。通过的给一条
+/// 不挡发布的提醒，CLI / MCP 的调用方据此知道它不会到手表上。
+fn check_local(
+    index: usize,
+    workout: &PlanWorkout,
+    activity: Activity,
+    context: PlanContext,
+    issues: &mut Issues,
+) -> Option<NaiveDate> {
+    let at = Some(index);
+    let before = issues.list.len();
+    let date = match NaiveDate::parse_from_str(workout.date.trim(), "%Y-%m-%d") {
+        Ok(date) => {
+            check_day(
+                date,
+                context.today,
+                context.today + Duration::days(MAX_DAYS_AHEAD),
+                at,
+                issues,
+            );
+            Some(date)
+        }
+        Err(_) => {
+            issues.push(
+                Severity::Error,
+                at,
+                None,
+                "ui.training_plan.issue.bad_date",
+                format!("训练日期不是 YYYY-MM-DD：{}", workout.date),
+                json!({ "value": workout.date }),
+            );
+            None
+        }
+    };
+    let name = workout.name.trim();
+    if name.is_empty() || name.chars().count() > MAX_NAME_CHARS {
+        issues.push(
+            Severity::Error,
+            at,
+            None,
+            "ui.training_plan.issue.bad_name",
+            format!("训练名称要写，且不超过 {MAX_NAME_CHARS} 个字"),
+            json!({ "max": MAX_NAME_CHARS }),
+        );
+    }
+    let written = |value: &Option<String>| {
+        value
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+    };
+    if written(&workout.focus)
+        .is_some_and(|text| text.chars().count() > MAX_FOCUS_CHARS || text.contains('\n'))
+    {
+        issues.push(
+            Severity::Error,
+            at,
+            None,
+            "ui.training_plan.issue.focus_too_long",
+            format!("训练目的是一个短词，不超过 {MAX_FOCUS_CHARS} 个字、不换行"),
+            json!({ "max": MAX_FOCUS_CHARS }),
+        );
+    }
+    if written(&workout.description)
+        .is_some_and(|text| text.chars().count() > MAX_DESCRIPTION_CHARS)
+    {
+        issues.push(
+            Severity::Error,
+            at,
+            None,
+            "ui.training_plan.issue.description_too_long",
+            format!("训练说明不超过 {MAX_DESCRIPTION_CHARS} 个字"),
+            json!({ "max": MAX_DESCRIPTION_CHARS }),
+        );
+    }
+    if !workout.steps.is_empty() {
+        if let Some(steps) = check_steps(index, None, &workout.steps, context, issues) {
+            check_size(index, &steps, issues);
+        }
+    }
+    if issues.blocked_since(before) {
+        return None;
+    }
+    issues.push(
+        Severity::Warning,
+        at,
+        None,
+        "ui.training_plan.issue.local_only",
+        format!(
+            "手表只收跑步、骑行、泳池游泳、开放水域游泳；这条 {} 只存在本机，照常显示在计划里，不发到手表",
+            workout.sport.trim()
+        ),
+        json!({ "value": workout.sport.trim(), "activity": activity }),
+    );
+    date
 }
 
 fn check_steps(

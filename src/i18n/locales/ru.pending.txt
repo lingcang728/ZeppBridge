@@ -1,5 +1,9 @@
 # 尚未覆盖的键（i18n:check --write-pending 生成；W4 翻译一行删一行）。
 # 格式：moduleId.键路径。
+components/plan/plan.localBadge
+components/plan/plan.localNote
+components/plan/plan.noticeLocalSaved
+lib/trainingPlan/issues.ui.training_plan.issue.local_only
 views/WorkoutDetail.courseBadge
 views/WorkoutDetail.decodedDownhill
 views/WorkoutDetail.decodedUphill

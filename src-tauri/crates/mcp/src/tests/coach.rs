@@ -87,7 +87,7 @@ fn training_context_leaves_empty_days_null_instead_of_zero() {
 fn a_plan_that_fails_validation_is_not_saved() {
     let library = TestLibrary::empty();
     let walk = json!({
-        "workouts": [{ "date": day(2), "sport": "walking", "name": "走走",
+        "workouts": [{ "date": day(2), "sport": "surfing", "name": "冲浪",
                        "steps": [{ "kind": "active", "duration": "30min" }] }]
     });
     let result = library.call(
@@ -104,7 +104,7 @@ fn a_plan_that_fails_validation_is_not_saved() {
         .iter()
         .filter_map(|issue| issue["message_code"].as_str())
         .collect();
-    assert!(codes.contains(&"ui.training_plan.issue.sport_not_deliverable"));
+    assert!(codes.contains(&"ui.training_plan.issue.unknown_sport"));
     assert_eq!(open_drafts(&library), 0, "没通过校验就不该留下草稿");
 
     let saved = library.call(

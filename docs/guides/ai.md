@@ -46,7 +46,7 @@ Every hand-off saves its question and data choices as a task. Click the task nam
 
 Worth knowing:
 
-- **The watch takes four sports**: running (outdoor, treadmill, track, trail), cycling (outdoor, indoor, mountain), pool swimming and open-water swimming. The watch asks for the sub-type again when you start the workout. Walking, hiking, strength, yoga and the like cannot be sent to the watch; the AI tells you so while you plan.
+- **The watch takes four sports**: running (outdoor, treadmill, track, trail), cycling (outdoor, indoor, mountain), pool swimming and open-water swimming. The watch asks for the sub-type again when you start the workout. Walking, hiking, strength, yoga, skiing and the like cannot be sent to the watch, but they can still be in the plan: they stay on this computer and show in the day and week views.
 - Plans start today or later and reach at most 56 days ahead. Days inside the plan's date range without a workout count as rest days, and any earlier plan on those days is cleared.
 - Running paces are per kilometre; each step is a time (20 min) or a distance (400 m), at least 50 m per step. Pool swims are the exception: at least 25 m per step (the pool length is set on the watch: 25 m, 50 m, yards or custom), and swims take no pace target.
 - Sleep and rest advice stays on this computer and is not sent to the watch.

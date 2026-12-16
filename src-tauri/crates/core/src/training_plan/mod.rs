@@ -24,8 +24,9 @@
 //! 另外两条实测出来的硬限制：
 //!
 //! - V2 的 `sport` 只认 4 个大类，其余值（WALKING、HIKING……）会被**单条静默丢弃**，
-//!   服务端照样回 success。所以走路、徒步、力量这类活动能解析、能显示，但校验给出
-//!   发布阻断的 `sport_not_deliverable`。
+//!   服务端照样回 success。所以走路、徒步、力量、滑雪这类活动是**只存本机**的条目
+//!   （[`LocalWorkout`]）：随计划存进账本、在日视图和周视图里照常显示，永远不进发给手表的
+//!   报文（issue #190）。
 //! - 第三方计划在手表上只到大类，手表会让用户再选一次子类型（户外跑 / 跑步机……）。
 //!   我们能做的只是把子类型写进描述第一行（见 [`v2`]），界面如实说明。
 //!
@@ -130,8 +131,8 @@ pub struct RestDay {
 pub struct PlanWorkout {
     /// `YYYY-MM-DD`，本地日期。
     pub date: String,
-    /// `running` / `cycling` / `pool_swim` / `open_water_swim`。走路、徒步、力量等
-    /// 也能读，但发不到手表（见 [`Activity`]）。
+    /// `running` / `cycling` / `pool_swim` / `open_water_swim`。走路、徒步、力量、滑雪等
+    /// 也能读，只存本机、不发到手表（见 [`Activity`]、[`LocalWorkout`]）。
     pub sport: String,
     /// 子类型：跑步 `outdoor` / `treadmill` / `track`，骑行 `outdoor` / `indoor`。
     /// 手表上只到大类，子类型只写进描述第一行提醒用户。
@@ -145,6 +146,8 @@ pub struct PlanWorkout {
     /// 训练要点。必填（`missing_description`）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// 发到手表的训练至少一步（`no_steps`）；只存本机的条目可以不写。
+    #[serde(default)]
     pub steps: Vec<PlanStep>,
 }
 
@@ -242,8 +245,8 @@ impl Variant {
 
 /// 能读懂、但手表收不下的活动（R1 实测：V2 对这些 `sport` 单条静默丢弃）。
 ///
-/// 解析时认出来是为了**照原样显示**（步行就是步行，绝不渲染成休息日），校验给出
-/// 发布阻断的 `sport_not_deliverable`，让用户删掉或换成能发的大类。
+/// 解析时认出来是为了**照原样显示**（步行就是步行，绝不渲染成休息日）。它们只存本机
+/// （[`LocalWorkout`]），不挡发布，校验只给一条 `local_only` 提醒。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Activity {
@@ -408,6 +411,39 @@ impl StepNode {
                 .sum::<Option<u64>>()
                 .map(|total| total * u64::from(*times)),
         }
+    }
+}
+
+/// 只存本机的一条：走路、滑雪这类手表收不下的活动。随计划一起存进账本（`local = 1` 的行），
+/// 换计划、撤销都和能发的训练一样翻 `active`；但不进发给手表的报文，也不算进窗口比对。
+/// 不显示在手表上，所以目的、描述、步骤都可以没有。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalWorkout {
+    pub date: NaiveDate,
+    /// 原文写的运动（`skiing`、`walk`……），改回草稿时原样写回去。
+    pub sport: String,
+    pub activity: Activity,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub steps: Vec<StepNode>,
+}
+
+impl LocalWorkout {
+    /// 校验里通过了的本地条目；写错了要改的、能发的大类都是 `None`。
+    pub fn from_held(held: &HeldWorkout) -> Option<Self> {
+        Some(Self {
+            date: held.date,
+            sport: held.sport.clone(),
+            activity: held.activity.filter(|_| held.local)?,
+            name: held.name.clone(),
+            focus: held.focus.clone(),
+            description: held.description.clone(),
+            steps: held.steps.clone(),
+        })
     }
 }
 

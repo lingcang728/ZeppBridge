@@ -4138,7 +4138,6 @@ export default {
       'ui.training_plan.issue.unknown_sport': (p: IssueParams) => `Неизвестный вид спорта «${String(p.value ?? '')}» (допустимы running, cycling, pool_swim и open_water_swim)`,
       'ui.training_plan.issue.workout_too_long': (p: IssueParams) => `Тренировка не может длиться больше ${String(p.hours ?? '')} ч`,
       activity: { walking: 'Ходьба', hiking: 'Пеший поход', strength: 'Силовая тренировка', yoga: 'Йога / растяжка', rowing: 'Гребля', elliptical: 'Эллиптический тренажёр', inline_skating: 'ролики', cross_country_skiing: 'беговые лыжи' },
-      'ui.training_plan.issue.sport_not_deliverable': (p: IssueParams) => `Часы принимают только бег, велосипед, плавание в бассейне и на открытой воде. «${String(p.activity ?? '')}» отправить нельзя. Удалите этот день или выберите поддерживаемый вид спорта.`,
       'ui.training_plan.issue.bad_variant': (p: IssueParams) => `«${String(p.value ?? '')}» не является допустимым вариантом этого вида спорта (бег: outdoor, treadmill, track; велосипед: outdoor, indoor).`,
       'ui.training_plan.issue.missing_focus': () => 'Укажите цель тренировки (например, «Развить выносливость»); она будет первой строкой описания на часах.',
       'ui.training_plan.issue.focus_too_long': (p: IssueParams) => `Цель должна быть короткой: не более ${String(p.max ?? '')} символов и без переноса строки.`,

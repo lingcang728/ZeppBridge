@@ -32,6 +32,7 @@ import { usePressHold } from '../../../composables/usePressHold';
 import { useTrainingPlan } from '../../../composables/useTrainingPlan';
 import type { PlanDraftPreview } from '../../../types/trainingPlan';
 import { addDays, dayKey } from '../../../lib/aiTask/bridgeScale';
+import { heldOf } from '../../../lib/trainingPlan/week';
 
 const props = withDefaults(defineProps<{
   preview: PlanDraftPreview | null; readonly?: boolean; stamped?: boolean; linkDays?: boolean;
@@ -44,10 +45,11 @@ const props = withDefaults(defineProps<{
 }>(), { linkDays: true, changes: 0, today: () => dayKey() });
 const emit = defineEmits<{ move: [string, string]; delete: [string]; publish: [] }>();
 const t = useBridgeText(), h = useHubText(), plan = useTrainingPlan(), { t: pt, activity } = usePlanText();
-/* 走路这类发不到手表的训练：照原样占住那一天，绝不画成休息日。 */
-const heldOn = (date: string) => props.preview?.check.held?.filter(item => item.date === date && item.activity) ?? [];
+/* 滑雪、走路这类发不到手表的训练（只存本机）：照原样占住那一天，绝不画成休息日。草稿管不到的日子上已经生效的也算。 */
+const heldItems = computed(() => heldOf(props.preview));
+const heldOn = (date: string) => heldItems.value.filter(item => item.date === date && item.activity);
 /* 能发的大类、只是缺目的 / 缺描述 / 步骤写错的：照样画出它的形状，标「要改」，点进单天页补。 */
-const fixOn = (date: string) => props.preview?.check.held?.filter(item => item.date === date && !item.activity) ?? [];
+const fixOn = (date: string) => heldItems.value.filter(item => item.date === date && !item.activity);
 const fixProfile = (date: string) => {
   const item = fixOn(date)[0];
   return item?.steps.length ? workoutProfile({ date, sport: 'running', name: item.name, steps: item.steps }) : null;

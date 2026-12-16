@@ -3464,7 +3464,6 @@ export default {
       "ui.training_plan.issue.power_out_of_range": (p: { low?: unknown; high?: unknown }) => `功率必須在合理範圍內（${String(p.low ?? '')}–${String(p.high ?? '')} 瓦），且兩端數值不能相等`,
       "ui.training_plan.issue.range_reversed": (p: { from?: unknown; to?: unknown }) => `開始日期（${String(p.from ?? '')}）晚於結束日期（${String(p.to ?? '')}）`,
       "ui.training_plan.issue.same_day_unverified": (p: { date?: unknown }) => `${String(p.date ?? '')} 有兩項訓練，同一天兩項訓練在手錶上如何顯示尚未核實過`,
-      "ui.training_plan.issue.sport_not_deliverable": (p: { activity?: unknown }) => `手錶僅支援跑步、騎行、泳池游泳與開放水域游泳，「${String(p.activity ?? '')}」無法發送到手錶。請刪除此天或改為支援的類型`,
       "ui.training_plan.issue.swim_pace_unsupported": () => '游泳暫不設定配速目標：請使用心率區間，或不設目標',
       "ui.training_plan.issue.too_far": (p: { date?: unknown; days?: unknown }) => `${String(p.date ?? '')} 太遠了，計畫最遠僅能排到 ${String(p.days ?? '')} 天後`,
       "ui.training_plan.issue.too_many_steps": (p: { max?: unknown }) => `一項訓練最多 ${String(p.max ?? '')} 個步驟`,

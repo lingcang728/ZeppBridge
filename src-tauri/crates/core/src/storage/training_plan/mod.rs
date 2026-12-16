@@ -25,7 +25,9 @@ use super::Database;
 use crate::models::{error::Result, ZeppBridgeError};
 use crate::training_plan::v2::NumberedWorkout;
 use crate::training_plan::window::{preview, DayPreview, Window};
-use crate::training_plan::{check_plan, HrZones, PlanCheck, PlanContext, PlanDocument, Workout};
+use crate::training_plan::{
+    check_plan, HrZones, LocalWorkout, PlanCheck, PlanContext, PlanDocument, Workout,
+};
 use chrono::{NaiveDate, Utc};
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
@@ -215,6 +217,8 @@ pub struct PlanOverview {
     pub sent: Vec<Workout>,
     /// 生效计划里今天及以后的全部训练。
     pub planned: Vec<Workout>,
+    /// 生效计划里今天及以后只存本机的条目（走路、滑雪这类手表收不下的）。
+    pub local: Vec<LocalWorkout>,
     /// 最近一次推送结果不确定（断网、超时、进程中断），`sent` 可能和手表上不一致。
     pub uncertain: bool,
     /// 最近一批推送的汇总（状态取整批里最差的）。
@@ -233,6 +237,8 @@ pub struct DraftPreview {
     pub window: Window,
     /// 从今天到 `max(窗口末日, 草稿末日)` 的逐日对比。「之前」是账本上发过去的。
     pub days: Vec<DayPreview>,
+    /// 这份草稿管不到的日子上、已经生效的本地条目：发出去以后还在，界面照常画。
+    pub kept_local: Vec<LocalWorkout>,
 }
 
 /// 可以撤销的那批推送，以及它翻过的行。
@@ -389,7 +395,7 @@ impl Database {
     fn active_plan_workouts(&self, from: NaiveDate) -> Result<Vec<NumberedWorkout>> {
         let mut statement = self.conn.prepare(
             "SELECT id, workout FROM training_plan_workouts
-             WHERE active = 1 AND workout_date >= ?1
+             WHERE active = 1 AND local = 0 AND workout_date >= ?1
              ORDER BY workout_date, id",
         )?;
         let rows = statement.query_map([from.to_string()], |row| {
@@ -408,10 +414,30 @@ impl Database {
         .collect()
     }
 
+    /// 生效计划里日期 ≥ `from` 只存本机的条目，带编号。
+    pub(super) fn active_local_workouts(
+        &self,
+        from: NaiveDate,
+    ) -> Result<Vec<(i64, LocalWorkout)>> {
+        let mut statement = self.conn.prepare(
+            "SELECT id, workout FROM training_plan_workouts
+             WHERE active = 1 AND local = 1 AND workout_date >= ?1
+             ORDER BY workout_date, id",
+        )?;
+        let rows = statement.query_map([from.to_string()], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })?;
+        rows.map(|row| {
+            let (id, text) = row?;
+            Ok((id, serde_json::from_str(&text)?))
+        })
+        .collect()
+    }
+
     fn workouts_by_ids(&self, ids: &[i64]) -> Result<Vec<Workout>> {
         let mut statement = self
             .conn
-            .prepare("SELECT workout FROM training_plan_workouts WHERE id = ?1")?;
+            .prepare("SELECT workout FROM training_plan_workouts WHERE id = ?1 AND local = 0")?;
         let mut workouts = Vec::with_capacity(ids.len());
         for id in ids {
             if let Some(text) = statement
@@ -473,6 +499,11 @@ impl Database {
             window,
             sent,
             planned: active.into_iter().map(|item| item.workout).collect(),
+            local: self
+                .active_local_workouts(today)?
+                .into_iter()
+                .map(|(_, local)| local)
+                .collect(),
             uncertain,
             last_publish: summarize(last_batch.clone()),
             last_batch,
@@ -522,10 +553,20 @@ impl Database {
         for day in &mut days {
             day.rest = check.rest.iter().find(|r| r.date == day.date).cloned();
         }
+        let kept_local = self
+            .active_local_workouts(today)?
+            .into_iter()
+            .map(|(_, local)| local)
+            .filter(|local| match (check.from, check.to) {
+                (Some(from), Some(to)) => local.date < from || local.date > to,
+                _ => true,
+            })
+            .collect();
         Ok(DraftPreview {
             check,
             window,
             days,
+            kept_local,
         })
     }
 

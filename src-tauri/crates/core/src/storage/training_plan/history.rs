@@ -77,7 +77,8 @@ impl Database {
                 let Some(text) = self
                     .conn
                     .query_row(
-                        "SELECT workout FROM training_plan_workouts WHERE id = ?1",
+                        // 只存本机的条目不在往返记录里列：那里列的是发到手表的训练。
+                        "SELECT workout FROM training_plan_workouts WHERE id = ?1 AND local = 0",
                         [id],
                         |row| row.get::<_, String>(0),
                     )
@@ -109,9 +110,23 @@ impl Database {
                 origin,
                 summary,
                 workouts,
-                replaced: ids_from(&deactivated).len(),
+                replaced: self.watch_rows(&ids_from(&deactivated))?,
             });
         }
         Ok(out)
+    }
+
+    /// 这些行里有几条是发到手表的训练（只存本机的条目不算）。
+    fn watch_rows(&self, ids: &[i64]) -> Result<usize> {
+        let mut statement = self.conn.prepare(
+            "SELECT EXISTS(SELECT 1 FROM training_plan_workouts WHERE id = ?1 AND local = 0)",
+        )?;
+        let mut count = 0;
+        for id in ids {
+            if statement.query_row([id], |row| row.get::<_, bool>(0))? {
+                count += 1;
+            }
+        }
+        Ok(count)
     }
 }

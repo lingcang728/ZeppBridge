@@ -24,7 +24,7 @@
 | Journal writes: injuries, life events, races, shoes, workout feelings, workout type | ✓ | ✓ read/write | ✓ `shoes`, `races`, `set-type`, `hide`, `restore` | ✓ six write tools, each recorded under Recent AI changes and undoable | — | refused |
 | Write back to Zepp: a workout's RPE and note (advanced-channel workouts only; the workout is fetched again afterwards to confirm); custom workout names and notes set in Zepp are read back | ✓ | ✓ workout detail, How it felt | ✗ | — | — | n/a |
 | Backup, verify, queued restore | ✓ | ✓ | ✗ | — | — | n/a |
-| Training plan drafting / sending to the watch | ✓ | ✓ paste the AI reply, week view, per-day tuning | ✗ | ✓ drafting; publishing needs "Let AI publish training plans directly" | — | refused |
+| Training plan drafting / sending to the watch | ✓ | ✓ paste the AI reply, week view, per-day tuning; walking, skiing and other types the watch refuses stay on this computer and still show | ✗ | ✓ drafting; publishing needs "Let AI publish training plans directly" | — | refused |
 | Post-workout rating | ✓ | ✓ overview card, plan archive | ✗ | ✓ read in `get_training_plan` (`recentFeedback`); written with `annotate_workout` | — | refused |
 | Ready-made questions for AI (MCP prompts) | ✓ | the same questions as today's cards | — | ✓ ten, data selected by the card rules and fetched through the existing tools | — | lists only the workout review and recent sessions, shared workouts only |
 | Coach notes (AI memory) | ✓ | ✓ edit / delete / export Markdown; included in the AI handoff `.md` | ✗ | ✓ `propose_coach_note` (takes effect at once, undoable under Recent AI changes) | — | refused |

@@ -3435,7 +3435,6 @@ export default {
       'ui.training_plan.issue.unknown_sport': (p: { value?: unknown }) => `खेल "${String(p.value ?? '')}" अज्ञात है (running, cycling, pool_swim या open_water_swim लिखें)`,
       'ui.training_plan.issue.workout_too_long': (p: { hours?: unknown }) => `एक वर्कआउट अधिकतम ${String(p.hours ?? '')} घंटे का हो सकता है`,
       activity: { walking: 'पैदल चलना', hiking: 'ट्रेकिंग', strength: 'शक्ति प्रशिक्षण', yoga: 'योग / स्ट्रेचिंग', rowing: 'रोइंग', elliptical: 'एलिप्टिकल', inline_skating: 'इनलाइन स्केटिंग', cross_country_skiing: 'क्रॉस-कंट्री स्कीइंग' },
-      'ui.training_plan.issue.sport_not_deliverable': (p: { activity?: unknown }) => `घड़ी केवल दौड़ना, साइक्लिंग, पूल और खुले पानी की तैराकी स्वीकार करती है; ${String(p.activity ?? '')} घड़ी पर नहीं भेजा जा सकता। इस दिन को हटाएँ या समर्थित प्रकार चुनें`,
       'ui.training_plan.issue.bad_variant': (p: { value?: unknown }) => `"${String(p.value ?? '')}" इस खेल का उपप्रकार नहीं है (दौड़: outdoor, treadmill, track; साइक्लिंग: outdoor, indoor)`,
       'ui.training_plan.issue.missing_focus': () => 'प्रशिक्षण का उद्देश्य जोड़ें (जैसे "सहनशक्ति बढ़ाएँ"); यह घड़ी पर विवरण की पहली पंक्ति होगा',
       'ui.training_plan.issue.focus_too_long': (p: { max?: unknown }) => `उद्देश्य छोटा और एक ही पंक्ति में रखें; अधिकतम ${String(p.max ?? '')} अक्षर`,

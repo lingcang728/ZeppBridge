@@ -13,7 +13,7 @@ import { computed, ref } from 'vue';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
 import { locale } from '../i18n';
 import { extractPlan, type ExtractFailure } from '../lib/trainingPlan/extract';
-import { workoutToInput } from '../lib/trainingPlan/edit';
+import { localToInput, workoutToInput } from '../lib/trainingPlan/edit';
 import type {
   PlanDraftPreview,
   PlanPublishAction,
@@ -31,6 +31,8 @@ export type PlanNotice =
   /** 有的周送到了、有的没有：`weeks` 是没送达那几周的起始日。 */
   | { kind: 'partial'; weeks: string[] }
   | { kind: 'not_needed' }
+  /** 发到手表的那几周没变、不用发，改的只是只存本机的条目（滑雪、走路……）：已经存好了。 */
+  | { kind: 'local_saved' }
   | { kind: 'nothing_to_undo' }
   | { kind: 'undone' }
   | { kind: 'cleared' }
@@ -148,15 +150,20 @@ const receiveFromClipboard = async (): Promise<boolean> => {
 
 /**
  * 发出后还能改：把生效计划里今天及以后的训练变回书写格式，存成一份草稿（范围是今天到最后一条训练），
+ * 只存本机的条目（滑雪、走路……）接在后面一起带回来（周视图给它们的下标按这个顺序算，见 localAsHeld），
  * 之后的拖拽、微调都在这份草稿上做；发出去时只重推内容变了的那几周（后端按天比对账本）。
  * 已经过去的日子不在范围里，改不到。
  */
 const editActive = async (today: string): Promise<boolean> => {
   if (busy.value || draftId.value) return !!draftId.value;
   const planned = state.value?.planned.filter((workout) => workout.date >= today) ?? [];
-  if (!planned.length) return false;
-  const last = planned.map((workout) => workout.date).sort().pop()!;
-  const next: PlanDocument = { format: 'zeppbridge-plan/3', from: today, to: last, workouts: planned.map(workoutToInput) };
+  const local = state.value?.local?.filter((item) => item.date >= today) ?? [];
+  if (!planned.length && !local.length) return false;
+  const last = [...planned, ...local].map((workout) => workout.date).sort().pop()!;
+  const next: PlanDocument = {
+    format: 'zeppbridge-plan/3', from: today, to: last,
+    workouts: [...planned.map(workoutToInput), ...local.map(localToInput)],
+  };
   busy.value = true;
   try {
     const id = await backend.trainingPlanSaveDraft(next, false);
@@ -243,7 +250,7 @@ const run = async (action: PlanPublishAction, confirmClear: boolean): Promise<vo
         break;
       }
       case 'not_needed':
-        notice.value = { kind: 'not_needed' };
+        notice.value = { kind: action.kind === 'draft' && preview.value?.check.held?.some((item) => item.local) ? 'local_saved' : 'not_needed' };
         if (action.kind === 'draft') { draftId.value = null; preview.value = null; document.value = null; editingSent.value = false; }
         break;
       case 'nothing_to_undo':

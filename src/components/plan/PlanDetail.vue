@@ -11,6 +11,8 @@
  *     第三方计划在手表上只到大类，这是 Zepp 的限制，不藏起来；
  *   - 走路这类发不到手表的训练照原样显示（绝不当休息日），就地给两条出路：删掉，或用玻璃分段
  *     换成能发的大类。只有 `editable` 时才给出路（历史和 MCP 未接受的草稿只读）。
+ *   - issue #190 起它们只存本机、不挡发布：标「只在本机」，不再标成警告。草稿管不到的日子上已经生效的那些
+ *     （`index` 为 -1）在原文里没有位置，只读。
  */
 import { computed } from 'vue';
 import { useMessages } from '../../i18n';
@@ -101,15 +103,15 @@ const stepTarget = (row: StepRow) => target(row.target);
         <p v-if="showWorkout && pickNote" class="note pick"><Icon name="watch" :size="13" />{{ pickNote }}</p>
       </header>
 
-      <section v-for="item in held" :key="item.index" class="held" :aria-label="t.heldBadge">
+      <section v-for="item in held" :key="`${item.index}-${item.date}-${item.name}`" class="held" :class="{ local: item.local }" :aria-label="item.local ? t.localBadge : t.heldBadge">
         <p class="held-head">
           <span class="held-kind">{{ activity(item.activity!) }}</span>
           <span v-if="heldMinutes(item)" class="held-dur">{{ heldMinutes(item) }}</span>
-          <span class="held-badge"><Icon name="warning" :size="12" />{{ t.heldBadge }}</span>
+          <span class="held-badge"><Icon :name="item.local ? 'monitor' : 'warning'" :size="12" />{{ item.local ? t.localBadge : t.heldBadge }}</span>
         </p>
         <p v-if="item.focus || item.description" class="brief"><b v-if="item.focus">{{ item.focus }}</b><span v-if="item.description">{{ item.description }}</span></p>
-        <template v-if="editable">
-          <p class="note">{{ t.heldNote }}</p>
+        <template v-if="editable && item.index >= 0">
+          <p class="note">{{ item.local ? t.localNote : t.heldNote }}</p>
           <div class="held-acts">
             <SegmentTrack compact :items="sportItems" :model-value="('' as PlanSport)" :aria-label="t.retypeLabel"
               @update:model-value="emit('retype', item.index, $event)" />
@@ -242,6 +244,7 @@ h3 { margin: 0; font-size: var(--fs-2xl); line-height: 1.25; }
 .held-kind { color: var(--ink); font-weight: 700; }
 .held-dur { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .held-badge { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--warning); font-size: var(--fs-2xs); font-weight: 650; }
+.held.local .held-badge { color: var(--muted); }
 .held-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .held-acts .danger { color: var(--danger); }
 @media (max-width: 980px) { .grid { grid-template-columns: minmax(0, 1fr); } }

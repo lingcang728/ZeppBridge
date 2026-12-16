@@ -8,7 +8,7 @@
  * 每一轮都跟着变：它在原文里本来就只写了一次（「3 轮 × 4 分钟」改成「3 轮 × 3 分钟」）。
  */
 import type {
-  PlanDocument, PlanStepInput, PlanStepLength, PlanStepNode, PlanTarget, PlanWorkout, PlanWorkoutInput,
+  PlanDocument, PlanLocalWorkout, PlanStepInput, PlanStepLength, PlanStepNode, PlanTarget, PlanWorkout, PlanWorkoutInput,
 } from '../../types/trainingPlan';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -33,21 +33,30 @@ export const targetText = (target: PlanTarget): string | undefined => {
 };
 
 /** 校验过的一条训练 → 书写格式（把已经发出去的计划拿回来改时用）。 */
+const stepInput = (step: { intensity: string; length: PlanStepLength; target: PlanTarget; note?: string }): PlanStepInput => {
+  const out: PlanStepInput = { kind: step.intensity, duration: lengthText(step.length) };
+  const target = targetText(step.target);
+  if (target) out.target = target;
+  if (step.note) out.note = step.note;
+  return out;
+};
+const nodeInput = (n: PlanStepNode): PlanStepInput => (n.type === 'repeat'
+  ? { repeat: n.times, steps: n.steps.map(stepInput) }
+  : stepInput(n));
+
 export const workoutToInput = (workout: PlanWorkout): PlanWorkoutInput => {
-  const single = (step: { intensity: string; length: PlanStepLength; target: PlanTarget; note?: string }): PlanStepInput => {
-    const out: PlanStepInput = { kind: step.intensity, duration: lengthText(step.length) };
-    const target = targetText(step.target);
-    if (target) out.target = target;
-    if (step.note) out.note = step.note;
-    return out;
-  };
-  const node = (n: PlanStepNode): PlanStepInput => (n.type === 'repeat'
-    ? { repeat: n.times, steps: n.steps.map(single) }
-    : single(n));
-  const input: PlanWorkoutInput = { date: workout.date, sport: workout.sport, name: workout.name, steps: workout.steps.map(node) };
+  const input: PlanWorkoutInput = { date: workout.date, sport: workout.sport, name: workout.name, steps: workout.steps.map(nodeInput) };
   if (workout.variant) input.variant = workout.variant;
   if (workout.focus) input.focus = workout.focus;
   if (workout.description) input.description = workout.description;
+  return input;
+};
+
+/** 只存本机的条目 → 书写格式（发出后再改时和能发的训练一起拿回草稿）。运动照原文写回去。 */
+export const localToInput = (local: PlanLocalWorkout): PlanWorkoutInput => {
+  const input: PlanWorkoutInput = { date: local.date, sport: local.sport, name: local.name, steps: local.steps.map(nodeInput) };
+  if (local.focus) input.focus = local.focus;
+  if (local.description) input.description = local.description;
   return input;
 };
 

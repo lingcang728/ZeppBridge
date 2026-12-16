@@ -13,7 +13,6 @@ import { plural, type LocalePack } from '../index';
 type Params = Record<string, unknown>;
 const str = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '');
 const day = (value: unknown): string => str(value);
-const activity = (value: unknown): string => str(value);
 
 export default {
   errors: {
@@ -3323,7 +3322,6 @@ export default {
     'ui.training_plan.issue.pace_unverified': () => 'Jednostka celów tempa nie została jeszcze zweryfikowana na Twoim zegarku; podaj zamiast tego zakres tętna',
     'ui.training_plan.issue.power_out_of_range': (p: Params) => `Zakres mocy ${str(p.low)}–${str(p.high)} W jest nieprawidłowy; podaj rozsądny zakres z różnymi wartościami granicznymi`,
     'ui.training_plan.issue.note_too_long': (p: Params) => `Notatka do kroku może mieć maksymalnie ${str(p.max)} znaków`,
-    'ui.training_plan.issue.sport_not_deliverable': (p: Params) => `Zegarek akceptuje wyłącznie bieganie, kolarstwo, pływanie w basenie i na otwartym akwenie — aktywność „${activity(p.activity)}” nie może zostać przesłana. Usuń ten dzień lub zmień na obsługiwaną dyscyplinę`,
     'ui.training_plan.issue.bad_variant': (p: Params) => `„${str(p.value)}” nie jest podtypem tej dyscypliny (bieganie: outdoor, treadmill, track; kolarstwo: outdoor, indoor)`,
     'ui.training_plan.issue.missing_focus': () => 'Dodaj cel treningu (na przykład „Budowanie wytrzymałości”); pojawi się on w pierwszej linii opisu na zegarku',
     'ui.training_plan.issue.focus_too_long': (p: Params) => `Cel treningu powinien być krótką frazą o długości do ${str(p.max)} znaków w jednej linii`,

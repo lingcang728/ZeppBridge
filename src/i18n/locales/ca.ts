@@ -1,7 +1,6 @@
 import type { LocalePack } from '../index';
 import type { ArchiveSpan } from '../../lib/letters/personal';
 import {
-  trainingPlanIssueActivity as activity,
   trainingPlanIssueDay as day,
   trainingPlanIssueValue as str,
   type TrainingPlanIssueParams as Params,
@@ -3580,7 +3579,6 @@ export default {
       "ui.training_plan.issue.pace_unverified": () => 'Encara no s’ha verificat al rellotge la unitat dels objectius de ritme; indica un interval de freqüència cardíaca',
       "ui.training_plan.issue.power_out_of_range": (p: Params) => `L’interval de potència ${str(p.low)}–${str(p.high)} W no és vàlid; fes servir un interval raonable amb els dos extrems diferents`,
       "ui.training_plan.issue.note_too_long": (p: Params) => `Una nota del pas pot tenir com a màxim ${str(p.max)} caràcters`,
-      "ui.training_plan.issue.sport_not_deliverable": (p: Params) => `El rellotge només admet running, cycling, pool i open-water swimming; per tant, no es pot enviar ${activity(p.activity)}. Suprimeix el dia o canvia’l per un tipus que es pugui enviar`,
       "ui.training_plan.issue.bad_variant": (p: Params) => `«${str(p.value)}» no és un subtipus d’aquest esport (running: outdoor, treadmill, track; cycling: outdoor, indoor)`,
       "ui.training_plan.issue.missing_focus": () => 'Afegeix un propòsit (per exemple, «Millorar la resistència»); serà la primera línia de la descripció que es mostra al rellotge',
       "ui.training_plan.issue.focus_too_long": (p: Params) => `Fes que el propòsit sigui una frase breu de com a màxim ${str(p.max)} caràcters i una sola línia`,

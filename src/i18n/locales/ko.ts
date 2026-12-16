@@ -3000,7 +3000,6 @@ export default {
             walking: '걷기',
             yoga: '요가 / 스트레칭',
           },
-          'ui.training_plan.issue.sport_not_deliverable': (p: { activity?: unknown; }) => '시계는 달리기, 사이클링, 수영장 수영, 오픈워터 수영만 지원합니다. ' + (p.activity === 'walking' ? '걷기' : p.activity === 'hiking' ? '하이킹' : p.activity === 'strength' ? '근력 운동' : p.activity === 'yoga' ? '요가 / 스트레칭' : p.activity === 'rowing' ? '조정' : p.activity === 'elliptical' ? '일립티컬' : p.activity === 'inline_skating' ? '인라인 스케이트' : p.activity === 'cross_country_skiing' ? '크로스컨트리 스키' : String(p.activity ?? '이 종목')) + '은(는) 시계로 보낼 수 없습니다. 해당 날짜를 지우거나 보낼 수 있는 종목으로 바꾸세요.',
           'ui.training_plan.issue.bad_variant': (p: { value?: unknown; }) => '「' + String(p.value ?? '') + '」은(는) 이 종목에서 지원하지 않는 하위 유형입니다. running은 outdoor, treadmill, track을, cycling은 outdoor, indoor를 사용하세요.',
           'ui.training_plan.issue.missing_focus': () => '훈련 목적을 짧게 입력하세요. 시계 설명의 첫 줄에 표시됩니다.',
           'ui.training_plan.issue.focus_too_long': (p: { max?: unknown; }) => '훈련 목적은 줄 바꿈 없이 ' + String(p.max ?? '') + '자 이하의 짧은 문구여야 합니다.',

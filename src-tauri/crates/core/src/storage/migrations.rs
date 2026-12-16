@@ -1854,6 +1854,18 @@ impl Database {
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(64, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
+        // v65：训练计划里只存本机的条目（走路、滑雪这类手表收不下的，issue #190）。和能发的
+        // 训练同表，换计划、撤销一起翻 `active`；`local = 1` 的行存的是 `LocalWorkout`，
+        // 不进发给手表的报文，读能发的训练时一律带 `local = 0`。
+        self.ensure_table_columns(
+            "training_plan_workouts",
+            &[("local", "INTEGER NOT NULL DEFAULT 0")],
+        )?;
+        self.conn.execute_batch("PRAGMA user_version = 65;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(65, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
         self.ensure_cloud_sync_metadata()?;
         Ok(())
     }

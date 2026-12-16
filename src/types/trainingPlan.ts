@@ -74,6 +74,20 @@ export interface PlanHeldWorkout {
   sport: string;
   /** 写的是走路这类手表收不下的活动；能发的大类只是缺东西时没有这个字段。 */
   activity?: PlanActivity;
+  /** 通过了校验、只存本机的条目（滑雪、走路……）：照常显示，不发到手表，也不用改。 */
+  local?: boolean;
+  name: string;
+  focus?: string;
+  description?: string;
+  steps: PlanStepNode[];
+}
+
+/** 只存本机的一条（走路、滑雪这类手表收不下的）：随计划存在账本里、照常显示，永远不发到手表。 */
+export interface PlanLocalWorkout {
+  date: string;
+  /** 原文写的运动（`skiing`、`walk`……）。 */
+  sport: string;
+  activity: PlanActivity;
   name: string;
   focus?: string;
   description?: string;
@@ -119,6 +133,8 @@ export interface PlanDraftPreview {
   check: PlanCheck;
   window: PlanWindow;
   days: PlanDayPreview[];
+  /** 这份草稿管不到的日子上、已经生效的本地条目：发出去以后还在。 */
+  kept_local?: PlanLocalWorkout[];
 }
 
 export interface PlanDraft {
@@ -152,6 +168,8 @@ export interface TrainingPlanState {
   /** 按账本，上次发到手表的（官方没有读取接口，不能说成「手表上现在有的」）。 */
   sent: PlanWorkout[];
   planned: PlanWorkout[];
+  /** 生效计划里只存本机的条目（今天及以后）。 */
+  local?: PlanLocalWorkout[];
   uncertain: boolean;
   last_publish: PlanPublishRecord | null;
   /** 最近一批推送的逐窗口结果。 */

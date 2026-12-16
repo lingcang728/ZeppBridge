@@ -5,7 +5,7 @@
  * 窗口外的日子这次不发，等同步后滚动进窗口再发——界面把它们标成「窗口外」，不说成已发。
  * 纯函数，不出文案。
  */
-import type { PlanDayChange, PlanDayPreview, PlanDraftPreview, PlanHeldWorkout, PlanIssue, PlanWorkout } from '../../types/trainingPlan';
+import type { PlanDayChange, PlanDayPreview, PlanDraftPreview, PlanHeldWorkout, PlanIssue, PlanLocalWorkout, PlanWorkout } from '../../types/trainingPlan';
 
 export const WINDOW_DAYS = 7;
 
@@ -15,7 +15,7 @@ export interface DayRow {
   change: PlanDayChange;
   before: PlanWorkout[];
   after: PlanWorkout[];
-  /** 这天写了、但手表收不下的训练（走路、徒步……）。照原样显示，绝不当休息日。 */
+  /** 这天写了、但不发到手表的训练：只存本机的（滑雪、走路……，`local`），和写错了要改的。照原样显示，绝不当休息日。 */
   held: PlanHeldWorkout[];
   /** 这天在这次要发的 7 天窗口里。 */
   inWindow: boolean;
@@ -31,7 +31,19 @@ const addDays = (date: string, days: number): string => {
 /** 窗口最后一天（含）。 */
 export const windowEnd = (start: string): string => addDays(start, WINDOW_DAYS - 1);
 
+/**
+ * 已生效的本地条目画成 held（`local`）。`first` 是它们在草稿原文里的起始下标：发出后再改时，`editActive` 把它们
+ * 接在能发的训练后面写回草稿，下标就对得上；拿不到原文位置时给 -1，界面只读。
+ */
+export const localAsHeld = (items: PlanLocalWorkout[], first: number): PlanHeldWorkout[] =>
+  items.map((item, i) => ({ ...item, index: first < 0 ? -1 : first + i, local: true }));
+
+/** 一份预览里所有不发到手表的条目：草稿里的，加上草稿管不到的日子上已经生效的本地条目。 */
+export const heldOf = (preview: PlanDraftPreview | null | undefined): PlanHeldWorkout[] =>
+  preview ? [...(preview.check.held ?? []), ...localAsHeld(preview.kept_local ?? [], -1)] : [];
+
 export const dayRows = (preview: PlanDraftPreview, today: string): DayRow[] => {
+  const held = heldOf(preview);
   const end = windowEnd(preview.window.start);
   return preview.days.map((day: PlanDayPreview) => ({
     date: day.date,
@@ -39,7 +51,7 @@ export const dayRows = (preview: PlanDraftPreview, today: string): DayRow[] => {
     change: day.change,
     before: day.before,
     after: day.after,
-    held: preview.check.held?.filter((item) => item.date === day.date) ?? [],
+    held: held.filter((item) => item.date === day.date),
     inWindow: day.date >= preview.window.start && day.date <= end,
     isToday: day.date === today,
   }));

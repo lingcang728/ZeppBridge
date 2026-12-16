@@ -690,3 +690,77 @@ async fn the_fake_server_receives_the_full_window_for_a_single_day_plan() {
     assert_eq!(sent_names(&db), ["新", "B", "C", "D", "E", "F"]);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// issue #190：手表收不下的滑雪随计划存在本机、照常显示，但永远不进报文；
+/// 之后只改滑雪不联网，也不碰同一周已经在手表上的跑步。
+#[test]
+fn skiing_stays_on_this_computer_and_never_reaches_the_watch() {
+    use crate::training_plan::Activity;
+    let db = Database::in_memory().unwrap();
+    let ski = |name: &str| {
+        json!({ "date": "2026-10-06", "sport": "skiing", "name": name,
+            "steps": [{ "kind": "active", "duration": "90min" }] })
+    };
+    let bodies = deliver(
+        &db,
+        publish(
+            &db,
+            PublishRequest::Draft {
+                id: draft(
+                    &db,
+                    json!({ "workouts": [run("2026-10-04", "节奏跑"), ski("越野滑雪")] }),
+                ),
+            },
+            false,
+        ),
+    );
+    assert_eq!(bodies.len(), 1);
+    assert_eq!(dates(&bodies[0]), ["2026-10-04"]);
+    assert!(!bodies[0].to_string().contains("越野滑雪"));
+    let overview = db.plan_overview(day(TODAY)).unwrap();
+    assert_eq!(overview.planned.len(), 1);
+    assert_eq!(overview.local.len(), 1);
+    assert_eq!(overview.local[0].activity, Activity::CrossCountrySkiing);
+    assert_eq!(overview.local[0].date, day("2026-10-06"));
+    assert_eq!(overview.weeks[0].state, WeekState::InSync);
+    assert_eq!(overview.weeks[0].planned, 1);
+
+    // 只改滑雪：发到手表的那一周没变，不联网；跑步还在。
+    let again = draft(&db, json!({ "workouts": [ski("滑雪 2 小时")] }));
+    let preview = db.preview_plan_draft(&again, day(TODAY)).unwrap();
+    assert!(preview.check.publishable());
+    assert!(
+        preview.kept_local.is_empty(),
+        "草稿管着滑雪那天，旧的那条不该另外列出来"
+    );
+    assert!(matches!(
+        publish(&db, PublishRequest::Draft { id: again }, false),
+        Prepared::NotNeeded
+    ));
+    let overview = db.plan_overview(day(TODAY)).unwrap();
+    assert_eq!(sent_names(&db), ["节奏跑"]);
+    assert_eq!(overview.local.len(), 1);
+    assert_eq!(overview.local[0].name, "滑雪 2 小时");
+    // 往返记录只列发到手表的训练。
+    assert!(db
+        .plan_history(10)
+        .unwrap()
+        .iter()
+        .flat_map(|entry| &entry.workouts)
+        .all(|item| item.workout.name == "节奏跑"));
+
+    // 撤销这一次：滑雪回到原来那条，同样不联网。
+    assert!(matches!(
+        publish(&db, PublishRequest::UndoLast, false),
+        Prepared::NotNeeded
+    ));
+    let overview = db.plan_overview(day(TODAY)).unwrap();
+    assert_eq!(overview.local[0].name, "越野滑雪");
+    assert_eq!(sent_names(&db), ["节奏跑"]);
+
+    // 只改跑步那天的草稿：滑雪那天它管不到，预览里照样列出已生效的滑雪。
+    let run_only = draft(&db, json!({ "workouts": [run("2026-10-04", "间歇")] }));
+    let preview = db.preview_plan_draft(&run_only, day(TODAY)).unwrap();
+    assert_eq!(preview.kept_local.len(), 1);
+    assert_eq!(preview.kept_local[0].name, "越野滑雪");
+}

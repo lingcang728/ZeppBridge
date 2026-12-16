@@ -431,8 +431,8 @@ fn success_is_only_delivery_and_doubt_is_never_success() {
 }
 
 #[test]
-fn a_long_walk_reads_as_walking_but_never_reaches_the_watch() {
-    // R1 实测：V2 收到 WALKING 会单条静默丢弃、照回 success。读得懂，但必须挡住。
+fn a_long_walk_reads_as_walking_and_stays_on_this_computer() {
+    // R1 实测：V2 收到 WALKING 会单条静默丢弃、照回 success。读得懂，只存本机，不挡发布。
     let mut walk = easy_run("2026-10-04");
     walk["sport"] = json!("walking");
     let mut wrong_variant = easy_run("2026-10-05");
@@ -441,26 +441,79 @@ fn a_long_walk_reads_as_walking_but_never_reaches_the_watch() {
         &document(json!({ "workouts": [walk, wrong_variant] })),
         context(),
     );
-    assert!(!check.publishable());
-    assert!(check.workouts.is_empty(), "发不出去的训练不能进可发列表");
+    assert!(!check.publishable(), "子类型写错的那条照样挡发布");
+    assert!(check.workouts.is_empty(), "走路永远不进可发列表");
     let walking = check
         .issues
         .iter()
-        .find(|i| i.message_code == "ui.training_plan.issue.sport_not_deliverable")
-        .expect("走路要给出发布阻断的问题码");
-    assert_eq!(walking.severity, Severity::Error);
+        .find(|i| i.message_code == "ui.training_plan.issue.local_only")
+        .expect("走路要说明它只存本机");
+    assert_eq!(walking.severity, Severity::Warning);
     assert_eq!(walking.params["activity"], "walking");
     // 界面要能照原样画出这次长走：日期、类型、时长都在，不变成休息日。子类型写错的那条也留着。
     assert_eq!(check.held.len(), 2);
     assert_eq!(check.held[1].activity, None);
+    assert!(!check.held[1].local);
     assert_eq!(check.held[0].index, 0);
     assert_eq!(check.held[0].activity, Some(Activity::Walking));
+    assert!(check.held[0].local);
     assert_eq!(check.held[0].date, day("2026-10-04"));
     assert!(!check.held[0].steps.is_empty());
     assert!(check
         .issues
         .iter()
         .any(|i| i.message_code == "ui.training_plan.issue.bad_variant"));
+}
+
+/// issue #190：一周里有一次手表收不下的滑雪，计划照常能发；滑雪只存本机，也算进计划的范围。
+#[test]
+fn a_ski_day_does_not_block_the_week_and_needs_no_watch_fields() {
+    let ski = json!({ "date": "2026-10-08", "sport": "skiing", "name": "越野滑雪 90 分钟" });
+    let check = check_plan(
+        &document(json!({ "workouts": [easy_run("2026-10-04"), ski] })),
+        context(),
+    );
+    assert!(check.publishable(), "{:?}", check.issues);
+    assert_eq!(check.workouts.len(), 1);
+    assert_eq!(
+        (check.from, check.to),
+        (Some(day("2026-10-04")), Some(day("2026-10-08")))
+    );
+    let held = &check.held[0];
+    assert!(held.local);
+    assert_eq!(held.activity, Some(Activity::CrossCountrySkiing));
+    assert!(held.steps.is_empty());
+    let local = crate::training_plan::LocalWorkout::from_held(held).unwrap();
+    assert_eq!(local.sport, "skiing");
+
+    // 只有一次滑雪、没写范围：范围就是那一天。
+    let only = check_plan(
+        &document(
+            json!({ "workouts": [{ "date": "2026-10-08", "sport": "skiing", "name": "滑雪" }] }),
+        ),
+        context(),
+    );
+    assert!(only.publishable());
+    assert_eq!(
+        (only.from, only.to),
+        (Some(day("2026-10-08")), Some(day("2026-10-08")))
+    );
+
+    // 本地条目写了的东西照常校验：名字空、步骤写错都挡，而且它不再算本地条目。
+    let broken = check_plan(
+        &document(
+            json!({ "workouts": [{ "date": "2026-10-08", "sport": "skiing", "name": " ",
+            "steps": [{ "kind": "active", "duration": "forever" }] }] }),
+        ),
+        context(),
+    );
+    assert!(!broken.publishable());
+    assert!(!broken.held[0].local);
+    assert!(crate::training_plan::LocalWorkout::from_held(&broken.held[0]).is_none());
+    let codes: Vec<&str> = broken.issues.iter().map(|i| i.message_code).collect();
+    assert!(codes.contains(&"ui.training_plan.issue.bad_name"));
+    assert!(codes.contains(&"ui.training_plan.issue.bad_duration"));
+    assert!(!codes.contains(&"ui.training_plan.issue.local_only"));
 }
 
 #[test]
