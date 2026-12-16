@@ -22,6 +22,7 @@ import { at, dayKey, iso } from './rng';
 import { hostPost } from './host';
 import { demoText } from './texts';
 import { demoCloudSummary, demoHeartRateRecovery, demoSwimSummary, demoZeppNotes } from './sports';
+import { demoCourseHistory } from './intervals';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
 import type { AiTask } from '../lib/bridge/types';
 import type { PlanPublishAction } from '../types/trainingPlan';
@@ -225,6 +226,10 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
         if (fileStrength) return { ...series, strength: fileStrength };
       }
       return series;
+    },
+    get_workout_course_history: a => {
+      const w = data.workouts.find(item => item.workout_id === a.workoutId);
+      return w && demoCloudSummary(w)?.course_title ? demoCourseHistory(data.workouts, demoWorkoutSeries) : [];
     },
     write_back_workout: (a): WorkoutWriteBack => {
       const w = data.workouts.find(item => item.workout_id === a.workoutId);

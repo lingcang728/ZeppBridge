@@ -262,6 +262,45 @@ export interface WorkoutSeries {
   climbs?: WorkoutClimbs | null;
   /** 力量训练（type=52）的逐组与容量明细；非力量训练或无分组记录时为 null / 缺省。 */
   strength?: StrengthWorkoutDetail | null;
+  /** 间歇课的快段与恢复（core::workout_intervals）；不是间歇课就缺省。 */
+  intervals?: IntervalSummary | null;
+}
+
+/** 间歇课的快段与恢复。快段 = 比整场平均配速快、至少 30 秒的「训练」段；恢复 = 紧跟在后面的那一段。 */
+export interface IntervalSummary {
+  reps: IntervalRep[];
+  fast_pace_s_per_km: number;
+  fast_hr_bpm?: number;
+  /** 各段恢复里心率从段内峰值到段末回落的平均（次/分）。 */
+  recovery_drop_bpm?: number;
+}
+
+export interface IntervalRep {
+  /** 对应 `laps[].index`。 */
+  lap_index: number;
+  distance_m: number;
+  moving_ms: number;
+  pace_s_per_km: number;
+  avg_hr?: number;
+  recovery?: IntervalRecovery;
+}
+
+export interface IntervalRecovery {
+  lap_index: number;
+  moving_ms: number;
+  peak_hr: number;
+  end_hr: number;
+  drop_bpm: number;
+}
+
+/** 同一课程的一次（按课程名认，空白不计）。 */
+export interface CourseSession {
+  workout_id: string;
+  start_time: string;
+  fast_reps: number;
+  fast_pace_s_per_km: number;
+  fast_hr_bpm?: number;
+  recovery_drop_bpm?: number;
 }
 
 /** 识别爬升段用的参数，「怎么算的」只读这里。 */

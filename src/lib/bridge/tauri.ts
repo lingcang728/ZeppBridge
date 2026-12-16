@@ -73,6 +73,7 @@ import type {
   WorkoutTrim,
   HiddenSleep,
   WorkoutSeries,
+  CourseSession,
   StrengthActionLocal,
   StrengthCatalogResult,
   StrengthOverview,
@@ -418,6 +419,10 @@ export const tauriBackend: BridgeBackend = {
 
   getWorkoutSeries(workoutId: string) {
     return call<WorkoutSeries>('get_workout_series', { workoutId });
+  },
+
+  getWorkoutCourseHistory(workoutId: string) {
+    return call<CourseSession[]>('get_workout_course_history', { workoutId });
   },
 
   getStrengthCatalog(locale: string, refresh?: boolean) {

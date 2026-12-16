@@ -90,6 +90,7 @@ fn empty_series(id: &str) -> WorkoutSeries {
         summary: WorkoutSeriesSummary::default(),
         climbs: None,
         strength: None,
+        intervals: None,
     }
 }
 

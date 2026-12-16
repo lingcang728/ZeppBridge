@@ -801,3 +801,125 @@ fn anchor_workouts_carry_the_comparison_and_climbs_and_hide_heart_rate_on_reques
         assert!(segment.get("average_hr").is_none(), "{segment}");
     }
 }
+
+/// 间歇课的锚点运动带天气、课程名、快段与恢复和同一课程的历次；排除心率时恢复回落一起拿掉。
+#[test]
+fn anchor_interval_workouts_carry_weather_reps_and_course_history() {
+    let db = Database::in_memory().unwrap();
+    let course = r#"{"course_title":"Pyramid fartlek","weather":{"temperature_c":18.0,"humidity_pct":62.0,"wind_speed_kmh":8.0,"wind_direction":"E","condition_code":3}}"#;
+    for (id, day) in [("w0", 3), ("w1", 10)] {
+        let start = utc(2026, 9, day, 6);
+        db.insert_workout(&Workout {
+            workout_id: id.into(),
+            workout_type: "run".into(),
+            normalized_type: "run".into(),
+            type_source: "string_field".into(),
+            effective_type: "run".into(),
+            start_time: start,
+            end_time: start + Duration::seconds(560),
+            distance_meters: Some(1_500.0),
+            moving_seconds: Some(560),
+            avg_hr: Some(150),
+            source_scope: SourceScope::Device,
+            ..Default::default()
+        })
+        .unwrap();
+        db.conn
+            .execute(
+                "UPDATE workouts SET cloud_summary_json = ?1 WHERE workout_id = ?2",
+                rusqlite::params![course, id],
+            )
+            .unwrap();
+        // 快 400 m / 恢复 100 m 两组：80 秒快、60 秒慢；心率快段里爬到 170，恢复里掉回 140。
+        let mut laps = Vec::new();
+        let mut at = 0;
+        for (index, (kind, seconds, metres)) in [
+            (crate::decoder::LapKind::Work, 80, 400.0),
+            (crate::decoder::LapKind::Recovery, 60, 100.0),
+            (crate::decoder::LapKind::Work, 80, 400.0),
+            (crate::decoder::LapKind::Recovery, 60, 100.0),
+            (crate::decoder::LapKind::Cooldown, 280, 500.0),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            laps.push(crate::decoder::WorkoutLap {
+                index: index as i32,
+                start_time: start + Duration::seconds(at),
+                end_time: start + Duration::seconds(at + seconds),
+                distance_m: metres,
+                duration_seconds: seconds,
+                avg_hr: None,
+                max_hr: None,
+                pool: None,
+                stats: Some(crate::decoder::LapStats {
+                    kind: Some(kind),
+                    moving_ms: Some(seconds * 1000),
+                    pace_s_per_km: Some(seconds as f64 * 1000.0 / metres),
+                    ..Default::default()
+                }),
+            });
+            at += seconds;
+        }
+        db.replace_workout_series(
+            id,
+            &crate::decoder::DecodedWorkout {
+                laps,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        for second in (0..560).step_by(10) {
+            let phase = second % 140;
+            let hr = if phase < 80 {
+                140 + phase * 30 / 80
+            } else {
+                170 - (phase - 80) / 2
+            };
+            db.conn
+                .execute(
+                    "INSERT INTO workout_samples (workout_id, timestamp, heart_rate) VALUES (?1, ?2, ?3)",
+                    rusqlite::params![id, (start + Duration::seconds(second)).to_rfc3339(), hr],
+                )
+                .unwrap();
+        }
+    }
+    let export = |t: &AiTask| {
+        let dir = temp_dir("intervals");
+        let result = db.ai_task_prepare(t, "", &dir).unwrap();
+        let text = std::fs::read_to_string(result.json_path.unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let mut t = task();
+    t.workout_ids = vec!["w1".into()];
+    t.categories = vec![range(AiTaskCategory::Workout, 0, true)];
+
+    let doc = export(&t);
+    let anchor = &doc["workouts"][0];
+    assert_eq!(anchor["weather"]["condition"], "clear", "{anchor}");
+    assert_eq!(anchor["course_title"], "Pyramid fartlek");
+    let reps = anchor["intervals"]["reps"].as_array().unwrap();
+    assert_eq!(reps.len(), 2, "{anchor}");
+    assert!(
+        reps[0]["recovery"]["drop_bpm"].as_i64().unwrap() > 0,
+        "{reps:?}"
+    );
+    let history = anchor["course_history"].as_array().unwrap();
+    assert_eq!(history.len(), 2);
+    assert_eq!(history[0]["workout_id"], "w0");
+
+    t.categories[0].excluded_metrics = vec!["avg_hr".into()];
+    let doc = export(&t);
+    let anchor = &doc["workouts"][0];
+    assert!(anchor["intervals"].get("recovery_drop_bpm").is_none());
+    for rep in anchor["intervals"]["reps"].as_array().unwrap() {
+        assert!(
+            rep.get("recovery").is_none() && rep.get("avg_hr").is_none(),
+            "{rep}"
+        );
+    }
+    for session in anchor["course_history"].as_array().unwrap() {
+        assert!(session.get("recovery_drop_bpm").is_none(), "{session}");
+    }
+}

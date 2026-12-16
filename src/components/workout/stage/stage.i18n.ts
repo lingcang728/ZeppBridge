@@ -32,6 +32,9 @@ export const stageMessages = defineMessages(
     cards: {
       summary: '概要',
       insight: '洞察',
+      segments: '分段',
+      intervals: '快段与恢复',
+      course: '同一课程',
       'strength-sets': '逐组明细',
       'strength-map': '练到的肌肉',
       swim: '泳池',
@@ -75,6 +78,9 @@ export const stageMessages = defineMessages(
     cards: {
       summary: 'Summary',
       insight: 'Insight',
+      segments: 'Splits',
+      intervals: 'Reps & recovery',
+      course: 'Same workout',
       'strength-sets': 'Sets',
       'strength-map': 'Muscles',
       swim: 'Pool',
@@ -118,6 +124,9 @@ export const stageMessages = defineMessages(
     cards: {
       summary: 'Resumen',
       insight: 'Análisis',
+      segments: 'Parciales',
+      intervals: 'Series y recuperación',
+      course: 'Mismo entrenamiento',
       'strength-sets': 'Series',
       'strength-map': 'Músculos',
       swim: 'Piscina',

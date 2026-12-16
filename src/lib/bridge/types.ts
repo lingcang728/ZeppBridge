@@ -49,6 +49,7 @@ import type {
   WorkoutTrim,
   HiddenSleep,
   WorkoutSeries,
+  CourseSession,
   StrengthActionLocal,
   StrengthCatalogResult,
   StrengthOverview,
@@ -480,6 +481,7 @@ export interface BridgeBackend {
   getWorkoutPage(limit: number, offset: number): Promise<Page<Workout>>;
   getWorkoutDetail(workoutId: string): Promise<Workout | null>;
   getWorkoutSeries(workoutId: string): Promise<WorkoutSeries>;
+  getWorkoutCourseHistory(workoutId: string): Promise<CourseSession[]>;
   /** 力量动作目录：本机缓存优先，过期才问 Zepp；拉不到时返回旧缓存或空目录，不抛错。 */
   getStrengthCatalog(locale: string, refresh?: boolean): Promise<StrengthCatalogResult>;
   /** 力量进步：曲线、纪录、每周肌群。`days` 为 null = 全部历史。 */

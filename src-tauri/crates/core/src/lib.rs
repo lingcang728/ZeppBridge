@@ -32,6 +32,7 @@ pub mod strength_progress;
 pub mod sync;
 pub mod training_plan;
 pub mod workout_climbs;
+pub mod workout_intervals;
 pub mod workout_sheet;
 
 pub mod storage;

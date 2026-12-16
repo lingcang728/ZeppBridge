@@ -368,3 +368,51 @@ fn comparison_halves_and_climbs_become_tables() {
         "{flat}"
     );
 }
+
+/// 天气一行、课程名一行；间歇课每个快段和它之后的恢复一行；同一课程的历次一张表；
+/// 圈里手表算的那几项摊成列，不留一格 JSON。
+#[test]
+fn interval_session_renders_weather_reps_and_course_history() {
+    let mut document = sample_document(30);
+    let workout = document["workouts"][0].as_object_mut().unwrap();
+    workout.insert("weather".into(), json!({ "temperature_c": 18.0, "humidity_pct": 62.0, "wind_speed_kmh": 8.0,
+        "wind_level": 2, "wind_direction": "E", "condition_code": 26, "condition": "partly_cloudy_night" }));
+    workout.insert("course_title".into(), json!("Pyramid fartlek"));
+    workout.insert("intervals".into(), json!({
+        "reps": [
+            { "lap_index": 1, "distance_m": 400.0, "moving_ms": 96000, "pace_s_per_km": 240.0, "avg_hr": 165,
+              "recovery": { "lap_index": 2, "moving_ms": 90000, "peak_hr": 176, "end_hr": 140, "drop_bpm": 36 } },
+            { "lap_index": 3, "distance_m": 400.0, "moving_ms": 100000, "pace_s_per_km": 250.0, "avg_hr": 168 }
+        ],
+        "fast_pace_s_per_km": 245.0, "fast_hr_bpm": 166.5, "recovery_drop_bpm": 36.0
+    }));
+    workout.insert("course_history".into(), json!([
+        { "workout_id": "w-old", "start_time": "2026-09-06T07:00:00+00:00", "fast_reps": 2, "fast_pace_s_per_km": 252.5, "recovery_drop_bpm": 30.0 },
+        { "workout_id": "w-1", "start_time": "2026-09-20T07:00:00+00:00", "fast_reps": 2, "fast_pace_s_per_km": 245.0, "recovery_drop_bpm": 36.0 }
+    ]));
+    workout["series"]["laps"] = json!([{ "index": 0, "start_time": "2026-09-20T07:00:00+00:00", "end_time": "2026-09-20T07:01:36+00:00",
+        "distance_m": 400.0, "duration_seconds": 96, "avg_hr": 165, "max_hr": 172,
+        "stats": { "kind": "work", "moving_ms": 96000, "pace_s_per_km": 240.0, "stride_cm": 131 } }]);
+
+    let text = render_task_markdown(&document, "PROMPT", usize::MAX).text;
+    assert!(text.contains("Weather during the workout: 18.0 °C, partly_cloudy_night, humidity 62.0 %, wind 8.0 km/h from E (force 2)."), "{text}");
+    assert!(text.contains("Structured workout (Zepp course): Pyramid fartlek."));
+    let all = tables(&text);
+    let reps = table(&all, "Fast reps and recovery");
+    assert_eq!(cell_of(reps, "1", "pace_s_per_km (s/km)"), "240.0");
+    assert_eq!(cell_of(reps, "1", "hr_drop (bpm)"), "36");
+    assert_eq!(
+        cell_of(reps, "2", "hr_drop (bpm)"),
+        "",
+        "最后一段之后没有恢复：空着"
+    );
+    let history = table(&all, "Same course, all sessions");
+    assert_eq!(
+        cell_of(history, "w-old", "fast_pace_s_per_km (s/km)"),
+        "252.5"
+    );
+    let laps = table(&all, "Laps");
+    assert_eq!(cell_of(laps, "0", "kind"), "work");
+    assert_eq!(cell_of(laps, "0", "stride_cm (cm)"), "131");
+    assert!(!laps.1.iter().any(|header| header == "stats"));
+}

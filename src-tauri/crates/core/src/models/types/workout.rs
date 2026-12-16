@@ -420,6 +420,9 @@ pub struct WorkoutSeries {
     /// 力量训练的汇总与逐组明细；非力量运动或无任何力量字段时为 `None`。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strength: Option<StrengthWorkoutDetail>,
+    /// 间歇课的快段与恢复（见 [`crate::workout_intervals`]）；不是间歇课就是 `None`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intervals: Option<crate::workout_intervals::IntervalSummary>,
 }
 
 #[derive(Debug, Clone)]

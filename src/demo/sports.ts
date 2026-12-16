@@ -8,6 +8,7 @@
  */
 import { at, clamp, iso, makeRng, round, type Rng } from './rng';
 import { demoText } from './texts';
+import { demoCourseTitle, demoWeather, isDemoIntervalRun } from './intervals';
 import type { HeartRateRecovery, HeartRateZoneBucket, SwimSummary, Workout, WorkoutCloudSummary, WorkoutLapRow, WorkoutSeries } from '../types';
 
 const SEED = 20261207;
@@ -283,6 +284,8 @@ export const demoCloudSummary = (workout: Workout): WorkoutCloudSummary | undefi
     downhill_distance_m: down,
     downhill_seconds: Math.round((seconds * down) / meters * 0.9),
   };
+  summary.weather = demoWeather(workout);
+  if (isDemoIntervalRun(workout)) summary.course_title = demoCourseTitle();
   if (kind === 'running' || kind === 'trail_running') {
     summary.avg_power_w = 228 + (idMin % 31);
     summary.max_power_w = 340 + (idMin % 57);

@@ -108,6 +108,9 @@ export const useWorkoutPresentation = (
     timing.value ? (timing.value.movingMinutes > 0 ? timing.value.movingMinutes : timing.value.elapsedMinutes) : durationMinutes.value,
   ));
 
+  /** 整场平均步频 / 步幅：概要卡和解析明细同一个数（手表总结优先，逐点均值兜底）。 */
+  const footCadence = computed(() => workout.value?.avg_cadence_spm ?? series.value?.summary.average_cadence ?? null);
+  const footStride = computed(() => workout.value?.avg_stride_cm ?? series.value?.summary.average_stride_cm ?? null);
   const heroMetrics = computed<HeroMetric[]>(() => {
     const item = workout.value;
     if (!item) return [];
@@ -156,6 +159,9 @@ export const useWorkoutPresentation = (
         { label: hasPauses ? t.value.metricMovingPace : t.value.metricAvgPace, value: hasPauses ? paceText(timing.value!.movingPace) : resolvedPace, ...glyphFields(WORKOUT_GLYPH.pace) },
         ...(hasPauses ? [{ label: t.value.metricElapsedPace, value: paceText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
       ]),
+      /* 步频、步幅：用手表的运动总结（和 Zepp 首屏同一个数），没有才拿逐点均值；都没有就不占格。 */
+      ...(!cycling.value && isFiniteNumber(footCadence.value) ? [{ label: t.value.decodedAvgCadence, value: numberValue(footCadence.value), unit: 'spm', ...glyphFields(WORKOUT_GLYPH.cadence) } as HeroMetric] : []),
+      ...(!cycling.value && isFiniteNumber(footStride.value) ? [{ label: t.value.decodedAvgStride, value: numberValue(footStride.value), unit: 'cm', ...glyphFields(WORKOUT_GLYPH.stride) } as HeroMetric] : []),
       { label: t.value.metricAscent, value: isFiniteNumber(gain) ? numberValue(toElevation(gain)) : t.value.notProvided, unit: isFiniteNumber(gain) ? elevationUnitLabel() : undefined, ...glyphFields(WORKOUT_GLYPH.ascent) },
       { label: 'VO₂ Max', value: numberValue(item.vo2max), tone: 'sleep', icon: 'vo2-max' },
       { label: t.value.metricTrainingLoad, value: numberValue(item.training_load), tone: 'training', icon: 'training-load' },
@@ -288,10 +294,10 @@ export const useWorkoutPresentation = (
             { label: t.value.decodedMaxPedalCadence, value: withUnit(item.max_cadence_rpm, 'rpm'), ...WORKOUT_GLYPH.cadenceMax },
           ]
         : [
-            { label: t.value.decodedAvgCadence, value: withUnit(s.average_cadence, 'spm'), ...WORKOUT_GLYPH.cadence },
+            { label: t.value.decodedAvgCadence, value: withUnit(footCadence.value, 'spm'), ...WORKOUT_GLYPH.cadence },
             { label: t.value.decodedMaxCadence, value: withUnit(s.max_cadence, 'spm'), ...WORKOUT_GLYPH.cadenceMax },
           ]),
-      { label: t.value.decodedAvgStride, value: withUnit(s.average_stride_cm, 'cm'), ...WORKOUT_GLYPH.stride },
+      { label: t.value.decodedAvgStride, value: withUnit(footStride.value, 'cm'), ...WORKOUT_GLYPH.stride },
       { label: t.value.decodedDescent, value: isFiniteNumber(s.elevation_loss_m) ? `${numberValue(toElevation(s.elevation_loss_m))} ${elevationUnitLabel()}` : none, ...WORKOUT_GLYPH.descent },
       { label: t.value.decodedMaxHr, value: withUnit(item.max_hr, 'bpm'), ...WORKOUT_GLYPH.hrMax },
       // 跑步功率和跑姿只有测得出来的表、只在跑步时才有；没有就写「未提供」，不写 0。

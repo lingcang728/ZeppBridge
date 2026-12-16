@@ -51,6 +51,12 @@ pub(super) fn heart_rate_points(
         .collect()
 }
 
+/// 整场平均配速（秒/公里）= 运动用时 ÷ 距离。
+fn overall_pace_s_per_km(distance_m: Option<f64>, moving_seconds: Option<i64>) -> Option<f64> {
+    let (distance, moving) = (distance_m?, moving_seconds?);
+    (distance > 0.0 && moving > 0).then(|| moving as f64 * 1000.0 / distance)
+}
+
 /// 暂停区间，解析不了的跳过。
 pub(super) fn pause_spans(pauses: &[WorkoutPause]) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
     pauses
@@ -753,6 +759,11 @@ impl Database {
             lap.avg_cadence_spm = mean_cadence(&cadence_at, &lap.start_time, &lap.end_time);
         }
         let strength = self.load_workout_strength(workout_id)?;
+        let intervals = crate::workout_intervals::summarize(
+            &laps,
+            &samples,
+            overall_pace_s_per_km(recorded_distance_m, recorded_moving_seconds),
+        );
 
         Ok(WorkoutSeries {
             workout_id: workout_id.to_owned(),
@@ -764,7 +775,105 @@ impl Database {
             summary,
             climbs,
             strength,
+            intervals,
         })
+    }
+
+    /// 和这条运动同一课程（课程名一样）的各次，按时间先后；每次只取快段与恢复的汇总。
+    /// 不是课程、或认不出快段的那几次不列。至多最近 `limit` 次。
+    ///
+    /// 课程名比较前把连续空白并成一个、去掉首尾空白：同一份课表在 Zepp 里有时写成
+    /// 「周五  金字塔…」，有时是「周五 金字塔…」。
+    pub fn course_history(
+        &self,
+        workout_id: &str,
+        limit: usize,
+    ) -> Result<Vec<crate::workout_intervals::CourseSession>> {
+        let title: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT json_extract(cloud_summary_json, '$.course_title') FROM workouts_visible WHERE workout_id = ?1",
+                [workout_id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .flatten();
+        let normalize = |title: &str| title.split_whitespace().collect::<Vec<_>>().join(" ");
+        let Some(title) = title
+            .map(|title| normalize(&title))
+            .filter(|title| !title.is_empty())
+        else {
+            return Ok(Vec::new());
+        };
+        let sessions: Vec<(String, String, Option<f64>, Option<i64>)> = {
+            let mut statement = self.conn.prepare(
+                "SELECT workout_id, start_time, distance_meters, moving_seconds,
+                        json_extract(cloud_summary_json, '$.course_title')
+                 FROM workouts_visible
+                 WHERE json_extract(cloud_summary_json, '$.course_title') IS NOT NULL
+                 ORDER BY start_time DESC",
+            )?;
+            let rows = statement.query_map([], |row| {
+                Ok((
+                    (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?),
+                    row.get::<_, String>(4)?,
+                ))
+            })?;
+            let mut same = Vec::new();
+            for row in rows {
+                let (session, course) = row?;
+                if normalize(&course) == title {
+                    same.push(session);
+                }
+                if same.len() >= limit {
+                    break;
+                }
+            }
+            same
+        };
+        let mut history = Vec::new();
+        for (id, start_time, distance, moving) in sessions.into_iter().rev() {
+            let laps = self.load_workout_laps(&id)?;
+            if !laps
+                .iter()
+                .any(|lap| lap.stats.as_ref().is_some_and(|stats| stats.kind.is_some()))
+            {
+                continue;
+            }
+            let samples = self.load_heart_rate_samples(&id)?;
+            let Some(summary) = crate::workout_intervals::summarize(
+                &laps,
+                &samples,
+                overall_pace_s_per_km(distance, moving),
+            ) else {
+                continue;
+            };
+            history.push(crate::workout_intervals::CourseSession {
+                workout_id: id,
+                start_time,
+                fast_reps: summary.reps.len(),
+                fast_pace_s_per_km: summary.fast_pace_s_per_km,
+                fast_hr_bpm: summary.fast_hr_bpm,
+                recovery_drop_bpm: summary.recovery_drop_bpm,
+            });
+        }
+        Ok(history)
+    }
+
+    /// 只读心率的逐点采样：同课程对比要翻好几次运动，不必把整份序列都读出来。
+    fn load_heart_rate_samples(&self, workout_id: &str) -> Result<Vec<WorkoutSeriesSample>> {
+        let mut statement = self.conn.prepare(
+            "SELECT timestamp, heart_rate FROM workout_samples_shown
+             WHERE workout_id = ?1 AND heart_rate IS NOT NULL ORDER BY timestamp",
+        )?;
+        let rows = statement.query_map([workout_id], |row| {
+            Ok(WorkoutSeriesSample {
+                timestamp: row.get(0)?,
+                heart_rate: row.get(1)?,
+                ..Default::default()
+            })
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 
     pub fn load_workout_strength(&self, workout_id: &str) -> Result<Option<StrengthWorkoutDetail>> {

@@ -19,6 +19,7 @@ fn series(splits: Vec<WorkoutSplitRow>, laps: Vec<WorkoutLapRow>) -> WorkoutSeri
         summary: WorkoutSeriesSummary::default(),
         climbs: None,
         strength: None,
+        intervals: None,
     }
 }
 

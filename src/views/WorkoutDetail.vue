@@ -24,6 +24,10 @@ import WorkoutExportCard from '../components/workout/WorkoutExportCard.vue';
 import WorkoutHero from '../components/workout/WorkoutHero.vue';
 import WorkoutHrZonesCard from '../components/workout/WorkoutHrZonesCard.vue';
 import WorkoutSwimCard from '../components/workout/WorkoutSwimCard.vue';
+import WorkoutSegmentsCard from '../components/workout/WorkoutSegmentsCard.vue';
+import WorkoutIntervalsCard from '../components/workout/WorkoutIntervalsCard.vue';
+import WorkoutCourseCard from '../components/workout/WorkoutCourseCard.vue';
+import { useCourseHistory } from '../composables/useCourseHistory';
 import WorkoutHrRecovery from '../components/workout/WorkoutHrRecovery.vue';
 import WorkoutRouteCard from '../components/workout/WorkoutRouteCard.vue';
 import WorkoutSeriesStatusCard from '../components/workout/WorkoutSeriesStatusCard.vue';
@@ -107,6 +111,8 @@ const NO_STRENGTH: StrengthWorkoutDetail = { total_sets: 0, total_reps: 0, sets:
 const strength = computed(() => series.value?.strength ?? NO_STRENGTH);
 const strengthDetail = useStrengthDetail(strength);
 
+/* 同一课程的历次：带课程名的运动才去读；两次起才出卡。 */
+const courseSessions = useCourseHistory(workoutId, workout);
 const charts = computed(() => new Map(chartCards.value.map((card) => [`chart-${card.key}`, card])));
 const stageCards = computed<StageCard[]>(() => {
   const names = stageText.value.cards;
@@ -114,6 +120,11 @@ const stageCards = computed<StageCard[]>(() => {
   const put = (id: string, title: string, glyph = CARD_GLYPHS[id], rigid = false) => on.set(id, { title, icon: glyph.icon, tone: glyph.tone, ...(rigid ? { rigid } : {}) });
   put('summary', names.summary, { ...CARD_GLYPHS.summary, icon: workoutArt.value });
   if (insightLoading.value || insightError.value || insight.value?.supported) put('insight', names.insight);
+  /* 分段：公里分段、间歇段、两圈以上的计圈，有一种就出（泳池的趟在游泳卡里）。 */
+  const laps = series.value?.laps ?? [];
+  if ((series.value?.splits.length ?? 0) > 0 || laps.some((lap) => lap.stats?.kind) || laps.filter((lap) => !lap.stats?.kind && !lap.pool).length > 1) put('segments', names.segments);
+  if (series.value?.intervals) put('intervals', names.intervals);
+  if (courseSessions.value.length > 1) put('course', names.course);
   if (series.value?.strength) {
     put('strength-sets', names['strength-sets']);
     if (strengthDetail.hasMap.value) put('strength-map', names['strength-map']);
@@ -188,6 +199,9 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #insight><InsightCard :insight="insight" :loading="insightLoading" :error="insightError" /></template>
         <template #strength-sets><WorkoutStrengthCard v-if="series?.strength" :strength="series.strength" :detail="strengthDetail" /></template>
         <template #strength-map><WorkoutStrengthMapCard :detail="strengthDetail" /></template>
+        <template #segments><WorkoutSegmentsCard :splits="series?.splits ?? []" :laps="series?.laps ?? []" :pauses="series?.pauses ?? []" :samples="series?.samples ?? []" /></template>
+        <template #intervals><WorkoutIntervalsCard v-if="series?.intervals" :intervals="series.intervals" /></template>
+        <template #course><WorkoutCourseCard :sessions="courseSessions" :workout-id="workoutId" /></template>
         <template #swim><WorkoutSwimCard :swim="workout.swim ?? null" :laps="series?.laps ?? []" /></template>
         <template #route><WorkoutRouteCard :canvas="routeCanvas" /></template>
         <template #climbs><WorkoutClimbsCard v-if="series?.climbs" :climbs="series.climbs" :cycling="workoutArt === 'outdoor-cycling'" :relief="relief" :slope="slope" /></template>

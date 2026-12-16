@@ -614,6 +614,8 @@ fn workouts_section(
                     ("duration_seconds", "s"),
                     ("pace_min_per_km", "min/km"),
                     ("avg_cadence_spm", "spm"),
+                    ("moving_seconds", "s"),
+                    ("avg_stride_cm", "cm"),
                 ][..],
             ),
             (
@@ -624,6 +626,11 @@ fn workouts_section(
                     ("distance_m", "m"),
                     ("duration_seconds", "s"),
                     ("avg_cadence_spm", "spm"),
+                    ("moving_ms", "ms"),
+                    ("pace_s_per_km", "s/km"),
+                    ("cadence_spm", "spm"),
+                    ("stride_cm", "cm"),
+                    ("calories_kcal", "kcal"),
                 ][..],
             ),
             (
@@ -639,7 +646,12 @@ fn workouts_section(
                 .filter(|rows| !rows.is_empty())
             {
                 let _ = writeln!(out, "#### {title}\n");
-                object_table(out, rows, lead, units_hint);
+                if key == "splits" {
+                    out.push_str("duration_seconds is wall-clock time; moving_seconds leaves out pauses and is what pace, cadence and stride use.\n\n");
+                }
+                // 圈里手表算的那几项（间歇段的类型、运动中用时、配速…）摊成列，不留一格 JSON。
+                let rows: Vec<Value> = rows.iter().map(flatten_lap_stats).collect();
+                object_table(out, &rows, lead, units_hint);
             }
         }
         if let Some(summary) = series.get("summary").and_then(Value::as_object) {
@@ -844,6 +856,27 @@ fn context_days(document: &Value) -> impl Iterator<Item = &Value> {
 }
 
 /// 一组同形对象画成一张表：`lead` 里的列排在前面（第一列当行名），其余键按名字排。
+/// 圈的 `stats` 摊进这一行：`kind` 等直接成列。没有 `stats` 的行原样。
+fn flatten_lap_stats(row: &Value) -> Value {
+    let Some(object) = row.as_object() else {
+        return row.clone();
+    };
+    let Some(stats) = object.get("stats").and_then(Value::as_object) else {
+        return row.clone();
+    };
+    let mut flat = Map::new();
+    for (key, value) in object {
+        if key == "stats" {
+            for (stat, value) in stats {
+                flat.insert(stat.clone(), value.clone());
+            }
+        } else {
+            flat.insert(key.clone(), value.clone());
+        }
+    }
+    Value::Object(flat)
+}
+
 fn object_table(out: &mut String, rows: &[Value], lead: &[&str], units_hint: &[(&str, &str)]) {
     let mut keys: Vec<String> = lead
         .iter()

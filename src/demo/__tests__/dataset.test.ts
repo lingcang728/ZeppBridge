@@ -128,7 +128,8 @@ describe('演示数据集', () => {
     for (const workout of withDistance.slice(0, 12)) {
       const series = demoWorkoutSeries(workout);
       expect(series.splits.reduce((s, split) => s + split.distance_m, 0)).toBe(workout.distance_meters);
-      expect(series.splits.reduce((s, split) => s + split.duration_seconds, 0)).toBeCloseTo(workout.moving_seconds!, 0);
+      // 停过的公里 duration_seconds 含暂停；和运动时长对账的是运动中用时。
+      expect(series.splits.reduce((s, split) => s + (split.moving_seconds ?? split.duration_seconds), 0)).toBeCloseTo(workout.moving_seconds!, 0);
       if (workout.total_steps && workout.avg_stride_cm) expect(workout.avg_stride_cm * workout.total_steps / 100).toBeCloseTo(workout.distance_meters!, -1);
       expect(series.samples.length).toBe(workout.sample_count);
       expect(series.route.length > 0).toBe(workout.gps_available);

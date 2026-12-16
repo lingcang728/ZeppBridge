@@ -4,6 +4,7 @@ import type { MetricBaseline } from '../lib/bridge/types';
 import type { ClimbSegment, DailyHeartRateExtreme, HeartRateDrift, HeartRateZoneOptions, HeartRateZonePreference, HourlySteps, TrainingBalancePoint, Workout, WorkoutInsight, WorkoutSeries } from '../types';
 import { demoStrengthDetail } from './strength';
 import { demoHeartOnlySeries, demoPoolLaps } from './sports';
+import { demoIntervalHeartRate, demoIntervalLaps, demoIntervalSummary, isDemoIntervalRun } from './intervals';
 
 /** 力量训练：只有心率曲线（组间回落）和逐组明细，没有配速、分段和轨迹。 */
 const strengthSeries = (workout: Workout): WorkoutSeries => {
@@ -71,6 +72,7 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
   const hiking = workout.effective_type === 'hiking';
   const totalSamples = Math.floor(seconds / 10) + 1;
   const gain = workout.elevation_gain_m ?? 0;
+  const intervalRun = isDemoIntervalRun(workout);
   const samples = Array.from({ length: totalSamples }, (_, i) => {
     const progress = totalSamples > 1 ? i / (totalSamples - 1) : 0;
     const altitude = indoor ? null : hiking
@@ -78,7 +80,7 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
       : round(38 + Math.sin(i / 38) * 14, 1);
     return {
       timestamp: new Date(start + i * 10_000).toISOString(),
-      heart_rate: Math.round((workout.avg_hr ?? 140) + Math.sin(i / 13) * 6 - Math.max(0, 12 - i)),
+      heart_rate: intervalRun ? demoIntervalHeartRate(workout, i * 10) : Math.round((workout.avg_hr ?? 140) + Math.sin(i / 13) * 6 - Math.max(0, 12 - i)),
       speed: distance / seconds * (1 + Math.sin(i / 15) * .035),
       pace: pace / 60 * (1 - Math.sin(i / 15) * .035),
       cadence: running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i / 8) * 3) : null,
@@ -91,14 +93,30 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
       equivalent_pace_s_per_km: pace,
     };
   });
-  const splits = Array.from({ length: Math.ceil(distance / 1000) }, (_, i) => {
+  /* 每公里配速围着整场平均上下摆一点；长距离跑在第 4 公里停过一次（红绿灯），那一公里的用时只算运动中。 */
+  const longRun = running && distance >= 10_000;
+  const pauseSeconds = longRun ? 52 : 0;
+  const count = Math.ceil(distance / 1000);
+  /* 摆动按距离加权后归一：各公里运动中用时加起来仍是整场运动时长。 */
+  const paceWobble = (i: number) => (running ? 1 + Math.sin(i * 1.3 + 0.5) * 0.03 : 1);
+  const wobbleMean = Array.from({ length: count }, (_, i) => paceWobble(i) * Math.min(1000, distance - i * 1000)).reduce((a, b) => a + b, 0) / distance;
+  const splits = Array.from({ length: count }, (_, i) => {
     const meters = Math.min(1000, distance - i * 1000);
     const from = round(seconds * i * 1000 / distance, 1), to = round(seconds * Math.min(distance, (i + 1) * 1000) / distance, 1);
+    const moving = round((to - from) * paceWobble(i) / wobbleMean, 1);
+    const splitCadence = running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i * 1.7) * 3) : null;
+    const paused = longRun && i === 3 ? pauseSeconds : 0;
     return { index: i + 1, start_time: new Date(start + seconds * i * 1000 / distance * 1000).toISOString(),
       end_time: new Date(start + seconds * Math.min(distance, (i + 1) * 1000) / distance * 1000).toISOString(),
-      distance_m: meters, duration_seconds: round(to - from, 1), pace_min_per_km: pace / 60,
-      avg_hr: workout.avg_hr, max_hr: workout.max_hr, partial: meters < 1000 };
+      distance_m: meters, duration_seconds: round(moving + paused, 1), moving_seconds: moving,
+      pace_min_per_km: (moving / meters * 1000) / 60,
+      avg_hr: workout.avg_hr == null ? null : Math.round(workout.avg_hr - 6 + Math.min(i, 8) * 1.2), max_hr: workout.max_hr,
+      avg_cadence_spm: splitCadence,
+      ...(splitCadence ? { avg_stride_cm: Math.round(meters * 100 / (moving / 60 * splitCadence)) } : {}),
+      partial: meters < 1000 };
   });
+  const pauses = longRun ? [{ start_time: splits[3]!.start_time, end_time: new Date(Date.parse(splits[3]!.start_time) + pauseSeconds * 1000).toISOString(), kind: 'manual' }] : [];
+  const laps = intervalRun ? demoIntervalLaps(workout, samples) : [];
   // A clearly synthetic loop, never a person's location history. Each record gets its own
   // wobble and stretch (seeded by its id) so list thumbnails are not a wall of identical circles.
   const radius = distance / (2 * Math.PI * 111320);
@@ -109,8 +127,8 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
     const r = radius * (1 + wobble * Math.sin(lobes * angle + phase));
     return { timestamp: sample.timestamp, latitude: 25.035 + r * Math.sin(angle), longitude: 121.535 + r * stretch * Math.cos(angle) / Math.cos(25.035 * Math.PI / 180), altitude_m: sample.altitude_m };
   }) : [];
-  return { workout_id: workout.workout_id, samples, route, pauses: [], splits,
-    laps: splits.map(s => ({ ...s, avg_hr: s.avg_hr ?? null, max_hr: s.max_hr ?? null })),
+  return { workout_id: workout.workout_id, samples, route, pauses, splits, laps,
+    ...(intervalRun ? { intervals: demoIntervalSummary(laps, samples) } : {}),
     summary: { average_pace: pace / 60, average_cadence: workout.avg_cadence_spm, max_cadence: workout.max_cadence_spm,
       average_stride_cm: workout.avg_stride_cm, elevation_gain_m: workout.elevation_gain_m, elevation_loss_m: workout.elevation_loss_m,
       average_power_watts: running ? 234 : null, max_power_watts: running ? 250 : null,

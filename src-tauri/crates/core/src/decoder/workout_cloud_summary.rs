@@ -89,6 +89,20 @@ pub struct WorkoutWeather {
 
 const WIND_DIRECTIONS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
+impl WorkoutWeather {
+    /// 核对过的几个天气图标编号的说法（给导出和 AI 读）；别的编号没见过图，不猜，是 `None`。
+    pub fn condition(&self) -> Option<&'static str> {
+        match self.condition_code? {
+            3 => Some("clear"),
+            28 => Some("clear_night"),
+            0 => Some("partly_cloudy"),
+            26 => Some("partly_cloudy_night"),
+            4 => Some("overcast"),
+            _ => None,
+        }
+    }
+}
+
 /// 读 `weatherInfo`。不是六个数、或者温度和湿度都读不出（空串、`null`）就是 `None`。
 pub fn parse_weather_info(text: &str) -> Option<WorkoutWeather> {
     let values: Vec<Option<f64>> = text

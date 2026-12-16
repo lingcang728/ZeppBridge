@@ -3,9 +3,10 @@
  * 运动名、时间、纠正类型和问 AI 这些作用于整条运动的东西挪到了页面最上面一行（WorkoutDetail 的 #title / #actions）。 */
 import DeviceVisual from '../DeviceVisual.vue';
 import GlyphTile from '../GlyphTile.vue';
+import WorkoutWeather from './WorkoutWeather.vue';
 import type { HeroMetric } from '../../composables/useWorkoutPresentation';
 import type { WorkoutMetrics } from '../../composables/useWorkoutDetail';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fontsReady } from '../../lib/fontsReady';
 import { dataScopeLabel, workoutLabel } from '../../lib/labels';
 import { useMessages } from '../../i18n';
@@ -45,7 +46,26 @@ const measure = () => {
   const words = shownMetrics.value.flatMap((metric) => metric.label.split(/\s+/));
   tileMin.value = Math.ceil(Math.max(0, ...words.map((word) => pen!.measureText(word).width))) + TILE_PADDING;
 };
-onMounted(() => { measure(); void fontsReady().then(measure); });
+/* 一行放不下时两行（三行）均分，不在末行剩一格孤零零的（11 格不排成 10 + 1，排成 6 + 5）。 */
+const listWidth = ref(0);
+const TILE_GAP = 9;
+const columns = computed(() => {
+  const count = shownMetrics.value.length;
+  const min = Math.max(124, tileMin.value);
+  if (!listWidth.value || !count) return count || 6;
+  const perRow = Math.max(1, Math.floor((listWidth.value + TILE_GAP) / (min + TILE_GAP)));
+  return count <= perRow ? count : Math.ceil(count / Math.ceil(count / perRow));
+});
+let sizer: ResizeObserver | null = null;
+onMounted(() => {
+  measure();
+  void fontsReady().then(measure);
+  if (list.value && typeof ResizeObserver !== 'undefined') {
+    sizer = new ResizeObserver(([entry]) => { if (entry) listWidth.value = entry.contentRect.width; });
+    sizer.observe(list.value);
+  }
+});
+onBeforeUnmount(() => sizer?.disconnect());
 watch(() => shownMetrics.value.map((metric) => metric.label).join('|'), measure, { flush: 'post' });
 </script>
 
@@ -70,9 +90,10 @@ watch(() => shownMetrics.value.map((metric) => metric.label).join('|'), measure,
           </details>
         </div>
       </div>
+      <WorkoutWeather v-if="workout.cloud_summary?.weather" :weather="workout.cloud_summary.weather" />
     </div>
 
-    <div ref="list" class="metric-list" :aria-label="t.metricListAria" :style="{ '--tiles': shownMetrics.length, '--tile-min': `${Math.max(124, tileMin)}px` }">
+    <div ref="list" class="metric-list" :aria-label="t.metricListAria" :style="{ '--tiles': columns, '--tile-min': `${Math.max(124, tileMin)}px` }">
       <div v-for="metric in shownMetrics" :key="metric.label" :class="['metric-tile', `tone-${metric.tone}`]" :title="metric.tone === 'altitude' ? altitudeNote : undefined">
         <GlyphTile :name="metric.icon" :tone="metric.tone" :role="metric.role" :size="36" />
         <div><p class="metric-label">{{ metric.label }}</p><p class="metric-value"><strong>{{ metric.value }}</strong><span v-if="metric.unit">{{ metric.unit }}</span></p></div>
@@ -98,7 +119,7 @@ watch(() => shownMetrics.value.map((metric) => metric.label).join('|'), measure,
     var(--mat-card);
   box-shadow: var(--mat-rim), var(--mat-shadow);
 }
-.hero-copy { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; min-width: 0; }
+.hero-copy { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; min-width: 0; }
 .hero-device { display: grid; justify-items: center; gap: 7px; flex: 0 0 auto; }
 .hero-device :deep(.device-visual) { width: 84px; height: 84px; flex-basis: 84px; border-radius: 18px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .hero-device :deep(.device-visual img) { padding: 8px; }

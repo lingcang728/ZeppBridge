@@ -8,7 +8,7 @@ import type { GlyphTone } from '../../lib/glyphs';
 import type { Column } from '../../lib/stage/layout';
 
 export const WORKOUT_CARDS = [
-  'summary', 'insight', 'strength-sets', 'strength-map', 'swim', 'route', 'climbs',
+  'summary', 'insight', 'segments', 'intervals', 'course', 'strength-sets', 'strength-map', 'swim', 'route', 'climbs',
   'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence', 'hr-zones', 'series-status',
   'decoded', 'export', 'feel', 'provenance',
 ] as const;
@@ -25,7 +25,7 @@ export const GROW_CARDS: ReadonlyMap<string, number> = new Map([
   ['route', 160], ['chart-heart', CHART_SHRINK], ['chart-pace', CHART_SHRINK], ['chart-altitude', CHART_SHRINK], ['chart-cadence', CHART_SHRINK],
 ]);
 /** 横向的宽卡：组里打头的是它时默认让它占整行（3 张主卡在上、4 张上一下三），不被塞进窄列。 */
-export const WIDE_CARDS: ReadonlySet<string> = new Set(['summary', 'insight', 'strength-sets', 'swim', 'route', 'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence']);
+export const WIDE_CARDS: ReadonlySet<string> = new Set(['summary', 'insight', 'segments', 'strength-sets', 'swim', 'route', 'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence']);
 
 /** 窄窗口里同组时缩成舞台角上画中画的卡。现在一张都没有：肌肉图缩在角上会压住前卡的内容（概要那排最后一格、
  *  逐组明细的重量列），窄窗口里它和别的卡一样做成一个标签页。机制留着，layout 的测试还在用。 */
@@ -54,6 +54,9 @@ export interface StageCard {
 export const CARD_GLYPHS: Record<string, { icon: DesignIconName; tone: GlyphTone }> = {
   summary: { icon: 'outdoor-run', tone: 'activity' },
   insight: { icon: 'training-load', tone: 'accent' },
+  segments: { icon: 'pace', tone: 'activity' },
+  intervals: { icon: 'heart-rate', tone: 'heart' },
+  course: { icon: 'training-load', tone: 'accent' },
   'strength-sets': { icon: 'power', tone: 'training' },
   'strength-map': { icon: 'body-activity', tone: 'training' },
   swim: { icon: 'pace', tone: 'pace' },

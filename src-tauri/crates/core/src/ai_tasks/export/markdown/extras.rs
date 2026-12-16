@@ -1,4 +1,5 @@
-//! 锚点运动的「和最近同类跑步比」「前后半程」「爬升段」三张小表（10-28，字段见 `export/workout_extras.rs`）。
+//! 锚点运动的「和最近同类跑步比」「前后半程」「爬升段」三张小表（10-28，字段见 `export/workout_extras.rs`），
+//! 以及天气、课程名、间歇课的快段与恢复、同一课程的历次（字段见 `export/bundle.rs` 的 `anchor_workout_full`）。
 
 use super::*;
 
@@ -8,9 +9,13 @@ pub(super) fn present(workout: &Value) -> bool {
         || workout.get("comparison").is_some()
         || workout.get("climbs").is_some()
         || workout.get("strength").is_some()
+        || workout.get("weather").is_some()
+        || workout.get("course_title").is_some()
+        || workout.get("intervals").is_some()
 }
 
 pub(super) fn render(out: &mut String, workout: &Value) {
+    conditions(out, workout);
     if let Some(trim) = workout.get("local_trim") {
         let distance = trim
             .get("original_distance_meters")
@@ -83,6 +88,7 @@ pub(super) fn render(out: &mut String, workout: &Value) {
             );
         }
     }
+    intervals(out, workout);
     if let Some(climbs) = workout.get("climbs") {
         out.push_str("#### Climbs and descents\n\n");
         match climbs
@@ -193,5 +199,138 @@ pub(super) fn render(out: &mut String, workout: &Value) {
                 &[],
             );
         }
+    }
+}
+
+/// 一行天气、一行课程名（Zepp 课表的名字，同名的几次是同一份课表）。
+fn conditions(out: &mut String, workout: &Value) {
+    if let Some(weather) = workout.get("weather").and_then(Value::as_object) {
+        let field = |key: &str| weather.get(key).filter(|value| !value.is_null()).map(cell);
+        let mut parts = Vec::new();
+        if let Some(temperature) = field("temperature_c") {
+            parts.push(format!("{temperature} °C"));
+        }
+        if let Some(condition) = field("condition") {
+            parts.push(condition);
+        }
+        if let Some(humidity) = field("humidity_pct") {
+            parts.push(format!("humidity {humidity} %"));
+        }
+        if let Some(speed) = field("wind_speed_kmh") {
+            let from = field("wind_direction")
+                .map(|direction| format!(" from {direction}"))
+                .unwrap_or_default();
+            let level = field("wind_level")
+                .map(|level| format!(" (force {level})"))
+                .unwrap_or_default();
+            parts.push(format!("wind {speed} km/h{from}{level}"));
+        }
+        if !parts.is_empty() {
+            let _ = writeln!(out, "Weather during the workout: {}.\n", parts.join(", "));
+        }
+    }
+    if let Some(title) = workout.get("course_title").and_then(Value::as_str) {
+        let _ = writeln!(
+            out,
+            "Structured workout (Zepp course): {}.\n",
+            title.replace(['\n', '\r'], " ")
+        );
+    }
+}
+
+/// 间歇课：每个快段和紧跟的恢复一行；同一课程练过两次起，历次一张表。
+fn intervals(out: &mut String, workout: &Value) {
+    if let Some(intervals) = workout.get("intervals").and_then(Value::as_object) {
+        out.push_str("#### Fast reps and recovery\n\n");
+        out.push_str("A fast rep is a work segment faster than the workout's average pace and at least 30 s long; its recovery is the segment right after it. hr_drop is the peak heart rate inside the recovery minus the heart rate at its end.\n\n");
+        let reps: Vec<Value> = intervals
+            .get("reps")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .map(|(index, rep)| {
+                let mut row = Map::new();
+                row.insert("rep".into(), Value::from(index + 1));
+                for key in [
+                    "lap_index",
+                    "distance_m",
+                    "moving_ms",
+                    "pace_s_per_km",
+                    "avg_hr",
+                ] {
+                    if let Some(value) = rep.get(key) {
+                        row.insert(key.into(), value.clone());
+                    }
+                }
+                if let Some(recovery) = rep.get("recovery").and_then(Value::as_object) {
+                    for (key, name) in [
+                        ("lap_index", "recovery_lap_index"),
+                        ("moving_ms", "recovery_ms"),
+                        ("peak_hr", "recovery_peak_hr"),
+                        ("end_hr", "recovery_end_hr"),
+                        ("drop_bpm", "hr_drop"),
+                    ] {
+                        if let Some(value) = recovery.get(key) {
+                            row.insert(name.into(), value.clone());
+                        }
+                    }
+                }
+                Value::Object(row)
+            })
+            .collect();
+        object_table(
+            out,
+            &reps,
+            &[
+                "rep",
+                "lap_index",
+                "distance_m",
+                "moving_ms",
+                "pace_s_per_km",
+            ],
+            &[
+                ("distance_m", "m"),
+                ("moving_ms", "ms"),
+                ("pace_s_per_km", "s/km"),
+                ("avg_hr", "bpm"),
+                ("recovery_ms", "ms"),
+                ("recovery_peak_hr", "bpm"),
+                ("recovery_end_hr", "bpm"),
+                ("hr_drop", "bpm"),
+            ],
+        );
+        let mut summary = Vec::new();
+        for key in ["fast_pace_s_per_km", "fast_hr_bpm", "recovery_drop_bpm"] {
+            if let Some(value) = intervals.get(key).filter(|value| !value.is_null()) {
+                summary.push(vec![key.to_string(), cell(value)]);
+            }
+        }
+        if !summary.is_empty() {
+            csv_block(out, &["field".to_string(), "value".to_string()], summary);
+        }
+    }
+    if let Some(sessions) = workout
+        .get("course_history")
+        .and_then(Value::as_array)
+        .filter(|sessions| !sessions.is_empty())
+    {
+        out.push_str("#### Same course, all sessions\n\n");
+        out.push_str("Every recorded session of this structured workout, oldest first (this one included), summarised the same way.\n\n");
+        object_table(
+            out,
+            sessions,
+            &[
+                "workout_id",
+                "start_time",
+                "fast_reps",
+                "fast_pace_s_per_km",
+            ],
+            &[
+                ("fast_pace_s_per_km", "s/km"),
+                ("fast_hr_bpm", "bpm"),
+                ("recovery_drop_bpm", "bpm"),
+            ],
+        );
     }
 }

@@ -68,6 +68,33 @@ pub(super) fn strip_heart_rate(object: &mut Map<String, Value>) {
             );
         }
     }
+    // 快段与恢复：恢复里的心率回落整个是心率，快段只去平均心率；同课程历次同理。
+    if let Some(intervals) = object.get_mut("intervals").and_then(Value::as_object_mut) {
+        intervals.remove("fast_hr_bpm");
+        intervals.remove("recovery_drop_bpm");
+        for rep in intervals
+            .get_mut("reps")
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(rep) = rep.as_object_mut() {
+                rep.remove("avg_hr");
+                rep.remove("recovery");
+            }
+        }
+    }
+    for session in object
+        .get_mut("course_history")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        if let Some(session) = session.as_object_mut() {
+            session.remove("fast_hr_bpm");
+            session.remove("recovery_drop_bpm");
+        }
+    }
     if let Some(segments) = object
         .get_mut("climbs")
         .and_then(|climbs| climbs.get_mut("segments"))

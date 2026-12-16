@@ -228,6 +228,18 @@ pub async fn get_workout_detail(
     .await
 }
 
+/// 同一课程（课程名一样）的历次快段与恢复，按时间先后，至多最近 20 次。
+#[tauri::command]
+pub async fn get_workout_course_history(
+    state: tauri::State<'_, AppState>,
+    workout_id: String,
+) -> std::result::Result<Vec<zeppbridge_core::workout_intervals::CourseSession>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.course_history(&workout_id, 20)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn get_workout_series(
     state: tauri::State<'_, AppState>,

@@ -515,6 +515,34 @@ impl Database {
             object.insert("comparison".into(), comparison);
         }
         let series = self.get_workout_series(&workout.workout_id)?;
+        // 运动时的天气、Zepp 课表的课程名；间歇课的快段与恢复（详情页「快段与恢复」卡那一份），
+        // 同一课程练过两次起再带历次（「同一课程」卡那一份）。
+        let cloud = match &workout.cloud_summary {
+            Some(cloud) => Some(cloud.clone()),
+            None => self
+                .get_workout_detail(&workout.workout_id)?
+                .and_then(|detail| detail.cloud_summary),
+        };
+        if let Some(weather) = cloud.as_ref().and_then(|cloud| cloud.weather.as_ref()) {
+            let mut value = serde_json::to_value(weather)?;
+            if let (Some(condition), Some(map)) = (weather.condition(), value.as_object_mut()) {
+                map.insert("condition".into(), json!(condition));
+            }
+            object.insert("weather".into(), value);
+        }
+        if let Some(title) = cloud
+            .as_ref()
+            .and_then(|cloud| cloud.course_title.as_deref())
+        {
+            object.insert("course_title".into(), json!(title));
+            let history = self.course_history(&workout.workout_id, 20)?;
+            if history.len() > 1 {
+                object.insert("course_history".into(), serde_json::to_value(&history)?);
+            }
+        }
+        if let Some(intervals) = &series.intervals {
+            object.insert("intervals".into(), serde_json::to_value(intervals)?);
+        }
         if let Some(climbs) = &series.climbs {
             object.insert("climbs".into(), climbs_json(climbs)?);
         }
@@ -573,6 +601,21 @@ fn strip_excluded_workout_fields(object: &mut Map<String, Value>, excluded: &[St
     }
     object.remove("hr_zones");
     strip_heart_rate(object);
+    // 每公里 / 每段的心率也能拼回整场平均心率。
+    for key in ["splits", "laps"] {
+        if let Some(rows) = object
+            .get_mut("series")
+            .and_then(|series| series.get_mut(key))
+            .and_then(Value::as_array_mut)
+        {
+            for row in rows {
+                if let Some(row) = row.as_object_mut() {
+                    row.remove("avg_hr");
+                    row.remove("max_hr");
+                }
+            }
+        }
+    }
     if let Some(sets) = object
         .get_mut("strength")
         .and_then(|s| s.get_mut("sets"))

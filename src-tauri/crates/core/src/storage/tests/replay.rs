@@ -1188,6 +1188,15 @@ fn real_library_workout_sheets() {
         let (sheet, _) =
             crate::workout_sheet::workout_sheet_csv(&series, workout.as_ref(), offset).unwrap();
         std::fs::write(std::path::Path::new(&out).join(format!("{id}.csv")), sheet).unwrap();
+        let review = serde_json::json!({
+            "intervals": series.intervals,
+            "course_history": db.course_history(id, 20).unwrap(),
+        });
+        std::fs::write(
+            std::path::Path::new(&out).join(format!("{id}-review.json")),
+            serde_json::to_string_pretty(&review).unwrap(),
+        )
+        .unwrap();
         if let Ok((intervals, _)) = crate::workout_sheet::workout_intervals_csv(&series, offset) {
             std::fs::write(
                 std::path::Path::new(&out).join(format!("{id}-intervals.csv")),

@@ -382,3 +382,85 @@ fn workout_detail_carries_the_cloud_source() {
     let detail = db.get_workout_detail("a").unwrap().unwrap();
     assert_eq!(detail.zepp_source.as_deref(), Some("run.8716544.huami.com"));
 }
+
+/// 同一课程的历次：课程名里多一个空格也算同一份课表；按时间先后；别的课程不混进来。
+#[test]
+fn course_history_matches_titles_loosely_and_lists_in_order() {
+    let db = Database::in_memory().unwrap();
+    let item = |trackid: i64, title: &str| {
+        serde_json::json!({
+            "trackid": trackid.to_string(), "end_time": (trackid + 1200).to_string(),
+            "type": 1, "dis": "3000", "course_title": title
+        })
+    };
+    db.insert_raw_record(&RawRecord {
+        stream: "workouts".into(),
+        source_key: "sport_history:all:courses".into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: ts(),
+        end_utc: None,
+        payload: serde_json::json!({"data": {"summary": [
+            item(1_700_000_000, "Friday  pyramid run"),
+            item(1_700_100_000, "Friday pyramid run "),
+            item(1_700_200_000, "Tempo intervals"),
+        ]}}),
+        capability: CapabilityStatus::Verified,
+    })
+    .unwrap();
+    db.reprocess_raw_records().unwrap();
+    let start = |id: i64| chrono::DateTime::from_timestamp(id, 0).unwrap();
+    for (id, fast) in [
+        (1_700_000_000i64, 200.0),
+        (1_700_100_000, 190.0),
+        (1_700_200_000, 180.0),
+    ] {
+        let lap = |index: i32, at: i64, seconds: i64, metres: f64, pace: f64| {
+            crate::decoder::WorkoutLap {
+                index,
+                start_time: start(id + at),
+                end_time: start(id + at + seconds),
+                distance_m: metres,
+                duration_seconds: seconds,
+                avg_hr: None,
+                max_hr: None,
+                pool: None,
+                stats: Some(crate::decoder::LapStats {
+                    kind: Some(crate::decoder::LapKind::Work),
+                    moving_ms: Some(seconds * 1000),
+                    pace_s_per_km: Some(pace),
+                    ..Default::default()
+                }),
+            }
+        };
+        db.replace_workout_series(
+            &id.to_string(),
+            &crate::decoder::DecodedWorkout {
+                laps: vec![
+                    lap(0, 0, 80, 400.0, fast),
+                    lap(1, 80, 200, 400.0, 500.0),
+                    lap(2, 280, 80, 400.0, fast),
+                    lap(3, 360, 200, 400.0, 500.0),
+                ],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    }
+    let history = db.course_history("1700100000", 20).unwrap();
+    let ids: Vec<&str> = history
+        .iter()
+        .map(|session| session.workout_id.as_str())
+        .collect();
+    assert_eq!(ids, vec!["1700000000", "1700100000"]);
+    assert_eq!(history[1].fast_reps, 2);
+    assert_eq!(history[1].fast_pace_s_per_km, 190.0);
+    assert!(
+        db.course_history("1700100000", 1).unwrap().len() == 1,
+        "只取最近的几次"
+    );
+    assert_eq!(
+        db.course_history("1700100000", 1).unwrap()[0].workout_id,
+        "1700100000"
+    );
+}
