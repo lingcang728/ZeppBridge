@@ -194,8 +194,8 @@ export options:
 
 import-xunji options:
   --days <N>                Today and the N-1 days before; 1-366 (default 30)
-  --fill-watch              When a session overlaps a watch workout, add its sets to that
-                            workout instead of skipping it (watch heart rate and totals stay)
+  --fill-watch              When a session overlaps a watch strength workout, add its sets
+                            to it instead of skipping it (watch heart rate and totals stay)
   --json                    Emit added / duplicate / unreadable counts and days not fetched
                             Uses the API key saved in the desktop app. Not written to Zepp.
                             Re-importing the same days updates sessions imported earlier.

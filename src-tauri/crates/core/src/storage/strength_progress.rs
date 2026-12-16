@@ -16,7 +16,8 @@ use crate::strength_progress::{
 /// 动作编号到「它是什么」，本地修正已经套上。
 pub(super) type StrengthActions = BTreeMap<i32, ActionInfo>;
 
-const IS_STRENGTH: &str =
+/// 哪些运动算力量训练（别名 `w`）。训记补组选目标也用它：补到这之外的运动上，进步页就数不到。
+pub(super) const IS_STRENGTH: &str =
     "(COALESCE(w.workout_type_override, w.workout_type) = 'strength' OR w.zepp_type = 52)";
 
 impl Database {

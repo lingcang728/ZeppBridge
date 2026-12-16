@@ -5,16 +5,19 @@
 //! 同一个 `replace_workout_series`。
 //!
 //! 去重：本机已经有一条起点相差两分钟以内且时间重叠的运动（云端同步来的，或者上一批导入的），就不再
-//! 导入——Apple 健康里多半就有 Zepp 同步过去的那一份。同一批里重复的也只留一条。
+//! 导入——Apple 健康里多半就有 Zepp 同步过去的那一份。同一批里重复的也只留一条。带力量组的运动只和
+//! 力量训练算重复：同一刻开始的跑步（热身那段跑步机）不是它的另一份。
 //!
 //! 训记另有两条规则（[`ImportOptions`]）：重叠的是上一批训记导入的同一次训练，就用这次的换掉它
-//! （训记里改过组数、重量后重导要能更新）；用户勾了「补进手表记录」时，和手表运动重叠的那次训练
-//! 不另建一条，而是把组补进手表那条（`strength_overlay`），手表的心率和汇总不动。
+//! （训记里改过组数、重量后重导要能更新）；用户勾了「补进手表记录」时，和手表力量训练重叠的那次训练
+//! 不另建一条，而是把组补进手表那条（`strength_overlay`），手表的心率和汇总不动。只和跑步之类的
+//! 运动重叠时照常另建一条：组补到那上面，力量进步页数不到。
 
 use chrono::{DateTime, Utc};
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 
+use super::strength_progress::IS_STRENGTH;
 use super::Database;
 use crate::import::{ImportSource, ParsedActivity, ParsedFile};
 use crate::models::error::Result;
@@ -277,11 +280,13 @@ impl Database {
             .as_ref()
             .is_some_and(|decoded| !decoded.strength_sets.is_empty());
         if options.fill_overlapping_strength && has_sets {
-            // 重叠最长、且至少占较短那次一半的那条手表运动。
+            // 重叠最长、且至少占较短那次一半的那条手表力量训练。跑步重叠得再长也不选：
+            // 组补到跑步上，详情页看得到，力量进步页却不数。
             let watch: Option<String> = self
                 .conn
                 .query_row(
-                    "SELECT workout_id FROM (
+                    &format!(
+                        "SELECT workout_id FROM (
                         SELECT w.workout_id,
                                (MIN(julianday(w.end_time), julianday(?2))
                                  - MAX(julianday(w.start_time), julianday(?1))) AS overlap,
@@ -291,9 +296,11 @@ impl Database {
                         WHERE julianday(w.end_time) > julianday(?1)
                           AND julianday(w.start_time) < julianday(?2)
                           AND NOT EXISTS(SELECT 1 FROM workout_imports i WHERE i.workout_id = w.workout_id)
+                          AND {IS_STRENGTH}
                      )
                      WHERE shorter > 0 AND overlap >= shorter * ?3
-                     ORDER BY overlap DESC LIMIT 1",
+                     ORDER BY overlap DESC LIMIT 1"
+                    ),
                     params![start.to_rfc3339(), end.to_rfc3339(), FILL_MIN_OVERLAP_RATIO],
                     |row| row.get(0),
                 )
@@ -302,20 +309,33 @@ impl Database {
                 return Ok(Overlap::Fill(id));
             }
         }
-        Ok(if self.has_workout_near(start, end)? {
+        Ok(if self.has_workout_near(start, end, has_sets)? {
             Overlap::Duplicate
         } else {
             Overlap::None
         })
     }
 
-    fn has_workout_near(&self, start: DateTime<Utc>, end: DateTime<Utc>) -> Result<bool> {
+    /// `strength_only`：带力量组的那次只和力量训练算重复。
+    fn has_workout_near(
+        &self,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+        strength_only: bool,
+    ) -> Result<bool> {
+        let kind = if strength_only {
+            format!("AND {IS_STRENGTH}")
+        } else {
+            String::new()
+        };
         // start_time 存的是 RFC 3339；按 julianday 比，时区写法不同也能比。
         Ok(self.conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM workouts
-                WHERE ABS(julianday(start_time) - julianday(?1)) * 86400 <= ?2
-                AND julianday(end_time) > julianday(?1)
-                AND julianday(start_time) < julianday(?3))",
+            &format!(
+                "SELECT EXISTS(SELECT 1 FROM workouts w
+                WHERE ABS(julianday(w.start_time) - julianday(?1)) * 86400 <= ?2
+                AND julianday(w.end_time) > julianday(?1)
+                AND julianday(w.start_time) < julianday(?3) {kind})"
+            ),
             params![
                 start.to_rfc3339(),
                 DUPLICATE_WINDOW_SECONDS,

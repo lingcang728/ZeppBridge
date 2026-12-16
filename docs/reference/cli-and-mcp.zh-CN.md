@@ -214,8 +214,9 @@ zeppbridge-cli import-xunji --days 30 --fill-watch --json
 用用户在桌面应用里填的 Key（运动 → 导入 → 训记；Key 在训记 App 里申请，存在系统凭据库）读训记
 的 Open API。每次训练导成一条力量训练，带逐组的动作名、重量和次数；热身组和没做完的组不算。
 导入的运动只在这台电脑上，不写回 Zepp 云端和手表。和上次从训记导入的同一次训练重叠时就地更新它
-（编号不变，打分、备注留着），所以在训记里改过记录后重导能更新。和手表运动重叠的默认算重复跳过；
+（编号不变，打分、备注留着），所以在训记里改过记录后重导能更新。和手表力量训练重叠的默认算重复跳过；
 加 `--fill-watch` 时把组补进那条手表运动，手表的心率和汇总不动，之后同步、重放也不会冲掉。
+组不会补到跑步之类的非力量运动上（力量进步不数那些）；只和这类运动重叠的训练照常导成单独一条。
 一次运行是一个导入批次，可以在桌面应用里整批撤销，撤销时补过组的手表运动放回原来的组。
 某一天拉不下来不影响别的日子：JSON 的 `failedDays` 列出这些日期，再导一次同一段会补上。
 没填 Key 以 `3` 退出（`not_configured`），Key 被拒也是 `3`（`xunji_auth`），每一天都因网络、
@@ -449,7 +450,7 @@ mcp_servers:
 | `annotate_workout` | **写**：一次运动里用户自己的 RPE（1–10）和酸痛部位；手表的 RPE 和选鞋不动 |
 | `set_workout_type` | **写**：纠正运动类型，和桌面「改类型」同一条路径（云端原始记录不变） |
 | `sync_now` | **动作**：启动旁边那份 `zeppbridge-cli`（`sync --json --no-reprocess`）从云端拉一次新数据；最多等 45 秒，没完就回 `running`、由 CLI 自己跑完。本机欠着重解析时回 `deferred`，命令行和库版本不一致时回 `schema_mismatch`，渠道授权失效时回 `needs_reauth` |
-| `import_xunji` | **动作**：启动随附的 `zeppbridge-cli import-xunji`，从训记导入最近 `days` 天（默认 30，最多 366）的力量训练；只进本机，不写回 Zepp。`fill_watch: true` 时和手表运动重叠的把组补进手表那条。超过 45 秒回 `running`，下一次调用交出那一次的最终结果、不另起导入。用户在桌面应用里填 Key 之前回 `not_configured` / `key_rejected` |
+| `import_xunji` | **动作**：启动随附的 `zeppbridge-cli import-xunji`，从训记导入最近 `days` 天（默认 30，最多 366）的力量训练；只进本机，不写回 Zepp。`fill_watch: true` 时和手表力量训练重叠的把组补进手表那条。超过 45 秒回 `running`，下一次调用交出那一次的最终结果、不另起导入。用户在桌面应用里填 Key 之前回 `not_configured` / `key_rejected` |
 | `export_data` | **动作**：把一段日子（最多 366 天，不含轨迹）的摘要写成 JSON，放进数据目录的 `exports`，只回相对这个目录的文件名 |
 
 参数限制（分页大小、日期范围、分段名）见 `tools/list` 里各工具的 `inputSchema`。

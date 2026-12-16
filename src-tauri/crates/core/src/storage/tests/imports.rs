@@ -600,3 +600,107 @@ fn xunji_sets_fill_an_overlapping_watch_workout_and_undo_puts_it_back() {
         .is_none_or(|detail| detail.sets.is_empty()));
     assert!(db.get_workout_detail(&watch.workout_id).unwrap().is_some());
 }
+
+#[test]
+fn xunji_sets_fill_the_strength_workout_even_when_a_run_overlaps_longer() {
+    use crate::storage::imports::ImportOptions;
+    let db = Database::in_memory().unwrap();
+    let minutes = chrono::Duration::minutes;
+    // 训记一小时：前 45 分钟手表记成跑步机，后 30 分钟记成力量训练。
+    let mut run = workout_with_type(None, "running", "numeric_mapped");
+    run.workout_id = "watch-run".into();
+    run.end_time = ts() + minutes(45);
+    let mut lift = workout_with_type(None, "strength", "numeric_mapped");
+    lift.workout_id = "watch-lift".into();
+    lift.start_time = ts() + minutes(30);
+    lift.end_time = ts() + minutes(60);
+    db.insert_workout(&run).unwrap();
+    db.insert_workout(&lift).unwrap();
+
+    let fill = ImportOptions {
+        refresh_same_source: true,
+        fill_overlapping_strength: true,
+    };
+    let report = db
+        .import_activities_with(
+            ImportSource::Xunji,
+            None,
+            xunji_day(ts(), 60, 60.0),
+            fill,
+            ts(),
+        )
+        .unwrap();
+    assert_eq!((report.added, report.filled), (1, 1));
+    assert_eq!(
+        db.load_workout_strength("watch-lift")
+            .unwrap()
+            .unwrap()
+            .sets
+            .len(),
+        2
+    );
+    assert!(db
+        .load_workout_strength("watch-run")
+        .unwrap()
+        .is_none_or(|detail| detail.sets.is_empty()));
+}
+
+#[test]
+fn xunji_sets_never_fill_a_run_and_stay_a_record_of_their_own() {
+    use crate::storage::imports::ImportOptions;
+    let db = Database::in_memory().unwrap();
+    // 手表只记了同一刻开始的跑步机，力量那段没记：不补到跑步上，也不当成跑步的重复。
+    let mut run = workout_with_type(None, "running", "numeric_mapped");
+    run.workout_id = "watch-run".into();
+    run.end_time = ts() + chrono::Duration::minutes(45);
+    db.insert_workout(&run).unwrap();
+
+    let fill = ImportOptions {
+        refresh_same_source: true,
+        fill_overlapping_strength: true,
+    };
+    let first = db
+        .import_activities_with(
+            ImportSource::Xunji,
+            None,
+            xunji_day(ts(), 60, 60.0),
+            fill,
+            ts(),
+        )
+        .unwrap();
+    assert_eq!((first.added, first.filled, first.duplicates), (1, 0, 0));
+    assert!(db
+        .load_workout_strength("watch-run")
+        .unwrap()
+        .is_none_or(|detail| detail.sets.is_empty()));
+    let id = format!("import-{}-1", first.batch_id.unwrap());
+    assert_eq!(
+        db.load_workout_strength(&id).unwrap().unwrap().sets.len(),
+        2
+    );
+
+    // 重导不叠加：换掉上一批那条，还是一条训记记录。
+    let second = db
+        .import_activities_with(
+            ImportSource::Xunji,
+            None,
+            xunji_day(ts(), 60, 65.0),
+            fill,
+            ts(),
+        )
+        .unwrap();
+    assert_eq!((second.added, second.refreshed, second.filled), (1, 1, 0));
+    assert_eq!(
+        db.workout_import_sources().unwrap(),
+        vec![(id.clone(), "xunji".to_string())]
+    );
+
+    // 撤销只删训记那条，手表的跑步留着。
+    assert_eq!(
+        db.undo_import_batch(second.batch_id.unwrap(), ts())
+            .unwrap(),
+        1
+    );
+    assert!(db.get_workout_detail(&id).unwrap().is_none());
+    assert!(db.get_workout_detail("watch-run").unwrap().is_some());
+}

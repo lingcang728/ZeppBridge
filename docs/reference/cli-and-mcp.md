@@ -272,10 +272,12 @@ exercise name, weight and reps; warm-up and unfinished sets are left out.
 Imported workouts live only on this machine and are never written to Zepp or the
 watch. A session that overlaps one imported from 训记 earlier updates that
 workout in place (same ID, ratings and notes kept), so re-importing after editing
-a session in 训记 picks up the change. A session overlapping a watch workout is
-skipped as a duplicate unless `--fill-watch` is given: then its sets are added to
-that watch workout, whose heart rate and totals stay as recorded, and the sets
-survive later syncs and replays. The whole run is one import batch that the
+a session in 训记 picks up the change. A session overlapping a watch strength
+workout is skipped as a duplicate unless `--fill-watch` is given: then its sets
+are added to that watch workout, whose heart rate and totals stay as recorded,
+and the sets survive later syncs and replays. Sets never go onto a run or any
+other non-strength workout, which strength progress would not count; a session
+that only overlaps one of those is imported as its own workout. The whole run is one import batch that the
 desktop app can undo; undoing it also puts the watch workouts' own sets back.
 A day that fails to load does not stop the others: `failedDays` in the JSON lists
 them, and importing the same range again fills them in. No key: exit `3`
@@ -552,7 +554,7 @@ within) or `err.mcp.scope_no_grants` (nothing is shared).
 | `annotate_workout` | **Writes**: the user's own RPE (1–10) and sore body parts for one workout; the watch's RPE and the shoe choice are untouched |
 | `set_workout_type` | **Writes**: corrects a workout's sport type, the same path as the desktop's "Change type" (the cloud record is not changed) |
 | `sync_now` | **Action**: pulls new data from Zepp cloud by starting the `zeppbridge-cli` next to it (`sync --json --no-reprocess`); waits up to 45 s, then reports `running` and lets the CLI finish. `deferred` while a local reparse is pending, `schema_mismatch` when the CLI and library versions differ, `needs_reauth` when a channel's authorization has lapsed |
-| `import_xunji` | **Action**: imports the last `days` days (default 30, ≤ 366) of strength sessions from 训记 (Xunji) by starting the bundled `zeppbridge-cli import-xunji`; local only, never written to Zepp. `fill_watch: true` adds sets to an overlapping watch workout instead of skipping it. A run longer than 45 s answers `running`; the next call returns that run's final result instead of starting another. `not_configured` / `key_rejected` until the user pastes a key in the desktop app |
+| `import_xunji` | **Action**: imports the last `days` days (default 30, ≤ 366) of strength sessions from 训记 (Xunji) by starting the bundled `zeppbridge-cli import-xunji`; local only, never written to Zepp. `fill_watch: true` adds sets to an overlapping watch strength workout instead of skipping it. A run longer than 45 s answers `running`; the next call returns that run's final result instead of starting another. `not_configured` / `key_rejected` until the user pastes a key in the desktop app |
 | `export_data` | **Action**: writes a summary JSON for a date range (≤ 366 days, no routes) into the data folder's `exports`, returning the file name relative to that folder |
 
 Parameter limits (page sizes, date ranges, section names) are in each tool's
