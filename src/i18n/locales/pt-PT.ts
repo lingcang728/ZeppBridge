@@ -1,4 +1,5 @@
 import { plural, type LocalePack } from '../index';
+import { trainingPlanIssueActivity as activity } from '../../lib/trainingPlan/issues';
 
 type Params = Record<string, unknown>;
 
@@ -2193,6 +2194,17 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       decodedMaxHr: 'FC máxima',
       decodedAvgPower: 'Potência média',
       decodedMaxPower: 'Potência máxima',
+      decodedUphill: 'Troços em subida',
+      decodedDownhill: 'Troços em descida',
+      courseBadge: 'Curso',
+      prTitle: 'Recordes pessoais',
+      prHalf: 'Meia maratona',
+      prFull: 'Maratona',
+      prFurthest: 'Maior distância',
+      prLongest: 'Maior duração',
+      prLongestClimb: 'Subida mais longa',
+      prMostUp: 'Maior subida',
+      prMostDown: 'Maior descida',
       decodedGroundContact: 'Tempo de contacto com o solo',
       decodedVerticalOscillation: 'Oscilação vertical',
       decodedVerticalRatio: 'Rácio vertical',
@@ -2274,6 +2286,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       provenanceSynced: 'Última sincronização',
       provenanceRecordId: 'ID do registo',
       provenanceDevice: 'Dispositivo',
+      provenanceSensors: 'Sensores externos',
       provenanceImported: 'Importado de um ficheiro',
       provenanceImportedAt: 'Importado',
       provenanceFit: 'Correção local',
@@ -3366,7 +3379,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
         'Inclui na resposta um bloco de código ```json no formato abaixo. O ZeppBridge lê-o, eu revejo-o e, depois, é enviado para o meu relógio.',
         '- date deve estar no formato YYYY-MM-DD, ser hoje ou uma data futura e não pode ultrapassar 56 dias. from / to definem o intervalo abrangido pelo plano: os dias sem treino nesse intervalo são considerados dias de descanso e os planos existentes nesses dias são apagados. Se forem omitidos, o intervalo vai da data do treino mais antigo à do mais recente.',
         '- O relógio só aceita estes 4 desportos: running (variant: outdoor / treadmill / track / trail; o relógio não tem a opção de corrida em trilhos, pelo que trail lembrará de a iniciar como corrida), cycling (variant: outdoor / indoor), pool_swim e open_water_swim (sem variant para natação). O relógio pedir-me-á para escolher o subtipo novamente, pelo que deves preencher o variant corretamente.',
-        '- Caminhada, caminhada em trilhos, treino de força, ioga e atividades semelhantes não podem ser enviadas para o relógio (a Zepp elimina-as sem aviso). Durante a discussão, diz-me que esse treino «não pode ser enviado para o relógio» e deixa-me decidir se o substituo por um dos desportos acima ou se o retiro. Nunca o escondas numa nota de descanso.',
+        '- Caminhada, caminhada em trilhos, treino de força, ioga, remo, elíptica, patinagem em linha e esqui não podem ser enviados para o relógio (a Zepp elimina estas atividades sem aviso), mas inclui-as em workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating ou skiing): ficam no teu plano do ZeppBridge, aparecem na vista semanal e não são enviadas para o relógio. Só precisam de date e name; focus, description e steps são opcionais. Nunca as escondas no campo note de rest.',
         '- Todos os treinos precisam de focus (o objetivo, numa frase curta como «Desenvolver a resistência» ou «Limiar») e description (os pontos-chave, numa ou duas frases; usa \\n para mudar de linha). Ambos aparecem no relógio, com «objetivo · subtipo» na primeira linha.',
         '- Limita name a cerca de 14 caracteres; os nomes mais longos são cortados na lista do relógio.',
         '- O kind de cada etapa deve ser warmup, active, interval, recovery, rest ou cooldown; duration pode ser tempo (20min, 90s, 1h) ou distância (400m, 5km); target pode ser frequência cardíaca hr 135-150, ritmo pace 5:00-5:30 (por km), potência power 200-220 ou omitido (sem objetivo).',
@@ -3418,6 +3431,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       'ui.training_plan.issue.focus_too_long': (p: { max: unknown }) => `O objetivo deve ser uma frase curta, com no máximo ${String(p.max)} caracteres e sem mudanças de linha`,
       'ui.training_plan.issue.missing_description': () => 'Indica os pontos-chave do treino; serão apresentados na descrição do relógio',
       'ui.training_plan.issue.name_truncated': (p: { max: unknown }) => `O nome excede ${String(p.max)} caracteres e será cortado na lista do relógio (os detalhes continuam a mostrar o nome completo)`,
+      'ui.training_plan.issue.local_only': (p: Params) => `O relógio só aceita corrida, ciclismo e natação; por isso, a atividade «${activity(p.activity)}» fica apenas no plano deste computador e não é enviada para o relógio`,
       pastDays: (p: { days?: unknown }) => `${String(p.days ?? '')} já passaram; os treinos desses dias não serão enviados para o relógio`,
       activity: { walking: 'caminhada', hiking: 'caminhada em trilhos', strength: 'treino de força', yoga: 'ioga / alongamentos', rowing: 'remo', elliptical: 'elíptica', cross_country_skiing: 'esqui de fundo', inline_skating: 'patinagem em linha' },
     },
@@ -3473,6 +3487,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       noticeError: 'Esta ação não foi concluída. Tenta novamente dentro de momentos.',
       noticeInvalid: 'O plano ainda tem pontos a corrigir. Corrige-os antes de enviar.',
       noticeNotNeeded: 'Este plano é igual ao último enviado; não há nada para enviar.',
+      noticeLocalSaved: 'O plano do relógio manteve-se e não foi enviado; os treinos que ficam apenas neste computador já estão guardados.',
       noticeNothingToUndo: 'Não há nenhum envio para anular.',
       noticeRejected: 'A Zepp não aceitou este plano, por isso o plano no relógio não foi alterado. O rascunho continua disponível; edita-o e envia novamente.',
       noticeSent: 'Entregue. Abre a aplicação Zepp e sincroniza o relógio uma vez; o plano aparecerá em «Planos de treino de terceiros».',
@@ -3501,6 +3516,8 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       variantPickAny: 'O relógio voltará a pedir o tipo exato: os planos de terceiros só incluem a categoria do desporto, uma limitação da Zepp.',
       heldBadge: 'Não pode ser enviado para o relógio',
       heldNote: 'O relógio só aceita corrida, ciclismo e natação, por isso este treino não pode ser enviado. Remove o dia ou altera para um tipo compatível:',
+      localBadge: 'Só neste computador',
+      localNote: 'O relógio só aceita corrida, ciclismo e natação, por isso este treino fica apenas no teu plano do ZeppBridge e não é enviado para o relógio. Também podes alterá-lo para um tipo que possa ser enviado:',
       retypeLabel: 'Alterar para', focusLabel: 'Objetivo', issueWarning: 'Aviso',
       laterDelivered: 'Enviado para a Zepp; chegará ao relógio quando a data se aproximar',
       weekNotSent: 'Esta semana não foi entregue',
@@ -4526,6 +4543,9 @@ Regras:
         'Anexei os dados de sono e de recuperação das últimas noites e os meus treinos desses dias. Ajuda-me a perceber como tenho dormido: que noite se destaca, o que poderá explicar isso e se devo ajustar o treino de hoje.',
       askWorkoutQuestion: (date: string, what: string) =>
         'Anexei o treino de ' + date + ' (' + what + '), os treinos semelhantes mais recentes e os dados de sono e recuperação dessa semana. Analisa-o: como se compara com os anteriores, a intensidade foi adequada e como devo preparar o próximo?',
+    },
+    'components/signature/signature': {
+      motto: 'Para os dias que queres guardar.',
     },
     'components/letters/letters': {
       close: 'Fechar',

@@ -1,4 +1,5 @@
 import { plural, type LocalePack } from '../index';
+import { trainingPlanIssueActivity as activity } from '../../lib/trainingPlan/issues';
 
 type Params = Record<string, unknown>;
 
@@ -2603,6 +2604,17 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       decodedMaxHr: 'Max. hartslag',
       decodedAvgPower: 'Gem. vermogen',
       decodedMaxPower: 'Max. vermogen',
+      decodedUphill: 'Segmenten bergop',
+      decodedDownhill: 'Segmenten bergaf',
+      courseBadge: 'Trainingsprogramma',
+      prTitle: 'Persoonlijke records',
+      prHalf: 'Halve marathon',
+      prFull: 'Marathon',
+      prFurthest: 'Grootste afstand',
+      prLongest: 'Langste duur',
+      prLongestClimb: 'Langste klim',
+      prMostUp: 'Meeste stijging',
+      prMostDown: 'Meeste daling',
       decodedGroundContact: 'Gem. grondcontact',
       decodedVerticalOscillation: 'Gem. verticale oscillatie',
       decodedVerticalRatio: 'Verticale ratio',
@@ -2686,6 +2698,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       provenanceImportedAt: 'Geïmporteerd',
       provenanceRecordId: 'Item-id',
       provenanceDevice: 'Apparaat',
+      provenanceSensors: 'Externe sensoren',
       provenanceFit: 'Lokale correctie',
       fitCloudDistance: 'Cloudafstand',
       fitReplace: 'Vervangen door een gecorrigeerd .fit-bestand',
@@ -3261,6 +3274,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       noticeNotNeeded: 'Dit plan is hetzelfde als het vorige; er hoeft niets te worden verstuurd.',
       noticeNothingToUndo: 'Er is geen verzending om ongedaan te maken.',
       noticeRejected: 'Zepp heeft dit plan niet geaccepteerd; het plan op je horloge is ongewijzigd. Het concept staat er nog. Pas het aan en verstuur het opnieuw.',
+      noticeLocalSaved: 'Het plan op je horloge is ongewijzigd; opnieuw versturen is niet nodig. De lokaal bewaarde trainingen zijn opgeslagen.',
       noticeSent: 'Afgeleverd. Open de Zepp-app en synchroniseer je horloge; het plan staat bij ‘Trainingsplannen van derden’.',
       noticeUnconfirmed: 'Bezorging is niet bevestigd (netwerkverbinding verbroken of time-out). Het plan is als verzonden geregistreerd en wordt na de volgende synchronisatie automatisch opnieuw verstuurd.',
       noticeUndone: 'Ongedaan gemaakt. Je horloge is teruggezet naar de toestand van vóór de laatste verzending.',
@@ -3292,12 +3306,17 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       variantTrail: 'Hardlopen · trail', variantMountain: 'Mountainbiken',
       variantPick: (name: string) => `Je horloge vraagt opnieuw om het type: kies '${name}'.`,
       variantPickAny: 'Je horloge vraagt opnieuw om het precieze type. Plannen van derden geven alleen de sportcategorie door; dat is een beperking van Zepp.',
+      localBadge: 'Alleen lokaal',
+      localNote: 'Het horloge accepteert alleen hardlopen, fietsen en zwemmen. Deze training blijft in je ZeppBridge-plan en wordt niet naar het horloge gestuurd. Je kunt ook een type kiezen dat wel kan worden verstuurd:',
       heldBadge: 'Niet naar horloge te sturen',
       heldNote: 'Het horloge accepteert alleen hardlopen, fietsen en zwemmen. Verwijder deze dag of kies een type dat wel kan worden verstuurd:',
       retypeLabel: 'Wijzigen in', focusLabel: 'Doel', issueWarning: 'Let op',
       laterDelivered: 'Afgeleverd bij Zepp; bereikt het horloge wanneer de dag dichterbij komt',
       weekNotSent: 'Deze week is niet afgeleverd',
       noticePartial: (weeks: string) => `Een deel is niet afgeleverd: de week vanaf ${weeks}. De rest is bezorgd; na de volgende synchronisatie wordt de ontbrekende week opnieuw verstuurd.`,
+    },
+    'components/signature/signature': {
+      motto: 'Voor de dagen die je wilt bewaren.',
     },
     'lib/trainingPlan/issues': {
       fallback: () => 'Er is iets in dit plan dat niet herkend kon worden',
@@ -3330,6 +3349,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       'ui.training_plan.issue.too_many_steps': (p: Params) => `Een training mag maximaal ${String(p.max ?? '')} stappen bevatten`,
       'ui.training_plan.issue.unknown_kind': (p: Params) => `Onbekend staptype “${String(p.value ?? '')}” (gebruik warmup, active, interval, recovery, rest of cooldown)`,
       'ui.training_plan.issue.unknown_sport': (p: Params) => `Onbekende sport “${String(p.value ?? '')}” (gebruik running, cycling, pool_swim of open_water_swim)`,
+      'ui.training_plan.issue.local_only': (p: Params) => `Het horloge accepteert alleen hardlopen, fietsen en zwemmen. ${activity(p.activity)} blijft daarom in het plan op deze computer en wordt niet naar het horloge gestuurd`,
       'ui.training_plan.issue.workout_too_long': (p: Params) => `Een training mag maximaal ${String(p.hours ?? '')} uur duren`,
       activity: {
         walking: 'Wandelen', hiking: 'Wandelen in de bergen', strength: 'Krachttraining',
@@ -3773,7 +3793,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         'Voeg een ```json-codeblok in het onderstaande formaat toe aan je antwoord. ZeppBridge leest het, ik controleer het en daarna wordt het naar mijn horloge gestuurd.',
         '- date heeft het formaat YYYY-MM-DD, vandaag of later, maximaal 56 dagen vooruit. from / to geven het datumbereik van dit plan aan: dagen zonder training binnen dat bereik gelden als rustdagen en bestaande plannen op die dagen worden gewist. Zonder deze velden loopt het bereik van de vroegste tot de laatste trainingsdatum.',
         '- Het horloge accepteert alleen deze 4 sporten: running (variant: outdoor / treadmill / track / trail; het horloge heeft geen optie voor trailrunning, dus trail herinnert eraan om het als hardlopen te starten), cycling (variant: outdoor / indoor), pool_swim en open_water_swim (geen variant voor zwemmen). Het horloge zal me opnieuw om het subtype vragen, dus geef de variant juist op.',
-        '- Wandelen, hiken, krachttraining, yoga en vergelijkbare activiteiten kunnen niet naar het horloge worden gestuurd (Zepp laat ze ongemerkt vallen). Zeg tijdens het overleg duidelijk dat zo’n training “niet naar het horloge kan” en laat mij kiezen of ik die vervang door een bovenstaande sport of weglaat. Verstop die nooit in een rustnotitie.',
+        '- Activiteiten zoals wandelen, hiken, krachttraining, yoga en skiën bereiken het horloge niet (Zepp laat ze ongemerkt vallen). Zet ze wel in workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating of skiing): ze blijven alleen in je ZeppBridge-plan, zijn zichtbaar in de weekweergave en worden niet naar het horloge gestuurd. Voor deze activiteiten zijn alleen date en name nodig; focus, description en steps zijn optioneel. Verstop ze nooit in rest.note.',
         '- Elke training heeft focus nodig (het doel, een korte frase zoals “Uithoudingsvermogen opbouwen” of “Drempel”) en description (de belangrijkste punten in één of twee zinnen; gebruik \n voor een nieuwe regel). Beide verschijnen op het horloge, met “doel · subtype” als eerste regel.',
         '- Houd name binnen ongeveer 14 tekens; langere namen worden afgekapt in de horlogelijst.',
         '- kind van elke stap is warmup, active, interval, recovery, rest of cooldown; duration is tijd (20min, 90s, 1h) of afstand (400m, 5km); target is hartslag hr 135-150, tempo pace 5:00-5:30 (per km), vermogen power 200-220 of weggelaten (geen doel).',

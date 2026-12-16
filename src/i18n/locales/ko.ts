@@ -1,4 +1,8 @@
 import type { LocalePack } from '../index';
+import {
+  trainingPlanIssueActivity as activity,
+  type TrainingPlanIssueParams as Params,
+} from '../../lib/trainingPlan/issues';
 
 /** 한국어(ko) UI 언어팩. */
 export default {
@@ -960,6 +964,9 @@ export default {
           writeAuthor: '작성자에게 쓰기',
           writeAuthorHint: '편지에 이 운동의 구조 샘플이 첨부됩니다. 보내기 전에 내용을 미리 볼 수 있습니다.',
         },
+    'components/signature/signature': {
+          motto: '간직하고 싶은 날들을 위해.',
+        },
     'components/overview/advancedLock': {
           lock: '고급 데이터를 연결하면 표시됩니다',
           aria: (label: string) => label + ': 고급 데이터를 연결하면 표시됩니다. 연결하기',
@@ -1834,6 +1841,7 @@ export default {
           noticeNotNeeded: '지난번에 보낸 계획과 같아 전송할 내용이 없습니다.',
           noticeNothingToUndo: '실행 취소할 전송 기록이 없습니다.',
           noticeRejected: 'Zepp가 계획을 받지 않아 시계의 계획은 바뀌지 않았습니다. 초안은 남아 있으니 수정해서 다시 보내세요.',
+          noticeLocalSaved: '시계의 훈련 계획은 변경되지 않아 다시 전송할 필요가 없습니다. 이 컴퓨터에만 저장되는 항목은 저장했습니다.',
           noticeSent: '전달했습니다. Zepp 앱을 열어 시계를 한 번 동기화하면 “타사 훈련 계획”에 표시됩니다.',
           noticeUnconfirmed: '전달을 확인하지 못했습니다(네트워크 끊김 또는 시간 초과). 계획은 전송된 것으로 기록했으며 다음 동기화 후 다시 보냅니다.',
           noticeUndone: '실행을 취소해 마지막 전송 전 상태로 되돌렸습니다.',
@@ -1872,6 +1880,8 @@ export default {
           variantPickAny: '시계에서 세부 유형을 다시 선택해야 합니다. 타사 계획에는 운동 대분류만 전달되며, 이는 Zepp의 제한입니다.',
           heldBadge: '시계로 보낼 수 없음',
           heldNote: '시계는 달리기, 사이클링, 수영만 지원하므로 이 훈련은 보낼 수 없습니다. 이 날짜를 삭제하거나 전송 가능한 유형으로 바꾸세요:',
+          localBadge: '이 컴퓨터에만',
+          localNote: '시계는 달리기, 사이클링, 수영만 지원합니다. 이 항목은 ZeppBridge 계획에만 저장되고 시계로 전송되지 않습니다. 전송 가능한 운동 유형으로 변경할 수도 있습니다:',
           retypeLabel: '다음으로 변경',
           focusLabel: '목적',
           issueWarning: '안내',
@@ -2899,7 +2909,7 @@ export default {
             '아래 형식의 JSON 코드 블록을 답변에 포함하세요. ZeppBridge가 읽은 뒤 사용자가 검토하고 확인하면 시계로 전송합니다.',
             '- date는 YYYY-MM-DD 형식이며 오늘 또는 이후 날짜만 지정하고 최대 56일 앞까지 계획할 수 있습니다. from / to는 계획의 날짜 범위입니다. 범위 안에서 운동을 지정하지 않은 날은 휴식일로 처리하고 기존 계획을 삭제합니다. 생략하면 가장 이른 운동일부터 가장 늦은 운동일까지 적용합니다.',
             '- 시계가 받는 종목은 4가지입니다: running(variant는 outdoor / treadmill / track / trail. 시계에서 트레일 러닝을 직접 선택할 수 없으므로 trail은 시계에서 달리기를 시작하라고 안내합니다), cycling(variant는 outdoor / indoor), pool_swim, open_water_swim(수영에는 variant를 쓰지 않음). 시계에서 하위 유형을 다시 선택하므로 variant를 정확히 지정하세요.',
-            '- 걷기, 하이킹, 근력 운동, 요가 등의 활동은 시계로 보낼 수 없습니다(Zepp이 알림 없이 버립니다). 계획을 논의할 때 해당 운동은 시계로 전송할 수 없다고 분명히 알리고, 위 종목으로 바꾸거나 제외할지 사용자에게 맡기세요. rest 메모에 숨기지 마세요.',
+            '- 걷기, 하이킹, 근력 운동, 요가, 스키 등의 활동은 시계로 보낼 수 없습니다(Zepp이 알림 없이 버립니다). 그래도 workouts에 포함하고 sport에는 walking, hiking, strength, yoga, rowing, elliptical, inline_skating, skiing 중 하나를 지정하세요. 이 운동은 ZeppBridge 계획에만 저장되고 주간 보기에는 그대로 표시되며 시계로 전송되지 않습니다. date와 name만 필요하고 focus, description, steps는 선택 사항입니다. rest의 note 안에 숨기지 마세요.',
             '- 모든 운동에는 focus(훈련 목적, 예: 지구력 향상)와 description(핵심 내용을 한두 문장으로 작성하고 줄 바꿈은 \\n 사용)이 필요합니다. 둘 다 시계에 표시되고 첫 줄에는 목적 · 하위 유형이 표시됩니다.',
             '- name은 약 14자 이내로 작성하세요. 길면 시계의 운동 목록에서 잘립니다.',
             '- 각 단계의 kind는 warmup, active, interval, recovery, rest, cooldown 중 하나입니다. duration은 시간(20min, 90s, 1h) 또는 거리(400m, 5km)로 지정합니다. target은 심박수 hr 135-150, 페이스 pace 5:00-5:30(킬로미터당), 파워 power 200-220으로 지정하거나 생략할 수 있습니다.',
@@ -2960,6 +2970,7 @@ export default {
         },
     'lib/trainingPlan/issues': {
           fallback: () => '이 계획에서 인식할 수 없는 문제가 발생했습니다.',
+          'ui.training_plan.issue.local_only': (p: Params) => '시계는 달리기, 사이클링, 수영만 지원하므로 「' + activity(p.activity) + '」 항목은 이 컴퓨터의 계획에만 남고 시계로 전송되지 않습니다.',
           'ui.training_plan.issue.bad_date': (p: { value?: unknown; }) => '날짜는 연-월-일 형식(예: 2026-10-07)으로 입력하세요. 현재 값: 「' + String(p.value ?? '') + '」',
           'ui.training_plan.issue.bad_duration': (p: { value?: unknown; }) => '시간 또는 거리를 읽을 수 없습니다: 「' + String(p.value ?? '') + '」. 20min, 90s, 1h, 400m 또는 5km 형식으로 입력하세요.',
           'ui.training_plan.issue.bad_name': (p: { max?: unknown; }) => '운동 이름은 ' + String(p.max ?? '') + '자 이하여야 합니다.',
@@ -4508,6 +4519,7 @@ export default {
           chartsEmptyBody: '이 운동에는 심박수, 페이스, 고도 또는 케이던스 시계열이 동기화되지 않았습니다.',
           chartsEmptyTitle: '측정값 그래프 없음',
           copied: (format: string) => `${format} 데이터가 복사되었습니다.`,
+          courseBadge: '훈련 코스',
           routeMissing: '경로 없음: Zepp 클라우드에 이 운동의 GPS 지점이 없습니다. 일부 지역에서는 경로가 휴대폰에만 저장되고 클라우드에 업로드되지 않아, 시계에 기록되어 있어도 가져올 수 없습니다.',
           correctionAria: '이 운동 유형에 대한 내 수정',
           customName: (code: string, name: string) => `코드 ${code}에 지정한 이름: ${name}`,
@@ -4518,6 +4530,7 @@ export default {
           decodedAvgStride: '평균 보폭',
           decodedBestEquivalentPace: '최고 환산 페이스',
           decodedDescent: '누적 하강 고도',
+          decodedDownhill: '내리막 구간',
           decodedGroundContact: '평균 지면 접촉 시간',
           decodedLocally: '로컬에서 디코딩',
           decodedMaxCadence: '최대 케이던스',
@@ -4529,6 +4542,7 @@ export default {
           decodedRoutePoints: 'GPS 경로 지점',
           decodedSamples: '시계열 측정값',
           decodedTitle: '디코딩된 값',
+          decodedUphill: '오르막 구간',
           decodedVerticalOscillation: '평균 수직 진폭',
           decodedVerticalRatio: '수직 비율',
           deviceNameMissing: '기기 이름이 제공되지 않음',
@@ -4590,6 +4604,14 @@ export default {
           pageFoot: '로컬에서 디코딩했습니다. 경로는 오프라인으로 그리며 외부 지도 서비스에 전송하지 않습니다.',
           pageFootNoRoute: '로컬에서 디코딩했으며 다른 곳으로 전송하지 않습니다.',
           preparing: '준비 중…',
+          prFull: '풀 마라톤',
+          prFurthest: '최장 거리',
+          prHalf: '하프 마라톤',
+          prLongest: '최장 시간',
+          prLongestClimb: '최장 오르막',
+          prMostDown: '최대 하강 고도',
+          prMostUp: '최대 상승 고도',
+          prTitle: '이번에 경신한 기록',
           provenanceAria: '출처 정보',
           provenanceDevice: '기기',
           provenanceFit: '로컬 수정',
@@ -4603,6 +4625,7 @@ export default {
           fitFailed: '이 운동을 교체할 수 없습니다',
           provenanceProvider: '제공자',
           provenanceRecordId: '기록 ID',
+          provenanceSensors: '외부 센서',
           provenanceScope: '데이터 범위',
           provenanceSynced: '최근 동기화',
           provenanceTitle: '출처 정보',

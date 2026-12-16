@@ -1,4 +1,5 @@
 import { plural, type LocalePack } from '../index';
+import { trainingPlanIssueActivity as activity } from '../../lib/trainingPlan/issues';
 
 /**
  * Pacchetto di lingua italiana (it).
@@ -1728,6 +1729,7 @@ export default {
     noticeError: 'Operazione non completata. Riprova tra poco.',
     noticeInvalid: 'Il piano contiene ancora elementi da correggere. Modificali prima dell’invio.',
     noticeNotNeeded: 'Questo piano è identico all’ultimo inviato; nulla da trasmettere.',
+    noticeLocalSaved: 'Il piano sull’orologio non è cambiato, quindi non occorre inviarlo. Le voci solo locali sono state salvate.',
     noticeNothingToUndo: 'Nessun invio da annullare.',
     noticeRejected: 'Zepp non ha accettato questo piano; quello sull’orologio rimane invariato. La bozza è ancora disponibile: modificala e inviala di nuovo.',
     noticeSent: 'Inviato. Apri l’app Zepp e sincronizza l’orologio; il piano apparirà in «Piani di allenamento di terze parti».',
@@ -1766,6 +1768,8 @@ export default {
     variantMountain: 'Mountain bike',
     variantPick: (name: string) => `L’orologio ti chiederà di nuovo il tipo: scegli «${name}».`,
     variantPickAny: 'L’orologio ti chiederà di nuovo il tipo esatto: i piani di terze parti indicano solo la categoria dello sport, una limitazione di Zepp.',
+    localBadge: 'Solo su questo computer',
+    localNote: 'L’orologio accetta solo corsa, ciclismo e nuoto: questa attività resta nel piano di ZeppBridge e non viene inviata all’orologio. Puoi anche cambiarla in un tipo supportato:',
     heldBadge: 'Non inviabile all’orologio',
     heldNote: 'L’orologio supporta solo corsa, ciclismo e nuoto; questa attività non può essere inviata. Rimuovi questo giorno o cambialo in un tipo supportato:',
     retypeLabel: 'Cambia in',
@@ -1776,6 +1780,10 @@ export default {
     noticePartial: (weeks: string) => `Una parte del piano non è stata recapitata: la settimana con inizio il ${weeks}. Il resto è arrivato; la settimana mancante verrà reinviata alla prossima sincronizzazione.`,
     aiOriginal: 'Testo originale dell’IA',
     aiOriginalHint: 'Questo è il testo originale generato dall’IA; ZeppBridge non lo traduce. I prossimi piani richiesti verranno scritti nella lingua dell’interfaccia.',
+  },
+
+  'components/signature/signature': {
+    motto: 'Per i giorni che vuoi custodire.',
   },
 
   'components/plan/status': {
@@ -2479,7 +2487,7 @@ export default {
         'Aggiungi alla tua risposta un blocco di codice ```json nel formato seguente. ZeppBridge lo leggerà; io lo verificherò prima dell’invio all’orologio.',
         '- date deve essere in formato YYYY-MM-DD, oggi o una data successiva, al massimo 56 giorni nel futuro. from / to delimitano l’intervallo coperto: i giorni senza allenamento in questo intervallo saranno considerati giorni di riposo e i piani esistenti verranno cancellati. Se questi campi vengono omessi, l’intervallo va dalla prima all’ultima data di allenamento.',
         '- L’orologio accetta solo questi 4 tipi di sport: running (variant: outdoor / treadmill / track / trail; sull’orologio non è possibile selezionare trail run, quindi trail ricorderà di avviarlo come corsa), cycling (variant: outdoor / indoor), pool_swim e open_water_swim (nessun variant per il nuoto). L’orologio mi chiederà di scegliere nuovamente il sottotipo, quindi inserisci il variant corretto.',
-        '- Camminata, trekking, potenziamento muscolare, yoga e attività simili non possono essere inviati all’orologio (Zepp li ignora silenziosamente). Durante la discussione, indicami chiaramente che una tale sessione "non può essere inviata all’orologio", lasciando a me decidere se sostituirla con uno sport consentito o ometterla. Non nasconderla mai in una nota di riposo.',
+        '- Le attività come camminata, trekking, allenamento di forza, yoga e sci non arrivano all’orologio (Zepp le ignora senza avvisare), ma inseriscile comunque in workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating o skiing): restano nel piano di ZeppBridge, compaiono nella vista settimanale e non vengono inviate all’orologio. Per queste attività bastano i campi date e name; focus, description e steps sono facoltativi. Non inserirle mai nel campo note di rest.',
         '- Ciascuna sessione deve includere focus (il suo obiettivo, una breve formula come "Sviluppare la resistenza" o "Soglia") e description (i punti chiave in una o due frasi; usa \\n per andare a capo). Entrambi appariranno sull’orologio, con "obiettivo · sottotipo" nella prima riga.',
         '- Limita name a circa 14 caratteri; i nomi più lunghi verranno troncati nell’elenco dell’orologio.',
         '- Il kind di ciascuna fase deve essere warmup, active, interval, recovery, rest o cooldown; duration indica una durata (20min, 90s, 1h) o una distanza (400m, 5km); target indica una frequenza cardiaca (hr 135-150), un passo (pace 5:00-5:30 al km), una potenza (power 200-220) o è omesso (nessun obiettivo).',
@@ -3230,6 +3238,8 @@ export default {
       inline_skating: "pattinaggio in linea",
       cross_country_skiing: "sci di fondo",
     },
+    "ui.training_plan.issue.local_only": (p: { activity?: unknown }) =>
+      `L’attività «${activity(p.activity)}» resta nel piano su questo computer e non viene inviata all’orologio, che accetta solo corsa, ciclismo e nuoto`,
     "ui.training_plan.issue.bad_variant": (p: { value?: unknown }) =>
       `«${String(p.value ?? "")}» non è un sottotipo valido per questo sport (corsa: outdoor, treadmill, track; ciclismo: outdoor, indoor).`,
     "ui.training_plan.issue.missing_focus": () =>
@@ -4272,6 +4282,17 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     decodedMaxHr: 'FC max',
     decodedAvgPower: 'Potenza media',
     decodedMaxPower: 'Potenza massima',
+    decodedUphill: 'Tratti in salita',
+    decodedDownhill: 'Tratti in discesa',
+    courseBadge: 'Corso',
+    prTitle: 'Record personali',
+    prHalf: 'Mezza maratona',
+    prFull: 'Maratona',
+    prFurthest: 'Distanza maggiore',
+    prLongest: 'Durata maggiore',
+    prLongestClimb: 'Salita più lunga',
+    prMostUp: 'Maggior dislivello positivo',
+    prMostDown: 'Maggior dislivello negativo',
     decodedAvgCadence: 'Cadenza media',
     decodedMaxCadence: 'Cadenza massima',
     decodedAvgPedalCadence: 'Cadenza media di pedalata',
@@ -4370,6 +4391,7 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     provenanceAria: 'Provenienza',
     provenanceProvider: 'Fornitore',
     provenanceDevice: 'Dispositivo',
+    provenanceSensors: 'Sensori esterni',
     provenanceScope: 'Ambito',
     provenanceRecordId: 'ID registrazione',
     provenanceSynced: 'Ultima sincronizzazione',

@@ -1,4 +1,5 @@
 import { plural, type LocalePack } from '../index';
+import { trainingPlanIssueActivity as activity } from '../../lib/trainingPlan/issues';
 
 /**
  * Pakiet języka polskiego (pl-PL).
@@ -1756,6 +1757,7 @@ export default {
     noticeUnconfirmed: 'Dostarczenie nie zostało potwierdzone (brak połączenia lub przekroczony limit czasu). Plan oznaczono jako wysłany i zostanie wysłany ponownie po kolejnej synchronizacji.',
     noticeRejected: 'Aplikacja Zepp odrzuciła ten plan, więc plan na zegarku pozostał bez zmian. Wersja robocza została zachowana; popraw ją i wyślij ponownie.',
     noticeNotNeeded: 'Ten plan jest identyczny z poprzednio wysłanym; nic do wysłania.',
+    noticeLocalSaved: 'Na zegarku nic się nie zmieniło, więc nic nie trzeba wysyłać. Wpisy przechowywane tylko na tym komputerze zostały zapisane.',
     noticeNothingToUndo: 'Brak operacji wysłania do cofnięcia.',
     noticeUndone: 'Cofnięto. Na zegarku przywrócono stan sprzed ostatniego wysłania.',
     noticeClearedAll: 'Plan na zegarku został wyczyszczony.',
@@ -1790,6 +1792,8 @@ export default {
     variantPickAny: 'Zegarek ponownie zapyta o dokładny typ: plany innych firm przekazują tylko grupę dyscypliny, co wynika z ograniczeń Zepp.',
     heldBadge: 'Niewspierane przez zegarek',
     heldNote: 'Zegarek akceptuje wyłącznie bieganie, kolarstwo i pływanie, więc tej pozycji nie można wysłać. Usuń ten dzień lub zmień na obsługiwany typ:',
+    localBadge: 'Tylko lokalnie',
+    localNote: 'Zegarek akceptuje tylko bieganie, kolarstwo i pływanie, więc ta aktywność pozostaje w planie ZeppBridge i nie trafia na zegarek. Możesz też zmienić jej typ na obsługiwany przez zegarek:',
     retypeLabel: 'Zmień na',
     focusLabel: 'Cel',
     issueWarning: 'Uwaga',
@@ -1841,6 +1845,10 @@ export default {
     readyFirstTitle: 'Pierwsza synchronizacja zakończona. Kliknij, aby przejść do podsumowania i sprawdzić ten tydzień w odniesieniu do normy.',
     mailTitle: 'Nowa wiadomość · kliknij, aby napisać, przytrzymaj, aby otworzyć skrzynkę na listy',
     holdForLetters: 'Przytrzymaj dłużej, aby otworzyć skrzynkę na listy',
+  },
+// Source: src/components/signature/signature.i18n.ts
+'components/signature/signature': {
+    motto: 'Tym chwilom, które chcesz zachować.',
   },
 // Source: src/components/shell/update.i18n.ts
 "components/shell/update": {
@@ -2886,7 +2894,7 @@ export default {
       'Dodaj blok kodu ```json do odpowiedzi w poniższym formacie. ZeppBridge go odczyta, ja go przejrzę, a następnie zostanie przesłany do zegarka.',
       '- date ma format RRRR-MM-DD, dzisiaj lub później, maksymalnie do 56 dni w przód. from / to to zakres obejmowany przez plan: dni w tym zakresie bez zaplanowanego treningu są traktowane jako dni odpoczynku, a dotychczasowe plany na te dni zostaną wyczyszczone. Jeśli pominięto, zakres obejmuje dni od najwcześniejszego do najpóźniejszego treningu.',
       '- Zegarek akceptuje tylko te 4 dyscypliny: running (variant: outdoor / treadmill / track / trail; na zegarku nie ma opcji biegu przełajowego, dlatego trail przypomni o rozpoczęciu go jako biegu), cycling (variant: outdoor / indoor), pool_swim oraz open_water_swim (brak variant dla pływania). Zegarek poprosi mnie o ponowny wybór podtypu, więc podaj poprawny variant.',
-      '- Marsz, wędrówki, trening siłowy, joga i podobne aktywności nie mogą zostać przesłane do zegarka (Zepp po cichu je ignoruje). Poinformuj mnie w dyskusji, że taka sesja „nie może trafić do zegarka” i pozwól mi zdecydować, czy zamienić ją na jedną z powyższych dyscyplin, czy pominąć. Nigdy nie ukrywaj jej w notatce dotyczącej odpoczynku.',
+      '- Marsz, wędrówki, trening siłowy, joga, narciarstwo i podobne aktywności nie docierają do zegarka (Zepp po cichu je pomija), ale nadal zapisuj je w workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating lub skiing): pozostają w planie ZeppBridge, są widoczne w widoku tygodnia i nigdy nie są wysyłane na zegarek. Wystarczą im date i name; focus, description i steps są opcjonalne. Nigdy nie ukrywaj ich w polu note obiektu rest.',
       '- Każdy trening wymaga podania celu focus (krótka fraza określająca przeznaczenie, np. „Budowanie wytrzymałości” lub „Próg mleczanowy”) oraz opisu description (kluczowe założenia w jednym lub dwóch zdaniach; \\n oznacza nową linię). Oba pola pojawiają się na zegarku, a pierwsza linia to „cel · podtyp”.',
       '- Nazwa name powinna mieć maksymalnie około 14 znaków; dłuższe nazwy zostaną obcięte na liście w zegarku.',
       '- Typ każdego kroku kind to jeden z: warmup, active, interval, recovery, rest, cooldown; czas trwania duration to czas (20min, 90s, 1h) lub dystans (400m, 5km); cel target to tętno hr 135-150, tempo pace 5:00-5:30 (na km), moc power 200-220 lub pominięty (brak celu).',
@@ -3322,6 +3330,7 @@ export default {
     'ui.training_plan.issue.pace_unverified': () => 'Jednostka celów tempa nie została jeszcze zweryfikowana na Twoim zegarku; podaj zamiast tego zakres tętna',
     'ui.training_plan.issue.power_out_of_range': (p: Params) => `Zakres mocy ${str(p.low)}–${str(p.high)} W jest nieprawidłowy; podaj rozsądny zakres z różnymi wartościami granicznymi`,
     'ui.training_plan.issue.note_too_long': (p: Params) => `Notatka do kroku może mieć maksymalnie ${str(p.max)} znaków`,
+    'ui.training_plan.issue.local_only': (p: Params) => `Zegarek akceptuje tylko bieganie, kolarstwo i pływanie, dlatego aktywność „${activity(p.activity)}” pozostaje w planie na tym komputerze i nie trafia na zegarek`,
     'ui.training_plan.issue.bad_variant': (p: Params) => `„${str(p.value)}” nie jest podtypem tej dyscypliny (bieganie: outdoor, treadmill, track; kolarstwo: outdoor, indoor)`,
     'ui.training_plan.issue.missing_focus': () => 'Dodaj cel treningu (na przykład „Budowanie wytrzymałości”); pojawi się on w pierwszej linii opisu na zegarku',
     'ui.training_plan.issue.focus_too_long': (p: Params) => `Cel treningu powinien być krótką frazą o długości do ${str(p.max)} znaków w jednej linii`,
@@ -5087,6 +5096,18 @@ Zasady:
     decodedMaxHr: 'Maksymalne tętno',
     decodedAvgPower: 'Średnia moc',
     decodedMaxPower: 'Maksymalna moc',
+    decodedUphill: 'Odcinki pod górę',
+    decodedDownhill: 'Odcinki w dół',
+    courseBadge: 'Kurs',
+    prTitle: 'Rekordy osobiste',
+    prHalf: 'Półmaraton',
+    prFull: 'Maraton',
+    prFurthest: 'Najdłuższy dystans',
+    prLongest: 'Najdłuższy czas',
+    prLongestClimb: 'Najdłuższe podejście',
+    prMostUp: 'Największy przyrost wysokości',
+    prMostDown: 'Największy spadek wysokości',
+    provenanceSensors: 'Czujniki zewnętrzne',
     decodedGroundContact: 'Średni czas kontaktu z podłożem',
     decodedVerticalOscillation: 'Średnie odchylenie pionowe',
     decodedVerticalRatio: 'Odchylenie do długości kroku',

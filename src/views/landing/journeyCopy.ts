@@ -231,11 +231,11 @@ const en: JourneyCopy = {
   motto: 'For the days you want to keep.',
 };
 
-type OptionalJourneyKeys = 'windowsBlocked' | 'macInstall' | 'copyCommand' | 'copied' | 'changelog' | 'motto';
+type OptionalJourneyKeys = 'windowsBlocked' | 'macInstall' | 'copyCommand' | 'copied' | 'changelog';
 
 function pack(partial: Omit<JourneyCopy, OptionalJourneyKeys> & Partial<Pick<JourneyCopy, OptionalJourneyKeys>>): JourneyCopy {
   // 还没翻的语言先回落英文。
-  return { windowsBlocked: en.windowsBlocked, macInstall: en.macInstall, copyCommand: en.copyCommand, copied: en.copied, changelog: en.changelog, motto: en.motto, ...partial };
+  return { windowsBlocked: en.windowsBlocked, macInstall: en.macInstall, copyCommand: en.copyCommand, copied: en.copied, changelog: en.changelog, ...partial };
 }
 
 export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
@@ -303,6 +303,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: '変更履歴',
     letters: '作者からの手紙',
     docs: 'ドキュメントとよくある質問',
+    motto: "残しておきたい日々へ。",
   }),
   ca: pack({
     title: ['Tot el que recorda el teu canell.', 'És teu.'],
@@ -368,6 +369,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Registre de canvis',
     letters: 'Cartes de l’autor',
     docs: 'Documentació i preguntes freqüents',
+    motto: 'Per als dies que vols guardar.',
   }),
   pl: pack({
     title: ['Wszystko, co pamięta Twój nadgarstek.', 'Należy tylko do Ciebie.'],
@@ -433,6 +435,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Dziennik zmian',
     letters: 'Listy od autora',
     docs: 'Dokumentacja i FAQ',
+    motto: 'Tym chwilom, które chcesz zachować.',
   }),
 
   it: pack({
@@ -499,6 +502,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Registro modifiche',
     letters: 'Lettere dell’autore',
     docs: 'Documentazione e FAQ',
+    motto: 'Per i giorni che vuoi custodire.',
   }) satisfies JourneyCopy,
   zh, en,
   // 한국어.
@@ -566,6 +570,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: '변경 내역',
     letters: '작성자의 편지',
     docs: '문서 및 FAQ',
+    motto: '간직하고 싶은 날들을 위해.',
   }),
   'zh-TW': zhTW,
   es: pack({
@@ -688,6 +693,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Notes de version',
     letters: 'Lettres de l’auteur',
     docs: 'Documentation et FAQ',
+    motto: 'Aux jours que vous voulez garder.',
   }),
   de: pack({
     title: ['Alles, was dein Handgelenk festhält.', 'Ganz und gar deins.'],
@@ -748,6 +754,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Changelog',
     letters: 'Briefe',
     docs: 'Dokumentation & FAQ',
+    motto: 'Für die Momente, die du bewahren möchtest.',
   }),
   nl: pack({
     title: ['Alles wat je pols onthoudt.', 'Helemaal van jou.'],
@@ -808,6 +815,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Wijzigingsoverzicht',
     letters: 'Brieven van de auteur',
     docs: 'Documentatie en FAQ',
+    motto: 'Voor de dagen die je wilt bewaren.',
   }),
   'pt-BR': pack({
     title: ['Tudo o que seu pulso registra.', 'É seu, de verdade.'],
@@ -868,6 +876,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Histórico de alterações',
     letters: 'Cartas do autor',
     docs: 'Documentação e perguntas frequentes',
+    motto: 'Para os dias que você quer guardar.',
   }),
   'pt-PT': pack({
     title: ['Tudo o que o teu pulso regista.', 'É teu, de verdade.'],
@@ -928,6 +937,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Registo de alterações',
     letters: 'Cartas do autor',
     docs: 'Documentação e perguntas frequentes',
+    motto: 'Para os dias que queres guardar.',
   }),
   ru: pack({
     title: ['Всё, что запомнило запястье,', 'остаётся вашим.'],
@@ -988,6 +998,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'История изменений',
     letters: 'Письма автора',
     docs: 'Документация и FAQ',
+    motto: 'Тем дням, что хочется сохранить.',
   }),
   'hi-IN': pack({
     title: ['आपकी कलाई ने जो कुछ सहेजा,', 'वह सब आपका।'],
@@ -1048,5 +1059,6 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'बदलावों का विवरण',
     letters: 'लेखक के पत्र',
     docs: 'दस्तावेज़ और FAQ',
+    motto: 'उन लम्हों के नाम जिन्हें आप सहेजकर रखना चाहते हैं।',
   }),
 };

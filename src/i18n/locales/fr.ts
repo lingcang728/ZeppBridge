@@ -1,4 +1,5 @@
 import { plural, type LocalePack } from '../index';
+import { trainingPlanIssueActivity as activity } from '../../lib/trainingPlan/issues';
 
 /**
  * Paquet de langue français (fr).
@@ -2678,6 +2679,17 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       decodedVerticalRatio: 'Ratio vertical',
       decodedBestEquivalentPace: 'Meilleure allure équivalente',
       decodedDescent: 'Descente cumulée',
+      decodedUphill: 'Segments en montée',
+      decodedDownhill: 'Segments en descente',
+      courseBadge: 'Programme',
+      prTitle: 'Records personnels',
+      prHalf: 'Semi-marathon',
+      prFull: 'Marathon',
+      prFurthest: 'Distance maximale',
+      prLongest: 'Durée maximale',
+      prLongestClimb: 'Plus longue montée',
+      prMostUp: 'Dénivelé positif max.',
+      prMostDown: 'Dénivelé négatif max.',
 
       chartHeart: 'Fréquence cardiaque',
       chartPace: 'Allure',
@@ -2765,6 +2777,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       provenanceAria: 'Provenance',
       provenanceProvider: 'Fournisseur',
       provenanceDevice: 'Appareil',
+      provenanceSensors: 'Capteurs externes',
       provenanceScope: 'Étendue',
       provenanceRecordId: 'ID de l’enregistrement',
       provenanceSynced: 'Dernière synchro',
@@ -3430,6 +3443,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       noticeError: 'Cette opération n’a pas abouti. Réessayez dans un instant.',
       noticeInvalid: 'Le plan contient encore des points à corriger. Corrigez-les avant l’envoi.',
       noticeNotNeeded: 'Ce plan est identique au dernier envoyé ; rien à transmettre.',
+      noticeLocalSaved: 'Les séances de la montre sont inchangées ; aucun nouvel envoi n’est nécessaire. Les séances conservées en local ont bien été enregistrées.',
       noticeNothingToUndo: 'Aucun envoi à annuler.',
       noticeRejected: 'Zepp n’a pas accepté ce plan ; celui de votre montre est donc inchangé. Le brouillon est toujours là : modifiez-le puis renvoyez-le.',
       noticeSent: 'Envoyé. Ouvrez l’application Zepp et synchronisez votre montre une fois ; le plan apparaîtra sous « Plans d’entraînement tiers ».',
@@ -3453,6 +3467,8 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       discard: 'Abandonner',
       activityWalking: 'Marche', activityHiking: 'Randonnée', activityStrength: 'Renforcement musculaire', activityYoga: 'Yoga / étirements', activityRowing: 'Rameur', activityElliptical: 'Vélo elliptique', activityInlineSkating: 'Roller en ligne', activityCrossCountrySkiing: 'Ski de fond',
       variantOutdoorRun: 'Course en extérieur', variantTreadmill: 'Tapis de course', variantTrack: 'Piste', variantOutdoorRide: 'Vélo en extérieur', variantIndoorRide: 'Vélo en salle', variantTrail: 'Course · trail', variantMountain: 'VTT',
+      localBadge: 'En local uniquement',
+      localNote: 'La montre n’accepte que la course à pied, le cyclisme et la natation ; cette séance reste dans le plan de ZeppBridge et n’est pas envoyée à la montre. Vous pouvez aussi la remplacer par un type pris en charge par la montre :',
       variantPick: (name: string) => `La montre vous redemandera le type : choisissez « ${name} ».`,
       variantPickAny: 'La montre vous redemandera le type exact : les plans tiers n’indiquent que la famille du sport, une limite de Zepp.',
       heldBadge: 'Non transmissible à la montre', heldNote: 'La montre ne prend pas en charge cette activité. Elle reste dans le plan, mais ne sera pas envoyée.',
@@ -3461,6 +3477,9 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       noticePartial: (weeks: string) => `Une partie du plan n’a pas été transmise : la semaine du ${weeks}. Le reste est arrivé ; cette semaine sera renvoyée à la prochaine synchronisation.`,
       aiOriginal: 'Texte original de l’IA',
       aiOriginalHint: 'Il s’agit du texte original écrit par l’IA ; ZeppBridge ne le traduit pas. Les prochains plans générés seront rédigés dans la langue de l’interface.',
+    },
+    'components/signature/signature': {
+      motto: 'Aux jours que vous voulez garder.',
     },
     'lib/trainingPlan/issues': {
       fallback: () => 'Un élément de ce plan n’a pas pu être reconnu',
@@ -3481,6 +3500,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       'ui.training_plan.issue.nested_repeat': () => 'Un groupe de répétitions ne peut pas contenir un autre groupe de répétitions',
       'ui.training_plan.issue.no_steps': () => 'Une séance doit contenir au moins une étape',
       'ui.training_plan.issue.note_too_long': (p: { max?: unknown }) => `La note d’une étape ne peut pas dépasser ${String(p.max ?? '')} caractères`,
+      'ui.training_plan.issue.local_only': (p: { activity?: unknown }) => `La montre n’accepte que la course à pied, le cyclisme et la natation. L’activité «\u00A0${activity(p.activity)}\u00A0» reste dans le plan sur cet ordinateur et n’est pas envoyée à la montre.`,
       'ui.training_plan.issue.open_target_unverified': () => 'Les étapes sans objectif n’ont pas encore été vérifiées sur votre montre ; indiquez plutôt une plage de fréquence cardiaque',
       'ui.training_plan.issue.outside_range': (p: { date?: unknown }) => `La séance du ${String(p.date ?? '')} est en dehors de la plage de dates indiquée dans le plan`,
       'ui.training_plan.issue.pace_out_of_range': () => 'L’allure doit être comprise entre 2:00 et 20:00 min/km, avec deux valeurs différentes',
@@ -3508,7 +3528,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
         'Ajoute à ta réponse un bloc de code ```json au format ci-dessous. ZeppBridge le lira ; je le vérifierai avant son envoi à ma montre.',
         '- date doit être au format YYYY-MM-DD, aujourd’hui ou une date ultérieure, au maximum 56 jours à l’avance. from / to délimitent la période couverte : les jours sans séance dans cette période seront considérés comme des jours de repos et les plans existants seront supprimés. Si ces champs sont omis, la période va de la première à la dernière date de séance.',
         '- La montre n’accepte que ces 4 sports : running (variant : outdoor / treadmill / track / trail ; la montre ne proposant pas de course trail, trail rappellera de la démarrer comme une course à pied), cycling (variant : outdoor / indoor), pool_swim et open_water_swim (pas de variant pour la natation). La montre me demandera de choisir à nouveau le sous-type, veillez donc à indiquer la bonne variant.',
-        '- La marche, la randonnée, le renforcement, le yoga et les activités similaires ne peuvent pas être envoyés à la montre (Zepp les ignore sans avertissement). Pendant la discussion, indique-moi clairement qu’une telle séance « ne peut pas être envoyée à la montre », puis laisse-moi décider de la remplacer par un sport ci-dessus ou de l’omettre. Ne la cache jamais dans une note de repos.',
+        '- La marche, la randonnée, le renforcement, le yoga, le ski et les activités similaires ne peuvent pas être envoyés à la montre (Zepp les ignore sans avertissement), mais inscris-les tout de même dans workouts (sport : walking, hiking, strength, yoga, rowing, elliptical, inline_skating ou skiing) : ces activités restent dans le plan ZeppBridge et apparaissent dans la vue hebdomadaire, sans être envoyées à la montre. Elles n’ont besoin que de date et name ; focus, description et steps sont facultatifs. Ne les cache jamais dans rest.note.',
         '- Chaque séance doit avoir focus (son objectif, une courte formule comme « Développer l’endurance » ou « Seuil ») et description (les points clés en une ou deux phrases ; utilise \\n pour un saut de ligne). Les deux apparaîtront sur la montre, avec « objectif · sous-type » en première ligne.',
         '- Limite name à environ 14 caractères ; les noms plus longs seront tronqués dans la liste de la montre.',
         '- Le kind de chaque étape doit être warmup, active, interval, recovery, rest ou cooldown ; duration indique une durée (20min, 90s, 1h) ou une distance (400m, 5km) ; target indique une fréquence cardiaque (hr 135-150), une allure (pace 5:00-5:30 par km), une puissance (power 200-220) ou est omis (aucun objectif).',

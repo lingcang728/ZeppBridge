@@ -468,3 +468,6 @@ components/body/weighIn.manual
 # French Date and French/German Minute match English.
 components/body/weighIn.day
 components/TimeRow.minute
+
+# German, Dutch and French also use “Marathon”.
+views/WorkoutDetail.prFull

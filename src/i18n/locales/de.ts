@@ -1,4 +1,5 @@
 import { plural, type LocalePack } from '../index';
+import { trainingPlanIssueActivity as activity } from '../../lib/trainingPlan/issues';
 
 /**
  * Deutsch（de）语言包。
@@ -2968,6 +2969,17 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       decodedAvgStride: 'Ø Schrittlänge',
       decodedBestEquivalentPace: 'Bestes äquivalentes Tempo',
       decodedDescent: 'Gesamtabstieg',
+      decodedUphill: 'Abschnitte bergauf',
+      decodedDownhill: 'Abschnitte bergab',
+      courseBadge: 'Kurs',
+      prTitle: 'Persönliche Rekorde',
+      prHalf: 'Halbmarathon',
+      prFull: 'Marathon',
+      prFurthest: 'Weiteste Strecke',
+      prLongest: 'Längste Dauer',
+      prLongestClimb: 'Längster Anstieg',
+      prMostUp: 'Größter Höhengewinn',
+      prMostDown: 'Größter Höhenverlust',
       decodedGroundContact: 'Ø Bodenkontaktzeit',
       decodedLocally: 'Lokal dekodiert',
       decodedMaxCadence: 'Max. Schrittfrequenz',
@@ -3048,6 +3060,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       preparing: 'Wird vorbereitet…',
       provenanceAria: 'Herkunft',
       provenanceDevice: 'Gerät',
+      provenanceSensors: 'Externe Sensoren',
       provenanceFit: 'Lokale Korrektur',
       fitCloudDistance: 'Ursprüngliche Cloud-Distanz',
       fitReplace: 'Durch korrigierte .fit ersetzen',
@@ -4273,6 +4286,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       noticeUnconfirmed: 'Die Übermittlung wurde nicht bestätigt (Verbindungsabbruch oder Zeitüberschreitung). Der Plan ist als gesendet vermerkt und wird nach der nächsten Synchronisierung erneut gesendet.',
       noticeUndone: 'Rückgängig gemacht. Deine Uhr ist wieder auf dem Stand vor der letzten Übertragung.',
       noticeClearedAll: 'Der Plan auf deiner Uhr wurde geleert.',
+      noticeLocalSaved: 'Die Uhr bleibt unverändert und es wurde nichts gesendet; die lokalen Einträge sind gespeichert.',
       outsideNote: 'Dieser Tag liegt außerhalb des 7-Tage-Zeitraums und wird jetzt nicht gesendet. Sobald der Zeitraum diesen Tag erreicht, wird er automatisch gesendet.',
       unverifiedNote: '„Nicht verifiziert“ bedeutet nicht, dass etwas falsch ist: Das Format stimmt, aber auf deiner Uhr wurde noch nicht geprüft, wie Zepp es anzeigt.',
       warmup: 'Aufwärmen',
@@ -4290,6 +4304,8 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       discard: 'Verwerfen',
       activityWalking: 'Gehen', activityHiking: 'Wandern', activityStrength: 'Krafttraining', activityYoga: 'Yoga / Dehnen', activityRowing: 'Rudern', activityElliptical: 'Crosstrainer',
       activityInlineSkating: 'Inlineskaten', activityCrossCountrySkiing: 'Langlauf',
+      localBadge: 'Nur auf diesem Rechner',
+      localNote: 'Die Uhr nimmt nur Lauf-, Rad- und Schwimmtrainings an. Diese Einheit bleibt in deinem ZeppBridge-Plan und wird nicht an die Uhr gesendet. Du kannst sie auch in eine übertragbare Sportart ändern:',
       variantOutdoorRun: 'Laufen im Freien', variantTreadmill: 'Laufband', variantTrack: 'Bahn', variantOutdoorRide: 'Radfahren im Freien', variantIndoorRide: 'Indoor-Radfahren',
       variantTrail: 'Laufen · Trail', variantMountain: 'Mountainbiken',
       variantPick: (name: string) => 'Die Uhr fragt dich noch einmal nach dem Typ. Wähle dann „' + name + '“.',
@@ -4298,6 +4314,9 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       retypeLabel: 'Sportart neu wählen', focusLabel: 'Ziel', issueWarning: 'Warnung',
       laterDelivered: 'Später gesendet', weekNotSent: 'Diese Woche wurde noch nicht gesendet',
       noticePartial: (weeks: string) => 'Ein Teil des Plans wurde nicht übermittelt: die Woche ab ' + weeks + '. Der Rest ist angekommen; die fehlende Woche wird nach der nächsten Synchronisierung erneut gesendet.',
+    },
+    'components/signature/signature': {
+      motto: 'Für die Momente, die du bewahren möchtest.',
     },
     'components/coachNotes/coachNotes': {
       title: 'Trainer-Notizen',
@@ -4447,6 +4466,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       'ui.training_plan.issue.unknown_kind': (p: { value?: unknown; }) => `Unbekannter Schritttyp „${String(p.value ?? '')}“ (möglich sind warmup, active, interval, recovery, rest oder cooldown).`,
       'ui.training_plan.issue.unknown_sport': (p: { value?: unknown; }) => `Unbekannte Sportart „${String(p.value ?? '')}“ (möglich sind running, cycling, pool_swim oder open_water_swim).`,
       'ui.training_plan.issue.workout_too_long': (p: { hours?: unknown; }) => `Ein Training darf höchstens ${String(p.hours ?? '')} Stunden dauern.`,
+      'ui.training_plan.issue.local_only': (p: { activity?: unknown; }) => `Die Uhr akzeptiert nur Lauf-, Rad- und Schwimmtrainings. ${activity(p.activity)} bleibt in deinem ZeppBridge-Plan auf diesem Rechner und wird nicht an die Uhr gesendet.`,
       activity: { cross_country_skiing: 'Langlauf', elliptical: 'Crosstrainer', hiking: 'Wandern', inline_skating: 'Inlineskaten', rowing: 'Rudern', strength: 'Krafttraining', walking: 'Gehen', yoga: 'Yoga / Dehnen' },
       'ui.training_plan.issue.bad_variant': (p: { value?: unknown; }) => '„' + String(p.value ?? '') + '“ ist keine unterstützte Variante dieser Sportart.',
       'ui.training_plan.issue.missing_focus': () => 'Gib ein kurzes Trainingsziel an, das als erste Zeile der Beschreibung auf der Uhr erscheint.',
@@ -4461,7 +4481,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
         'Füge deiner Antwort einen ```json-Codeblock im folgenden Format hinzu. ZeppBridge liest ihn ein; ich prüfe den Plan und bestätige ihn, bevor er an meine Uhr gesendet wird.',
         '- date hat das Format YYYY-MM-DD. Plane nur für heute oder später, höchstens 56 Tage im Voraus. from / to geben den Zeitraum des Plans an: Tage darin, für die kein Training eingetragen ist, gelten als Ruhetage und vorhandene Pläne werden gelöscht. Ohne diese Angaben reicht der Zeitraum vom frühesten bis zum spätesten Training.',
         '- Die Uhr akzeptiert nur diese 4 Sportarten: running (variant: outdoor / treadmill / track / trail; auf der Uhr gibt es keinen Traillauf zur Auswahl, daher erinnert trail daran, das Training als Laufen zu starten), cycling (variant: outdoor / indoor), pool_swim und open_water_swim (beim Schwimmen keine variant). Auf der Uhr muss ich den Untertyp noch einmal auswählen; gib die variant deshalb korrekt an.',
-        '- Gehen, Wandern, Krafttraining, Yoga und ähnliche Aktivitäten können nicht an die Uhr gesendet werden (Zepp verwirft sie ohne Hinweis). Sag mir während der Besprechung ausdrücklich, dass diese Einheit nicht an die Uhr gesendet werden kann. Ich entscheide dann, ob sie durch eine der oben genannten Sportarten ersetzt oder weggelassen wird. Verstecke sie niemals in einer Ruhe-Notiz.',
+        '- Gehen, Wandern, Krafttraining, Yoga, Skifahren und ähnliche Aktivitäten können nicht an die Uhr gesendet werden (Zepp verwirft sie kommentarlos). Schreibe sie trotzdem in workouts (sport: walking, hiking, strength, yoga, rowing, elliptical, inline_skating oder skiing). Sie bleiben in deinem ZeppBridge-Plan und erscheinen weiter in der Wochenansicht; an die Uhr werden sie nicht gesendet. Für sie reichen date und name; focus, description und steps sind optional. Verstecke sie niemals im Feld note von rest.',
         '- Jedes Training braucht focus (Zweck, ein kurzer Ausdruck wie „Ausdauer aufbauen“ oder „Schwelle“) und description (die wichtigsten Punkte in ein oder zwei Sätzen; für einen Zeilenumbruch \n verwenden). Beides erscheint auf der Uhr; die erste Zeile lautet „Zweck · Untertyp“.',
         '- Der Name sollte höchstens etwa 14 Zeichen lang sein; längere Namen werden in der Uhrenliste abgeschnitten.',
         '- kind jedes Schritts ist warmup, active, interval, recovery, rest oder cooldown. duration ist eine Zeit (20min, 90s, 1h) oder Distanz (400m, 5km). target kann Herzfrequenz hr 135-150, Tempo pace 5:00-5:30 (pro Kilometer), Leistung power 200-220 sein oder fehlen (kein Ziel).',
