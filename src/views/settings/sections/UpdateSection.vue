@@ -9,6 +9,7 @@ import { computed, onMounted } from 'vue';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import Icon from '../../../components/Icon.vue';
 import GlassSwitch from '../../../components/GlassSwitch.vue';
+import AuthorSignature from '../../../components/signature/AuthorSignature.vue';
 import {
   applyDesktopUpdate, autoUpdate, downloadRatio, refreshDesktopUpdate, setAutoUpdate, startDesktopUpdate, updateState,
 } from '../../../services/updateService';
@@ -62,7 +63,8 @@ const openRepo = () => openLink(REPO);
 <template>
   <div :class="['s-row', 'update-state', `is-${updateState.phase}`]" role="status" aria-live="polite">
     <div class="s-row-main">
-      <span class="s-row-title">{{ t.updateVersion(updateState.currentVersion || t.updateVersionLoading) }}</span>
+      <!-- 版本号旁落一枚小小的作者签名。 -->
+      <span class="s-row-title version-title">{{ t.updateVersion(updateState.currentVersion || t.updateVersionLoading) }}<AuthorSignature class="version-sign" /></span>
       <span v-if="status" class="s-row-sub">{{ status }}</span>
       <span v-if="updateState.applyError" class="s-row-sub bad" role="alert">{{ updateState.applyError }}</span>
     </div>
@@ -116,6 +118,8 @@ const openRepo = () => openLink(REPO);
 .update-state.is-checking .s-row-title::before, .update-state.is-downloading .s-row-title::before, .update-state.is-applying .s-row-title::before { background: var(--warning); }
 .update-state.is-failed .s-row-title::before { background: var(--danger); }
 .s-row-sub.bad { color: var(--danger); }
+/* 签名跟在版本号后面同一行，垂直居中；窄了就整枚换到下一行，不压字。 */
+.version-title .version-sign { display: inline-block; height: 28px; margin-left: 12px; vertical-align: middle; color: var(--muted); }
 .auto-switch { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 
 /*

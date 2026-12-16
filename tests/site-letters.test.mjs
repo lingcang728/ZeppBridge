@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseLetter, renderLetterArchive } from '../scripts/site/letters.mjs';
+import { parseLetter, renderLetterArchive, signatureHtml } from '../scripts/site/letters.mjs';
 
 test('a letter is paragraphs plus an optional signature, nothing else', () => {
   assert.deepEqual(parseLetter('Hi,\nthere.\n\nSecond **bold**.\n\n— The author\n'), {
@@ -26,4 +26,10 @@ test('the archive escapes everything except **bold** and lists newest first', ()
   assert.match(files.get('letters/3.0.7/zh.html'), /<html lang="zh-CN">/);
   const index = files.get('letters/index.html');
   assert.ok(index.indexOf('3.1.0') < index.indexOf('3.0.7'));
+});
+
+test('the author signs by hand; any other signature stays plain text', () => {
+  assert.match(signatureHtml('Lingcang'), /<svg viewBox="0 0 \d+ \d+" role="img" aria-label="LingCang">/);
+  assert.match(signatureHtml('凌苍'), /aria-label="凌苍"/);
+  assert.equal(signatureHtml('<b>A</b>'), '<p class="signature">— &lt;b&gt;A&lt;/b&gt;</p>');
 });

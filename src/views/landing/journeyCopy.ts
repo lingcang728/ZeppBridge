@@ -26,6 +26,8 @@ export interface JourneyCopy {
   changelog: string;
   letters: string;
   docs: string;
+  /** 下载区最底下作者落款左边的那一句话（右边是手写签名，不翻译）。 */
+  motto: string;
 }
 
 const zh: JourneyCopy = {
@@ -92,6 +94,7 @@ const zh: JourneyCopy = {
   changelog: '更新日志',
   letters: '作者来信',
   docs: '文档与 FAQ',
+  motto: '致那些你想留住的时光',
 };
 const zhTW: JourneyCopy = {
   title: ['腕上所記，', '盡歸於你。'],
@@ -157,6 +160,7 @@ const zhTW: JourneyCopy = {
   changelog: '更新紀錄',
   letters: '作者來信',
   docs: '文件與 FAQ',
+  motto: '致那些你想留住的時光',
 };
 
 
@@ -224,13 +228,14 @@ const en: JourneyCopy = {
   changelog: 'Changelog',
   letters: 'Letters',
   docs: 'Docs & FAQ',
+  motto: 'For the days you want to keep.',
 };
 
-type OptionalJourneyKeys = 'windowsBlocked' | 'macInstall' | 'copyCommand' | 'copied' | 'changelog';
+type OptionalJourneyKeys = 'windowsBlocked' | 'macInstall' | 'copyCommand' | 'copied' | 'changelog' | 'motto';
 
 function pack(partial: Omit<JourneyCopy, OptionalJourneyKeys> & Partial<Pick<JourneyCopy, OptionalJourneyKeys>>): JourneyCopy {
   // 还没翻的语言先回落英文。
-  return { windowsBlocked: en.windowsBlocked, macInstall: en.macInstall, copyCommand: en.copyCommand, copied: en.copied, changelog: en.changelog, ...partial };
+  return { windowsBlocked: en.windowsBlocked, macInstall: en.macInstall, copyCommand: en.copyCommand, copied: en.copied, changelog: en.changelog, motto: en.motto, ...partial };
 }
 
 export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
@@ -622,6 +627,7 @@ export const JOURNEY: Record<LandingLocale, JourneyCopy> = {
     changelog: 'Registro de cambios',
     letters: 'Cartas del autor',
     docs: 'Documentación y FAQ',
+    motto: 'Para los días que quieres guardar.',
   }),
   fr: pack({
     title: ['Tout ce que retient votre poignet.', 'Rien qu’à vous.'],

@@ -2,12 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from '../../components/Icon.vue';
 import SegmentTrack from '../../components/SegmentTrack.vue';
+import AuthorByline from '../../components/signature/AuthorByline.vue';
+import { signatureScript } from '../../components/signature/signature';
 import { GITHUB_URL, RELEASES_URL, isMobileVisitor } from './useDownloads';
 import type { LandingCopy } from './types';
 import type { JourneyCopy } from './journeyCopy';
 import type { LandingLocale } from '../../composables/useLandingLocale';
 const props = defineProps<{ copy: LandingCopy; journey: JourneyCopy; windows: { label: string; hint: string; href: string }; macos: { label: string; hint: string; href: string }; linux: Array<{label: string; url: string}>; available: boolean; unreachable?: boolean; version?: string | null; locale?: LandingLocale }>();
 /* 更新日志是 finish-dist.mjs 生成的静态页：英文在 /changelog/，其余语言 /changelog/<locale>.html。 */
+/* 作者落款：中文页写「凌苍」，其余语言写 LingCang。工作室主页上线前签名不加链接。 */
+const signature = computed(() => signatureScript(props.locale ?? 'en'));
 const changelogHref = computed(() => (!props.locale || props.locale === 'en' ? '/changelog/' : `/changelog/${props.locale}.html`));
 const docsHref = computed(() => (
   props.locale === 'zh' || props.locale === 'zh-TW'
@@ -74,6 +78,7 @@ async function copyCommand() {
       <a :href="docsHref" target="_blank" rel="noopener noreferrer">{{ journey.docs }}</a>
       <a href="/privacy/">{{ copy.rebuild.privacyDoc }}</a>
     </nav>
+    <AuthorByline class="final-byline" :motto="journey.motto" :script="signature" />
   </section>
 </template>
 <style scoped>
@@ -106,12 +111,15 @@ h2 { margin: 0 auto; max-width: 16em; font-size: clamp(40px, 4.4vw, 64px); line-
 .final-links a, .version { color: var(--muted); text-decoration: none; }
 .final-links a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .version { font-variant-numeric: tabular-nums; }
+/* 落款收在下载区最底下：和上面的链接隔开一段，细线、左一句话、右签名；不居中，像信尾。 */
+.final-byline { max-width: 760px; margin: 88px auto 0; text-align: left; --byline-line: var(--line); --byline-sign-height: 62px; }
 @media(max-width:720px) {
   .final { padding-top: 96px; padding-bottom: 96px; }
   .final-lead { font-size: 17px; }
   .download-actions { flex-direction: column; align-items: stretch; width: min(360px, 100%); margin: 0 auto; }
   .download-button, .star-button { font-size: 16px; }
   .help-button { left: calc(100% + 8px); }
+  .final-byline { margin-top: 64px; --byline-sign-height: 46px; }
 }
 @media(prefers-reduced-motion:reduce) { .note-enter-active, .note-leave-active { transition: none; } }
 </style>

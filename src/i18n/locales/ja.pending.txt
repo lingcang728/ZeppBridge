@@ -3,6 +3,7 @@
 components/plan/plan.localBadge
 components/plan/plan.localNote
 components/plan/plan.noticeLocalSaved
+components/signature/signature.motto
 lib/trainingPlan/issues.ui.training_plan.issue.local_only
 views/WorkoutDetail.courseBadge
 views/WorkoutDetail.decodedDownhill

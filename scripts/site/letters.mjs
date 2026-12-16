@@ -22,6 +22,17 @@ export const escape = (text) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 export const strong = (text) => escape(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const byVersionDesc = (a, b) => b.localeCompare(a, 'en', { numeric: true });
 
+/* 作者亲手写的签名（凌苍 / LingCang）的矢量轮廓，和应用里 components/signature 用的是同一份。 */
+const SIGNATURES = JSON.parse(readFileSync(new URL('../../src/assets/signature/signatures.json', import.meta.url), 'utf8'));
+/** 落款是作者本人就落那枚手写签名，别的署名照旧排斜体字。规则同 components/signature/signature.ts。 */
+export const signatureHtml = (signature) => {
+  const name = signature.trim();
+  const script = name === '凌苍' ? 'zh' : /^ling\s?cang$/i.test(name) ? 'en' : null;
+  if (!script) return `<p class="signature">— ${strong(signature)}</p>`;
+  const { width, height, d } = SIGNATURES[script];
+  return `<p class="signature hand"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(SIGNATURES[script].name)}"><path fill="currentColor" fill-rule="evenodd" d="${d}"/></svg></p>`;
+};
+
 /** 一封信 → 段落数组；最后一段以破折号开头就是落款。和应用里 lib/letters.ts 的 parseLetter 同一套规则。 */
 export function parseLetter(text) {
   const paragraphs = text.replace(/\r\n/g, '\n').split(/\n\s*\n/).map((p) => p.trim().replace(/\s*\n\s*/g, ' ')).filter(Boolean);
@@ -70,7 +81,7 @@ export const page = ({ lang, title, body, style = '' }) => `<!doctype html><html
   + '.lang-list{position:absolute;right:0;top:calc(100% + 8px);z-index:5;display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:2px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}'
   + '.lang-list a{padding:8px 12px;border-radius:10px;color:var(--ink);text-decoration:none}.lang-list a:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}.lang-list [aria-current]{color:var(--accent);font-weight:650}'
   + '.sheet{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:56px clamp(24px,7vw,64px)}'
-  + 'p{margin:0 0 1.1em}.signature{text-align:right;font-style:italic;margin-top:2em}'
+  + 'p{margin:0 0 1.1em}.signature{text-align:right;font-style:italic;margin-top:2em}.signature.hand svg{display:inline-block;height:64px;width:auto;color:var(--ink)}'
   + 'ul.list{list-style:none;padding:0;margin:0;font-family:var(--sans)}'
   + 'ul.list a{display:block;padding:24px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}ul.list li:last-child a{border-bottom:1px solid var(--line)}'
   + 'ul.list strong{display:block;font-size:20px;font-weight:650;letter-spacing:-.01em}ul.list span{display:block;margin-top:6px;color:var(--muted);font-size:16px;line-height:1.65}ul.list a:hover strong{color:var(--accent)}'
@@ -134,7 +145,7 @@ export function renderLetterArchive(letters) {
         title: `ZeppBridge ${v} · ${label}`,
         body: hero({ back: `<a class="back" href="/letters/">← ${archiveLabel}</a>`, title: `ZeppBridge ${v}`, menu })
           + `<article class="sheet">${paragraphs.map((p) => `<p>${strong(p)}</p>`).join('')}`
-          + (signature ? `<p class="signature">— ${strong(signature)}</p>` : '')
+          + (signature ? signatureHtml(signature) : '')
           + '</article>',
       }));
     }

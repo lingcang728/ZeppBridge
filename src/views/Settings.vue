@@ -13,6 +13,8 @@ import CardBody from './settings/CardBody.vue';
 import GlyphTile from '../components/GlyphTile.vue';
 import Icon from '../components/Icon.vue';
 import AccountConflict from './settings/AccountConflict.vue';
+import AuthorByline from '../components/signature/AuthorByline.vue';
+import { useSignatureText } from '../components/signature/signature.i18n';
 import { provideSettingsContext } from '../composables/settings/context';
 import { useDevices } from '../composables/useDevices';
 import { useSyncController } from '../composables/useSyncController';
@@ -44,6 +46,7 @@ defineOptions({ name: 'Settings' });
 
 const t = useMessages(settingsMessages);
 const d = useMessages(deckMessages);
+const signatureText = useSignatureText();
 const syncCard = useMessages(syncCardMessages);
 const labs = useMessages(labsMessages);
 const tour = useTourText();
@@ -259,6 +262,9 @@ useSectionTour('settings', () => route.path === '/settings');
         </KeepAlive>
       </template>
     </CardDeck>
+
+    <!-- 作者落款：所有卡片之后，像信的落款；平时看不到，翻到底才在。 -->
+    <AuthorByline class="settings-byline" :motto="signatureText.motto" />
   </section>
 </template>
 
@@ -275,6 +281,7 @@ useSectionTour('settings', () => route.path === '/settings');
 h1, p { margin-top: 0; }
 h1 { font-size: 26.5px; font-weight: 700; color: var(--ink); }
 .page-intro { margin-bottom: 0; color: var(--muted); font-size: var(--fs-sm); }
+.settings-byline { margin-top: 36px; --byline-line: var(--mat-line); --byline-motto-size: var(--fs-sm); --byline-sign-height: 50px; }
 .alert { display: flex; align-items: flex-start; gap: 7px; padding: 9px 12px; border: 1px solid var(--mat-line); border-radius: var(--radius-sm); background: var(--mat-card); color: var(--muted); font-size: var(--fs-sm); }
 .alert.success { color: var(--accent); }
 .alert.danger { color: var(--danger); }

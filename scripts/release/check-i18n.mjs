@@ -165,6 +165,16 @@ const ALLOWED = [
     why: '后端覆盖单位表把步数的单位写成「步」（ai_tasks/coverage.rs），'
       + '这里按协议键把它映射成当前语言的单位文案——键本身是数据不是文案。',
   },
+  {
+    file: 'components/signature/signature.ts',
+    text: "zh: { name: '凌苍'",
+    why: "The author's name for the handwritten signature (its aria-label); a proper name, the same in every interface language.",
+  },
+  {
+    file: 'components/signature/signature.ts',
+    text: "if (name === '凌苍')",
+    why: 'Recognizes the author sign-off written at the end of the Chinese letters; matches source text, not interface copy.',
+  },
 ];
 
 // 整份文件都是错误码文案，和 `*.i18n.ts` 同理。
