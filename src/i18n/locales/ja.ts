@@ -4971,6 +4971,8 @@ export default {
     "err.login.waiting": "ポップアップでZeppにログインしてください",
     "err.login.window_busy": "前のログイン画面を閉じています。少し待ってから再度お試しください",
     "err.login.window_failed": "ログイン画面を開けませんでした",
+    "err.login.page_load_failed": "ログインページを読み込めません。ネットワークまたはプロキシを確認して再試行してください。",
+    "err.login.tls_failed": "ログインページの証明書を検証できません。システム時刻、証明書、プロキシまたは VPN を確認してください。",
     "err.mcp.bundle_failed": "Claude Desktop拡張機能を作成できませんでした",
     "err.mcp.cli_missing": "MCPプログラムの隣にzeppbridge-cliがないため、AIから同期できません。ZeppBridgeで同期してください",
     "err.mcp.scope_denied": "このクエリはMCPに許可されたタスクの範囲外です",

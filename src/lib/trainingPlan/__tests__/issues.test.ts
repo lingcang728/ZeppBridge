@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ensureLocalePack, locale, setLocale } from '../../../i18n';
-import { planIssueText } from '../issues';
+import { planIssueLines, planIssueText } from '../issues';
 import type { PlanIssue } from '../../../types/trainingPlan';
 
 const issue = (message_code: string, params: Record<string, unknown> = {}, message = '后端兜底'): PlanIssue => ({
@@ -8,6 +8,14 @@ const issue = (message_code: string, params: Record<string, unknown> = {}, messa
 });
 
 describe('planIssueText', () => {
+  it('lists each elapsed day only once and uses the singular for one date', () => {
+    const first = issue('ui.training_plan.issue.past_date', { date: '2026-12-19' });
+    const repeated = { ...first };
+    const second = issue('ui.training_plan.issue.past_date', { date: '2026-12-20' });
+    expect(planIssueLines([first, repeated])).toEqual([planIssueText(first)]);
+    expect(planIssueLines([first, repeated, second])).toEqual(planIssueLines([first, second]));
+  });
+
   it('formats Catalan dates and activity names through the loaded language pack', async () => {
     const original = locale.value;
     try {

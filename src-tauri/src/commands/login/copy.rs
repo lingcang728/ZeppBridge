@@ -6,7 +6,7 @@
 
 /// 把界面语言归到这里有文案的那几种之一。裸 `pt` 与未列出的葡语地区一律欧洲葡语，
 /// 同 tray_i18n 的裁决。
-fn login_locale_key(locale: &str) -> &'static str {
+pub(super) fn login_locale_key(locale: &str) -> &'static str {
     let mut tag = locale.trim().to_ascii_lowercase().replace('_', "-");
     if let Some(dot) = tag.find('.') {
         tag.truncate(dot);

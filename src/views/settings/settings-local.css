@@ -4,6 +4,8 @@
 h3 { margin-top: 0; }
 
 .api-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); line-height: 1.5; }
+.api-error:has(> svg) { display: flex; align-items: baseline; gap: 6px; overflow-wrap: anywhere; }
+.api-error > svg { flex: none; }
 .hint-line { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 .hint-line.ok { color: var(--accent); }
 code { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-sm); }

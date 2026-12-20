@@ -1,6 +1,6 @@
 """Fill an empty, migration-created demo library with deterministic synthetic data.
 
-Requires .demo-library and schema 36. Refuses real or already populated libraries.
+Requires .demo-library and the tested schema. Refuses real or already populated libraries.
 No credentials, downloads, account identifiers or user records are used.
 """
 from pathlib import Path
@@ -14,7 +14,8 @@ args = parser.parse_args()
 root = args.directory.resolve()
 assert (root / '.demo-library').is_file(), 'Not an explicitly isolated demo library'
 db = sqlite3.connect(root / 'zepp.db')
-assert db.execute('PRAGMA user_version').fetchone()[0] == 36, 'Run current migrations first'
+schema = db.execute('PRAGMA user_version').fetchone()[0]
+assert schema == 65, 'Expected demo schema 65; check migrations and fixture compatibility'
 assert db.execute('SELECT count(*) FROM metric_samples').fetchone()[0] == 0, 'Library already populated'
 assert db.execute('SELECT count(*) FROM raw_records').fetchone()[0] == 0, 'Library already populated'
 today = date.fromisoformat(args.today)
@@ -190,7 +191,7 @@ db.execute('INSERT INTO raw_normalization(raw_record_id,revision,records_written
 assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
 db.commit()
 db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-manifest={'simulated':True,'seed':60436,'today':str(today),'days':90,'schema':36,'tables':{n:db.execute(f'SELECT count(*) FROM {n}').fetchone()[0] for n in ['metric_samples','daily_metrics','sleep_sessions','workouts','workout_samples','route_points','raw_records','ai_exchanges','training_plan_drafts']}}
+manifest={'simulated':True,'seed':60436,'today':str(today),'days':90,'schema':schema,'tables':{n:db.execute(f'SELECT count(*) FROM {n}').fetchone()[0] for n in ['metric_samples','daily_metrics','sleep_sessions','workouts','workout_samples','route_points','raw_records','ai_exchanges','training_plan_drafts']}}
 db.close()
 (root.parent/'mock-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
 reply='【完整模拟回复】\n我们已按周三休息、保留一次质量课的要求谈妥。下面是定稿；所有安排均为演示用途。\n\n```json\n'+json.dumps(current,ensure_ascii=False,indent=2)+'\n```\n'

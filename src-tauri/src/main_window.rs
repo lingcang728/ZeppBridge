@@ -151,7 +151,11 @@ fn fit_to_monitor(window: &WebviewWindow, monitor: &Monitor) {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        if let Some(size) = checked("outer_size", window.outer_size()) {
+        #[cfg(target_os = "linux")]
+        let size = Some(gtk_frame_size(width, height, scale));
+        #[cfg(not(target_os = "linux"))]
+        let size = checked("outer_size", window.outer_size());
+        if let Some(size) = size {
             // Use the selected monitor's physical work area, including negative
             // multi-monitor origins. center() can select the unavailable monitor.
             let (x, y) = Rect::new(
@@ -167,6 +171,14 @@ fn fit_to_monitor(window: &WebviewWindow, monitor: &Monitor) {
             );
         }
     }
+}
+
+// Before GTK's first configure event Tao seeds outer_size from the window's
+// root origin, not its dimensions. Use the requested size and the same space
+// reserved for decorations by main_window_size, never the pending size cache.
+#[cfg(target_os = "linux")]
+fn gtk_frame_size(width: f64, height: f64, scale: f64) -> tauri::PhysicalSize<u32> {
+    tauri::LogicalSize::new(width, height + crate::WINDOW_VERTICAL_INSET).to_physical(scale)
 }
 
 /// macOS 上物理坐标按**窗口自己的**缩放系数换回点。窗口刚建好、还没真正落到
@@ -332,6 +344,18 @@ pub(crate) fn on_window_event(window: &Window, event: &WindowEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn gtk_initial_frame_fits_at_both_scales_before_configure() {
+        for (w, h, scale, origin) in [(2560, 1800, 2.0, (24, 68)), (1366, 768, 1.0, (43, 0))] {
+            let (width, height) = main_window_size(w, h, scale).unwrap();
+            let frame = gtk_frame_size(width, height, scale);
+            let work = Rect::new(0, 0, w, h);
+            assert_eq!(work.centered_origin(frame.width, frame.height), origin);
+            assert!(origin.0 as u32 + frame.width <= w && origin.1 as u32 + frame.height <= h);
+        }
+    }
 
     /// 4K 屏按 2 倍缩放：工作区 3840×2120 物理像素是 1920×1060 点，1690×933 点的
     /// 窗口要落在点坐标的正中，不能按物理像素再算一遍跑到右下角外面。

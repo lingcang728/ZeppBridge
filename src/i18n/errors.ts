@@ -185,6 +185,8 @@ const messages = defineMessages(
       '补拉起点太早：最多只能补拉最近 3650 天',
     'err.login.bad_url': '登录地址无效',
     'err.login.window_failed': '无法打开登录窗口',
+    'err.login.page_load_failed': '登录页加载失败，请检查网络或代理后重试',
+    'err.login.tls_failed': '无法验证登录页证书，请检查系统时间、证书和代理或 VPN 后重试',
     'err.login.window_busy': '上一个登录窗口还没关完，稍等一下再试',
     'err.login.state_unavailable': '应用状态不可用',
     'err.login.cancelled': '登录已取消',
@@ -513,6 +515,8 @@ const messages = defineMessages(
       'Backfill start is too early — at most the last 3650 days can be backfilled',
     'err.login.bad_url': 'Invalid sign-in address',
     'err.login.window_failed': "Could not open sign-in window",
+    'err.login.page_load_failed': 'Could not load the sign-in page. Check your network or proxy and try again.',
+    'err.login.tls_failed': 'Could not verify the sign-in page certificate. Check your clock, trusted certificates and proxy or VPN, then try again.',
     'err.login.window_busy':
       'The previous sign-in window is still closing — wait a moment and retry',
     'err.login.state_unavailable': 'App state unavailable',
@@ -863,6 +867,8 @@ const messages = defineMessages(
       'El inicio del historial es demasiado antiguo: como máximo se pueden recuperar los últimos 3650 días',
     'err.login.bad_url': 'Dirección de inicio de sesión no válida',
     'err.login.window_failed': 'No se pudo abrir la ventana de inicio de sesión',
+    'err.login.page_load_failed': 'No se pudo cargar la página de inicio de sesión. Revisa la red o el proxy e inténtalo de nuevo.',
+    'err.login.tls_failed': 'No se pudo verificar el certificado de inicio de sesión. Revisa la hora, los certificados y el proxy o la VPN.',
     'err.login.window_busy':
       'La ventana de inicio de sesión previa aún se está cerrando: espera un momento y reintenta',
     'err.login.state_unavailable': 'Estado de la app no disponible',

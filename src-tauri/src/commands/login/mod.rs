@@ -47,7 +47,12 @@ const LOGIN_EVENT: &str = "login://status";
 
 const PRIMARY_LOGIN_URL: &str = "https://watchface.zepp.com/";
 
-const FALLBACK_LOGIN_URL: &str = "https://user.huami.com/privacy2/index.html";
+// 表盘站「登录」按钮的公开入口。privacy2 是清除数据 / 注销账号页，不是登录页。
+const FALLBACK_LOGIN_URL: &str = concat!(
+    "https://user.zepp.com/universalLogin/index.html#/login?project_name=watchface",
+    "&project_redirect_uri=https%3A%2F%2Fwatchface.zepp.com%2Funauthorized",
+    "&platform_app=com.huami.webapp",
+);
 
 const POLL_INTERVAL: Duration = Duration::from_millis(750);
 
@@ -238,8 +243,8 @@ pub async fn start_web_login(
     );
     publish_status(&app, &state, status.clone()).await;
 
-    let third_party_blocked = Arc::new(AtomicBool::new(false));
-    let window = match build_login_window(&app, &page_url, &locale, third_party_blocked.clone()) {
+    let events = Arc::new(LoginWindowEvents::default());
+    let window = match build_login_window(&app, &locale, events.clone()) {
         Ok(window) => window,
         // 已经把状态推成「请在弹出窗口完成登录」了，可弹窗并没有开起来。
         // 不改回去的话，界面下次读状态还会拿到这句 waiting，指着一个不存在
@@ -249,7 +254,7 @@ pub async fn start_web_login(
             return Err(error);
         }
     };
-    spawn_login_poll(app, epoch, window, third_party_blocked);
+    spawn_login_poll(app, epoch, window, events);
     Ok(status)
 }
 

@@ -5286,6 +5286,8 @@ Regras:
       'Data de início demasiado antiga — só é possível recuperar os últimos 3650 dias',
     'err.login.bad_url': 'Endereço de autenticação inválido',
     'err.login.window_failed': 'Não foi possível abrir a janela de autenticação',
+    'err.login.page_load_failed': 'Não foi possível carregar a página de início de sessão. Verifique a rede ou o proxy e tente novamente.',
+    'err.login.tls_failed': 'Não foi possível validar o certificado da página de início de sessão. Verifique a hora, os certificados e o proxy ou a VPN.',
     'err.login.window_busy':
       'A janela de início de sessão está a encerrar. Aguarda um momento e tenta novamente',
     'err.login.state_unavailable': 'Estado da aplicação indisponível',

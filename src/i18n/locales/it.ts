@@ -5577,6 +5577,8 @@ Regole:
     'Data iniziale troppo vecchia: si possono recuperare al massimo gli ultimi 3650 giorni',
   'err.login.bad_url': 'Indirizzo di accesso non valido',
   'err.login.window_failed': 'Impossibile aprire la finestra di accesso',
+  'err.login.page_load_failed': 'Impossibile caricare la pagina di accesso. Controlla la rete o il proxy e riprova.',
+  'err.login.tls_failed': 'Impossibile verificare il certificato della pagina di accesso. Controlla l’ora, i certificati e il proxy o la VPN.',
   'err.login.window_busy':
     'La finestra di accesso precedente si sta ancora chiudendo: attendi un attimo e riprova',
   'err.login.state_unavailable': 'Stato dell’applicazione non disponibile',

@@ -5073,6 +5073,8 @@ Règles :
       'Date de début trop ancienne — on peut rattraper au plus les 3650 derniers jours',
     'err.login.bad_url': 'Adresse de connexion invalide',
     'err.login.window_failed': 'Impossible d’ouvrir la fenêtre de connexion',
+    'err.login.page_load_failed': 'Impossible de charger la page de connexion. Vérifiez le réseau ou le proxy et réessayez.',
+    'err.login.tls_failed': 'Impossible de vérifier le certificat de la page de connexion. Vérifiez l’heure, les certificats et le proxy ou le VPN.',
     'err.login.window_busy': 'La fenêtre de connexion précédente se ferme encore — attendez un instant et réessayez',
     'err.login.state_unavailable': 'L’état de l’application est indisponible',
     'err.login.cancelled': 'Connexion annulée',

@@ -193,6 +193,8 @@ export default {
     "err.login.waiting": '請在彈出視窗完成 Zepp 登入',
     "err.login.window_busy": '上一個登入視窗還沒關閉完畢，請稍等一下再試',
     "err.login.window_failed": '無法開啟登入視窗',
+    "err.login.page_load_failed": "登入頁面載入失敗，請檢查網路或代理伺服器後重試",
+    "err.login.tls_failed": "無法驗證登入頁面的憑證，請檢查系統時間、憑證和代理伺服器或 VPN 後重試",
     "err.mcp.bundle_failed": '產生 Claude Desktop 擴充套件包失敗',
     "err.mcp.cli_missing": 'MCP 程式旁邊沒有 zeppbridge-cli，AI 無法為你同步；請在 ZeppBridge 裡點選同步',
     "err.mcp.scope_denied": '這條查詢超出了開放給 MCP 的任務範圍',

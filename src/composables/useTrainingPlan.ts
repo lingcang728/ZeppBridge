@@ -141,7 +141,13 @@ const readClipboardPlan = async (): Promise<string | null> => {
     const reply = await backend.readClipboardText();
     if (!extractPlan(reply).ok) { notice.value = { kind: 'clipboard_not_a_plan' }; return null; }
     return reply;
-  } catch (error) { notice.value = report(error); return null; }
+  } catch (error) {
+    // The Tauri plugin serializes arboard's ContentNotAvailable as a string, not an error code.
+    notice.value = error === 'The clipboard contents were not available in the requested format or the clipboard is empty.'
+      ? { kind: 'clipboard_not_a_plan' }
+      : report(error);
+    return null;
+  }
 };
 const receiveFromClipboard = async (): Promise<boolean> => {
   const reply = await readClipboardPlan();

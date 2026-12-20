@@ -129,6 +129,7 @@ fn app_is_ready() -> bool {
 /// 拖动时才强制最小尺寸，`set_size` 传什么就是什么。
 const MIN_WINDOW_WIDTH: f64 = 520.0;
 const MIN_WINDOW_HEIGHT: f64 = 560.0;
+const WINDOW_VERTICAL_INSET: f64 = 32.0;
 
 /// 主窗口的初始尺寸，按显示器工作区算。
 ///
@@ -149,7 +150,7 @@ fn main_window_size(work_width: u32, work_height: u32, scale: f64) -> Option<(f6
         return None;
     }
     let work_w = (f64::from(work_width) / scale) - 24.0;
-    let work_h = (f64::from(work_height) / scale) - 32.0;
+    let work_h = (f64::from(work_height) / scale) - WINDOW_VERTICAL_INSET;
     if !work_w.is_finite() || !work_h.is_finite() || work_w <= 0.0 || work_h <= 0.0 {
         return None;
     }
