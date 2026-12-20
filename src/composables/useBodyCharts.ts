@@ -1,6 +1,5 @@
 import { computed, ref, type Ref } from 'vue';
 import { chartPalette } from '../lib/echartsSetup';
-import { zeppSemanticColors } from '../lib/echartsTheme';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { isFiniteNumber } from '../lib/format';
 import { useMessages } from '../i18n';
@@ -46,12 +45,13 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
     };
     const total = energy.carbs + energy.protein + energy.fat;
     if (!(total > 0)) return null;
+    const colors = chartPalette.value.series;
     return {
       total,
       slices: [
-        { key: 'carbs', label: t.value.carbsLabel, value: energy.carbs, grams: carbs, color: zeppSemanticColors.pace },
-        { key: 'protein', label: t.value.proteinLabel, value: energy.protein, grams: protein, color: zeppSemanticColors.stride },
-        { key: 'fat', label: t.value.fatIntakeLabel, value: energy.fat, grams: fat, color: zeppSemanticColors.altitude },
+        { key: 'carbs', label: t.value.carbsLabel, value: energy.carbs, grams: carbs, color: colors.pace },
+        { key: 'protein', label: t.value.proteinLabel, value: energy.protein, grams: protein, color: colors.stride },
+        { key: 'fat', label: t.value.fatIntakeLabel, value: energy.fat, grams: fat, color: colors.altitude },
       ].map((slice) => ({ ...slice, percent: Math.round((slice.value / total) * 100) })),
     };
   });
@@ -182,7 +182,7 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
         data,
         smooth: 0.18,
         showSymbol: false,
-        lineStyle: { width: 1.6, color: zeppSemanticColors.calories },
+        lineStyle: { width: 1.6, color: chartPalette.value.series.calories },
         areaStyle: { color: `${chartPalette.value.series.calories}1F` },
         connectNulls: false,
       }],

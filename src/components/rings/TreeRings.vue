@@ -406,7 +406,7 @@ watch(() => props.selected, () => { open.value = null; closing.value = false; ai
 <style scoped>
 /* 舞台占满页面宽度，木头在中间按高度放到最大（viewBox 自己保持正方形）；右下角的缩放浮在旁边空白里。 */
 .tree-rings { position: relative; width: 100%; height: clamp(320px, calc(100vh - 190px), 920px); container-type: size; outline: none; user-select: none; -webkit-user-select: none; }
-.tree-rings:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 4px; border-radius: var(--radius-lg); }
+.tree-rings:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--radius-lg); }
 .viewport { position: absolute; inset: 0; overflow: clip; border-radius: var(--radius-lg); }
 .plate { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 320ms cubic-bezier(.2, .8, .25, 1); will-change: transform; }
 .panning .plate { transition: none; }

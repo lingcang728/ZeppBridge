@@ -9,12 +9,13 @@
 import { computed } from 'vue';
 import GlyphTile from '../GlyphTile.vue';
 import type { SwimSummary, WorkoutLapRow } from '../../types';
+import { intlLocale } from '../../i18n';
 import { useSwimCardText } from './swimCard.i18n';
 
 const props = defineProps<{ swim: SwimSummary | null; laps: WorkoutLapRow[] }>();
 const t = useSwimCardText();
 
-const number = (value: number, digits = 0) => value.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const number = (value: number, digits = 0) => value.toLocaleString(intlLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const clock = (seconds: number) => {
   const whole = Math.round(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;

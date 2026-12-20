@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import PlayingCard from '../../components/cards/PlayingCard.vue';
 import { backend } from '../../lib/bridge';
-import { locale } from '../../i18n';
+import { intlLocale } from '../../i18n';
 import { metricColor } from '../../lib/metricTone';
 import { flipCard } from '../../lib/motion/cards/flip';
 import type { MetricSeries } from '../../types/health';
@@ -23,12 +23,12 @@ interface Face { key: string; top: string; title: string; value: string; unit: s
 const series = ref<MetricSeries[]>([]);
 const confirm = ref(new Set<string>());
 
-const weekday = (date: string) => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(new Date(`${date}T12:00:00`));
+const weekday = (date: string) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' }).format(new Date(`${date}T12:00:00`));
 const facesOf = (metric: string, unit: string): Face[] => {
   const points = series.value.find((s) => s.metric === metric)?.points ?? [];
   return points.slice(-12).map((p) => ({
     key: `${metric}:${p.date}`, top: weekday(p.date), title: `${Number(p.date.slice(5, 7))}/${Number(p.date.slice(8, 10))}`,
-    value: Math.round(p.value).toLocaleString(locale.value), unit, corner: String(Number(p.date.slice(8, 10))), tint: metricColor(metric),
+    value: Math.round(p.value).toLocaleString(intlLocale()), unit, corner: String(Number(p.date.slice(8, 10))), tint: metricColor(metric),
   }));
 };
 /* 三排：睡眠评分 + 步数交错、静息心率、HRV —— 每排颜色不同，一眼看出「牌色跟着指标走」。 */

@@ -14,6 +14,7 @@ import SegmentTrack from '../SegmentTrack.vue';
 import type { WorkoutLapKind, WorkoutLapRow, WorkoutPause, WorkoutSeriesSample, WorkoutSplitRow } from '../../types';
 import { formatPaceSeconds } from '../../lib/metricSeries';
 import { distanceUnitLabel, paceUnitLabel, shortDistanceUnitLabel, toBigDistance, toShortDistance, bigDistanceThresholdMeters } from '../../lib/units';
+import { intlLocale } from '../../i18n';
 import { useSegmentsText } from './segments.i18n';
 
 const props = defineProps<{ splits: WorkoutSplitRow[]; laps: WorkoutLapRow[]; pauses: WorkoutPause[]; samples: WorkoutSeriesSample[] }>();
@@ -46,7 +47,7 @@ const clock = (seconds?: number | null) => {
   const s = String(whole % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
-const whole = (value?: number | null) => (value == null || !Number.isFinite(value) ? DASH : Math.round(value).toLocaleString());
+const whole = (value?: number | null) => (value == null || !Number.isFinite(value) ? DASH : Math.round(value).toLocaleString(intlLocale()));
 const pace = (secondsPerKm?: number | null) => formatPaceSeconds(secondsPerKm);
 const distance = (meters: number) => (meters >= bigDistanceThresholdMeters()
   ? `${toBigDistance(meters).toFixed(2)} ${distanceUnitLabel()}`

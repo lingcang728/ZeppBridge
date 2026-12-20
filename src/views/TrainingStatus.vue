@@ -24,7 +24,7 @@ import { isDesktop, toUserMessage } from '../lib/bridge';
 import { trainingPageQueries } from '../lib/pageQueries';
 import { cached, peekAll } from '../lib/readCache';
 import { afterMotion } from '../lib/motion/budget';
-import { zeppSemanticColors } from '../lib/echartsTheme';
+import { chartPalette } from '../lib/echartsSetup';
 import { metricColor } from '../lib/metricTone';
 import {
   formatPaceSeconds,
@@ -148,7 +148,7 @@ const thresholdOption = computed(() => {
     xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { fontSize: 12, hideOverlap: true } },
     yAxis: [
       // 两根轴刻度对齐（alignTicks）：左右两列数字落在同一条网格线上，不再一边 5 格一边 4 格。
-      { type: 'value', scale: true, splitNumber: 3, alignTicks: true, axisLabel: { fontSize: 12, color: zeppSemanticColors.heart } },
+      { type: 'value', scale: true, splitNumber: 3, alignTicks: true, axisLabel: { fontSize: 12, color: chartPalette.value.series.heart } },
       {
         type: 'value',
         scale: true,
@@ -158,7 +158,7 @@ const thresholdOption = computed(() => {
         // keep "better" pointing up like every other chart here.
         inverse: true,
         splitLine: { show: false },
-        axisLabel: { fontSize: 12, color: zeppSemanticColors.pace, formatter: (value: number) => formatPaceSeconds(value) },
+        axisLabel: { fontSize: 12, color: chartPalette.value.series.pace, formatter: (value: number) => formatPaceSeconds(value) },
       },
     ],
     series: [
@@ -169,8 +169,8 @@ const thresholdOption = computed(() => {
         connectNulls: true,
         showSymbol: true,
         symbolSize: 6,
-        itemStyle: { color: zeppSemanticColors.heart },
-        lineStyle: { width: 2, color: zeppSemanticColors.heart },
+        itemStyle: { color: chartPalette.value.series.heart },
+        lineStyle: { width: 2, color: chartPalette.value.series.heart },
       },
       {
         name: t.value.thresholdPace,
@@ -180,8 +180,8 @@ const thresholdOption = computed(() => {
         connectNulls: true,
         showSymbol: true,
         symbolSize: 6,
-        itemStyle: { color: zeppSemanticColors.pace },
-        lineStyle: { width: 2, color: zeppSemanticColors.pace },
+        itemStyle: { color: chartPalette.value.series.pace },
+        lineStyle: { width: 2, color: chartPalette.value.series.pace },
       },
     ],
   };
@@ -240,8 +240,8 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: zeppSemanticColors.training },
-        lineStyle: { width: 2, color: zeppSemanticColors.training },
+        itemStyle: { color: chartPalette.value.series.training },
+        lineStyle: { width: 2, color: chartPalette.value.series.training },
       },
       {
         name: t.value.chronicWeekly,
@@ -250,8 +250,8 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: zeppSemanticColors.cadence },
-        lineStyle: { width: 2, type: 'dashed', color: zeppSemanticColors.cadence },
+        itemStyle: { color: chartPalette.value.series.cadence },
+        lineStyle: { width: 2, type: 'dashed', color: chartPalette.value.series.cadence },
       },
       {
         name: t.value.acuteChronic,
@@ -263,8 +263,8 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: zeppSemanticColors.altitude },
-        lineStyle: { width: 1.6, color: zeppSemanticColors.altitude },
+        itemStyle: { color: chartPalette.value.series.altitude },
+        lineStyle: { width: 1.6, color: chartPalette.value.series.altitude },
       },
     ],
   };
@@ -376,7 +376,7 @@ useRevisionReload(() => { void load(); });
           :label="t.thresholdLabel"
           info="lactate_threshold"
           :series="thresholdHr"
-          :color="zeppSemanticColors.heart"
+          :color="chartPalette.series.heart"
           :empty-text="t.thresholdEmpty"
           hide-stats
         >

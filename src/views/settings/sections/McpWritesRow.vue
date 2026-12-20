@@ -7,7 +7,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { backend, isDesktop, toUserMessage } from '../../../lib/bridge';
 import type { McpWrite } from '../../../lib/bridge/types';
-import { locale, useMessages } from '../../../i18n';
+import { intlLocale, useMessages } from '../../../i18n';
 import { aiCardMessages } from './ai.i18n';
 import { settingsMessages } from '../../Settings.i18n';
 
@@ -49,7 +49,7 @@ const when = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ''
-    : date.toLocaleString(locale.value, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    : date.toLocaleString(intlLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 const undo = async (write: McpWrite) => {

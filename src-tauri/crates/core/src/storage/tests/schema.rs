@@ -679,3 +679,73 @@ fn null_device_metric_key_deduplicates() {
     assert_eq!(db.count_metric_samples().unwrap(), 1);
     assert_eq!(db.get_health_overview().unwrap().current_hr, Some(71));
 }
+
+fn validate_migration_user_versions(
+    source: &str,
+    expected_current: i64,
+) -> std::result::Result<Vec<i64>, String> {
+    let mut versions = Vec::new();
+    for line in source.lines() {
+        let code = line.split("//").next().unwrap_or("");
+        let mut rest = code;
+        while let Some(idx) = rest.find("PRAGMA user_version = ") {
+            let after = &rest[idx + "PRAGMA user_version = ".len()..];
+            let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if let Ok(v) = digits.parse::<i64>() {
+                versions.push(v);
+            }
+            rest = after;
+        }
+    }
+    if versions.is_empty() {
+        return Err("no PRAGMA user_version assignments found".into());
+    }
+    for pair in versions.windows(2) {
+        let (prev, next) = (pair[0], pair[1]);
+        if next <= prev {
+            return Err(format!(
+                "PRAGMA user_version must be strictly increasing, found {prev} -> {next}"
+            ));
+        }
+        // Historical v1 -> v4 jump is frozen; every migration from v4 onward must step by +1.
+        if prev >= 4 && next != prev + 1 {
+            return Err(format!(
+                "migration gap after v{prev}: expected v{}, found v{next}",
+                prev + 1
+            ));
+        }
+    }
+    let last = *versions.last().unwrap();
+    if last != expected_current {
+        return Err(format!(
+            "final migration user_version (v{last}) != CURRENT_SCHEMA_VERSION (v{expected_current})"
+        ));
+    }
+    Ok(versions)
+}
+
+#[test]
+fn migration_version_validator_rejects_gaps_duplicates_and_drift() {
+    let valid = "// PRAGMA user_version = 999\nPRAGMA user_version = 1;\nPRAGMA user_version = 4;\nPRAGMA user_version = 5;\n";
+    assert_eq!(
+        validate_migration_user_versions(valid, 5),
+        Ok(vec![1, 4, 5])
+    );
+
+    let gap = "PRAGMA user_version = 4;\nPRAGMA user_version = 6;\n";
+    assert!(validate_migration_user_versions(gap, 6).is_err());
+
+    let dup = "PRAGMA user_version = 4;\nPRAGMA user_version = 4;\n";
+    assert!(validate_migration_user_versions(dup, 4).is_err());
+
+    let drift = "PRAGMA user_version = 4;\nPRAGMA user_version = 5;\n";
+    assert!(validate_migration_user_versions(drift, 6).is_err());
+}
+
+#[test]
+fn migrations_user_version_steps_are_monotonic_and_match_current_schema_version() {
+    let source = include_str!("../migrations.rs");
+    let versions = validate_migration_user_versions(source, CURRENT_SCHEMA_VERSION)
+        .expect("storage/migrations.rs must advance PRAGMA user_version monotonically to CURRENT_SCHEMA_VERSION");
+    assert_eq!(*versions.last().unwrap(), CURRENT_SCHEMA_VERSION);
+}

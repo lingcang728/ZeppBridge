@@ -4,11 +4,16 @@ import { backend, toUserMessage } from '../lib/bridge';
 import type { WorkoutDetailChannel, WorkoutDetailCoverage } from '../lib/bridge/types';
 import { useSyncController } from '../composables/useSyncController';
 import { useMessages } from '../i18n';
+import SegmentTrack from './SegmentTrack.vue';
 import { workoutToolsMessages } from './WorkoutTools.i18n';
 import { runDetailBackfill } from '../lib/workoutDetailBackfill';
 const t = useMessages(workoutToolsMessages);
 const { isSyncing, appStatus, markDataChanged } = useSyncController();
 const channel = ref<WorkoutDetailChannel>(appStatus.value?.data_source === 'official' ? 'official' : 'advanced');
+const channelItems = computed(() => [
+  { value: 'advanced' as const, label: t.value.advancedChannel },
+  { value: 'official' as const, label: t.value.officialChannel },
+]);
 const coverage = ref<WorkoutDetailCoverage | null>(null);
 const busy = ref(false);
 const stopping = ref(false);
@@ -65,12 +70,10 @@ const stop = async () => {
 <template>
   <div class="s-row is-block detail-backfill" :aria-busy="busy">
     <div class="s-row-main"><span class="s-row-title">{{ t.detailsTitle }}</span><span class="s-row-sub">{{ t.detailsHint }}</span></div>
-    <label class="detail-channel"><span>{{ t.detailChannel }}</span>
-      <select v-model="channel" :disabled="busy">
-        <option value="advanced">{{ t.advancedChannel }}</option>
-        <option value="official">{{ t.officialChannel }}</option>
-      </select>
-    </label>
+    <div class="detail-channel">
+      <span>{{ t.detailChannel }}</span>
+      <SegmentTrack v-model="channel" :items="channelItems" :disabled="busy" :aria-label="t.detailChannel" compact />
+    </div>
     <p v-if="progress" role="status" aria-live="polite">{{ progress }}</p>
     <div class="s-actions">
       <button class="button secondary" type="button" :disabled="busy || isSyncing" @click="start()">{{ t.start }}</button>
@@ -86,8 +89,6 @@ const stop = async () => {
 .detail-backfill p { margin: 0; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .s-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .detail-channel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-sm); }
-.detail-channel select { max-width: 100%; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--mat-card-solid); color: var(--ink); font: inherit; }
-.detail-channel select:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .s-actions .button { max-width: 100%; overflow-wrap: anywhere; }
 .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 </style>

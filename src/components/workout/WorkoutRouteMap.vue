@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
 /* 不用 scoped：要改 Leaflet 自己生成的元素，scoped 里写 :global 组合会被编译掉前半截（见记忆 vue-scoped-global-selector-trap）。 */
 .zb-route-map { position: absolute; inset: 0; isolation: isolate; }
 .zb-route-map-host { position: absolute; inset: 0; background: var(--mat-inset); font: inherit; }
-.zb-route-map-host:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.zb-route-map-host:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* 深色主题：只给瓦片层一个静态滤镜，轨迹和标记不受影响。 */
 :root[data-theme='dark'] .zb-route-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.35); }
 .zb-route-map .leaflet-control-zoom { border: 1px solid var(--mat-glass-line); border-radius: 10px; overflow: hidden; box-shadow: none; }

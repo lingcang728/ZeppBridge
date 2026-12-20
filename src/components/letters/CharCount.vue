@@ -4,14 +4,14 @@
  * 读屏读的是「已写 149 字，最多 5000 字」。
  */
 import { computed } from 'vue';
-import { locale } from '../../i18n';
+import { intlLocale } from '../../i18n';
 import { LETTER_REPLY_MAX, replyCharCount } from '../../services/letterBox';
 import { useLetterText } from './letters.i18n';
 
 const props = defineProps<{ text: string }>();
 const t = useLetterText();
 const count = computed(() => replyCharCount(props.text));
-const format = computed(() => new Intl.NumberFormat(locale.value));
+const format = computed(() => new Intl.NumberFormat(intlLocale()));
 const written = computed(() => format.value.format(count.value));
 const max = computed(() => format.value.format(LETTER_REPLY_MAX));
 const near = computed(() => count.value >= LETTER_REPLY_MAX * 0.95);

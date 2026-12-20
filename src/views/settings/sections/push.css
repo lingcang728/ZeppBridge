@@ -15,7 +15,7 @@
 .push-ask-head > .s-row-main { flex: 1 1 18em; min-width: 0; }
 .push-more { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .push-more:hover { color: var(--ink); }
-.push-more:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 2px; border-radius: 6px; }
+.push-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 .push-chevron { transition: rotate var(--dur-std, .2s) ease; }
 .push-chevron.open { rotate: 90deg; }
 .push-prompt-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .32s var(--ease-out, ease), opacity .2s ease; }

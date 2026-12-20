@@ -32,5 +32,5 @@ defineProps<{ motto: string; script?: SignatureScript; href?: string }>();
 .byline-sign { display: block; flex: none; height: var(--byline-sign-height, 46px); margin-left: auto; color: var(--ink); }
 a.byline-sign { border-radius: 6px; transition: opacity 180ms ease; }
 a.byline-sign:hover { opacity: .72; }
-a.byline-sign:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+a.byline-sign:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
 </style>

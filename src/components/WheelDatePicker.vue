@@ -8,7 +8,7 @@
 import { computed } from 'vue';
 import WheelColumn from './WheelColumn.vue';
 import { clampDate, daysInMonth, wheelDateValue } from '../lib/wheel/momentum';
-import { defineMessages, isChineseLocale, locale, useMessages } from '../i18n';
+import { defineMessages, intlLocale, isChineseLocale, locale, useMessages } from '../i18n';
 
 const props = withDefaults(defineProps<{
   modelValue: string | null;
@@ -42,7 +42,7 @@ const years = computed(() => {
   return Array.from({ length: high - low + 1 }, (_, i) => ({ value: low + i, label: `${low + i}${t.value.yearSuffix}` }));
 });
 const months = computed(() => {
-  const fmt = new Intl.DateTimeFormat(locale.value, { month: 'short' });
+  const fmt = new Intl.DateTimeFormat(intlLocale(), { month: 'short' });
   return Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: fmt.format(new Date(2026, i, 1)) }));
 });
 const days = computed(() => Array.from({ length: daysInMonth(parts.value.y, parts.value.m) }, (_, i) => ({

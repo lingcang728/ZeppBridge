@@ -840,7 +840,7 @@ onDeactivated(() => {
 /* 那句刚接上（或换了内容）：先泛一层淡蓝再褪掉。 */
 @keyframes ask-ink { from { background: color-mix(in srgb, var(--sleep) 24%, transparent); } to { background: transparent; } }
 .ask-question:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.ask-question:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
+.ask-question:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ask-reset { justify-self: start; display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 2px 6px; border: 0; border-radius: 8px;
   background: none; color: var(--subtle); font: 650 var(--fs-xs) var(--font-sans); cursor: pointer; }
 .ask-reset:hover { color: var(--ink); }

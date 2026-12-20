@@ -130,8 +130,8 @@ export const revealTheme = (update: () => void, origin?: ThemeOrigin) => {
   });
 };
 
-/** 浏览器 chrome（地址栏/窗口边框色）跟着实际主题走。 */
-const THEME_COLORS: Record<ResolvedTheme, string> = { dark: '#0D0F12', light: '#F4F6F3' };
+/** 浏览器 chrome（地址栏/窗口边框色）跟着实际主题走（与 tokens.css 的 --canvas 保持一致）。 */
+const THEME_COLORS: Record<ResolvedTheme, string> = { dark: '#0D0F12', light: '#F6F5F2' };
 
 const applyTheme = () => {
   if (typeof document === 'undefined') return;

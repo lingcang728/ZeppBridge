@@ -703,3 +703,72 @@ fn every_export_scope_error_is_translated() {
         assert!(!text.chars().any(is_cjk), "{text}");
     }
 }
+
+fn parse_documented_exit_codes(doc: &str) -> BTreeSet<u8> {
+    let mut in_section = false;
+    let mut codes = BTreeSet::new();
+    for line in doc.lines() {
+        let trimmed = line.trim();
+        if trimmed == "### Exit codes" || trimmed == "### 退出码" {
+            in_section = true;
+            continue;
+        }
+        if in_section && trimmed.starts_with('#') {
+            break;
+        }
+        if !in_section {
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix('|') {
+            if let Some((first, _)) = rest.split_once('|') {
+                let cell = first.trim().trim_matches('`');
+                if let Ok(code) = cell.parse::<u8>() {
+                    codes.insert(code);
+                }
+            }
+        }
+    }
+    codes
+}
+
+#[test]
+fn documented_exit_codes_parser_handles_valid_and_invalid_tables() {
+    let valid = "### Exit codes\n| Code | Meaning |\n|---|---|\n| 0 | ok |\n| `2` | usage |\n### Next\n| 99 | ignored |\n";
+    assert_eq!(
+        parse_documented_exit_codes(valid),
+        BTreeSet::from([0u8, 2u8])
+    );
+    let missing_section = "| 0 | not in exit codes section |\n";
+    assert!(parse_documented_exit_codes(missing_section).is_empty());
+}
+
+#[test]
+fn documented_exit_codes_match_cli_constants() {
+    let expected = BTreeSet::from([
+        EXIT_OK,
+        EXIT_FAILED,
+        EXIT_USAGE,
+        EXIT_NOT_CONFIGURED,
+        EXIT_BUSY,
+        EXIT_CLOUD,
+        EXIT_DATABASE,
+        EXIT_SCHEMA,
+        EXIT_INCOMPLETE_SYNC,
+    ]);
+    for (doc, text) in [
+        (
+            "cli-and-mcp.md",
+            include_str!("../../../../docs/reference/cli-and-mcp.md"),
+        ),
+        (
+            "cli-and-mcp.zh-CN.md",
+            include_str!("../../../../docs/reference/cli-and-mcp.zh-CN.md"),
+        ),
+    ] {
+        assert_eq!(
+            parse_documented_exit_codes(text),
+            expected,
+            "{doc} 的退出码表和 EXIT_* 常量对不上"
+        );
+    }
+}

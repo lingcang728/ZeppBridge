@@ -100,16 +100,22 @@ onBeforeUnmount(() => { window.clearTimeout(launchTimer); window.clearTimeout(sh
   transform-origin: left center; transform: scaleX(var(--charge)); opacity: calc(.4 + var(--charge) * .6); }
 .hold-icon { width: 16px; height: 16px; border-radius: 4px; }
 .hold-label { white-space: nowrap; }
-/* 点火：猛抖一下、亮一下再弹回。 */
+/* 点火：猛抖一下、亮一下再弹回（只动合成属性）。 */
 .hold-send.launching { animation: hold-ignite 320ms cubic-bezier(.3, 0, .2, 1) both; }
+.hold-send.launching .fill { animation: hold-flash 320ms cubic-bezier(.3, 0, .2, 1) both; }
 @keyframes hold-ignite {
   0% { translate: 0 0; scale: .95; }
   10% { translate: -2px 0; } 20% { translate: 2px 0; } 30% { translate: -2px 0; } 40% { translate: 1px 0; }
-  60% { translate: 0 0; scale: 1.08; filter: brightness(1.25); }
-  100% { scale: 1; filter: none; }
+  60% { translate: 0 0; scale: 1.08; }
+  100% { scale: 1; }
+}
+@keyframes hold-flash {
+  0% { opacity: 1; }
+  60% { opacity: .65; }
+  100% { opacity: 0; }
 }
 /* 只点了一下：左右抖一下，提示要按住。 */
 .hold-send.shaking { animation: hold-nudge 420ms cubic-bezier(.36, .07, .19, .97) both; }
 @keyframes hold-nudge { 15%, 55% { translate: -4px 0; } 35%, 75% { translate: 4px 0; } 100% { translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .hold-send.launching, .hold-send.shaking { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hold-send.launching, .hold-send.launching .fill, .hold-send.shaking { animation: none; } }
 </style>

@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue';
 import type { WorkoutWeather } from '../../types';
+import { intlLocale } from '../../i18n';
 import { useWeatherText } from './weather.i18n';
 
 const props = defineProps<{ weather: WorkoutWeather }>();
@@ -18,7 +19,7 @@ const SKY: Record<number, Sky> = { 3: 'clear', 28: 'clearNight', 0: 'cloudy', 26
 const sky = computed<Sky | null>(() => (props.weather.condition_code != null ? SKY[props.weather.condition_code] ?? null : null));
 /** 风吹去的方向，从正北顺时针的角度。 */
 const DOWNWIND: Record<string, number> = { N: 180, NE: 225, E: 270, SE: 315, S: 0, SW: 45, W: 90, NW: 135 };
-const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+const number = (value: number) => value.toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
 
 const temperature = computed(() => (props.weather.temperature_c != null ? `${number(props.weather.temperature_c)}°` : null));
 const humidity = computed(() => (props.weather.humidity_pct != null ? `${number(props.weather.humidity_pct)}%` : null));
