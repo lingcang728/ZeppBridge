@@ -22,26 +22,10 @@ Windows（NSIS、MSI）和 macOS（app、dmg）在 `src-tauri/tauri.conf.json` �
 `.github/workflows/ci.yml` 构建；这个目录里的东西都不参与。
 
 Linux 的 `deb` 和 `rpm` 依赖清单也在 `tauri.conf.json` 的 `bundle.linux` 下——它们是 Tauri
-配置，不是单独的清单。
+配置，不是单独的清单。Arch 本地源码构建与上游构建的区别见 [Linux 打包说明](../docs/development/linux-packaging.md#arch-linux)。
 
-Arch 配方面向 `x86_64`，使用系统 GTK / WebKit，通过 Tauri `--no-bundle` 构建桌面程序，
-另编译 CLI / MCP；三个程序安装到 `/usr/bin`，复用现有桌面入口、AppStream 元数据和图标，
-附带 MIT 与字体许可证，不使用 AppImage 工具。准备阶段安装锁定依赖并显式应用
-`postinstall` 补丁，Rust 构建阶段冻结依赖并离线运行。
-
-本地开发先在仓库根目录执行 `nvm use`，再运行 `./packaging/arch/build-local.sh`。
-源码快照、依赖和 Rust target 位于 `$XDG_CACHE_HOME/zeppbridge/arch/`（默认
-`~/.cache/zeppbridge/arch/`），不会复制用户数据库。默认只构建、不安装任何东西；
-额外参数原样转发给 `makepkg`，`--syncdeps` 安装缺少的构建依赖，`--install` 在构建
-成功后安装成品。原始配方中的 `makepkg -si` 则构建远端已提交的 `main` 并安装，
-不包含本地未提交修改。
-
-`zeppbridge-git` 的 AUR 发布当前由 [@Jax-Tsai-zero](https://github.com/Jax-Tsai-zero) 提供支持。
-需要 AUR 共同维护权限的项目成员，请联系他并提供自己的 AUR 用户名。
-
-维护者配置好 AUR SSH 公钥并安装 Arch 构建依赖后，可运行
-`./packaging/arch/publish-aur.sh` 构建并查看暂存差异。发布需要配置 Git 提交身份。确认后运行
-`./packaging/arch/publish-aur.sh --push`，脚本会重新构建并将配方、`.SRCINFO` 和许可证推到 AUR。
+`zeppbridge-git` 的 AUR 发布当前由 [@Jax-Tsai-zero](https://github.com/Jax-Tsai-zero) 提供支持；
+需要 AUR 共同维护权限的成员请联系其提供 AUR 用户名。使用 `publish-aur.sh --push` 发布前需配好 AUR SSH 公钥与 Git 提交身份。
 
 ## CI
 

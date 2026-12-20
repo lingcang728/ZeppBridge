@@ -8,9 +8,9 @@ zeppbridge.com is the Cloudflare Pages project `zeppbridge`. Opened in a browser
 
 The build scripts never install tools. They reuse an existing Python Playwright, Chromium, ffmpeg and ffprobe; point them at existing installs with `LANDING_PYTHON`, `LANDING_CHROMIUM` and `PLAYWRIGHT_BROWSERS_PATH` when needed.
 
-- `npm run build:web` type-checks, runs the relevant tests, starts the app locally, checks the demo routes and records the feature flows in all 13 interface languages, light and dark. Unchanged media are reused by a fingerprint of their sources.
+- `npm run build:web` type-checks, runs the relevant tests, starts the app locally, checks the demo routes and records the feature flows in all 16 interface languages, light and dark. Unchanged media are reused by a fingerprint of their sources.
 - Output goes to `.site-cache/site-dist`; recordings and verification screenshots go to `.site-cache/media` and `.site-cache/verification`. None of these are in Git. A plain `npm run build` still produces the desktop app's `dist` without the website videos.
-- `npm run site:media` re-records media on its own (`--force` re-records everything); `npm run site:verify -- --url <preview url>` checks layout, embedded interactions, videos and dark mode against a running preview (`npm exec vite -- preview --mode site --host 127.0.0.1 --port 1536`).
+- See `package.json` for `site:media` (`--force` re-records all) and `site:verify -- --url <preview url>` against a local Vite `--mode site` preview.
 - The finishing step (`scripts/site/finish-dist.mjs`) generates `/changelog`, `/letters`, `/privacy`, the 404 page and `_routes.json`. The changelog only lists versions that have a `v*` tag, so build from a full clone with tags; it stops with an error when it finds none.
 
 The site is indexed by search engines (`robots.txt` allows crawling).

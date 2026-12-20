@@ -22,31 +22,15 @@ token、cookie、序列号、MAC、GPS 或健康数值。同一个 D1 里还有�
 
 ## 命令
 
-| 命令 | 显示什么 |
-| --- | --- |
-| `summary` | 按状态、应用版本、系统、类别统计总数，以及日期跨度 |
-| `notes` | 报告人写了一句话的每一份报告——通常信号最强 |
-| `codes` | 未知运动编码：报告数、记录数、出现过的版本 |
-| `corrections` | 用户手动纠正过的运动类型：哪个编号被我们认成了什么、用户改成了什么 |
-| `rejections` | 云端业务错误码——HTTP 200 但内容说「没成功」的响应 |
-| `devices` | 反馈里的 `deviceSource` 编号对着当前目录：哪些仍认不出、哪些已经认得出 |
-| `list <status>` | 某个状态下的报告 id |
-| `mark <status> <id...>` | 把报告挪到某个状态 |
-
-输出都是汇总。没有任何命令会倒出 `device_evidence_json` 或其他原始载荷。
+子命令（`summary` / `notes` / `codes` / `corrections` / `rejections` / `devices` / `list` / `mark`）及参数用法以 [`triage.mjs`](triage.mjs) 为准（直接运行 `npm run feedback:triage` 查看用法）。输出全部为汇总，不提供导出 `device_evidence_json` 或原始载荷的命令。
 
 ## 状态的含义
 
-`status` 由
-[`migrations/0001_feedback_reports.sql`](../../migrations/0001_feedback_reports.sql)
-限定为 `new` / `reviewed` / `resolved` / `ignored`。
+`status` 取值见 [`migrations/0001_feedback_reports.sql`](../../migrations/0001_feedback_reports.sql)（`new` / `reviewed` / `resolved` / `ignored`）：
 
-* **`new`**——还没看。
-* **`reviewed`**——看过并处理了，但修复还没进公开发布版。合并到发布之间，大多数报告应该
-  停在这里。
-* **`resolved`**——修复已在发布的版本里。合并了但没发布的别用它：「代码在 main 里」和
-  「报告人能装上」是两回事，报告人在乎的是后者。
-* **`ignored`**——重复提交，或者没有可做的事。
+* **`reviewed`**——已处理但修复尚未公开发布；合并到发版之间应停在这里。
+* **`resolved`**——修复已在公开发布版里。代码进了 `main` 但未发布时别标 `resolved`。
+* **`ignored`**——重复提交或无可操作项。
 
 ## 把贡献变成目录条目
 

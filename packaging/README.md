@@ -24,26 +24,13 @@ Windows (NSIS, MSI) and macOS (app, dmg) are configured in
 this directory is involved in those.
 
 The Linux `deb` and `rpm` dependency lists also live in `tauri.conf.json`, under
-`bundle.linux` — they are Tauri configuration, not a separate manifest.
-
-For Arch source builds, use `./packaging/arch/build-local.sh` from the repository
-root after `nvm use`. It isolates dependencies and build output in the user
-cache; extra arguments are forwarded to `makepkg` unchanged, so `--syncdeps`
-installs missing build dependencies and `--install` installs the finished
-package after a successful build.
-The raw `PKGBUILD` instead fetches committed upstream `main` by default. Both
-build the desktop app and CLI/MCP binaries without AppImage packaging. See the
-[Linux guide](../docs/guides/linux.md#arch-linux) for installation
-and the distinction between local and upstream source.
+`bundle.linux` — they are Tauri configuration, not a separate manifest. For local
+vs upstream Arch source build details, see [docs/development/linux-packaging.md](../docs/development/linux-packaging.md#arch-linux).
 
 [@Jax-Tsai-zero](https://github.com/Jax-Tsai-zero) currently supports AUR
-publishing for `zeppbridge-git`. Project members who need AUR co-maintainer
-access should contact them with their AUR username.
-
-Set up your AUR SSH key and install the Arch build dependencies, then run
-`./packaging/arch/publish-aur.sh` to build and preview the changes. Configure
-your Git commit identity before running `./packaging/arch/publish-aur.sh --push`
-to rebuild and push the recipe, `.SRCINFO`, and license to the AUR.
+publishing for `zeppbridge-git`; contact them with your AUR username for
+co-maintainer access. Publishing via `publish-aur.sh --push` requires an AUR SSH
+key and configured Git commit identity.
 
 ## CI
 

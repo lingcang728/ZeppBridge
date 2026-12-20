@@ -6,17 +6,16 @@
 
 ## 脚本
 
+各脚本参数以源码 / `--help` 为准：
+
 | 脚本 | 用途 |
 |---|---|
-| `harness.py` | 公共部分：开应用、点击、逐帧采样、算指标。其他脚本都从这里导入 |
-| `bench.py [--only <场景前缀>] [--throttle 4] [--json <out>]` | 跑写信信封、概览卡 ↔ 详情页、设置卡叠三类转场，输出数字表 |
-| `strip.py` | 慢放条带：动画放慢 5 倍，按真实时间点截图拼成一张，给人看编排 |
-| `trace_click.py <路由> <选择器> <out.json> [close]` | 点开（或关掉）一个由按钮触发的弹层 / 形变时抓 Chrome trace |
-| `trace_swaps.py <trace>...` | 首次输入后的 DrawAndSwap 帧间隔，以及 GPU / 光栅长任务（> 8 ms） |
-| `trace_frames.py <trace>` | 主线程每帧（BeginMainFrame > 4 ms）与分层 / 绘制耗时 |
-| `trace_nest.py <trace> <起始ms> <窗口ms>` | 展开窗口内主线程 ≥ 1 ms 的任务，附样式 / 布局失效提示 |
-| `video_grab.sh <视频> <输出目录> <起> <止> <步长> [宽]` | 录屏逐帧抽图：一次只解一帧、CPU 软解、2 线程 |
-| `contact_sheet.py <目录> <输出> <列数> [宽] [起 止]` | 把抽出的帧拼成带文件名的联系表 |
+| `harness.py` | 公共采样驱动：启动演示版、触发点击、逐帧采样并计算指标 |
+| `bench.py` | 跑写信信封、概览卡 ↔ 详情页、设置卡叠三类转场，输出数字表 |
+| `strip.py` | 动画放慢 5 倍，按真实时间点截图拼慢放条带 |
+| `trace_click.py` | 抓取弹层 / 形变开合的 Chrome trace |
+| `trace_swaps.py` / `trace_frames.py` / `trace_nest.py` | 分析 trace 的 DrawAndSwap 间隔、主线程长帧（> 4 ms）与样式 / 布局失效任务 |
+| `video_grab.sh` / `contact_sheet.py` | CPU 软解单帧抽图（2 线程）并拼带文件名联系表 |
 
 环境变量 `ZB_MOTION_GPU=1` 让无头 Chrome 走真显卡（Windows 上是 D3D11）。默认的软件 GL 量不出高分屏上 GPU 光栅化造成的那一下卡顿；量弹窗、形变这类「窗口长大时正文光栅化」的问题时要打开。
 

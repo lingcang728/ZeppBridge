@@ -94,78 +94,19 @@ and does not pass through AppImage packaging. For installation, see [`zeppbridge
 and the [Linux guide](../guides/linux.md#arch-linux). The repository includes
 `packaging/arch/publish-aur.sh` for maintainers publishing recipe changes.
 
-To package the current working tree, including uncommitted fixes, run from the
-repository root with the Arch build dependencies installed:
+To package the current working tree (including uncommitted fixes), run `nvm use && ./packaging/arch/build-local.sh` from the repository root (extra args are forwarded to `makepkg`, e.g. `--syncdeps`, `--install`). It snapshots source into `${XDG_CACHE_HOME:-$HOME/.cache}/zeppbridge/arch` and writes packages to `release-arch/` — install an exact filename rather than a wildcard when older builds exist.
 
-```bash
-nvm use
-./packaging/arch/build-local.sh
-# Extra arguments are forwarded to makepkg unchanged:
-#   --syncdeps  let makepkg install missing build dependencies
-#   --install   install the finished package with pacman after a successful build
-./packaging/arch/build-local.sh --install
-```
-
-The helper builds by default and installs nothing, but forwards extra arguments
-to `makepkg` unchanged: `--syncdeps` installs missing build dependencies,
-`--install` installs the finished package after a successful build. It snapshots
-tracked and nonignored source files into a local-only Git repository under
-`${XDG_CACHE_HOME:-$HOME/.cache}/zeppbridge/arch`, isolates makepkg and Cargo
-build output, and writes packages to the ignored `release-arch/` directory.
-That directory can hold several packages from earlier builds, so install an
-exact file name rather than a wildcard.
-
-To build the committed upstream `main` branch instead:
-
-```bash
-cd packaging/arch
-makepkg -si
-```
-
-Unlike the local helper, this fetches remote source and does not include your
-uncommitted changes; `-i` installs the resulting package. Only x86_64 is targeted.
+To build committed upstream `main` instead, run `makepkg -si` inside `packaging/arch` (x86_64 only).
 
 
 ## Rendering policy
 
-ZeppBridge follows a targeted compatibility policy, inspired by
-[Clash Verge Rev's Linux workarounds](https://github.com/clash-verge-rev/clash-verge-rev/blob/main/src-tauri/src/utils/linux/workarounds.rs):
+The Linux rendering compatibility policy is implemented in `src-tauri/src/linux_rendering.rs` (inspired by [Clash Verge Rev's Linux workarounds](https://github.com/clash-verge-rev/clash-verge-rev/blob/main/src-tauri/src/utils/linux/workarounds.rs)). Explicit env overrides always win; when either disabling variable is nonzero, theme/language changes skip native View Transition snapshots, and ZeppBridge never forces `GDK_BACKEND`.
 
-- When `WEBKIT_DISABLE_DMABUF_RENDERER` is unset, set it to `1` if NVIDIA is
-  detected, or if `XDG_SESSION_TYPE=wayland` and
-  `pkg-config --modversion wayland-client` reports a numeric version at or below
-  `1.23.0`. NVIDIA detection checks `/proc/driver/nvidia/version`,
-  `/sys/module/nvidia`, `/sys/module/nvidia_drm` and DRM card vendor IDs
-  (`0x10de`). Detection is best effort: missing version information does not
-  activate the Wayland rule.
-- Otherwise leave DMABUF to WebKit's default. There is no WebKit-version cutoff.
-  An explicit value of `0` or `1` always takes precedence over both rules.
-- AppImage turns accelerated compositing off only while its AppDir still ships
-  the driver-coupled graphics libraries behind [issue #32][issue-32]
-  (`libEGL*`, `libGL*`, `libGLX*`, `libOpenGL*`, `libgbm*`, `libdrm*`,
-  `libwayland-*`, `libxcb-dri*`, `libva*`). The release AppImage strips that
-  layer, so it keeps WebKit's accelerated path; an AppImage built without that
-  step, or one whose layout cannot be read, still gets the fallback. An explicit
-  value always wins.
-- When either disabling variable is nonzero, theme and language changes skip
-  native View Transition snapshot animations. The changes themselves still work.
-  ZeppBridge does not force `GDK_BACKEND`.
+Empirical notes behind those rules:
 
-The NVIDIA fallback has one exception: native Wayland on niri keeps WebKit's
-default DMABUF path. On a local RTX 5070 Ti / NVIDIA 615.78.08 / WebKitGTK 2.54.2
-system, an isolated scrolling test ran at about 26 FPS with DMABUF disabled and
-61 FPS with the default path. This is a rendering probe, not an application-wide
-performance guarantee. `GDK_BACKEND=x11` still selects the NVIDIA fallback even
-inside niri; explicit disabling flags, the old-Wayland rule and the AppImage
-compositing workaround still apply.
-
-On one Arch Linux / AMD / Wayland machine with WebKitGTK 2.54.1, forcing
-DMABUF off reproduced a `graphicsLayerFactory()` abort during View Transitions;
-the default DMABUF path completed the same interactions. This supports the
-animation guard and keeping rendering overrides available, but does not prove
-compatibility across all drivers and distributions.
-The person who reported these failures installed a locally built package with
-this policy and confirmed the blank windows and animation aborts were gone.
+- **niri + NVIDIA exception**: native Wayland on niri keeps WebKit's default DMABUF path. On a local RTX 5070 Ti / NVIDIA 615.78.08 / WebKitGTK 2.54.2 system, an isolated scrolling probe ran at ~26 FPS with DMABUF disabled vs 61 FPS with default DMABUF (`GDK_BACKEND=x11` still takes the NVIDIA fallback).
+- **AMD / Wayland View Transition guard**: on an Arch Linux / AMD / Wayland machine with WebKitGTK 2.54.1, forcing DMABUF off triggered a `graphicsLayerFactory()` abort during View Transitions while default DMABUF succeeded — supporting both keeping overrides available and skipping View Transitions when DMABUF/compositing is disabled.
 
 
 ## AppImage and bundled graphics libraries
