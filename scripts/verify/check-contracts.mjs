@@ -46,11 +46,11 @@ function stripRustLineComments(source) {
     .join('\n');
 }
 
-/** Extract registered Tauri command names from `tauri::generate_handler![...]` using balanced brackets. */
+/** Extract registered Tauri command names and any duplicates from `tauri::generate_handler![...]` using balanced brackets. */
 export function extractRegisteredCommands(libRsSource) {
   const marker = 'tauri::generate_handler![';
   const start = libRsSource.indexOf(marker);
-  if (start < 0) return { found: false, commands: new Set() };
+  if (start < 0) return { found: false, commands: new Set(), duplicates: [] };
   let depth = 0;
   let end = -1;
   for (let i = start + 'tauri::generate_handler!'.length; i < libRsSource.length; i += 1) {
@@ -64,9 +64,10 @@ export function extractRegisteredCommands(libRsSource) {
       }
     }
   }
-  if (end < 0) return { found: false, commands: new Set() };
+  if (end < 0) return { found: false, commands: new Set(), duplicates: [] };
   const body = stripRustLineComments(libRsSource.slice(start + marker.length, end));
   const commands = new Set();
+  const duplicates = [];
   for (const rawLine of body.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#[')) continue;
@@ -74,10 +75,13 @@ export function extractRegisteredCommands(libRsSource) {
       const clean = part.trim();
       if (!clean || clean.startsWith('#[')) continue;
       const ident = clean.split('::').pop()?.trim();
-      if (ident && /^[a-z][a-z0-9_]*$/.test(ident)) commands.add(ident);
+      if (ident && /^[a-z][a-z0-9_]*$/.test(ident)) {
+        if (commands.has(ident)) duplicates.push(ident);
+        commands.add(ident);
+      }
     }
   }
-  return { found: true, commands };
+  return { found: true, commands, duplicates };
 }
 
 /** Extract `#[tauri::command]` function names from Rust sources (handles attributes and doc comments). */
@@ -201,9 +205,12 @@ export function checkRepoContracts(repoRoot) {
   const errors = [];
   const libRsPath = join(repoRoot, 'src-tauri', 'src', 'lib.rs');
   const libRs = readFileSync(libRsPath, 'utf8');
-  const { found, commands: registered } = extractRegisteredCommands(libRs);
+  const { found, commands: registered, duplicates } = extractRegisteredCommands(libRs);
   if (!found) {
     errors.push('src-tauri/src/lib.rs: could not locate tauri::generate_handler![...]');
+  }
+  for (const dup of duplicates) {
+    errors.push(`src-tauri/src/lib.rs: command "${dup}" is registered more than once in generate_handler!`);
   }
 
   const rustFiles = walkFiles(join(repoRoot, 'src-tauri', 'src'), ['.rs']).map((full) => ({

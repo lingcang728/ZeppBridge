@@ -9,8 +9,105 @@
 //! 缺失的不补 0；认不出的不猜。
 
 use super::band::normalize_type_text;
+use super::wellness::BODY_METRICS;
 use super::*;
 use serde_json::json;
+
+/// Metrics that official-channel normalizers must never emit directly.
+///
+/// Enforces the three official-API prohibitions (`docs/reference/official-api-facts.zh-CN.md` §3):
+/// official HRV has no published algorithm/window, `hybridCharge` is a manual life-event log rather
+/// than Charge energy, and `spo2_odi` is never back-calculated from sparse SpO₂ samples.
+pub const OFFICIAL_FORBIDDEN_METRICS: &[&str] = &[
+    "hrv",
+    "hrv_rmssd",
+    "sleep_hrv",
+    "hybrid_charge",
+    "physical_charge",
+    "mental_charge",
+    "readiness",
+    "spo2_odi",
+];
+
+/// Returns `true` when `metric` is permitted from the official Zepp Open Platform channel.
+pub fn official_metric_allowed(metric: &str) -> bool {
+    !OFFICIAL_FORBIDDEN_METRICS.contains(&metric)
+}
+
+/// Official `bodyComps` fields whose wire units are explicitly specified by `devopen.zepp.com`.
+///
+/// Mass fields arrive in grams and are converted to kilograms against [`BODY_METRICS`] bounds;
+/// percentage fields stay in 0–100 %.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OfficialBodyCompField {
+    Weight,
+    MuscleMass,
+    BoneMass,
+    FatRate,
+}
+
+impl OfficialBodyCompField {
+    pub const fn canonical_metric(self) -> &'static str {
+        match self {
+            Self::Weight => "weight",
+            Self::MuscleMass => "muscle_mass",
+            Self::BoneMass => "bone_mass",
+            Self::FatRate => "body_fat_rate",
+        }
+    }
+
+    pub const fn wire_key(self) -> &'static str {
+        match self {
+            Self::Weight => "weight",
+            Self::MuscleMass => "muscleMass",
+            Self::BoneMass => "boneMass",
+            Self::FatRate => "fatRate",
+        }
+    }
+
+    /// Official `bodyComps` reports mass fields in grams while `contract.rs` stores kilograms.
+    pub const fn grams_to_kg(self) -> bool {
+        matches!(self, Self::Weight | Self::MuscleMass | Self::BoneMass)
+    }
+}
+
+/// Normalize one official `bodyComps` reading with explicit g→kg conversion and physiological bounds.
+///
+/// Returns `None` for invalid `YYYY-MM-DD` dates, non-finite inputs, or readings outside the
+/// canonical plausibility range defined in [`BODY_METRICS`].
+pub fn normalize_official_body_comp(
+    date: &str,
+    field: OfficialBodyCompField,
+    raw_value: f64,
+) -> Option<DailyMetric> {
+    if date.len() != 10 || NaiveDate::parse_from_str(date, "%Y-%m-%d").is_err() {
+        return None;
+    }
+    if !raw_value.is_finite() {
+        return None;
+    }
+    let metric = field.canonical_metric();
+    if !official_metric_allowed(metric) {
+        return None;
+    }
+    let spec = BODY_METRICS.iter().find(|entry| entry.metric == metric)?;
+    let value = if field.grams_to_kg() {
+        raw_value / 1000.0
+    } else {
+        raw_value
+    };
+    if !(spec.range.0..=spec.range.1).contains(&value) {
+        return None;
+    }
+    Some(DailyMetric {
+        date: date.to_string(),
+        metric: metric.to_string(),
+        value,
+        unit: spec.unit.to_string(),
+        source_scope: SourceScope::UserFused,
+        device_id: None,
+    })
+}
 
 /// 一晚官方睡眠，以及 `sleep_sessions` 里只有官方才填得上的两列。
 #[derive(Debug, Clone)]

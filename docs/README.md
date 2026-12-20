@@ -27,13 +27,12 @@
 - [Architecture](reference/architecture.md) — Workspace crates, database schema, and frontend structure.
 - [Device catalog](reference/device-catalog.md) — Supported Amazfit / Zepp device models and recognition rules.
 - [Official API facts](reference/official-api-facts.md) — Observed behavior and limits of the Zepp Open Platform API.
-- [AI provider assets](reference/ai-provider-assets.md) — Icon and branding notes for AI handoff targets.
 
 ### Development & Releases
 
 - [Development guide](development/development.md) — Building, testing, gates, and release workflow.
 - [UI guidelines](development/ui-guidelines.md) — Visual tokens, typography, and layout conventions.
-- [Code signing](development/code-signing.md) · [Linux packaging](development/linux-packaging.md) · [Motion performance](development/motion-performance-notes.md) · [unstrap mapping](development/unstrap-mapping.md) · [Icon system](design/zeppbridge-icon-system.md)
+- [Code signing](development/code-signing.md) · [Linux packaging](development/linux-packaging.md) · [unstrap mapping](development/unstrap-mapping.md)
 - [Website deployment](website-deployment.md) — Building and publishing `zeppbridge.com`.
 - [Releases & author letters](releases/README.md) — Release notes format and letter archive structure.
 - [Archive](archive/minimal-diagnostics-115-137.md) — Historical issue-specific diagnostic notes.
@@ -63,13 +62,12 @@
 - [架构说明](reference/architecture.zh-CN.md) — Cargo workspace 分层、数据库结构与前端模块。
 - [设备目录](reference/device-catalog.zh-CN.md) — 已收录的 Amazfit / Zepp 设备型号与识别规则。
 - [官方开放平台接口事实](reference/official-api-facts.zh-CN.md) — Zepp 开放平台实测行为与已知限制。
-- [AI 平台图标说明](reference/ai-provider-assets.md) — 交给 AI 入口图标与品牌说明。
 
 ### 开发与发版
 
 - [开发文档](development/development.zh-CN.md) — 构建、测试、本地门禁与发版流程。
 - [界面规范](development/ui-guidelines.zh-CN.md) — 视觉样式、排版与多语言布局规范。
-- [代码签名](development/code-signing.md) · [Linux 打包](development/linux-packaging.md) · [动效性能记录](development/motion-performance-notes.md) · [unstrap 字段映射](development/unstrap-mapping.md) · [图标体系](design/zeppbridge-icon-system.md)
+- [代码签名](development/code-signing.md) · [Linux 打包](development/linux-packaging.md) · [unstrap 字段映射](development/unstrap-mapping.md)
 - [官网部署](website-deployment.zh-CN.md) — 构建与发布 `zeppbridge.com`。
 - [版本说明与作者来信](releases/README.md) — 发版说明与来信归档目录约定。
 - [归档资料](archive/minimal-diagnostics-115-137.md) — 历史特定 issue 的最小诊断说明。

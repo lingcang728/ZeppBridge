@@ -84,6 +84,25 @@ export const metricExtrema = (metric: string, points: MetricSeriesPoint[]) => {
   return { minimum: lows.length ? Math.min(...lows) : null, maximum: highs.length ? Math.max(...highs) : null };
 };
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Filter out non-finite values and invalid calendar dates, deduplicate by date
+ * (keeping the latest entry for the same day), and sort chronologically without mutating input.
+ */
+export const cleanSeriesPoints = (points: readonly MetricSeriesPoint[]): MetricSeriesPoint[] => {
+  const byDate = new Map<string, MetricSeriesPoint>();
+  for (const point of points) {
+    if (!Number.isFinite(point.value)) continue;
+    if (!ISO_DATE_RE.test(point.date) || Number.isNaN(parseDisplayDate(point.date).getTime())) continue;
+    byDate.set(point.date, point);
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+};
+
+const normalizeWindowDays = (days: number): number =>
+  Number.isFinite(days) ? Math.max(1, Math.round(days)) : 1;
+
 /**
  * 从一份长窗口序列的尾部切出最近 `days` 天，重算这一段的最新 / 平均 / 最低 / 最高 / 覆盖。
  *
@@ -92,10 +111,11 @@ export const metricExtrema = (metric: string, points: MetricSeriesPoint[]) => {
  * 切范围因此不用再走一趟 IPC + SQLite：点下去同一帧图表就开始换。
  */
 export const sliceSeries = (series: MetricSeries, days: number, today = currentToday()): MetricSeries => {
-  const start = windowStartDate(days, today);
+  const safeDays = normalizeWindowDays(days);
+  const start = windowStartDate(safeDays, today);
   const end = windowStartDate(1, today);
-  const points = series.points.filter((point) => point.date >= start && point.date <= end);
-  const values = points.map((point) => point.value).filter((value) => Number.isFinite(value));
+  const points = cleanSeriesPoints(series.points).filter((point) => point.date >= start && point.date <= end);
+  const values = points.map((point) => point.value);
   return {
     ...series,
     points,
@@ -103,7 +123,7 @@ export const sliceSeries = (series: MetricSeries, days: number, today = currentT
     average: values.length ? round1(values.reduce((sum, value) => sum + value, 0) / values.length) : null,
     ...metricExtrema(series.metric, points),
     days_with_data: points.length,
-    window_days: Math.max(1, Math.round(days)),
+    window_days: safeDays,
   };
 };
 

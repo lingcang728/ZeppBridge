@@ -246,3 +246,111 @@ fn official_body_keeps_the_body_composition_fields() {
         .iter()
         .any(|line| line.contains("body_water_rate")));
 }
+
+#[test]
+fn official_body_comp_converts_grams_to_kg_and_enforces_wellness_bounds() {
+    use super::super::official::{
+        normalize_official_body_comp, official_metric_allowed, OfficialBodyCompField,
+    };
+
+    let w = normalize_official_body_comp("2026-12-01", OfficialBodyCompField::Weight, 70_500.0)
+        .expect("valid weight in grams");
+    assert_eq!(w.metric, "weight");
+    assert_eq!(w.unit, "kg");
+    assert!((w.value - 70.5).abs() < 1e-6);
+
+    let m = normalize_official_body_comp("2026-12-01", OfficialBodyCompField::MuscleMass, 54_200.0)
+        .expect("valid muscle mass in grams");
+    assert_eq!(m.metric, "muscle_mass");
+    assert_eq!(m.unit, "kg");
+    assert!((m.value - 54.2).abs() < 1e-6);
+
+    let b = normalize_official_body_comp("2026-12-01", OfficialBodyCompField::BoneMass, 3_100.0)
+        .expect("valid bone mass in grams");
+    assert_eq!(b.metric, "bone_mass");
+    assert_eq!(b.unit, "kg");
+    assert!((b.value - 3.1).abs() < 1e-6);
+
+    let f = normalize_official_body_comp("2026-12-01", OfficialBodyCompField::FatRate, 18.5)
+        .expect("valid fat rate %");
+    assert_eq!(f.metric, "body_fat_rate");
+    assert_eq!(f.unit, "%");
+    assert!((f.value - 18.5).abs() < 1e-6);
+
+    // Negative / boundary cases: implausible weights, non-finite inputs, bogus percentages, invalid dates.
+    assert!(
+        normalize_official_body_comp("2026-12-01", OfficialBodyCompField::Weight, 9_999_999.0)
+            .is_none()
+    );
+    assert!(
+        normalize_official_body_comp("2026-12-01", OfficialBodyCompField::Weight, 500.0).is_none()
+    );
+    assert!(
+        normalize_official_body_comp("2026-12-01", OfficialBodyCompField::Weight, 0.0).is_none()
+    );
+    assert!(
+        normalize_official_body_comp("2026-12-01", OfficialBodyCompField::Weight, f64::NAN)
+            .is_none()
+    );
+    assert!(normalize_official_body_comp(
+        "2026-12-01",
+        OfficialBodyCompField::Weight,
+        f64::INFINITY
+    )
+    .is_none());
+    assert!(
+        normalize_official_body_comp("2026-12-01", OfficialBodyCompField::FatRate, 250.0).is_none()
+    );
+    assert!(
+        normalize_official_body_comp("2026-12-01", OfficialBodyCompField::FatRate, 0.5).is_none()
+    );
+    assert!(
+        normalize_official_body_comp("2026-02-30", OfficialBodyCompField::Weight, 70_000.0)
+            .is_none()
+    );
+    assert!(
+        normalize_official_body_comp("not-a-date", OfficialBodyCompField::FatRate, 18.5).is_none()
+    );
+
+    // Official prohibition allow-list check (positive and negative).
+    for allowed in [
+        "weight",
+        "muscle_mass",
+        "bone_mass",
+        "body_fat_rate",
+        "steps",
+    ] {
+        assert!(
+            official_metric_allowed(allowed),
+            "expected {allowed} to be allowed"
+        );
+    }
+    for forbidden in super::super::official::OFFICIAL_FORBIDDEN_METRICS {
+        assert!(
+            !official_metric_allowed(forbidden),
+            "expected {forbidden} to be forbidden"
+        );
+    }
+}
+
+#[test]
+fn official_normalizer_source_never_constructs_forbidden_metric_literals() {
+    let source = include_str!("../official.rs");
+    // Strip the OFFICIAL_FORBIDDEN_METRICS definition and comments before checking DailyMetric emissions.
+    let without_table = source
+        .split("pub fn official_metric_allowed")
+        .nth(1)
+        .expect("official_metric_allowed present");
+    let code_only: String = without_table
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect::<Vec<_>>()
+        .join("\n");
+    for forbidden in super::super::official::OFFICIAL_FORBIDDEN_METRICS {
+        let needle = format!("\"{forbidden}\"");
+        assert!(
+            !code_only.contains(&needle),
+            "normalizer/official.rs must never emit forbidden metric literal {needle}"
+        );
+    }
+}

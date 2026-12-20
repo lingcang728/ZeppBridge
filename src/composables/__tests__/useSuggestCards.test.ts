@@ -1,7 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSuggestCards } from '../useSuggestCards';
 
 describe('首页建议卡：关过的不再出', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 25, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('关掉一张：这一次永远不出，这一类当天也不出别的，第二天别的那次照出', () => {
     const prefs = useSuggestCards();
     expect(prefs.visible('workout_done', 'workout_done:a', '2026-11-20')).toBe(true);

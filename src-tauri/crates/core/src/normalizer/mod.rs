@@ -53,7 +53,10 @@ use device::*;
 use food::*;
 pub use food::{FoodBucket, FoodRecord, FOOD_INTAKE_METRICS};
 use metrics::*;
-pub use official::{official_stage_anchor, official_workout_type, OfficialSleep};
+pub use official::{
+    normalize_official_body_comp, official_metric_allowed, official_stage_anchor,
+    official_workout_type, OfficialBodyCompField, OfficialSleep, OFFICIAL_FORBIDDEN_METRICS,
+};
 pub use parse::payload_is_explicitly_empty;
 pub(crate) use parse::DATA_ARRAY_KEYS;
 use parse::*;

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { MetricSeries } from '../../types';
 import {
   buildSeriesOption,
+  cleanSeriesPoints,
   coverageLabel,
   formatPaceSeconds,
   indexSeries,
@@ -183,5 +184,45 @@ describe('日期标签是本地日历日期，不是时刻', () => {
     const label = option.xAxis.axisLabel.formatter('2026-11-25');
     expect(label).not.toBe('2026-11-25');
     expect(option.tooltip.formatter([{ axisValue: '2026-11-25' }])).toBe(`${label}<br><b>52</b>`);
+  });
+});
+
+describe('序列点清洗与窗口切片健壮性', () => {
+  it('过滤非有限值与非法日历日期，按日去重并按时间排序且不修改原数组', () => {
+    const raw = [
+      { date: '2026-06-03', value: 56 },
+      { date: '2026-02-30', value: 50 },
+      { date: 'not-a-date', value: 51 },
+      { date: '2026-06-02', value: Number.NaN },
+      { date: '2026-06-01', value: 52 },
+      { date: '2026-06-01', value: 54 },
+      { date: '2026-06-04', value: Number.POSITIVE_INFINITY },
+    ];
+    const snapshot = raw.map((p) => ({ ...p }));
+    const cleaned = cleanSeriesPoints(raw);
+    expect(raw).toEqual(snapshot);
+    expect(cleaned).toEqual([
+      { date: '2026-06-01', value: 54 },
+      { date: '2026-06-03', value: 56 },
+    ]);
+  });
+
+  it('sliceSeries 对重复日期统计一致且规范化非法窗口天数', () => {
+    const dirty = series({
+      points: [
+        { date: '2026-06-01', value: 50 },
+        { date: '2026-06-01', value: 60 },
+        { date: '2026-06-02', value: Number.NaN },
+      ],
+    });
+    const cut = sliceSeries(dirty, 7, new Date(2026, 5, 2, 12));
+    expect(cut.days_with_data).toBe(1);
+    expect(cut.average).toBe(60);
+    expect(cut.minimum).toBe(60);
+    expect(cut.maximum).toBe(60);
+
+    const nanWindow = sliceSeries(dirty, Number.NaN, new Date(2026, 5, 1, 12));
+    expect(nanWindow.window_days).toBe(1);
+    expect(nanWindow.days_with_data).toBe(1);
   });
 });

@@ -20,6 +20,7 @@ import {
   checkNeutralFocusOutlines,
   checkNoBareSelect,
   checkNoForbiddenKeyframeProps,
+  checkNoRawSegmentedControls,
   checkNoStaticDarkChartColors,
   checkNoUniversalHtmlAttrSelectors,
   checkRepoUiGuards,
@@ -335,6 +336,33 @@ test('checkNoStaticDarkChartColors blocks static zeppSemanticColors in views whi
     { path: 'src/views/TrainingStatus.vue', content: "<script setup lang='ts'>import { zeppSemanticColors } from '../lib/echartsTheme';</script>" },
   ]);
   assert.equal(bad.length, 1);
+});
+
+test('extractRegisteredCommands detects duplicate handler registrations', () => {
+  const dup = extractRegisteredCommands(`
+    tauri::generate_handler![
+      commands::get_health_overview,
+      commands::get_nightly_vitals_window,
+      commands::get_nightly_vitals_window,
+    ]
+  `);
+  assert.equal(dup.found, true);
+  assert.deepEqual(dup.duplicates, ['get_nightly_vitals_window']);
+});
+
+test('checkNoRawSegmentedControls blocks raw button-secondary toggles and radio inputs while allowing SegmentTrack and CredentialRecovery', () => {
+  const good = checkNoRawSegmentedControls([
+    { path: 'src/components/Good.vue', content: '<template><SegmentTrack v-model="mode" :items="modes" /><button class="chip" :aria-pressed="on">Tag</button></template>' },
+    { path: 'src/components/CredentialRecovery.vue', content: '<template><input type="radio" value="system" /></template>' },
+    { path: 'src/components/__tests__/Fixture.vue', content: '<template><button class="button button-secondary" :aria-pressed="true">x</button></template>' },
+  ]);
+  assert.deepEqual(good, []);
+
+  const bad = checkNoRawSegmentedControls([
+    { path: 'src/components/BadToggle.vue', content: '<template><button class="button button-secondary" :aria-pressed="mode === \'a\'">A</button></template>' },
+    { path: 'src/components/BadRadio.vue', content: '<template><input type="radio" name="g" value="1" /></template>' },
+  ]);
+  assert.equal(bad.length, 2);
 });
 
 test('live repository passes all Tauri contract and UI engineering guards', () => {

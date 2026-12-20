@@ -2,9 +2,7 @@
 /**
  * Executable UI, design-token, motion, and i18n formatting guards.
  *
- * Converts enforceable prose rules from `docs/development/ui-guidelines.md`,
- * `docs/design/zeppbridge-icon-system.md`, and `docs/development/motion-performance-notes.md`
- * into deterministic static checks.
+ * Converts enforceable visual, control, motion, and localization invariants into deterministic checks.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -263,6 +261,30 @@ export function checkNoBareSelect(sources) {
   return errors;
 }
 
+/**
+ * Forbid raw segmented button hacks (`button-secondary` + `aria-pressed`) and bare `<input type="radio">`
+ * outside the legacy credential consent modal (`CredentialRecovery.vue`); use `<SegmentTrack>`.
+ */
+export function checkNoRawSegmentedControls(sources) {
+  const errors = [];
+  for (const { path: relPath, content } of sources) {
+    const norm = relPath.replace(/\\/g, '/');
+    if (!norm.endsWith('.vue') || /(^|\/)__tests__\//.test(norm)) continue;
+    const tpl = extractVueSection(content, 'template').replace(/<!--[\s\S]*?-->/g, '');
+    if (norm !== 'src/components/CredentialRecovery.vue' && /<input\b[^>]*\btype=["']radio["']/i.test(tpl)) {
+      errors.push(`${norm}: bare <input type="radio"> is forbidden; use SegmentTrack`);
+    }
+    for (const match of tpl.matchAll(/<button\b[^>]*>/gi)) {
+      const tag = match[0];
+      if (/\bbutton-secondary\b/.test(tag) && /:?\baria-pressed=/.test(tag)) {
+        errors.push(`${norm}: raw .button-secondary toggle with aria-pressed is forbidden; use SegmentTrack`);
+        break;
+      }
+    }
+  }
+  return errors;
+}
+
 /** Forbid `html[attr] *` / `:root[attr] *` universal descendant selectors (except intentional `data-effects="lite"` in material.css). */
 export function checkNoUniversalHtmlAttrSelectors(sources) {
   const errors = [];
@@ -417,6 +439,7 @@ export function checkRepoUiGuards(repoRoot) {
   errors.push(...checkVChartBindings(scriptFiles));
   errors.push(...checkNeutralFocusOutlines(styleFiles));
   errors.push(...checkNoBareSelect(scriptFiles));
+  errors.push(...checkNoRawSegmentedControls(scriptFiles));
   errors.push(...checkNoUniversalHtmlAttrSelectors(styleFiles));
   errors.push(...checkNoForbiddenKeyframeProps(styleFiles));
   errors.push(...checkIntlLocaleUsage(scriptFiles));

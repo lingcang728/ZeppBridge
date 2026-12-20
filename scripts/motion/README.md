@@ -1,6 +1,6 @@
 # 动效测量台
 
-`scripts/motion/` 用来量转场动画：在 `dist`（先 `npx vite build`）加演示数据（`?demo=1`）上开一个无头 Chrome，逐帧采样，出数字表、慢放条带和 Chrome trace。动效规则本身见 [ui-guidelines](../../docs/development/ui-guidelines.zh-CN.md)「动效」一节，性能预算见 [motion-performance-notes](../../docs/development/motion-performance-notes.md)。
+`scripts/motion/` 用来量转场动画：在 `dist`（先 `npx vite build`）加演示数据（`?demo=1`）上开一个无头 Chrome，逐帧采样，出数字表、慢放条带和 Chrome trace。动效规则见 [ui-guidelines](../../docs/development/ui-guidelines.zh-CN.md)，性能实现见 `src/lib/motion/performance.ts`。
 
 依赖：Python 3 + Playwright（`pip install playwright`，浏览器装到 `PLAYWRIGHT_BROWSERS_PATH` 或用系统 Chrome）+ Pillow。
 

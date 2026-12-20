@@ -24,6 +24,7 @@ button, select, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
 .sr-only {
   position: absolute;
   width: 1px;
