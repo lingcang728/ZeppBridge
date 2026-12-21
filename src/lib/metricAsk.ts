@@ -57,11 +57,23 @@ export const askPresets = (metric: string): AskPreset[] => {
  * 交给 AI 页上只有两三张别的牌）。窗口按这次运动的开始日往前数，看旧运动也对得上。
  */
 const THIS_WORKOUT = { workout: 1 } as const;
-export const workoutAskPresets = (): AskPreset[] => [
-  { key: 'workoutReview', categories: ['workout', 'training', 'recovery', 'sleep', 'resting_hr'], days: 7, daysBy: THIS_WORKOUT, detail: 'detailed' },
-  { key: 'workoutRecovery', categories: ['workout', 'sleep', 'recovery', 'resting_hr'], days: 30, daysBy: THIS_WORKOUT },
-  { key: 'workoutNext', categories: ['workout', 'training', 'recovery', 'sleep'], days: 14, daysBy: { ...THIS_WORKOUT, training: 28 } },
-];
+export const workoutAskPresets = (signalKey?: 'workoutDrift' | 'workoutCadenceLock' | 'workoutIntervalFade' | null): AskPreset[] => {
+  const signalPreset: AskPreset[] = signalKey
+    ? [{
+        key: signalKey,
+        categories: ['workout', 'sleep', 'recovery', 'resting_hr', 'training'],
+        days: 14,
+        daysBy: { ...THIS_WORKOUT, sleep: 4, recovery: 7, resting_hr: 7, training: 14 },
+        detail: 'detailed',
+      }]
+    : [];
+  return [
+    ...signalPreset,
+    { key: 'workoutReview', categories: ['workout', 'training', 'recovery', 'sleep', 'resting_hr'], days: 7, daysBy: THIS_WORKOUT, detail: 'detailed' },
+    { key: 'workoutRecovery', categories: ['workout', 'sleep', 'recovery', 'resting_hr'], days: 30, daysBy: THIS_WORKOUT },
+    { key: 'workoutNext', categories: ['workout', 'training', 'recovery', 'sleep'], days: 14, daysBy: { ...THIS_WORKOUT, training: 28 } },
+  ];
+};
 
 /** 睡眠详情的三个问题：这一晚怎么样、和训练一起看、恢复够不够。窗口以那一晚（醒来那天）为终点。 */
 export const sleepAskPresets = (): AskPreset[] => [

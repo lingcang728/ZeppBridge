@@ -1,10 +1,12 @@
 <script setup lang="ts">
 defineOptions({ name: 'WorkoutList' });
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useSectionTour } from '../composables/useTour';
 import { useFirstLoad } from '../composables/useFirstLoad';
 import WorkoutTools from '../components/WorkoutTools.vue';
+import { armPageMorph } from '../composables/usePageMorph';
+import { canCompareWorkouts } from '../lib/workoutCompare';
 import { workoutToolsMessages } from '../components/WorkoutTools.i18n';
 import { afterMotion } from '../lib/motion/budget';
 import PageHeader from '../components/PageHeader.vue';
@@ -106,8 +108,28 @@ const selecting = ref(false);
 const hiddenView = ref(false);
 const shownHidden = ref(false);
 const switching = computed(() => hiddenView.value !== shownHidden.value);
+const router = useRouter();
 const selected = ref(new Set<string>());
 const selectedIds = computed(() => [...selected.value]);
+const canCompareSelected = computed(() => {
+  if (shownHidden.value || selectedIds.value.length !== 2) return false;
+  const a = displayableList.value.find((w) => w.workout_id === selectedIds.value[0]);
+  const b = displayableList.value.find((w) => w.workout_id === selectedIds.value[1]);
+  return canCompareWorkouts(a, b);
+});
+const openListCompare = (origin: HTMLElement | null) => {
+  if (!canCompareSelected.value) return;
+  const a = displayableList.value.find((w) => w.workout_id === selectedIds.value[0])!;
+  const b = displayableList.value.find((w) => w.workout_id === selectedIds.value[1])!;
+  // 较新的一次作主详情，较旧的一次作原位叠图对照曲线；形变以较新那一行作来处，返回时能精准缩回那一行。
+  const [primaryId, peerId] = a.start_time >= b.start_time ? [a.workout_id, b.workout_id] : [b.workout_id, a.workout_id];
+  const target = `/workouts/${primaryId}?compare=${encodeURIComponent(peerId)}`;
+  const rowEl = listEl.value?.querySelector<HTMLElement>(`[data-album-id="${CSS.escape(primaryId)}"]`) ?? origin;
+  armPageMorph(rowEl, target, { anySize: true });
+  selecting.value = false;
+  selected.value = new Set();
+  void router.push(target);
+};
 const toggleSelecting = () => { selecting.value = !selecting.value; selected.value = new Set(); anchor = -1; };
 const switchVisibility = async () => {
   hiddenView.value = !hiddenView.value;
@@ -404,7 +426,7 @@ useSectionTour('workouts');
       <!-- 导入从托盘长出来（留毛玻璃），不再塞在页顶：人在月档、年档往下翻着也看得到。 -->
       <template #sheet><WorkoutImport id="workout-import" /></template>
     </AlbumTray>
-    <WorkoutTools class="list-tools" :ids="selectedIds" :hidden="shownHidden" :selecting="selecting" @select-all="selectLoaded" @clear="clearSelected" @changed="onChanged" />
+    <WorkoutTools class="list-tools" :ids="selectedIds" :hidden="shownHidden" :selecting="selecting" :can-compare="canCompareSelected" @select-all="selectLoaded" @clear="clearSelected" @changed="onChanged" @compare="openListCompare" />
     <p v-if="staleError" class="stale-note" role="status">{{ staleError }}</p>
     <div v-if="hasMore && shownZoom === 'day'" :ref="sentinelRef" class="load-more">
       <button class="button button-secondary" type="button" :disabled="loadingMore" @click="loadMore">

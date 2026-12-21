@@ -16,11 +16,14 @@ import { lastWorkoutEditId as editId } from '../lib/workoutEditHistory';
 import TypePicker from './workout/TypePicker.vue';
 import Icon from './Icon.vue';
 import { workoutToolsMessages } from './WorkoutTools.i18n';
+import { useCompareText } from './workout/compare.i18n';
 
 /** `selecting`：列表正在选择模式（一条没选也浮起操作栏，好点「全选」）。 */
-const props = defineProps<{ ids: string[]; hidden?: boolean; single?: boolean; selecting?: boolean }>();
-const emit = defineEmits<{ changed: [hidden: boolean | null]; 'select-all': []; clear: [] }>();
+const props = defineProps<{ ids: string[]; hidden?: boolean; single?: boolean; selecting?: boolean; canCompare?: boolean }>();
+const emit = defineEmits<{ changed: [hidden: boolean | null]; 'select-all': []; clear: []; compare: [origin: HTMLElement | null] }>();
 const t = useMessages(workoutToolsMessages);
+const compareText = useCompareText();
+const onCompareClick = (event: MouseEvent) => emit('compare', event.currentTarget as HTMLElement | null);
 const { markDataChanged } = useSyncController();
 const busy = ref(false);
 const error = ref('');
@@ -105,6 +108,14 @@ const undo = async () => {
         </div>
         <span class="tool-sep" aria-hidden="true" />
         <div class="tool-group">
+          <button
+            v-if="!hidden"
+            type="button"
+            :class="['tool-button', { 'is-accent': canCompare && ids.length === 2 }]"
+            :disabled="busy || !(canCompare && ids.length === 2)"
+            :title="canCompare && ids.length === 2 ? compareText.compareButton : compareText.compareNeedTwoHint"
+            @click="onCompareClick"
+          >{{ compareText.compareButton }}</button>
           <button type="button" class="tool-button" :disabled="busy || !ids.length" @click="apply(false, !hidden)">{{ hidden ? t.restore : t.hide }}</button>
           <!-- 已隐藏的记录本来就不进导出，那一页不给这个按钮。 -->
           <button v-if="canExportFit && !hidden" type="button" class="tool-button" :disabled="busy || !ids.length" @click="exportFit">{{ fitProgress ? t.exportingFit(fitProgress.done, fitProgress.total) : t.exportFit }}</button>

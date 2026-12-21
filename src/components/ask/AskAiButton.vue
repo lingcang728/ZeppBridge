@@ -9,22 +9,20 @@
  * 有「比平时高 / 低」标记的卡，这枚按钮更显眼。
  */
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import Icon from '../Icon.vue';
 import GlassPopover from '../GlassPopover.vue';
-import { askPresets, daysEndingOn, sleepAskPresets, workoutAskPresets, type AskPreset } from '../../lib/metricAsk';
-import { AI_TASK_CATEGORY_META } from '../../lib/aiTask/categories';
-import { dayKey } from '../../lib/aiTask/bridgeScale';
-import type { AiTaskCategory } from '../../lib/bridge/types';
-import { useAiTaskDraft } from '../../composables/useAiTaskDraft';
+import { askPresets, sleepAskPresets, workoutAskPresets, type AskPreset } from '../../lib/metricAsk';
+import type { WorkoutAskSignal } from '../../lib/workoutSignals';
+import { useLaunchAsk } from '../../composables/useLaunchAsk';
 import { useMetricBaselines } from '../../composables/useMetricBaselines';
-import { armPageMorph } from '../../composables/usePageMorph';
 import { useAskText } from './ask.i18n';
 
 const props = defineProps<{
   metric?: string | null;
   /** 单次运动（运动详情头部，第三轮 B6）：问题按运动配，交出去时带上这次运动。和 `metric` 二选一。 */
   workout?: { id: string; label: string } | null;
+  /** 可选：本场运动的确定性生理信号（漂移 / 疑似步频锁 / 间歇掉速），触发按钮微亮并置顶对应归因问题。 */
+  signal?: WorkoutAskSignal | null;
   /** 某一晚睡眠（睡眠详情头部）：问题按睡眠配，窗口以那一晚醒来那天为终点。`date` 是醒来那天（本地 YYYY-MM-DD）。 */
   night?: { date: string } | null;
   label: string;
@@ -38,8 +36,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ activate: [] }>();
 const a = useAskText();
-const router = useRouter();
-const ctl = useAiTaskDraft();
+const { launchAsk } = useLaunchAsk();
 const { baselineOf } = useMetricBaselines();
 const open = ref(false);
 const button = ref<HTMLElement | null>(null);
@@ -56,7 +53,12 @@ const onPress = () => {
 defineExpose({
   get button(): HTMLElement | null { return button.value; },
 });
-const presets = computed(() => (props.workout ? workoutAskPresets() : props.night ? sleepAskPresets() : props.metric ? askPresets(props.metric) : []));
+const signalPresetKey = computed(() => {
+  const s = props.signal;
+  if (!s) return null;
+  return s.kind === 'drift' ? 'workoutDrift' : s.kind === 'cadenceLock' ? 'workoutCadenceLock' : 'workoutIntervalFade';
+});
+const presets = computed(() => (props.workout ? workoutAskPresets(signalPresetKey.value) : props.night ? sleepAskPresets() : props.metric ? askPresets(props.metric) : []));
 const questions = computed(() => presets.value.map((preset) => ({ preset, text: questionText(preset) })));
 function questionText(preset: AskPreset): string {
   const t = a.value;
@@ -67,6 +69,9 @@ function questionText(preset: AskPreset): string {
     case 'sleepWithTraining': return t.sleepWithTraining;
     case 'trainingNext': return t.trainingNext;
     case 'bodyFood': return t.bodyFood(props.label);
+    case 'workoutDrift': return props.signal?.kind === 'drift' ? t.workoutDrift(props.signal.pct.toFixed(1), props.signal.onsetKm) : t.workoutReview(props.label);
+    case 'workoutCadenceLock': return props.signal?.kind === 'cadenceLock' ? t.workoutCadenceLock(props.signal.startKm, props.signal.endKm) : t.workoutReview(props.label);
+    case 'workoutIntervalFade': return props.signal?.kind === 'intervalFade' ? t.workoutIntervalFade(props.signal.slowdownPct.toFixed(1)) : t.workoutReview(props.label);
     case 'workoutReview': return t.workoutReview(props.label);
     case 'workoutRecovery': return t.workoutRecovery(props.label);
     case 'workoutNext': return t.workoutNext(props.label);
@@ -89,29 +94,19 @@ const sourceCard = (): HTMLElement | null => {
  * 看的是以前某一晚时，窗口改成「以那一晚为终点的这几天」（挑日子），不是「最近 N 天」。
  */
 const choose = async (preset: AskPreset, text: string) => {
-  const daysOf = (category: AiTaskCategory) => preset.daysBy?.[category] ?? preset.days;
-  ctl.resetDraft();
-  for (const range of ctl.draft.value.categories) {
-    if (!AI_TASK_CATEGORY_META[range.category].hasWindow) continue;
-    ctl.setCategoryEnabled(range.category, preset.categories.includes(range.category));
-  }
-  ctl.setWindowDays(preset.days - 1);
-  for (const category of preset.categories) if (daysOf(category) !== preset.days) ctl.setCategoryDays(category, daysOf(category) - 1);
-  if (preset.detail) ctl.setDetailLevel(preset.detail);
-  if (props.workout) ctl.setWorkoutSelected(props.workout.id, true);
-  const today = dayKey();
-  if (props.night && props.night.date < today) {
-    ctl.applyPicks(new Map(preset.categories.map((category) => [category, daysEndingOn(props.night!.date, daysOf(category))])), today);
-  }
-  ctl.setPrompt(text);
   void popover.value?.close();
-  armPageMorph(sourceCard(), '/ai');
-  await router.push('/ai');
+  await launchAsk({
+    preset,
+    prompt: text,
+    workoutId: props.workout?.id ?? null,
+    nightDate: props.night?.date ?? null,
+    sourceEl: sourceCard(),
+  });
 };
 </script>
 
 <template>
-  <button v-if="shown" ref="button" type="button" :disabled="busy" :class="['ask-ai', { lit: !direct && (direction === 'above' || direction === 'below'), open: expandedNow }]" :title="a.ask" :aria-label="a.askTitle(label)"
+  <button v-if="shown" ref="button" type="button" :disabled="busy" :class="['ask-ai', { lit: !direct && (direction === 'above' || direction === 'below' || !!signal), open: expandedNow }]" :title="a.ask" :aria-label="a.askTitle(label)"
     aria-haspopup="dialog" :aria-expanded="expandedNow" @click="onPress">
     <Icon name="spark" :size="15" /><span>{{ a.ask }}</span>
   </button>

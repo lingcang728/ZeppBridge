@@ -21,6 +21,20 @@ const messages = defineMessages(
     workoutReview: (label: string) => `这次${label}练得怎么样？`,
     workoutRecovery: (label: string) => `这次${label}之后恢复得够吗？`,
     workoutNext: (label: string) => `下一次${label}该怎么安排？`,
+    workoutDrift: (pct: string, onsetKm: number | null) =>
+      onsetKm != null
+        ? `这次跑从第 ${onsetKm} 公里起心率明显上漂（稳态漂移 ${pct}%），请对照当天湿热、起伏坡度、昨晚睡眠和近两周负荷，拆解主要原因并给下一次长距离的配速与补给建议。`
+        : `这次跑后半程心率明显上漂（稳态漂移 ${pct}%），请对照当天湿热、起伏坡度、昨晚睡眠和近两周负荷，拆解主要原因并给下一次的配速与补给建议。`,
+    workoutCadenceLock: (startKm: number | null, endKm: number | null) =>
+      startKm != null && endKm != null
+        ? `第 ${startKm === endKm ? startKm : `${startKm}–${endKm}`} 公里心率疑似被步频锁住，帮我剔除这段异常心率后重新评估真实强度，并看看这次训练整体表现。`
+        : `这次有片段心率疑似被步频锁住，帮我剔除异常段后重新评估真实强度，并看看这次训练整体表现。`,
+    workoutIntervalFade: (pct: string) => `这堂间歇课后半组配速掉了 ${pct}%，帮我结合近期恢复状态和起跑配速，判断是前面冲太快还是累积疲劳，下次怎么调整。`,
+    signalDriftBadge: (pct: string, onsetKm: number | null) =>
+      onsetKm != null ? `第 ${onsetKm} 公里起心率漂移 ${pct}%` : `心率漂移 ${pct}%`,
+    signalCadenceBadge: '疑似步频锁',
+    signalFadeBadge: (pct: string) => `后半组掉速 ${pct}%`,
+    signalAskAction: '问 AI 原因',
     sleepHint: '选一个问题开个头：会新开一个任务，带上这一晚和之前两周的睡眠、恢复，问题已经填好，交出去之前还能改。',
     sleepNight: '这一晚睡得怎么样？',
     sleepRecovery: '睡了这一晚，身体恢复过来了吗？',
@@ -49,6 +63,20 @@ const messages = defineMessages(
     workoutReview: (label: string) => `How did this ${label} go?`,
     workoutRecovery: (label: string) => `Did I recover enough after this ${label}?`,
     workoutNext: (label: string) => `How should I plan my next ${label}?`,
+    workoutDrift: (pct: string, onsetKm: number | null) =>
+      onsetKm != null
+        ? `Heart rate drifted noticeably from km ${onsetKm} onward (${pct}% steady drift). Compare heat/humidity, hills, last night’s sleep, and recent load to explain why and suggest pacing or fueling tweaks for next time.`
+        : `Heart rate drifted noticeably in the second half (${pct}% steady drift). Compare heat/humidity, hills, last night’s sleep, and recent load to explain why and suggest pacing or fueling tweaks for next time.`,
+    workoutCadenceLock: (startKm: number | null, endKm: number | null) =>
+      startKm != null && endKm != null
+        ? `Heart rate around km ${startKm === endKm ? startKm : `${startKm}–${endKm}`} looks like optical cadence lock. Re-evaluate the true effort without that stretch and review how the run went overall.`
+        : `Part of the heart rate looks like optical cadence lock. Re-evaluate the true effort without that stretch and review how the run went overall.`,
+    workoutIntervalFade: (pct: string) => `Later interval reps faded by ${pct}%. Looking at my opening pace and recent recovery, was it going out too fast or accumulated fatigue—and how should I pace next time?`,
+    signalDriftBadge: (pct: string, onsetKm: number | null) =>
+      onsetKm != null ? `HR drift ${pct}% from km ${onsetKm}` : `HR drift ${pct}%`,
+    signalCadenceBadge: 'Possible cadence lock',
+    signalFadeBadge: (pct: string) => `Late reps faded ${pct}%`,
+    signalAskAction: 'Ask AI why',
     sleepHint: 'Pick a question to start: it opens a new task with this night and the two weeks of sleep and recovery before it, with the question filled in. You can still edit it before sending.',
     sleepNight: 'How did I sleep this night?',
     sleepRecovery: 'Did this night of sleep get me recovered?',
@@ -77,6 +105,20 @@ const messages = defineMessages(
     workoutReview: (label: string) => `¿Qué tal fue este ${label}?`,
     workoutRecovery: (label: string) => `¿Me recuperé lo suficiente después de este ${label}?`,
     workoutNext: (label: string) => `¿Cómo planifico mi próximo ${label}?`,
+    workoutDrift: (pct: string, onsetKm: number | null) =>
+      onsetKm != null
+        ? `La FC subió con claridad desde el km ${onsetKm} (deriva estable de ${pct}%). Contrasta calor/humedad, desnivel, sueño y carga reciente para explicar la causa y ajustar ritmo o hidratación.`
+        : `La FC subió con claridad en la segunda mitad (deriva estable de ${pct}%). Contrasta calor/humedad, desnivel, sueño y carga reciente para explicar la causa y ajustar ritmo o hidratación.`,
+    workoutCadenceLock: (startKm: number | null, endKm: number | null) =>
+      startKm != null && endKm != null
+        ? `La FC cerca del km ${startKm === endKm ? startKm : `${startKm}–${endKm}`} parece bloqueo de cadencia. Reevalúa el esfuerzo real sin ese tramo.`
+        : `Parte de la FC parece bloqueo de cadencia. Reevalúa el esfuerzo real sin ese tramo.`,
+    workoutIntervalFade: (pct: string) => `Las últimas series cayeron un ${pct}%. Con mi ritmo inicial y recuperación reciente, ¿salí demasiado rápido o hay fatiga acumulada?`,
+    signalDriftBadge: (pct: string, onsetKm: number | null) =>
+      onsetKm != null ? `Deriva FC ${pct}% desde km ${onsetKm}` : `Deriva FC ${pct}%`,
+    signalCadenceBadge: 'Posible bloqueo de cadencia',
+    signalFadeBadge: (pct: string) => `Series finales −${pct}%`,
+    signalAskAction: 'Preguntar a IA',
     sleepHint: 'Elige una pregunta para empezar: abre una tarea nueva con esta noche y las dos semanas de sueño y recuperación anteriores, con la pregunta ya escrita. Puedes editarla antes de enviarla.',
     sleepNight: '¿Qué tal dormí esta noche?',
     sleepRecovery: '¿Me recuperé con esta noche de sueño?',

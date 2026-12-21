@@ -411,6 +411,7 @@ defineExpose({ focusCard: (id: string) => stage.focusCard(id) });
       </div>
     </header>
 
+    <slot name="banner" />
     <div class="stage-ruler" ref="ruler" aria-hidden="true"></div>
     <div ref="canvas" class="stage-canvas" :style="{ height: `${Math.max(layout.canvasH, heldH)}px` }" @pointermove="onCanvasMove" @pointerleave="peek(false)">
       <div v-if="layout.tabs.length" class="group-tabs" role="tablist" :aria-label="t.groupTabs" :style="{ height: `${TAB_H - 8}px` }">

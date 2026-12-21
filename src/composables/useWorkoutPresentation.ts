@@ -8,11 +8,14 @@ import { hrZoneColor } from '../lib/metricTone';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { formatDistance, formatNumber, isFiniteNumber } from '../lib/format';
 import { formatPaceSeconds } from '../lib/metricSeries';
-import { elevationUnitLabel, paceAxisLabel, paceMinutesPerBigUnit, paceUnitLabel, speedUnitLabel, toElevation, toSpeed } from '../lib/units';
+import { bodyHeightUnitLabel, elevationUnitLabel, paceAxisLabel, paceMinutesPerBigUnit, paceUnitLabel, speedUnitLabel, toBodyHeight, toElevation, toSpeed } from '../lib/units';
 import { deviceImageFor } from '../lib/deviceImages';
 import { distanceIsCredible, speedKmhFromPace, workoutTiming } from '../lib/workoutTiming';
 import { buildRouteCanvas } from '../lib/workoutRoute';
-import { chartStats, lineOption, paceSeconds, sampleSeries, type ChartBand, type ChartDetail, type ChartPoint } from '../lib/workoutCharts';
+import { chartStats, lineOption, paceSeconds, sampleSeries, type ChartBand, type ChartDetail, type ChartIntervalBand, type ChartPoint, type ChartSplitBand } from '../lib/workoutCharts';
+import { analyzeSteadyDrift, buildFocusTimeSpans, buildRhythmModel, detectCadenceLock, summarizeWorkoutSignal } from '../lib/workoutSignals';
+import type { WorkoutFocusSpan } from './useWorkoutFocusSpan';
+import { useSegmentsText } from '../components/workout/segments.i18n';
 import { elevationAxis, paceAxis } from '../lib/chartAxis';
 import { consistentAverage, paceProfile } from '../lib/paceProfile';
 import { slopeShare } from '../lib/elevationProfile';
@@ -44,6 +47,7 @@ export const useWorkoutPresentation = (
   displayType: Ref<string>,
 ) => {
   const t = useMessages(workoutDetailMessages);
+  const segText = useSegmentsText();
   const { appStatus } = useSyncController();
 
   const durationMinutes = computed(() => {
@@ -159,9 +163,9 @@ export const useWorkoutPresentation = (
         { label: hasPauses ? t.value.metricMovingPace : t.value.metricAvgPace, value: hasPauses ? paceText(timing.value!.movingPace) : resolvedPace, ...glyphFields(WORKOUT_GLYPH.pace) },
         ...(hasPauses ? [{ label: t.value.metricElapsedPace, value: paceText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
       ]),
-      /* 步频、步幅：用手表的运动总结（和 Zepp 首屏同一个数），没有才拿逐点均值；都没有就不占格。 */
+      /* 步频、步幅：用手表的运动总结（和 Zepp 首屏同一个数），没有才拿逐点均值；都没有就不占格。步幅跟随公制/英制（cm / in）。 */
       ...(!cycling.value && isFiniteNumber(footCadence.value) ? [{ label: t.value.decodedAvgCadence, value: numberValue(footCadence.value), unit: 'spm', ...glyphFields(WORKOUT_GLYPH.cadence) } as HeroMetric] : []),
-      ...(!cycling.value && isFiniteNumber(footStride.value) ? [{ label: t.value.decodedAvgStride, value: numberValue(footStride.value), unit: 'cm', ...glyphFields(WORKOUT_GLYPH.stride) } as HeroMetric] : []),
+      ...(!cycling.value && isFiniteNumber(footStride.value) ? [{ label: t.value.decodedAvgStride, value: numberValue(toBodyHeight(footStride.value)), unit: bodyHeightUnitLabel(), ...glyphFields(WORKOUT_GLYPH.stride) } as HeroMetric] : []),
       { label: t.value.metricAscent, value: isFiniteNumber(gain) ? numberValue(toElevation(gain)) : t.value.notProvided, unit: isFiniteNumber(gain) ? elevationUnitLabel() : undefined, ...glyphFields(WORKOUT_GLYPH.ascent) },
       { label: 'VO₂ Max', value: numberValue(item.vo2max), tone: 'sleep', icon: 'vo2-max' },
       { label: t.value.metricTrainingLoad, value: numberValue(item.training_load), tone: 'training', icon: 'training-load' },
@@ -205,6 +209,34 @@ export const useWorkoutPresentation = (
     // 配速：剔除暂停与停顿 / 飘点后的最快、最慢和主体范围；平均 = 距离 ÷ 运动时间（和概要卡同一个数）。
     return { heart, pace, altitude, cadence, pauses, profile: paceProfile(pace, pauses) };
   });
+  const cadenceLocks = computed(() => detectCadenceLock(series.value?.samples ?? [], series.value?.pauses ?? []));
+  const hasIntervalCourse = computed(() => Boolean(series.value?.intervals?.reps?.length || series.value?.laps?.some((lap) => lap.stats?.kind)));
+  const steadyDrift = computed(() => analyzeSteadyDrift(
+    series.value?.splits ?? [],
+    series.value?.samples ?? [],
+    series.value?.pauses ?? [],
+    cadenceLocks.value,
+    hasIntervalCourse.value,
+  ));
+  const rhythmModel = computed(() => buildRhythmModel(
+    series.value?.splits ?? [],
+    series.value?.laps ?? [],
+    series.value?.intervals,
+    steadyDrift.value?.onsetKm ?? null,
+  ));
+  const askSignal = computed(() => summarizeWorkoutSignal(
+    series.value?.splits ?? [],
+    series.value?.intervals,
+    steadyDrift.value,
+    cadenceLocks.value,
+    workout.value?.cloud_summary?.weather,
+  ));
+  const driftTip = computed(() => (
+    steadyDrift.value && steadyDrift.value.onsetKm != null
+      ? segText.value.driftOnsetTip(steadyDrift.value.onsetKm, steadyDrift.value.decouplingPct.toFixed(1))
+      : null
+  ));
+
   const chartCards = computed(() => {
     const { heart, pace, altitude: rawAltitude, cadence, pauses, profile } = chartData.value;
     const palette = chartPalette.value;
@@ -244,11 +276,80 @@ export const useWorkoutPresentation = (
       ...(isFiniteNumber(loss) ? [{ label: t.value.decodedDescent, value: numberValue(toElevation(loss)) }] : []),
       ...altitudeBase,
     ] : null;
+    const intervalBands = ((): ChartIntervalBand[] | undefined => {
+      const laps = (series.value?.laps ?? []).filter((lap) => lap.stats?.kind);
+      if (!laps.length) return undefined;
+      const repByLap = new Map<number, number>();
+      const recByLap = new Map<number, number>();
+      (series.value?.intervals?.reps ?? []).forEach((rep, idx) => {
+        repByLap.set(rep.lap_index, idx);
+        if (rep.recovery) recByLap.set(rep.recovery.lap_index, idx);
+      });
+      const list: ChartIntervalBand[] = [];
+      for (const lap of laps) {
+        const start = Date.parse(lap.start_time);
+        const end = Date.parse(lap.end_time);
+        const kind = lap.stats?.kind;
+        if (!kind || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+        const repIndex = repByLap.get(lap.index);
+        const recoveryOf = recByLap.get(lap.index);
+        const secs = lap.stats?.moving_ms != null ? lap.stats.moving_ms / 1000 : lap.duration_seconds;
+        const paceS = lap.stats?.pace_s_per_km ?? (secs > 0 && lap.distance_m > 0 ? (secs * 1000) / lap.distance_m : null);
+        const paceStr = lap.distance_m >= 20 && paceS ? formatPaceSeconds(paceS) : undefined;
+        const baseLabel = segText.value.kind[kind];
+        list.push({
+          lapIndex: lap.index,
+          start,
+          end,
+          kind,
+          label: repIndex != null ? `${baseLabel} #${repIndex + 1}` : baseLabel,
+          pace: paceStr,
+          repIndex,
+          recoveryOf,
+        });
+      }
+      return list.length ? list : undefined;
+    })();
+    const splitBands: ChartSplitBand[] | undefined = (series.value?.splits ?? []).length
+      ? (series.value?.splits ?? [])
+        .map((split) => {
+          const start = Date.parse(split.start_time);
+          const end = Date.parse(split.end_time);
+          const moving = split.moving_seconds ?? split.duration_seconds;
+          const paceS = split.pace_min_per_km != null ? split.pace_min_per_km * 60 : moving > 0 && split.distance_m > 0 ? (moving * 1000) / split.distance_m : null;
+          return {
+            label: segText.value.kmIndex(split.index),
+            start,
+            end,
+            pace: paceS ? formatPaceSeconds(paceS) : undefined,
+          };
+        })
+        .filter((b) => Number.isFinite(b.start) && Number.isFinite(b.end) && b.end > b.start)
+      : undefined;
+    const driftOnset = steadyDrift.value && steadyDrift.value.onsetKm != null && steadyDrift.value.onsetTimeMs != null
+      ? { km: steadyDrift.value.onsetKm, timeMs: steadyDrift.value.onsetTimeMs, label: segText.value.driftMarker(steadyDrift.value.onsetKm) }
+      : null;
+    const locks = cadenceLocks.value.length ? cadenceLocks.value : undefined;
+    const pauseClock = (secs: number) => {
+      const whole = Math.round(secs);
+      return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+    };
+    const pauseBands = pauses.length
+      ? pauses.map((p) => ({ start: p.start, end: p.end, label: segText.value.pauseHint(pauseClock((p.end - p.start) / 1000)) }))
+      : undefined;
+    // 统一整场时间轴边界，保证 ECharts connect 跨图同步竖线完全对齐。
+    const allTimes = [heart, paceChart, altitude, cadence].flatMap((list) => (list.length ? [list[0]!.t, list[list.length - 1]!.t] : []));
+    const timeBounds = allTimes.length >= 2 ? { min: Math.min(...allTimes), max: Math.max(...allTimes) } : null;
+    const focusSpans: WorkoutFocusSpan[] = buildFocusTimeSpans(
+      series.value?.splits ?? [],
+      series.value?.laps ?? [],
+      series.value?.intervals,
+    );
     return [
-      { key: 'heart', title: t.value.chartHeart, unit: 'bpm', option: lineOption(heart, { color: s.heart, unit: 'bpm', palette }), detail: { color: s.heart, palette, bands, zoneColor: zoneColorOf, pauses } as ChartDetail, stats: statSummary(heart, true), zoneShare, icon: 'heart-rate' as DesignIconName, tone: 'heart' as GlyphTone },
-      { key: 'pace', title: t.value.chartPace, unit: paceAxisLabel(), option: lineOption(paceChart, { color: s.pace, unit: paceAxisLabel(), palette, inverse: true, format: paceSeconds, axis: paceRange, average: isFiniteNumber(paceAvg) ? toChart(paceAvg) : null, highlights: paceExtremes }), detail: { color: s.pace, palette, format: paceSeconds, pauses, extremes: paceExtremes } as ChartDetail, stats: paceStats, icon: WORKOUT_GLYPH.pace.icon, tone: WORKOUT_GLYPH.pace.tone },
-      { key: 'altitude', title: t.value.chartAltitude, unit: elevationUnitLabel(), option: lineOption(altitude, { color: s.altitude, unit: elevationUnitLabel(), palette, axis: elevationAxis(altitude.map((p) => p.v), toElevation(ALTITUDE_MIN_SPAN_M)) }), detail: { color: s.altitude, palette } as ChartDetail, stats: altitudeStats, slope: slope.value, icon: 'health-watch' as DesignIconName, tone: 'altitude' as GlyphTone },
-      { key: 'cadence', title: t.value.chartCadence, unit: 'spm', option: lineOption(cadence, { color: s.cadence, unit: 'spm', palette }), detail: { color: s.cadence, palette } as ChartDetail, stats: statSummary(cadence), icon: 'steps' as DesignIconName, tone: 'activity' as GlyphTone },
+      { key: 'heart', title: t.value.chartHeart, unit: 'bpm', option: lineOption(heart, { color: s.heart, unit: 'bpm', palette, intervals: intervalBands, splits: splitBands, pauses: pauseBands, cadenceLocks: locks, cadenceLockLabel: segText.value.cadenceLockHint, timeBounds }), detail: { color: s.heart, palette, bands, zoneColor: zoneColorOf, pauses, intervalBands, driftOnset, cadenceLocks: locks } as ChartDetail, stats: statSummary(heart, true), zoneShare, focusSpans, icon: 'heart-rate' as DesignIconName, tone: 'heart' as GlyphTone },
+      { key: 'pace', title: t.value.chartPace, unit: paceAxisLabel(), option: lineOption(paceChart, { color: s.pace, unit: paceAxisLabel(), palette, inverse: true, format: paceSeconds, axis: paceRange, average: isFiniteNumber(paceAvg) ? toChart(paceAvg) : null, highlights: paceExtremes, intervals: intervalBands, splits: splitBands, pauses: pauseBands, timeBounds }), detail: { color: s.pace, palette, format: paceSeconds, pauses, extremes: paceExtremes } as ChartDetail, stats: paceStats, focusSpans, icon: WORKOUT_GLYPH.pace.icon, tone: WORKOUT_GLYPH.pace.tone },
+      { key: 'altitude', title: t.value.chartAltitude, unit: elevationUnitLabel(), option: lineOption(altitude, { color: s.altitude, unit: elevationUnitLabel(), palette, axis: elevationAxis(altitude.map((p) => p.v), toElevation(ALTITUDE_MIN_SPAN_M)), intervals: intervalBands, splits: splitBands, pauses: pauseBands, timeBounds }), detail: { color: s.altitude, palette, pauses } as ChartDetail, stats: altitudeStats, slope: slope.value, focusSpans, icon: 'health-watch' as DesignIconName, tone: 'altitude' as GlyphTone },
+      { key: 'cadence', title: t.value.chartCadence, unit: 'spm', option: lineOption(cadence, { color: s.cadence, unit: 'spm', palette, intervals: intervalBands, splits: splitBands, pauses: pauseBands, timeBounds }), detail: { color: s.cadence, palette, pauses } as ChartDetail, stats: statSummary(cadence), focusSpans, icon: 'steps' as DesignIconName, tone: 'activity' as GlyphTone },
     ].filter((card): card is typeof card & { option: NonNullable<typeof card.option> } => card.option !== null);
   });
 
@@ -324,5 +425,6 @@ export const useWorkoutPresentation = (
   return {
     durationMinutes, formatClock, workoutArt, deviceName, deviceImage, deviceKind,
     heroMetrics, routeCanvas, chartCards, hrZones, decodedMetrics, syncBadge, slope,
+    rhythmModel, steadyDrift, askSignal, driftTip,
   };
 };

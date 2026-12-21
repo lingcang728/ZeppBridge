@@ -159,6 +159,15 @@ export const toBodyHeight = (centimetres: number): number =>
   imperial() ? centimetres / CENTIMETRES_PER_INCH : centimetres;
 
 /**
+ * 气温（绝对温度）：°C → °C 或 °F。
+ * 与下方 `toTemperatureDelta`（相对基线偏移）分开，避免把温差误加 32。
+ */
+export const toTemperature = (celsius: number): number => (imperial() ? celsius * 1.8 + 32 : celsius);
+
+/** 气温的单位名：`°C` / `°F`。 */
+export const temperatureUnitLabel = (): string => (imperial() ? '°F' : '°C');
+
+/**
  * 温度**差**：°C → °C 或 °F。皮温存的是相对基线的偏移，差值换算只乘 1.8、不加 32——
  * 加了 32 就把「比平时高 0.2 度」变成了「32.4 °F」。
  */

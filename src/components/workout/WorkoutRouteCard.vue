@@ -13,6 +13,7 @@ import GlyphTile from '../GlyphTile.vue';
 import SegmentTrack, { type SegmentItem } from '../SegmentTrack.vue';
 import { trackPointAt, type RouteCanvas } from '../../lib/workoutRoute';
 import { routeCursor, setRouteCursor } from '../../composables/useRouteCursor';
+import { workoutFocusSpan } from '../../composables/useWorkoutFocusSpan';
 import { afterMotion } from '../../lib/motion/budget';
 import { allowMapAlways, initialRouteMode, mapAlwaysAllowed, rememberRouteMode, type RouteViewMode } from '../../lib/mapTiles';
 import { useMessages } from '../../i18n';
@@ -31,6 +32,27 @@ let allowedThisPage = false;
 
 /** 图表悬停那一刻在路线上的位置；没在指图表、或那一刻没有轨迹（暂停、丢信号）时为 null。 */
 const cursorPoint = computed(() => (props.canvas ? trackPointAt(props.canvas.track, routeCursor.value) : null));
+/** 分段/节奏条悬停或锁定时，把对应时间段的路线拼成一条高亮路径。 */
+const focusPath = computed(() => {
+  const span = workoutFocusSpan.value;
+  const track = props.canvas?.track;
+  if (!span || !track?.length) return '';
+  let d = '';
+  let drawing = false;
+  for (const pt of track) {
+    if (pt.t < span.start || pt.t > span.end || pt.paused) {
+      drawing = false;
+      continue;
+    }
+    if (!drawing || pt.connected === false) {
+      d += `M${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+      drawing = true;
+    } else {
+      d += `L${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+    }
+  }
+  return d;
+});
 /* 地图等切页的形变落地再建：建图、量尺寸、画轨迹、解码瓦片都压在主线程上，飞到一半画面会停住。 */
 const settled = ref(false);
 afterMotion(() => { settled.value = true; });
@@ -109,8 +131,10 @@ const onConsentKey = (event: KeyboardEvent) => {
       <div v-if="mode === 'local' || !settled" class="route-canvas-texture" aria-hidden="true"></div>
       <svg v-if="mode === 'local'" class="route-svg" :viewBox="canvas.viewBox" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="t.routeSvgAria">
         <path v-for="(road, index) in canvas.ghosts" :key="`ghost-${index}`" class="ghost-road" :d="road.d" fill="none" :stroke-opacity="road.opacity" />
-        <path class="route-glow" :d="canvas.glow" fill="none" />
-        <path v-for="(segment, index) in canvas.segments" :key="`${segment.d}-${index}`" :d="segment.d" fill="none" :stroke="segment.color" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path class="route-glow" :class="{ dimmed: !!focusPath }" :d="canvas.glow" fill="none" />
+        <path v-for="(segment, index) in canvas.segments" :key="`${segment.d}-${index}`" :class="{ dimmed: !!focusPath }" :d="segment.d" fill="none" :stroke="segment.color" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path v-if="focusPath" class="route-focus-glow" :d="focusPath" fill="none" aria-hidden="true" />
+        <path v-if="focusPath" class="route-focus-line" :d="focusPath" fill="none" aria-hidden="true" />
         <circle class="route-dot start" :cx="canvas.start.x" :cy="canvas.start.y" r="8" />
         <circle class="route-dot end" :cx="canvas.end.x" :cy="canvas.end.y" r="8" />
         <path class="route-end-mark" :transform="`translate(${canvas.end.x} ${canvas.end.y})`" d="M-3.6-3.6 3.6 3.6 M3.6-3.6-3.6 3.6" />
@@ -177,7 +201,10 @@ const onConsentKey = (event: KeyboardEvent) => {
 .route-svg { position: absolute; inset: 10px 10px 42px; display: block; width: calc(100% - 20px); height: calc(100% - 52px); }
 .has-notice .route-svg { top: 48px; height: calc(100% - 90px); }
 .ghost-road { stroke: color-mix(in srgb, var(--accent) 70%, var(--ink)); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.route-glow { stroke: color-mix(in srgb, var(--accent) 24%, transparent); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.route-glow { stroke: color-mix(in srgb, var(--accent) 24%, transparent); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; transition: opacity 160ms ease; }
+.route-svg path.dimmed { opacity: .24; transition: opacity 160ms ease; }
+.route-focus-glow { stroke: color-mix(in srgb, var(--pace) 42%, transparent); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+.route-focus-line { stroke: var(--pace); stroke-width: 6.4; stroke-linecap: round; stroke-linejoin: round; }
 .route-dot { stroke: var(--mat-inset); stroke-width: 2; }
 .route-dot.start { fill: var(--route-mint); }
 .route-dot.end { fill: var(--route-coral); }

@@ -1,103 +1,255 @@
 <script setup lang="ts">
 /**
- * 「同一课程」卡：同一份课表（课程名一样）练过的几次，快段平均配速和恢复时心率回落各一条折线，本次那一点加大。
- * 配速越往上越快，回落越往上越多——两条线都是「往上 = 变好」。次数多了只给首、末和本次标数，挨着本次的让位。
- * 按卡的实际宽度画（不等比缩放），字始终是界面字号。
+ * 「同一课程」卡：同课程名历次训练的快段均速与恢复心率回落。
+ * 改用全站统一的 ECharts（VChart + chartPalette），宽屏双列并排，悬停展示毛玻璃读数，
+ * 点击任意历史数据点直接跳转到对应训练详情。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import GlyphTile from '../GlyphTile.vue';
 import type { CourseSession } from '../../types';
-import { formatPaceSeconds } from '../../lib/metricSeries';
+import { CHART_THEME, VChart, chartPalette } from '../../lib/echartsSetup';
+import { paceSecondsPerBigUnit, paceUnitLabel } from '../../lib/units';
 import { intlLocale } from '../../i18n';
 import { useSegmentsText } from './segments.i18n';
+import { useCompareText } from './compare.i18n';
 
 const props = defineProps<{ sessions: CourseSession[]; workoutId: string }>();
+const emit = defineEmits<{ compare: [workoutId: string, origin?: HTMLElement | null] }>();
+const router = useRouter();
 const t = useSegmentsText();
+const ct = useCompareText();
 
-const root = ref<HTMLElement | null>(null);
-const width = ref(320);
-let sizer: ResizeObserver | null = null;
-onMounted(() => {
-  if (!root.value || typeof ResizeObserver === 'undefined') return;
-  sizer = new ResizeObserver(([entry]) => { if (entry) width.value = Math.max(220, entry.contentRect.width); });
-  sizer.observe(root.value);
-});
-onBeforeUnmount(() => sizer?.disconnect());
-const EDGE = 26;
-/** 标签之间至少隔这么宽，不然让给本次那一点。 */
-const LABEL_ROOM = 58;
+const dayShort = (iso: string) => new Intl.DateTimeFormat(intlLocale(), { month: 'numeric', day: 'numeric' }).format(new Date(iso));
+const dayFull = (iso: string) => new Intl.DateTimeFormat(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(iso));
+const formatAxisPace = (secondsPerBigUnit: number) => {
+  const total = Math.round(secondsPerBigUnit);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
 
-const day = (iso: string) => new Intl.DateTimeFormat(intlLocale(), { month: 'numeric', day: 'numeric' }).format(new Date(iso));
+interface CourseChart {
+  key: string;
+  title: string;
+  currentText: string;
+  tone: string;
+  ids: string[];
+  option: Record<string, unknown>;
+}
 
-interface Line { key: string; title: string; tone: string; path: string; points: { x: number; y: number; label: string; date: string; current: boolean; show: boolean }[] }
-const line = (key: string, title: string, tone: string, values: (number | undefined)[], format: (value: number) => string, higherIsBetter: boolean): Line | null => {
-  const rows = props.sessions.map((session, index) => ({ session, index, value: values[index] })).filter((row): row is typeof row & { value: number } => row.value != null);
+const buildChart = (
+  key: string,
+  title: string,
+  tone: string,
+  extract: (session: CourseSession) => number | undefined,
+  formatValue: (value: number) => string,
+  unit: string,
+  inverse: boolean,
+): CourseChart | null => {
+  const rows = props.sessions
+    .map((session) => ({ session, raw: extract(session) }))
+    .filter((row): row is { session: CourseSession; raw: number } => row.raw != null && Number.isFinite(row.raw));
   if (rows.length < 2) return null;
-  const lo = Math.min(...rows.map((row) => row.value));
-  const hi = Math.max(...rows.map((row) => row.value));
-  const pad = (hi - lo) * 0.25 || 1;
-  const span = width.value - EDGE * 2;
-  const step = span / (rows.length - 1);
-  const every = step >= LABEL_ROOM;
-  const currentX = rows.findIndex((row) => row.session.workout_id === props.workoutId);
-  const points = rows.map((row, index) => {
-    const share = (row.value - lo + pad) / (hi - lo + pad * 2);
-    const current = index === currentX;
-    const x = EDGE + index * step;
-    const edge = index === 0 || index === rows.length - 1;
-    const clear = currentX < 0 || current || Math.abs(index - currentX) * step >= LABEL_ROOM;
+
+  const palette = chartPalette.value;
+  const current = rows.find((row) => row.session.workout_id === props.workoutId);
+  const currentText = current ? formatValue(current.raw) : formatValue(rows[rows.length - 1]!.raw);
+  const labels = rows.map((row) => (row.session.workout_id === props.workoutId ? t.value.courseThis : dayShort(row.session.start_time)));
+
+  const data = rows.map((row) => {
+    const isCurrent = row.session.workout_id === props.workoutId;
     return {
-      x,
-      y: 74 - (higherIsBetter ? share : 1 - share) * 56,
-      label: format(row.value),
-      date: current ? t.value.courseThis : day(row.session.start_time),
-      current,
-      show: current || (clear && (every || edge)),
+      value: row.raw,
+      workoutId: row.session.workout_id,
+      dateText: isCurrent ? `${t.value.courseThis} · ${dayFull(row.session.start_time)}` : dayFull(row.session.start_time),
+      symbol: 'circle',
+      symbolSize: isCurrent ? 9 : rows.length > 14 ? 4 : 5,
+      itemStyle: {
+        color: isCurrent ? palette.tooltipText : tone,
+        borderColor: isCurrent ? tone : palette.surface,
+        borderWidth: isCurrent ? 2.5 : 1.5,
+      },
     };
   });
-  return { key, title, tone, path: points.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(''), points };
+
+  const option = {
+    animation: false,
+    grid: { left: 6, right: 12, top: 14, bottom: 4, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      boundaryGap: false,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: palette.axis,
+        fontSize: 11.5,
+        interval: Math.max(0, Math.ceil(rows.length / 4) - 1),
+        showMinLabel: true,
+        showMaxLabel: true,
+      },
+      splitLine: { show: false },
+    },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      inverse,
+      splitNumber: 3,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: palette.axis,
+        fontSize: 11.5,
+        formatter: (value: number) => formatValue(value),
+      },
+      splitLine: { show: true, lineStyle: { color: palette.gridSoft, type: 'dashed' } },
+    },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      borderWidth: 1,
+      padding: [7, 11],
+      textStyle: { color: palette.tooltipText, fontSize: 13 },
+      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
+      axisPointer: { type: 'line', lineStyle: { color: palette.axis, width: 1, opacity: 0.45 } },
+      formatter: (params: Array<{ data?: { value: number; dateText: string } }>) => {
+        const point = Array.isArray(params) ? params[0] : params;
+        const item = point?.data;
+        if (!item) return '';
+        return `<div style="display:grid;gap:2px;white-space:nowrap">`
+          + `<span style="opacity:.65;font-size:11.5px">${item.dateText}</span>`
+          + `<div style="display:flex;align-items:baseline;gap:6px">`
+          + `<span style="width:7px;height:7px;border-radius:50%;background:${tone}"></span>`
+          + `<b style="font-size:15px;font-weight:650;font-variant-numeric:tabular-nums">${formatValue(item.value)}</b>`
+          + (unit ? `<span style="opacity:.65;font-size:12px">${unit}</span>` : '')
+          + `</div></div>`;
+      },
+    },
+    series: [{
+      type: 'line',
+      data,
+      smooth: false,
+      showSymbol: true,
+      lineStyle: { width: 2, color: tone, join: 'round', cap: 'round' },
+      areaStyle: {
+        origin: inverse ? 'end' : 'start',
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [
+            { offset: 0, color: `${tone}30` },
+            { offset: 1, color: `${tone}00` },
+          ],
+        },
+      },
+      emphasis: { scale: 1.35 },
+    }],
+  };
+
+  return { key, title, currentText, tone, ids: rows.map((row) => row.session.workout_id), option };
 };
-const rowsDense = (item: Line) => item.points.length > 12;
-const lines = computed(() => [
-  line('pace', t.value.courseFast, 'var(--accent)', props.sessions.map((session) => session.fast_pace_s_per_km), formatPaceSeconds, false),
-  line('drop', t.value.courseDrop, 'var(--activity)', props.sessions.map((session) => session.recovery_drop_bpm), (value) => `↓${Math.round(value)}`, true),
-].filter((item): item is Line => item != null));
+
+const charts = computed(() => {
+  const s = chartPalette.value.series;
+  return [
+    buildChart(
+      'pace',
+      t.value.courseFast,
+      s.pace,
+      (session) => paceSecondsPerBigUnit(session.fast_pace_s_per_km),
+      formatAxisPace,
+      paceUnitLabel(),
+      true,
+    ),
+    buildChart(
+      'drop',
+      t.value.courseDrop,
+      s.training,
+      (session) => session.recovery_drop_bpm,
+      (value) => `↓${Math.round(value)}`,
+      'bpm',
+      false,
+    ),
+  ].filter((item): item is CourseChart => item != null);
+});
+
+const onPointClick = (params: { data?: unknown }) => {
+  const data = params?.data;
+  const target = data && typeof data === 'object' && 'workoutId' in data && typeof data.workoutId === 'string'
+    ? data.workoutId
+    : null;
+  if (target && target !== props.workoutId) {
+    emit('compare', target, null);
+  }
+};
+const latestPeerId = computed(() => {
+  for (let i = props.sessions.length - 1; i >= 0; i -= 1) {
+    if (props.sessions[i]!.workout_id !== props.workoutId) return props.sessions[i]!.workout_id;
+  }
+  return null;
+});
+const openLatestCompare = (event: MouseEvent) => {
+  if (latestPeerId.value) emit('compare', latestPeerId.value, event.currentTarget as HTMLElement | null);
+};
+void router;
 </script>
 
 <template>
-  <section ref="root" class="surface-card course-card" :aria-label="t.courseTitle(sessions.length)">
+  <section class="surface-card course-card" :aria-label="t.courseTitle(sessions.length)">
     <div class="section-head">
-      <GlyphTile name="training-load" tone="accent" :size="40" />
+      <GlyphTile name="training-load" tone="accent" :size="38" />
       <h2>{{ t.courseTitle(sessions.length) }}</h2>
+      <button v-if="latestPeerId" type="button" class="pill-button quiet compare-hint" @click="openLatestCompare">
+        {{ ct.courseCompareHint }}
+      </button>
     </div>
-    <div class="lines">
-      <figure v-for="item in lines" :key="item.key">
-        <figcaption>{{ item.title }}</figcaption>
-        <svg :viewBox="`0 0 ${width} 100`" :width="width" height="100" role="img" :aria-label="item.title">
-          <path :d="item.path" :style="{ stroke: item.tone }" />
-          <g v-for="(point, index) in item.points" :key="index">
-            <circle :cx="point.x" :cy="point.y" :r="point.current ? 6 : rowsDense(item) ? 3 : 4" :class="{ current: point.current }" :style="{ fill: point.current ? 'var(--ink)' : item.tone }" />
-            <text v-if="point.show" :x="point.x" :y="point.y - 11" class="value">{{ point.label }}</text>
-            <text v-if="point.show" :x="point.x" y="96" class="date" :class="{ current: point.current }">{{ point.date }}</text>
-          </g>
-        </svg>
-      </figure>
+    <div :class="['charts', { single: charts.length === 1 }]">
+      <div v-for="chart in charts" :key="chart.key" class="chart-pane">
+        <div class="pane-head">
+          <span class="pane-title">{{ chart.title }}</span>
+          <strong class="pane-value" :style="{ color: chart.tone }">{{ chart.currentText }}</strong>
+        </div>
+        <VChart
+          class="course-chart"
+          :key="CHART_THEME"
+          :theme="CHART_THEME"
+          :option="chart.option"
+          autoresize
+          role="img"
+          :aria-label="chart.title"
+          @click="onPointClick"
+        />
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.course-card { container-type: inline-size; padding: 22px; }
-.section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.section-head h2 { margin: 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.lines { display: grid; gap: 16px; }
-figure { margin: 0; }
-figcaption { margin-bottom: 4px; color: var(--muted); font-size: var(--fs-sm); }
-svg { display: block; max-width: 100%; overflow: visible; }
-path { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
-circle { stroke: var(--mat-card-solid, var(--surface)); stroke-width: 2; }
-text { font-family: 'Inter', var(--font-sans); text-anchor: middle; font-variant-numeric: tabular-nums; }
-.value { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
-.date { fill: var(--subtle); font-size: 11.5px; }
-.date.current { fill: var(--ink); font-weight: 600; }
+.course-card { container-type: inline-size; padding: 16px 18px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
+.compare-hint { margin-left: auto; font-size: var(--fs-xs); }
+
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.charts.single { grid-template-columns: minmax(0, 1fr); }
+.chart-pane {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px 8px;
+  border-radius: 12px;
+  background: var(--mat-inset);
+  box-shadow: var(--mat-inset-shadow);
+}
+.pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pane-title { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.pane-value { font-family: 'Inter', var(--font-sans); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.course-chart { width: 100%; height: 136px; cursor: pointer; }
+
+@container (max-width: 600px) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

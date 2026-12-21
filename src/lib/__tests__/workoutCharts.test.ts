@@ -118,6 +118,26 @@ describe('withDetail', () => {
     expect(areas.data).toEqual([[expect.objectContaining({ xAxis: 60_000 }), { xAxis: 120_000 }]]);
     expect((lg.series[0].markPoint as { data: unknown[] }).data).toEqual([expect.objectContaining({ coord: [0, 121], value: 121 }), expect.objectContaining({ coord: [60_000, 128], value: 128 })]);
   });
+
+  it('overlays subtle work interval bands and highlights active rep plus recovery', () => {
+    const intervalPalette = { ...palette, series: { heart: '#f0616a', pace: '#4aa8e8' } } as unknown as ChartPalette;
+    const intervalBands = [
+      { lapIndex: 1, start: 0, end: 60_000, kind: 'work' as const, label: '训练 #1', repIndex: 0 },
+      { lapIndex: 2, start: 60_000, end: 120_000, kind: 'recovery' as const, label: '恢复', recoveryOf: 0 },
+      { lapIndex: 3, start: 120_000, end: 180_000, kind: 'work' as const, label: '训练 #2', repIndex: 1 },
+    ];
+    const idle = withDetail(base, 'lg', { color: '#f0616a', palette: intervalPalette, intervalBands }) as Rich;
+    const idleAreas = (idle.series[0].markArea as { data: Array<[{ xAxis?: number; name?: string }, { xAxis?: number }]> }).data;
+    // 默认态只画快段垂直微光带，不画恢复带免得画面发脏。
+    expect(idleAreas.map(([a]) => a.name)).toEqual(['1', '2']);
+
+    const focused = withDetail(base, 'lg', { color: '#f0616a', palette: intervalPalette, intervalBands }, 0) as Rich;
+    const focusedAreas = (focused.series[0].markArea as { data: Array<[{ xAxis?: number; itemStyle?: { color?: string } }, { xAxis?: number }]> }).data;
+    expect(focusedAreas).toHaveLength(3);
+    expect(focusedAreas[0][0].itemStyle?.color).toBe('#f0616a24');
+    expect(focusedAreas[1][0].xAxis).toBe(60_000);
+    expect(focusedAreas[1][0].itemStyle?.color).toBe('#4aa8e81c');
+  });
 });
 
 describe('fitTicks', () => {

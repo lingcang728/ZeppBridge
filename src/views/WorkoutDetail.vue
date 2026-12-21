@@ -6,7 +6,7 @@
  * 数据和动作在 composables/useWorkoutDetail.ts，显示计算在 useWorkoutPresentation.ts，力量训练的联动在
  * useStrengthDetail.ts，轨迹几何和图表配置在 lib/workoutRoute.ts、lib/workoutCharts.ts，各张卡在 components/workout/。
  * 有哪些卡由这里按数据决定：没有数据的卡直接不出现，不放空卡。 */
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import WorkoutTools from '../components/WorkoutTools.vue';
 import { workoutToolsMessages } from '../components/WorkoutTools.i18n';
@@ -25,7 +25,6 @@ import WorkoutHero from '../components/workout/WorkoutHero.vue';
 import WorkoutHrZonesCard from '../components/workout/WorkoutHrZonesCard.vue';
 import WorkoutSwimCard from '../components/workout/WorkoutSwimCard.vue';
 import WorkoutSegmentsCard from '../components/workout/WorkoutSegmentsCard.vue';
-import WorkoutIntervalsCard from '../components/workout/WorkoutIntervalsCard.vue';
 import WorkoutCourseCard from '../components/workout/WorkoutCourseCard.vue';
 import { useCourseHistory } from '../composables/useCourseHistory';
 import WorkoutHrRecovery from '../components/workout/WorkoutHrRecovery.vue';
@@ -36,7 +35,10 @@ import WorkoutStrengthMapCard from '../components/workout/WorkoutStrengthMapCard
 import WorkoutFeelCard from '../components/workout/WorkoutFeelCard.vue';
 import WorkoutProvenanceCard from '../components/workout/WorkoutProvenanceCard.vue';
 import WorkoutTrimDialog from '../components/workout/WorkoutTrimDialog.vue';
+import WorkoutCompareBar from '../components/workout/WorkoutCompareBar.vue';
+import FoldTransition from '../components/FoldTransition.vue';
 import { trimMessages } from '../components/workout/trim.i18n';
+import { useWorkoutOverlay } from '../composables/useWorkoutOverlay';
 import AskAiButton from '../components/ask/AskAiButton.vue';
 import { CARD_GLYPHS, WORKOUT_CARDS, type StageCard } from '../components/workout/workoutCards';
 import { stageMessages } from '../components/workout/stage/stage.i18n';
@@ -54,6 +56,7 @@ import type { StrengthWorkoutDetail } from '../types';
 import { useMessages } from '../i18n';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { useRecordZoomOut } from '../composables/useRecordFocus';
+import { clearWorkoutFocusSpan } from '../composables/useWorkoutFocusSpan';
 import { localDay } from '../lib/album/album';
 import { workoutDetailMessages as messages } from './WorkoutDetail.i18n';
 
@@ -84,7 +87,10 @@ useRecordZoomOut({ kind: 'workouts', listName: 'WorkoutList', listPath: '/workou
 const {
   durationMinutes, formatClock, workoutArt, deviceName, deviceImage, deviceKind,
   heroMetrics, routeCanvas, chartCards, hrZones, decodedMetrics, syncBadge, slope,
+  rhythmModel, askSignal, driftTip,
 } = useWorkoutPresentation(workout, series, device, displayType);
+watch(workoutId, () => clearWorkoutFocusSpan());
+onBeforeUnmount(() => clearWorkoutFocusSpan());
 /* 海拔的出处说明挂在「累计爬升」那格的悬停提示上，不在页面里再占一行小字。 */
 const hasAltitude = computed(() => Boolean(series.value?.samples.some(sample => sample.altitude_m != null) || series.value?.summary.elevation_gain_m != null || workout.value?.elevation_gain_m != null));
 /* 爬升卡顶上的起伏概览：最低 / 最高取逐点海拔（和海拔图的统计同一份），累计上升 / 下降取记录汇总。 */
@@ -113,6 +119,8 @@ const strengthDetail = useStrengthDetail(strength);
 
 /* 同一课程的历次：带课程名的运动才去读；两次起才出卡。 */
 const courseSessions = useCourseHistory(workoutId, workout);
+const overlayCtl = useWorkoutOverlay({ workoutId, workout, series, insight, courseSessions });
+const openCompare = (targetId: string) => { overlayCtl.selectPeer(targetId); };
 const charts = computed(() => new Map(chartCards.value.map((card) => [`chart-${card.key}`, card])));
 const stageCards = computed<StageCard[]>(() => {
   const names = stageText.value.cards;
@@ -120,10 +128,9 @@ const stageCards = computed<StageCard[]>(() => {
   const put = (id: string, title: string, glyph = CARD_GLYPHS[id], rigid = false) => on.set(id, { title, icon: glyph.icon, tone: glyph.tone, ...(rigid ? { rigid } : {}) });
   put('summary', names.summary, { ...CARD_GLYPHS.summary, icon: workoutArt.value });
   if (insightLoading.value || insightError.value || insight.value?.supported) put('insight', names.insight);
-  /* 分段：公里分段、间歇段、两圈以上的计圈，有一种就出（泳池的趟在游泳卡里）。 */
+  /* 分段：公里分段、间歇段、两圈以上的计圈，有一种就出（泳池的趟在游泳卡里）。快段与恢复已并入心率卡。 */
   const laps = series.value?.laps ?? [];
   if ((series.value?.splits.length ?? 0) > 0 || laps.some((lap) => lap.stats?.kind) || laps.filter((lap) => !lap.stats?.kind && !lap.pool).length > 1) put('segments', names.segments);
-  if (series.value?.intervals) put('intervals', names.intervals);
   if (courseSessions.value.length > 1) put('course', names.course);
   if (series.value?.strength) {
     put('strength-sets', names['strength-sets']);
@@ -133,12 +140,11 @@ const stageCards = computed<StageCard[]>(() => {
   if (routeExpected.value) put('route', names.route, { ...CARD_GLYPHS.route, icon: workoutArt.value === 'outdoor-cycling' ? 'outdoor-cycling' : 'outdoor-run' }, !routeCanvas.value);
   if (series.value?.climbs) put('climbs', names.climbs);
   for (const [id, card] of charts.value) put(id, card.title, { icon: card.icon, tone: card.tone });
-  /* 心率、心率区间、你的感受合成一张心率卡（区间画在图下，感受接在最底下）；没有心率图才各自单独一张。 */
+  /* 心率卡只保留纯生理心率（曲线 + 间歇快段与恢复 + 区间 + 结束后回落）；「你的感受」拆回独立卡片，避免心率卡拖得又长又空。 */
   const heartCard = charts.value.has('chart-heart');
   if (hrZones.value && !heartCard) put('hr-zones', names['hr-zones']);
   if (seriesError.value || !chartCards.value.length) put('series-status', names['series-status']);
-  for (const id of ['decoded', 'export', 'provenance'] as const) put(id, names[id]);
-  if (!heartCard) put('feel', names.feel);
+  for (const id of ['decoded', 'export', 'feel', 'provenance'] as const) put(id, names[id]);
   return WORKOUT_CARDS.filter((id) => on.has(id)).map((id) => ({ id, ...on.get(id)! }));
 });
 const sport = computed(() => sportClass(displayType.value, !!series.value?.strength));
@@ -180,7 +186,23 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
             />
           </span>
           <WorkoutTools single :ids="[workout.workout_id]" @changed="hidden => hidden ? router.push('/workouts') : loadDetail()" />
-          <AskAiButton :workout="{ id: workout.workout_id, label: sportName }" :label="sportName" card=".workout-hero" />
+          <AskAiButton :workout="{ id: workout.workout_id, label: sportName }" :signal="askSignal" :label="sportName" card=".workout-hero" />
+        </template>
+        <template #banner>
+          <FoldTransition>
+            <WorkoutCompareBar
+              v-if="overlayCtl.activePeerId.value"
+              class="detail-compare-bar"
+              :primary="workout"
+              :peer="overlayCtl.peerWorkout.value"
+              :peers="overlayCtl.peers.value"
+              :overlay="overlayCtl.overlay.value"
+              :loading="overlayCtl.loading.value"
+              :load-failed="overlayCtl.loadFailed.value"
+              @select="overlayCtl.selectPeer"
+              @close="overlayCtl.selectPeer(null)"
+            />
+          </FoldTransition>
         </template>
 
         <template #summary>
@@ -196,18 +218,36 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         </template>
 
         <!-- 不支持这类运动的洞察时整张不出现：一张只会说「暂不支持」的卡片除了占地方和让人困惑之外没有别的作用。 -->
-        <template #insight><InsightCard :insight="insight" :loading="insightLoading" :error="insightError" /></template>
+        <template #insight><InsightCard :insight="insight" :loading="insightLoading" :error="insightError" @compare="openCompare" /></template>
         <template #strength-sets><WorkoutStrengthCard v-if="series?.strength" :strength="series.strength" :detail="strengthDetail" /></template>
         <template #strength-map><WorkoutStrengthMapCard :detail="strengthDetail" /></template>
-        <template #segments><WorkoutSegmentsCard :splits="series?.splits ?? []" :laps="series?.laps ?? []" :pauses="series?.pauses ?? []" :samples="series?.samples ?? []" /></template>
-        <template #intervals><WorkoutIntervalsCard v-if="series?.intervals" :intervals="series.intervals" /></template>
-        <template #course><WorkoutCourseCard :sessions="courseSessions" :workout-id="workoutId" /></template>
+        <template #segments><WorkoutSegmentsCard :splits="series?.splits ?? []" :laps="series?.laps ?? []" :intervals="series?.intervals ?? null" /></template>
+        <template #course><WorkoutCourseCard :sessions="courseSessions" :workout-id="workoutId" @compare="openCompare" /></template>
         <template #swim><WorkoutSwimCard :swim="workout.swim ?? null" :laps="series?.laps ?? []" /></template>
         <template #route><WorkoutRouteCard :canvas="routeCanvas" /></template>
         <template #climbs><WorkoutClimbsCard v-if="series?.climbs" :climbs="series.climbs" :cycling="workoutArt === 'outdoor-cycling'" :relief="relief" :slope="slope" /></template>
         <template v-for="[id, card] in charts" #[id]>
-          <WorkoutChartCard v-if="id === 'chart-heart'" :card="card"><WorkoutHrRecovery v-if="workout.heart_rate_recovery?.after.length" in-tail :recovery="workout.heart_rate_recovery" /><WorkoutFeelCard embedded :workout-id="workoutId" :memo="workout.memo" :writable="zeppWritable" @written="loadDetail" /></WorkoutChartCard>
-          <WorkoutChartCard v-else :card="card" />
+          <WorkoutChartCard
+            v-if="id === 'chart-heart'"
+            v-slot="{ compact }"
+            :card="card"
+            :rhythm="rhythmModel"
+            :drift-tip="driftTip"
+            :signal="askSignal"
+            :workout-id="workoutId"
+            :overlay-option="overlayCtl.overlayOptionFor(card.key)"
+            :compare-peers="overlayCtl.peers.value"
+            :active-compare-id="overlayCtl.activePeerId.value"
+            @select-compare="overlayCtl.selectPeer"
+          ><WorkoutHrRecovery v-if="workout.heart_rate_recovery?.after.length" in-tail :compact="compact" :recovery="workout.heart_rate_recovery" /></WorkoutChartCard>
+          <WorkoutChartCard
+            v-else
+            :card="card"
+            :overlay-option="overlayCtl.overlayOptionFor(card.key)"
+            :compare-peers="overlayCtl.peers.value"
+            :active-compare-id="overlayCtl.activePeerId.value"
+            @select-compare="overlayCtl.selectPeer"
+          />
         </template>
         <template #hr-zones><WorkoutHrZonesCard v-if="hrZones" :zones="hrZones" :recovery="workout?.heart_rate_recovery" /></template>
         <template #series-status><WorkoutSeriesStatusCard :error="seriesError" @retry="loadDetail" /></template>
@@ -248,5 +288,6 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
 .course-badge { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .trim-badge { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: var(--fs-xs); white-space: nowrap; }
 .type-correct { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--fs-xs); }
+.detail-compare-bar { margin-bottom: 10px; }
 .footnote { margin: 6px 0 0; }
 </style>

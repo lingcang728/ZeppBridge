@@ -18,9 +18,12 @@ import {
   toBigDistance,
 } from '../lib/units';
 import { insightCardMessages as messages } from './InsightCard.i18n';
+import { useCompareText } from './workout/compare.i18n';
 import { changeArrow, changeTone } from '../lib/changeTone';
+import { intlLocale } from '../i18n';
 
 const t = useMessages(messages);
+const ct = useCompareText();
 
 /* 不支持的原因按后端发来的码渲染。后端那份中文是给 CLI / MCP 的，
    它们的输出不跟界面语言走；界面不认识这个码时才回退到它。 */
@@ -41,6 +44,16 @@ const props = defineProps<{
   loading?: boolean;
   error?: string | null;
 }>();
+const emit = defineEmits<{ compare: [workoutId: string, origin?: HTMLElement | null] }>();
+const latestPeer = computed(() => props.insight?.baseline_included?.[0] ?? null);
+const latestPeerDate = computed(() => {
+  const iso = latestPeer.value?.start_time;
+  if (!iso) return '';
+  return new Intl.DateTimeFormat(intlLocale(), { month: 'numeric', day: 'numeric' }).format(new Date(iso));
+});
+const onComparePeer = (event: MouseEvent) => {
+  if (latestPeer.value) emit('compare', latestPeer.value.workout_id, event.currentTarget as HTMLElement | null);
+};
 /* 这里以前还有一枚「问 AI」和「带上前 7 天睡眠和恢复」开关，就地出 .md；和页头那枚各管一半，
    用户分不清（2026-10-28）。现在只留页头那一枚，三个问题都带上这次运动和前后几天的数据。 */
 
@@ -82,29 +95,29 @@ const paceFromSpeed = (metresPerSecond: number): string => {
   return `${Math.floor(seconds / 60)}'${String(seconds % 60).padStart(2, '0')}" ${paceUnitLabel()}`;
 };
 
-const driftRows = computed(() => {
+const driftSummary = computed(() => {
   const value = drift.value;
-  if (!value) return [];
-  return [
-    {
-      key: 'first',
+  if (!value) return null;
+  const first = value.first_half_metres_per_beat;
+  const second = value.second_half_metres_per_beat;
+  const total = first + second;
+  const firstPct = total > 0 ? Math.min(72, Math.max(28, (first / total) * 100)) : 50;
+  const pct = first > 0 ? ((second - first) / first) * 100 : null;
+  const delta = pct != null && Number.isFinite(pct) ? `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%` : null;
+  return {
+    firstPct,
+    delta,
+    first: {
       label: t.value.driftFirst,
-      perBeat: t.value.driftPerBeat(value.first_half_metres_per_beat.toFixed(2)),
-      detail: t.value.driftHrSpeed(
-        Math.round(value.first_half_avg_hr),
-        paceFromSpeed(value.first_half_avg_speed_mps),
-      ),
+      perBeat: t.value.driftPerBeat(first.toFixed(2)),
+      detail: t.value.driftHrSpeed(Math.round(value.first_half_avg_hr), paceFromSpeed(value.first_half_avg_speed_mps)),
     },
-    {
-      key: 'second',
+    second: {
       label: t.value.driftSecond,
-      perBeat: t.value.driftPerBeat(value.second_half_metres_per_beat.toFixed(2)),
-      detail: t.value.driftHrSpeed(
-        Math.round(value.second_half_avg_hr),
-        paceFromSpeed(value.second_half_avg_speed_mps),
-      ),
+      perBeat: t.value.driftPerBeat(second.toFixed(2)),
+      detail: t.value.driftHrSpeed(Math.round(value.second_half_avg_hr), paceFromSpeed(value.second_half_avg_speed_mps)),
     },
-  ];
+  };
 });
 
 const facts = computed(() => props.insight?.facts ?? []);
@@ -116,6 +129,12 @@ const hasAnyComparison = computed(() => comparedFacts.value.length > 0);
   <section class="insight-card" aria-labelledby="insight-title">
     <header>
       <h2 id="insight-title"><Icon name="activity" :size="15" />{{ t.title }}</h2>
+      <button
+        v-if="latestPeer && insight?.supported"
+        type="button"
+        class="compare-peer"
+        @click="onComparePeer"
+      >{{ ct.compareWithLast(latestPeerDate) }}</button>
     </header>
 
     <p v-if="loading" class="insight-note">{{ t.reading }}</p>
@@ -149,13 +168,25 @@ const hasAnyComparison = computed(() => comparedFacts.value.length > 0);
         </div>
       </div>
 
-      <section v-if="driftRows.length" class="drift" :aria-label="t.driftTitle">
-        <p class="drift-head"><strong>{{ t.driftTitle }}</strong></p>
-        <div class="drift-grid">
-          <div v-for="row in driftRows" :key="row.key" class="fact">
-            <span class="fact-label">{{ row.label }}</span>
-            <strong>{{ row.perBeat }}</strong>
-            <span class="fact-delta muted">{{ row.detail }}</span>
+      <section v-if="driftSummary" class="drift" :aria-label="t.driftTitle">
+        <div class="drift-bar">
+          <div class="drift-side">
+            <span class="fact-label">{{ driftSummary.first.label }}</span>
+            <strong>{{ driftSummary.first.perBeat }}</strong>
+            <span class="fact-delta muted">{{ driftSummary.first.detail }}</span>
+          </div>
+          <div class="drift-bridge" aria-hidden="true">
+            <span class="drift-title">{{ t.driftTitle }}</span>
+            <div class="drift-track">
+              <i class="half-a" :style="{ width: `${driftSummary.firstPct}%` }"></i>
+              <i class="half-b" :style="{ width: `${100 - driftSummary.firstPct}%` }"></i>
+            </div>
+            <span v-if="driftSummary.delta" class="drift-delta">{{ driftSummary.delta }}</span>
+          </div>
+          <div class="drift-side is-end">
+            <span class="fact-label">{{ driftSummary.second.label }}</span>
+            <strong>{{ driftSummary.second.perBeat }}</strong>
+            <span class="fact-delta muted">{{ driftSummary.second.detail }}</span>
           </div>
         </div>
       </section>
@@ -167,12 +198,34 @@ const hasAnyComparison = computed(() => comparedFacts.value.length > 0);
 .insight-card {
   display: grid;
   gap: 10px;
-  padding: 16px 18px;
+  padding: 15px 18px;
   border-radius: var(--radius-lg);
   background: var(--mat-card); box-shadow: var(--mat-rim), var(--mat-shadow);
+  container-type: inline-size;
 }
-.insight-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.insight-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
 .insight-card h2 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 600; }
+.compare-peer {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--pace) 32%, var(--mat-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pace) 10%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.compare-peer:hover {
+  background: color-mix(in srgb, var(--pace) 18%, transparent);
+  border-color: color-mix(in srgb, var(--pace) 52%, var(--mat-line));
+}
+.compare-peer:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .insight-summary { margin: 0; color: var(--ink); font-size: var(--fs-md); line-height: 1.7; }
 .delta { margin-right: 10px; font-weight: 600; }
@@ -199,9 +252,30 @@ details summary { color: var(--subtle); font-size: var(--fs-sm); cursor: pointer
 
 .insight-note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 .insight-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
-.drift { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
-.drift-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
-.drift-head strong { color: var(--ink); font-size: var(--fs-md); }
-.drift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 0; }
+.drift { margin-top: 2px; }
+.drift-bar {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(110px, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 12px 24px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  background: var(--mat-inset);
+  box-shadow: var(--mat-inset-shadow);
+  font-variant-numeric: tabular-nums;
+}
+.drift-side { display: grid; gap: 2px; min-width: 0; }
+.drift-side strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xl); font-weight: 650; line-height: 1.2; }
+.drift-side.is-end { text-align: right; }
+.drift-bridge { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.drift-title { color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; }
+.drift-track { display: flex; gap: 3px; width: 100%; max-width: 240px; height: 6px; overflow: hidden; border-radius: 999px; }
+.drift-track .half-a { background: var(--pace); border-radius: 999px 2px 2px 999px; opacity: .88; }
+.drift-track .half-b { background: var(--pace); border-radius: 2px 999px 999px 2px; opacity: .38; }
+.drift-delta { color: var(--muted); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-weight: 600; }
+@container (max-width: 520px) {
+  .drift-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .drift-bridge { grid-column: 1 / -1; order: -1; }
+}
 .insight-note.subtle { color: var(--subtle); }
 </style>

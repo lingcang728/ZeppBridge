@@ -8,7 +8,7 @@ import type { GlyphTone } from '../../lib/glyphs';
 import type { Column } from '../../lib/stage/layout';
 
 export const WORKOUT_CARDS = [
-  'summary', 'insight', 'segments', 'intervals', 'course', 'strength-sets', 'strength-map', 'swim', 'route', 'climbs',
+  'summary', 'insight', 'segments', 'course', 'strength-sets', 'strength-map', 'swim', 'route', 'climbs',
   'chart-heart', 'chart-pace', 'chart-altitude', 'chart-cadence', 'hr-zones', 'series-status',
   'decoded', 'export', 'feel', 'provenance',
 ] as const;
@@ -55,7 +55,6 @@ export const CARD_GLYPHS: Record<string, { icon: DesignIconName; tone: GlyphTone
   summary: { icon: 'outdoor-run', tone: 'activity' },
   insight: { icon: 'training-load', tone: 'accent' },
   segments: { icon: 'pace', tone: 'activity' },
-  intervals: { icon: 'heart-rate', tone: 'heart' },
   course: { icon: 'training-load', tone: 'accent' },
   'strength-sets': { icon: 'power', tone: 'training' },
   'strength-map': { icon: 'body-activity', tone: 'training' },
