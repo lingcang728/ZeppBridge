@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch 
 import { useRoute, useRouter } from 'vue-router';
 import { CHART_THEME, VChart, chartPalette } from '../lib/echartsSetup';
 import Icon from '../components/Icon.vue';
+import GlassPopover from '../components/GlassPopover.vue';
 import MetricInfoButton from '../components/MetricInfoButton.vue';
 import SectionGroup from '../components/SectionGroup.vue';
 import StageRing from '../components/album/StageRing.vue';
@@ -30,8 +31,11 @@ import { minutesToHours } from '../lib/missingValues';
 import { backend } from '../lib/bridge';
 import { groupNaps } from '../lib/sleepNaps';
 import { hiddenNapsMessages } from '../components/sleep/hiddenNaps.i18n';
-import { NAP_HIDE_MAX_MINUTES, useHiddenNaps } from '../composables/useHiddenNaps';
+import { useHiddenNaps } from '../composables/useHiddenNaps';
 import { shapeTrack } from '../lib/nightTracks';
+import { analyzeNocturnalHrNadir } from '../lib/sleepSignals';
+import { useLaunchAsk } from '../composables/useLaunchAsk';
+import { useSleepSignalsText } from '../components/sleep/sleepSignals.i18n';
 import type { DeviceProfile, NightTrack, SleepSession, SleepStageSlice } from '../types';
 import { sleepDetailMessages as messages } from './SleepDetail.i18n';
 import { holdInPlace } from '../lib/motion/holdInPlace';
@@ -43,6 +47,9 @@ import { DEVELOP_DELAY_MS, DEVELOP_GUARD_MS, markDeveloped, shouldDevelop, type 
 import { deviceNameText, undeterminedDevice } from '../lib/deviceName';
 
 const route = useRoute();
+defineOptions({ name: 'SleepDetail' });
+const st = useSleepSignalsText();
+const { launchAsk } = useLaunchAsk();
 const { appStatus, dataRevision } = useSyncController();
 const { maskIdentifier } = useDevices();
 const session = ref<SleepSession | null>(null);
@@ -60,6 +67,60 @@ const shownTracks = computed(() => {
   const span = new Date(s.end_time).getTime() - from;
   return nightTracks.value.filter((track) => shapeTrack(track, from, span) !== null);
 });
+const hrNadir = computed(() => {
+  const s = session.value;
+  if (!s || !shownTracks.value.length) return null;
+  const from = new Date(s.start_time).getTime();
+  const to = new Date(s.end_time).getTime();
+  return analyzeNocturnalHrNadir(shownTracks.value, from, to);
+});
+const hrNadirMarker = computed(() => {
+  const nadir = hrNadir.value;
+  if (!nadir) return null;
+  const time = formatTimeWithPeriod(nadir.nadirMs);
+  return {
+    atMs: nadir.nadirMs,
+    pct: Math.round(nadir.progressPct * 1000) / 10,
+    label: st.value.nadirTrackTag(time, nadir.nadirBpm),
+    late: nadir.late,
+  };
+});
+const nadirAlert = computed(() => {
+  const nadir = hrNadir.value;
+  if (!nadir?.late) return null;
+  const time = formatTimeWithPeriod(nadir.nadirMs);
+  const pct = Math.round(nadir.progressPct * 100);
+  return {
+    pill: st.value.nadirLatePill(time),
+    what: st.value.nadirPopWhat(time, nadir.nadirBpm, nadir.earlyAvgBpm),
+    why: st.value.nadirPopWhy,
+    prompt: st.value.nadirAskPrompt(time, pct, nadir.nadirBpm, nadir.earlyAvgBpm),
+  };
+});
+const nadirOpen = ref(false);
+const nadirBtn = ref<HTMLElement | null>(null);
+const nadirPop = ref<InstanceType<typeof GlassPopover> | null>(null);
+const openNadirPop = () => {
+  nadirOpen.value = true;
+  void import('./AiComposer.vue').catch(() => undefined);
+};
+const askNadir = async () => {
+  if (!nadirAlert.value || !night.value) return;
+  const cardEl = nadirBtn.value?.closest<HTMLElement>('.stage-card') ?? null;
+  void nadirPop.value?.close();
+  await launchAsk({
+    preset: {
+      key: 'sleepLateNadir',
+      categories: ['sleep', 'recovery', 'resting_hr', 'workout'],
+      days: 7,
+      daysBy: { sleep: 4, workout: 3, recovery: 7, resting_hr: 7 },
+      detail: 'detailed',
+    },
+    prompt: nadirAlert.value.prompt,
+    nightDate: night.value.date,
+    sourceEl: cardEl,
+  });
+};
 const naps = computed(() => groupNaps(napSlices.value).map((nap) => ({
   ...nap,
   stages: (['deep', 'light', 'rem', 'awake'] as const).map((tone) => ({ label: sleepStageLabel(tone), minutes: nap.minutes[tone], tone })),
@@ -68,12 +129,13 @@ const device = ref<DeviceProfile>({});
 const loading = ref(true);
 const error = ref<string | null>(null);
 const sleepId = computed(() => String(route.params.sleepId || ''));
-/* 误判的小睡：整条（短的才给）隐藏后回列表；一段一段的隐藏后留在这一页，下面给「放回」。 */
+/* 误判的睡眠或小睡：整条记录不限时长均可隐藏（回列表，在「已隐藏」里放回）；一段一段的小睡隐藏后留在这一页。 */
 const h = useMessages(hiddenNapsMessages);
 const router = useRouter();
 const hiddenNaps = reactive(useHiddenNaps());
 const hiddenHere = computed(() => hiddenNaps.items.filter((item) => item.sleepId === sleepId.value && item.napStart));
-const isNap = computed(() => isTauri() && !!session.value && session.value.duration_minutes <= NAP_HIDE_MAX_MINUTES);
+const canHide = computed(() => isTauri() && !!session.value);
+const isShortSleep = computed(() => !!session.value && session.value.duration_minutes <= 240);
 /** 正在离开：这一条已经不在了，不再重读成「没找到」。 */
 let leaving = false;
 const hideRecord = async () => {
@@ -333,7 +395,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
       </div>
       <!-- 睡眠也能单独问 AI、挑几晚交给 AI（10-07 用户反馈：点进来没有入口）。 -->
       <span class="heading-actions">
-        <button v-if="isNap" class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hideRecord">{{ h.hide }}</button>
+        <button v-if="canHide" class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hideRecord">{{ isShortSleep ? h.hide : h.hideSleep }}</button>
         <PickDaysButton category="sleep" :label="t.askLabel" tint="var(--sleep)" :format="(minutes: number) => formatDuration(minutes)" />
         <AskAiButton metric="sleep_score" :night="night" :label="t.askLabel" card=".sleep-hero" />
       </span>
@@ -379,6 +441,44 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
         <div class="stage-head">
           <h2>{{ t.stagesTitle }}<MetricInfoButton metric="sleep_stages" :label="t.stagesTitle" /></h2>
           <div class="stage-actions">
+            <button
+              v-if="nadirAlert"
+              ref="nadirBtn"
+              type="button"
+              class="nadir-alert"
+              aria-haspopup="dialog"
+              :aria-expanded="nadirOpen"
+              @click="openNadirPop"
+            >
+              <span class="nadir-alert-bang" aria-hidden="true">!</span>
+              <span class="nadir-alert-text">{{ nadirAlert.pill }}</span>
+              <Icon name="chevron-down" :size="13" class="nadir-alert-caret" />
+            </button>
+            <GlassPopover
+              v-if="nadirOpen && nadirAlert"
+              ref="nadirPop"
+              :anchor="nadirBtn"
+              labelledby="sleep-nadir-pop-title"
+              :width="380"
+              @close="nadirOpen = false"
+            >
+              <h2 id="sleep-nadir-pop-title" class="nadir-pop-title" data-pop-item>
+                <span class="nadir-pop-mark" aria-hidden="true"><Icon name="heart" :size="15" /></span>{{ st.nadirPopTitle }}
+              </h2>
+              <section class="nadir-pop-section" data-pop-item>
+                <h3>{{ st.nadirPopWhatHead }}</h3>
+                <p>{{ nadirAlert.what }}</p>
+              </section>
+              <section class="nadir-pop-section" data-pop-item>
+                <h3>{{ st.nadirPopWhyHead }}</h3>
+                <p>{{ nadirAlert.why }}</p>
+              </section>
+              <button type="button" class="nadir-pop-ask" data-pop-item @click="askNadir">
+                <Icon name="spark" :size="15" />
+                <span>{{ st.nadirAskCta }}</span>
+                <Icon name="arrow-right" :size="15" />
+              </button>
+            </GlassPopover>
             <p>{{ formatTimeWithPeriod(session.start_time) }} – {{ formatTimeWithPeriod(session.end_time) }}</p>
           </div>
         </div>
@@ -391,7 +491,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
           :ink="ink"
         >
           <template #tracks="{ point, pin, leave, ...axis }">
-            <NightTracks v-bind="axis" :tracks="shownTracks" :ink="ink" @point="point" @pin="pin" @leave="leave" />
+            <NightTracks v-bind="axis" :tracks="shownTracks" :hr-nadir="hrNadirMarker" :ink="ink" @point="point" @pin="pin" @leave="leave" />
           </template>
         </StageBar>
       </section>

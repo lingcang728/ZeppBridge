@@ -123,7 +123,16 @@ export const nightTracks = (session: SleepSession): NightTrack[] => {
   };
   let drift = 0;
   const wander = (size: number) => (drift = clamp(drift * 0.9 + rng.between(-size, size), -size * 4, size * 4));
-  const heart = line('heart_rate', 'bpm', 1, (at, part) => 57 - 6 * Math.sin(part * Math.PI) + lift[stageAt(at)] + wander(0.9));
+  // 周三晚间间歇后（周四晨醒）和周日长距离后（周一晨醒）模拟偏晚触底的「滑梯形」夜间心率（约 78% 处触底），
+  // 其余夜晚为前半夜正常回落的「吊床形」。
+  const wakeDay = new Date(session.end_time).getDay();
+  const lateDrop = wakeDay === 1 || wakeDay === 4;
+  const heart = line('heart_rate', 'bpm', 1, (at, part) => {
+    const curve = lateDrop
+      ? (part < 0.78 ? 64 - (part / 0.78) * 14 : 50 + ((part - 0.78) / 0.22) * 7)
+      : 57 - 6 * Math.sin(part * Math.PI);
+    return curve + lift[stageAt(at)] * (lateDrop ? 0.25 : 1) + wander(0.9);
+  });
   heart.points = heart.points.filter(([at]) => at < from + span * 0.56 || at > from + span * 0.62);
   return [
     heart,

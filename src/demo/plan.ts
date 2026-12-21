@@ -166,21 +166,67 @@ export const createDemoPlan = (now: Date): DemoPlan => {
 };
 
 /* 计划履历：现在这批 + 之前两批。练过的那几次带着跑后打分；有一次没打分（如实空着）；
-   两周前那批被上周那批替换掉了一条。 */
-export const demoPlanHistory = (now: Date, current: TrainingPlanState): PlanHistoryEntry[] => {
+   两周前那批被上周那批替换掉了一条。若传入演示运动列表，则对齐上周真实存在的跑步日期，
+   好让执行对账清晰展示「达标 / 轻松跑偏高进灰区 / 未跑」三种真实状态。 */
+export const demoPlanHistory = (
+  now: Date,
+  current: TrainingPlanState,
+  workouts: readonly import('../types').Workout[] = [],
+): PlanHistoryEntry[] => {
   const text = demoText();
   const day = (offset: number) => dayKey(at(now, offset));
   let next = 100;
+  const doneAt = (date: string, sport: PlanWorkout['sport'], name: string, steps: PlanStepNode[], rating: FeedbackRating | null): PlanHistoryWorkout =>
+    ({ date, sport, variant: 'outdoor', name, steps, plan_workout_id: next++, rating });
   const done = (offset: number, sport: PlanWorkout['sport'], name: string, steps: PlanStepNode[], rating: FeedbackRating | null): PlanHistoryWorkout =>
-    ({ date: day(offset), sport, variant: 'outdoor', name, steps, plan_workout_id: next++, rating });
+    doneAt(day(offset), sport, name, steps, rating);
   const record = (id: number, offset: number, count: number): PlanPublishRecord => ({
     id, batch_id: id, kind: 'publish', role: 'window', window_start: day(offset), workout_count: count, state: 'sent', http_status: 200, error_code: null,
     undone: false, created_at: iso(at(now, offset - 1, 21, 4)), finished_at: iso(at(now, offset - 1, 21, 5)) });
+
+  const today = day(0);
+  const weekAgo = day(-7);
+  const recentRuns = workouts
+    .filter((w) => w.effective_type === 'running' && dayKey(new Date(w.start_time)) < today && dayKey(new Date(w.start_time)) >= weekAgo)
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  // 按真实的强度属性配对：高心率间歇/节奏配节奏跑、低心率慢跑配轻松跑、长距离配长距离慢跑，避免张冠李戴。
+  const hardRun = recentRuns.find((w) => new Date(w.start_time).getDay() === 3) ?? recentRuns.find((w) => (w.avg_hr ?? 0) >= 150);
+  const longRunActual = recentRuns.find((w) => (w.distance_meters ?? 0) >= 9500 && w !== hardRun);
+  const easyRunActual = recentRuns.find((w) => w !== hardRun && w !== longRunActual);
+
+  const hardDate = hardRun ? dayKey(new Date(hardRun.start_time)) : day(-5);
+  const easyDate = easyRunActual ? dayKey(new Date(easyRunActual.start_time)) : day(-4);
+  const longDate = longRunActual ? dayKey(new Date(longRunActual.start_time)) : day(-1);
+  // 轻松跑设合理偏紧上限（比实际均心率低 7 bpm），展示真实的「轻松跑略超上限进灰区」；节奏跑与长距离均达标。
+  const easyCap = easyRunActual?.avg_hr ? Math.max(120, Math.round(easyRunActual.avg_hr) - 7) : 130;
+  const easyOvershoot = (): PlanStepNode[] => [
+    step('warmup', 360, 102, 118),
+    step('active', 1980, easyCap - 12, easyCap),
+    step('cooldown', 360, 100, 115),
+  ];
+  const usedDates = new Set([hardDate, easyDate, longDate]);
+  const missedDate = [-2, -3, -5, -6].map(day).find((d) => !usedDates.has(d)) ?? day(-2);
+
   const entries: PlanHistoryEntry[] = [
-    { record: record(-1, -7, 4), origin: 'ai_paste', summary: text.planSummary, replaced: 0,
-      workouts: [done(-6, 'running', text.easyRun, easy(), 2), done(-4, 'running', text.tempoRun, tempo(), 4), done(-2, 'cycling', text.recoveryRide, ride(), null), done(-1, 'running', text.longRun, longRun(), 3)] },
-    { record: record(-2, -14, 3), origin: 'user', summary: null, replaced: 1,
-      workouts: [done(-13, 'running', text.easyRun, easy(), 2), done(-11, 'running', text.intervals, intervals(), 5), done(-9, 'running', text.easyRun, easy(), 3)] },
+    {
+      record: record(-1, -7, 4),
+      origin: 'ai_paste',
+      summary: text.planSummary,
+      replaced: 0,
+      workouts: [
+        doneAt(hardDate, 'running', text.tempoRun, tempo(), 4),
+        doneAt(easyDate, 'running', text.easyRun, easyOvershoot(), 3),
+        doneAt(missedDate, 'running', text.easyRun, easy(), null),
+        doneAt(longDate, 'running', text.longRun, longRun(), 3),
+      ].sort((a, b) => a.date.localeCompare(b.date)),
+    },
+    {
+      record: record(-2, -14, 3),
+      origin: 'user',
+      summary: null,
+      replaced: 1,
+      workouts: [done(-13, 'running', text.easyRun, easy(), 2), done(-11, 'running', text.intervals, intervals(), 5), done(-9, 'running', text.easyRun, easy(), 3)],
+    },
   ];
   if (current.last_publish) entries.unshift({ record: current.last_publish, origin: 'ai_paste', summary: null, replaced: 0,
     workouts: current.sent.map(w => ({ ...w, plan_workout_id: next++, rating: null })) });

@@ -142,16 +142,21 @@ export const demoCourseHistory = (workouts: Workout[], seriesOf: (workout: Worko
       }] : [];
     });
 
-/** 户外运动的天气：按开始时间定一个，晚上给夜间的图标。 */
+/** 户外运动的天气：按季节与开始时间定一个，夏热冬凉、晚上给夜间的图标。 */
 const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 export const demoWeather = (workout: Workout): WorkoutWeather => {
   const start = new Date(workout.start_time);
   const seed = Math.floor(start.getTime() / 60000);
   const night = start.getHours() >= 18 || start.getHours() < 6;
   const clear = seed % 3 !== 0;
+  // 按北半球月度正弦给出真实季节温湿：冬季 7–14°C、春秋季 16–22°C、夏季 26–32°C 且湿度偏高。
+  const dayOfYear = (start.getMonth() * 30 + start.getDate()) % 365;
+  const season = Math.sin(((dayOfYear - 105) / 365) * Math.PI * 2); // -1 (Jan) .. +1 (Jul)
+  const temp = Math.round(19 + season * 10 + ((seed % 7) - 3) * 1.1 - (night ? 2 : 0));
+  const humidity = Math.round(58 + season * 18 + ((seed % 11) - 5) * 2.2);
   return {
-    temperature_c: 12 + (seed % 17),
-    humidity_pct: 42 + (seed % 41),
+    temperature_c: Math.max(4, Math.min(35, temp)),
+    humidity_pct: Math.max(35, Math.min(88, humidity)),
     wind_speed_kmh: 3 + (seed % 13),
     wind_level: 1 + (seed % 3),
     wind_direction: DIRECTIONS[seed % 8],

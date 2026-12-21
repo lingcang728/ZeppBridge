@@ -26,6 +26,9 @@ const messages = defineMessages(
     training_balanceWhat: '运动负荷平衡：近 7 天负荷相对近 28 天周均的对比，即急性／慢性负荷比。',
     training_balanceChart: '三条线：7 天负荷、28 天周均、急慢比；线断开的地方是窗口不完整、没算，不是 0。',
     training_balanceHow: 'ZeppBridge 本机计算：按运动开始的本地日期累加单次运动负荷（不用 Zepp 的滚动 7 天负荷，否则会重复计算）；急慢比 = 7 天之和 ÷（28 天之和 ÷ 4）。只有经「高级数据」完整同步了运动列表、且每次运动都有有效负荷的日子才算完整，确认无运动才计 0；7 天或 28 天窗口不完整时留空。官方接口的运动没有负荷，只经官方同步来的日子不参与计算。',
+    aerobic_efficiencyWhat: '有氧效率（EF）：每拍心跳能跑出多少米（速度 ÷ 平均心率，单位米/拍），衡量同样配速下心脏省不省力。数值越高，说明有氧能力越强。',
+    aerobic_efficiencyChart: '每个散点是一次 20 分钟以上跑步的实测值，颜色代表当天温湿体感（凉爽、适中、湿热）；灰线是 28 天滚动中位趋势。夏天湿热时效率偏低属正常，对比同色散点更能看出真实进步；点击任意散点可直接打开该次运动。',
+    aerobic_efficiencyHow: 'ZeppBridge 本机由已同步的跑步距离、运动时长与平均心率直接算出，不套黑盒天气修正公式；温湿分桶来自手表随运动同步的气温与露点。',
   },
   {
     vo2maxWhat: 'VO₂max: the oxygen your body can use per minute per kilogram of body weight (ml/kg/min).',
@@ -43,6 +46,9 @@ const messages = defineMessages(
     training_balanceWhat: 'Training load balance: the last 7 days of load against the 28-day weekly average — the acute-to-chronic ratio.',
     training_balanceChart: 'Three lines: 7-day load, 28-day weekly average, and the ratio; where a line breaks, its window was incomplete — uncomputed, not zero.',
     training_balanceHow: 'Computed here from individual workout loads, summed by local start date (not Zepp\'s rolling 7-day load, which would count each workout again); acute:chronic = 7-day sum ÷ (28-day sum ÷ 4). A day is complete only when its workout list was fully synced via advanced data and every workout has a valid load; only confirmed days without workouts count as zero, and incomplete 7- or 28-day windows stay empty. Official API workouts carry no load, so days synced only through the official API are left out.',
+    aerobic_efficiencyWhat: 'Aerobic efficiency (EF): metres covered per heartbeat (speed ÷ average HR, in m/beat), showing how economically your heart supports a given pace. Higher values indicate stronger aerobic fitness.',
+    aerobic_efficiencyChart: 'Each dot is one measured run of 20+ minutes, colored by observed thermal comfort (cool, mild, warm/humid); the grey line is the 28-day rolling median. Lower values in heat and humidity are normal — compare same-color dots to track real progress. Click any dot to open that run.',
+    aerobic_efficiencyHow: 'Computed locally from synced running distance, moving time, and average heart rate with no black-box weather adjustment; thermal buckets use the run\'s recorded temperature and dew point.',
   },
   {
     vo2maxWhat: 'VO₂máx: el oxígeno que tu cuerpo puede usar por minuto y por kilo de peso (ml/kg/min).',
@@ -60,6 +66,9 @@ const messages = defineMessages(
     training_balanceWhat: 'Equilibrio de la carga: la carga de los últimos 7 días frente al promedio semanal de 28 días, es decir, la relación aguda:crónica.',
     training_balanceChart: 'Tres líneas: carga de 7 días, promedio semanal de 28 y la relación; donde se corta una línea, su ventana estaba incompleta: no calculada, no cero.',
     training_balanceHow: 'Se calcula aquí sumando la carga de cada entrenamiento por fecha local de inicio (no la carga móvil de 7 días de Zepp, que contaría cada entrenamiento otra vez); aguda:crónica = suma de 7 días ÷ (suma de 28 días ÷ 4). Un día solo está completo si su lista de entrenamientos se sincronizó entera por los datos avanzados y cada uno tiene una carga válida; solo los días confirmados sin entrenamientos cuentan como cero, y las ventanas de 7 o 28 días incompletas quedan vacías. Los entrenamientos de la API oficial no traen carga, así que los días que solo llegan por ella no entran en el cálculo.',
+    aerobic_efficiencyWhat: 'Eficiencia aeróbica (EF): metros recorridos por latido (velocidad ÷ FC media, en m/latido), indica cuán económico es tu corazón a un ritmo dado. Un valor más alto refleja mejor base aeróbica.',
+    aerobic_efficiencyChart: 'Cada punto es una carrera medida de 20+ minutos, coloreada según la sensación térmica registrada (fresco, templado, cálido/húmedo); la línea gris es la mediana móvil de 28 días. En calor húmedo es normal bajar: compara puntos del mismo color para ver tu progreso real. Haz clic en un punto para abrir esa sesión.',
+    aerobic_efficiencyHow: 'Calculada localmente con distancia, tiempo en movimiento y FC media sincronizados, sin fórmulas opacas de corrección climática; los grupos térmicos usan la temperatura y el punto de rocío de la sesión.',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
   'lib/metricInfo/training',
@@ -71,6 +80,7 @@ export const TRAINING_METRICS = [
   'pai_total',
   'lactate_threshold',
   'training_balance',
+  'aerobic_efficiency',
 ] as const;
 
 /** 按指标 id 取三段文案；认不出的 id 返回 null。 */

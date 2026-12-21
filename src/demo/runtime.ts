@@ -91,11 +91,15 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   const decorateWorkout = (w: Workout, detail: boolean): Workout => {
     const notes = zeppNotes(w.workout_id);
     const memo = zeppMemoOverrides.has(w.workout_id) ? (zeppMemoOverrides.get(w.workout_id) ?? undefined) : notes.memo;
-    const base: Workout = { ...w, ...(notes.sport_title ? { sport_title: notes.sport_title } : {}) };
+    const cloudSummary = demoCloudSummary(w);
+    const base: Workout = {
+      ...w,
+      ...(notes.sport_title ? { sport_title: notes.sport_title } : {}),
+      ...(!detail && cloudSummary?.weather ? { cloud_summary: { weather: cloudSummary.weather } } : {}),
+    };
     if (!detail) return base;
     const swim = demoSwimSummary(w);
     const heartRateRecovery = demoHeartRateRecovery(w);
-    const cloudSummary = demoCloudSummary(w);
     return {
       ...base,
       ...(memo != null ? { memo } : {}),
@@ -274,7 +278,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     workout_feedback_dismiss: a => { feedbackDone.add(String(a.workoutId)); },
     workout_feedback_snooze: () => { data.workouts.forEach(w => feedbackDone.add(w.workout_id)); return dayKey(new Date(data.now.getTime() + 7 * 864e5)); },
     workout_feedback_adjusted: () => null,
-    training_plan_history: () => demoPlanHistory(data.now, plan.state()),
+    training_plan_history: () => demoPlanHistory(data.now, plan.state(), data.workouts),
     coach_notes_list: () => ({ accepted: coachNotes.filter(n => n.state === 'accepted'), proposed: coachNotes.filter(n => n.state === 'proposed').reverse() }),
     coach_note_add: a => { const id = coachNotes.length + 1; const now = new Date().toISOString(); coachNotes.push({ id, text: String(a.text).trim(), state: 'accepted', source: 'user', source_name: null, created_at: now, updated_at: now, decided_at: now }); return id; },
     coach_note_decide: a => { const note = coachNotes.find(n => n.id === Number(a.id)); if (note) { note.state = a.accept ? 'accepted' : 'rejected'; note.decided_at = new Date().toISOString(); } },

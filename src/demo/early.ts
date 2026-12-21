@@ -8,7 +8,7 @@
  *   3. 如果带了 `route`，在路由器创建之前把地址改成它——应用一开始就落在那一页，不会先闪一下概览。
  */
 /** `tour` / `welcome` / `ret`：新手引导的示例沙盒（lib/tour/sandbox.ts）——要看的章节、要不要先出语言轮、结束回哪一页。 */
-interface DemoFlags { demo: boolean; theme: string | null; lang: string | null; showcase: boolean; scene?: string; tour?: string; welcome?: boolean; ret?: string; connect?: string }
+interface DemoFlags { demo: boolean; theme: string | null; lang: string | null; unit: string | null; showcase: boolean; scene?: string; tour?: string; welcome?: boolean; ret?: string; connect?: string }
 
 declare global {
   interface Window { __ZB_DEMO__?: DemoFlags }
@@ -23,7 +23,7 @@ const read = (): DemoFlags | undefined => {
     if (route && route.startsWith('/') && !route.startsWith('//')) window.history.replaceState(null, '', route);
     const tour = params.get('tour') ?? undefined;
     return {
-      demo: true, theme: params.get('theme'), lang: params.get('lang'), showcase: params.get('showcase') === '1',
+      demo: true, theme: params.get('theme'), lang: params.get('lang'), unit: params.get('unit'), showcase: params.get('showcase') === '1',
       scene: params.get('scene') ?? undefined, tour, welcome: params.get('welcome') === '1', ret: params.get('ret') ?? undefined,
       connect: params.get('connect') ?? undefined,
     };
@@ -67,6 +67,13 @@ if (typeof window !== 'undefined' && window.__ZB_DEMO__ === undefined) {
     Object.defineProperty(window, 'sessionStorage', { configurable: true, value: memory });
     values.set('zeppbridge-theme', flags.theme ?? 'light');
     values.set('zeppbridge-locale', flags.lang ?? 'en');
+    // 演示模式如果显式传了 unit 就按参数来；否则指定了非美式英语语言（如 lang=zh）时默认公制，
+    // 避免浏览器首选语言是 en-US 时在中文预览里整页跳成英里和华氏度。
+    if (flags.unit === 'metric' || flags.unit === 'imperial') {
+      values.set('zeppbridge-distance-unit', flags.unit);
+    } else if (flags.lang && !/^en(-US)?$/i.test(flags.lang)) {
+      values.set('zeppbridge-distance-unit', 'metric');
+    }
     values.set('zb.focusAsked', '1');
   }
 }

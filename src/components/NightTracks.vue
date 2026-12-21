@@ -21,6 +21,8 @@ const props = defineProps<{
   slice: { tone: string; start?: number; end?: number } | null;
   /** 中间刻度的位置（百分比），和分期图的竖虚线同一组。 */
   ticks: number[];
+  /** 单晚心率平滑最低点标记（仅在偏晚回落时贴在曲线最低点上标出圆点与时刻）。 */
+  hrNadir?: { atMs: number; pct: number; label: string; late: boolean } | null;
   ink?: InkPhase;
 }>();
 const emit = defineEmits<{ point: [event: PointerEvent]; pin: [event: PointerEvent]; leave: [] }>();
@@ -35,6 +37,13 @@ const rows = computed(() => props.tracks.flatMap((track) => {
   return [{ metric: track.metric, name: nameOf(track.metric), unit, shape, color: metricColor(track.metric), range: low === high ? `${low}` : `${low}–${high}` }];
 }));
 const readings = computed(() => rows.value.map((row) => (props.cursor === null ? null : cellAt(row.shape, props.cursor))));
+const nadirDotY = computed(() => {
+  if (!props.hrNadir?.late) return null;
+  const hrRow = rows.value.find((row) => row.metric === 'heart_rate');
+  if (!hrRow) return null;
+  const hit = cellAt(hrRow.shape, props.hrNadir.atMs);
+  return hit ? hit.y : null;
+});
 /* 左边那一刻的读数不硬换：从上一个数滚到新的数（160ms，先快后慢）。刚出现时直接是那个数，不从 0 滚上来。 */
 const shown = ref<(number | null)[]>([]);
 let frame = 0;
@@ -87,6 +96,15 @@ const band = computed(() => {
         <path class="track-area" :d="row.shape.area" :fill="row.color" />
         <path class="track-line" :d="row.shape.line" :stroke="row.color" />
       </svg>
+      <span
+        v-if="row.metric === 'heart_rate' && hrNadir?.late"
+        :class="['track-nadir', 'is-late', { 'is-right': hrNadir.pct > 70, 'is-left': hrNadir.pct < 20 }]"
+        :style="{ left: `${hrNadir.pct}%` }"
+        aria-hidden="true"
+      >
+        <span v-if="nadirDotY != null" class="nadir-dot" :style="{ top: `${nadirDotY}%` }" />
+        <span class="nadir-tag">{{ hrNadir.label }}</span>
+      </span>
       <span class="track-cursor" :style="{ transform: `translateX(${left}%)` }" aria-hidden="true">
         <span v-if="readings[index]" class="track-dot" :style="{ transform: `translateY(${readings[index]!.y}%)`, '--tone': row.color }" />
       </span>
@@ -123,6 +141,42 @@ const band = computed(() => {
 .reading .track-cursor { opacity: 1; }
 .track-dot { position: absolute; inset: 0; transition: transform .12s ease-out; }
 .track-dot::before { position: absolute; top: -4px; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 2px var(--surface); content: ''; }
+.track-nadir {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed color-mix(in srgb, var(--heart) 52%, transparent);
+  pointer-events: none;
+}
+.nadir-dot {
+  position: absolute;
+  left: -4.5px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--heart);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--heart) 26%, transparent);
+}
+.nadir-tag {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  color: color-mix(in srgb, var(--heart) 88%, var(--ink));
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.track-nadir.is-right .nadir-tag { left: auto; right: 6px; transform: none; }
+.track-nadir.is-left .nadir-tag { left: 6px; transform: none; }
 @media (max-width: 760px) {
   .track-label { grid-column: 1 / -1; max-width: none; flex-direction: row; align-items: baseline; justify-content: space-between; justify-self: stretch; text-align: start; }
   /* 名字独占一行，线留在分期图那一列，时间轴才对得上。 */

@@ -73,14 +73,32 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
   const totalSamples = Math.floor(seconds / 10) + 1;
   const gain = workout.elevation_gain_m ?? 0;
   const intervalRun = isDemoIntervalRun(workout);
+  const longRun = running && !intervalRun && distance >= 10_000;
+  const pauseSeconds = longRun ? 52 : 0;
+  const pauseAtProgress = longRun ? 3000 / distance : -1;
+  const pauseSpanProgress = longRun ? pauseSeconds / Math.max(1, seconds) : 0;
   const samples = Array.from({ length: totalSamples }, (_, i) => {
     const progress = totalSamples > 1 ? i / (totalSamples - 1) : 0;
     const altitude = indoor ? null : hiking
       ? round(180 + Math.sin(progress * Math.PI) * gain + Math.sin(i / 22) * 12, 1)
       : round(38 + Math.sin(i / 38) * 14, 1);
+    const baseHr = workout.avg_hr ?? 140;
+    let hr: number;
+    if (intervalRun) {
+      hr = demoIntervalHeartRate(workout, i * 10);
+    } else if (longRun) {
+      // 真实长距离心率曲线：前 10% 热身爬升 → 中段稳态 Z2 → 第 4 km 红绿灯短暂停回落 → 第 8 km 起后程心率漂移进 Z3。
+      const warmup = progress < 0.08 ? -16 * (1 - progress / 0.08) : 0;
+      const drift = progress > 0.58 ? ((progress - 0.58) / 0.42) * 17 : (progress - 0.08) * 4;
+      const inPause = progress >= pauseAtProgress && progress <= pauseAtProgress + pauseSpanProgress * 1.4;
+      const pauseDip = inPause ? -11 : 0;
+      hr = Math.round(baseHr - 3 + warmup + drift + pauseDip + Math.sin(i / 19) * 2.2);
+    } else {
+      hr = Math.round(baseHr + Math.sin(i / 13) * 5 - Math.max(0, 12 - i) + progress * 6);
+    }
     return {
       timestamp: new Date(start + i * 10_000).toISOString(),
-      heart_rate: intervalRun ? demoIntervalHeartRate(workout, i * 10) : Math.round((workout.avg_hr ?? 140) + Math.sin(i / 13) * 6 - Math.max(0, 12 - i)),
+      heart_rate: hr,
       speed: distance / seconds * (1 + Math.sin(i / 15) * .035),
       pace: pace / 60 * (1 - Math.sin(i / 15) * .035),
       cadence: running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i / 8) * 3) : null,
@@ -94,8 +112,6 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
     };
   });
   /* 每公里配速围着整场平均上下摆一点；长距离跑在第 4 公里停过一次（红绿灯），那一公里的用时只算运动中。 */
-  const longRun = running && distance >= 10_000;
-  const pauseSeconds = longRun ? 52 : 0;
   const count = Math.ceil(distance / 1000);
   /* 摆动按距离加权后归一：各公里运动中用时加起来仍是整场运动时长。 */
   const paceWobble = (i: number) => (running ? 1 + Math.sin(i * 1.3 + 0.5) * 0.03 : 1);
@@ -106,11 +122,20 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
     const moving = round((to - from) * paceWobble(i) / wobbleMean, 1);
     const splitCadence = running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i * 1.7) * 3) : null;
     const paused = longRun && i === 3 ? pauseSeconds : 0;
-    return { index: i + 1, start_time: new Date(start + seconds * i * 1000 / distance * 1000).toISOString(),
-      end_time: new Date(start + seconds * Math.min(distance, (i + 1) * 1000) / distance * 1000).toISOString(),
+    const splitStartMs = start + seconds * i * 1000 / distance * 1000;
+    const splitEndMs = start + seconds * Math.min(distance, (i + 1) * 1000) / distance * 1000;
+    const inSplit = samples.filter((s) => {
+      const ms = Date.parse(s.timestamp);
+      return ms >= splitStartMs && ms <= splitEndMs && s.heart_rate != null;
+    });
+    const splitHr = inSplit.length
+      ? Math.round(inSplit.reduce((sum, s) => sum + (s.heart_rate ?? 0), 0) / inSplit.length)
+      : (workout.avg_hr == null ? null : Math.round(workout.avg_hr - 6 + Math.min(i, 8) * 1.2));
+    return { index: i + 1, start_time: new Date(splitStartMs).toISOString(),
+      end_time: new Date(splitEndMs).toISOString(),
       distance_m: meters, duration_seconds: round(moving + paused, 1), moving_seconds: moving,
       pace_min_per_km: (moving / meters * 1000) / 60,
-      avg_hr: workout.avg_hr == null ? null : Math.round(workout.avg_hr - 6 + Math.min(i, 8) * 1.2), max_hr: workout.max_hr,
+      avg_hr: splitHr, max_hr: workout.max_hr,
       avg_cadence_spm: splitCadence,
       ...(splitCadence ? { avg_stride_cm: Math.round(meters * 100 / (moving / 60 * splitCadence)) } : {}),
       partial: meters < 1000 };

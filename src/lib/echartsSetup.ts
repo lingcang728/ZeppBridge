@@ -10,11 +10,11 @@
  * 画图的组件请一律从这里拿 `VChart`，不要直接 `import VChart from 'vue-echarts'`：
  * 那样会绕开注册，拿到一个没有 series 类型也没有主题的空图。
  */
-import { registerTheme, throttle, use } from 'echarts/core';
+import { connect, registerTheme, throttle, use } from 'echarts/core';
 // 加新图形时**必须**同时加进下面的 `use()`。漏了不会报错、不会警告，只会
 // 得到一张空画布——膳食平衡那个环就是这么空了一版：百分比算对了、卡片和
 // 说明都在，中间什么都没有。
-import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts';
 import {
   GridComponent,
   LegendComponent,
@@ -35,6 +35,7 @@ use([
   LineChart,
   BarChart,
   PieChart,
+  ScatterChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -149,3 +150,11 @@ export const CHART_THEME = computed(() =>
   resolvedTheme.value === 'light' ? 'zeppbridge-light' : 'zeppbridge-dark');
 
 export const chartPalette = computed(() => chartPalettes[resolvedTheme.value]);
+
+const connectedGroups = new Set<string>();
+/** 把同一组名称的 ECharts 图表连成联动组（跨图同步垂直光标线与数据高亮点）。 */
+export const connectChartGroup = (group: string): void => {
+  if (!group || connectedGroups.has(group)) return;
+  connect(group);
+  connectedGroups.add(group);
+};

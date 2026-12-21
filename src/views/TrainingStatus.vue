@@ -6,11 +6,14 @@ import { computed, onMounted, ref } from 'vue';
 import { createLoadSeq } from '../lib/loadSeq';
 import HeartRateZonePicker from '../components/HeartRateZonePicker.vue';
 import StrengthProgressCard from '../components/strength/StrengthProgressCard.vue';
+import AerobicEfficiencyCard from '../components/training/AerobicEfficiencyCard.vue';
+import AskAiButton from '../components/ask/AskAiButton.vue';
 import MetricTrendCard from '../components/MetricTrendCard.vue';
 import MetricInfoButton from '../components/MetricInfoButton.vue';
 import SwapChart from '../components/SwapChart.vue';
 import { trendGridStyle } from '../lib/trendGrid';
 import { useQueuedOption } from '../composables/useQueuedOption';
+import { useLaunchAsk } from '../composables/useLaunchAsk';
 import PageHeader from '../components/PageHeader.vue';
 import CoverageNotice from '../components/CoverageNotice.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
@@ -20,7 +23,7 @@ import MissingMetricsRow from '../components/MissingMetricsRow.vue';
 import { useTrendRange } from '../composables/useTrendRange';
 import { useSyncController } from '../composables/useSyncController';
 import { useRevisionReload } from '../composables/useRevisionReload';
-import { isDesktop, toUserMessage } from '../lib/bridge';
+import { backend, isDesktop, toUserMessage } from '../lib/bridge';
 import { trainingPageQueries } from '../lib/pageQueries';
 import { cached, peekAll } from '../lib/readCache';
 import { afterMotion } from '../lib/motion/budget';
@@ -33,15 +36,20 @@ import {
   sliceIndexed,
 } from '../lib/metricSeries';
 import { trackRangeSwap } from '../lib/chartSwap';
-import type { MetricSeries, TrainingBalancePoint } from '../types';
+import { buildAerobicEfficiency, detectAcwrRisk, injurySpansInRange } from '../lib/trainingSignals';
+import type { MetricSeries, TrainingBalancePoint, Workout } from '../types';
+import type { Injury } from '../types/logbook';
 import { useMessages } from '../i18n';
 import { paceUnitLabel } from '../lib/units';
 import { metricInfo } from '../lib/metricInfo';
 import { trainingLoadTierText } from '../lib/trainingLoadTier';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { trainingStatusMessages as messages } from './TrainingStatus.i18n';
+import { useTrainingSignalsText } from '../components/training/trainingSignals.i18n';
 
 const t = useMessages(messages);
+const st = useTrainingSignalsText();
+const { launchAsk } = useLaunchAsk();
 
 const { dataRevision } = useSyncController();
 
@@ -49,9 +57,48 @@ const rangeDays = useTrendRange();
 /* 一次取最长那档，切范围只在本地切（见 lib/metricSeries.ts 的 sliceSeries）。 */
 const fullSeries = ref<Record<string, MetricSeries>>({});
 const fullBalance = ref<TrainingBalancePoint[]>([]);
+const recentWorkouts = ref<Workout[]>([]);
+const injuries = ref<Injury[]>([]);
+const recoverySeries = ref<Record<string, MetricSeries>>({});
 const series = computed(() => sliceIndexed(fullSeries.value, rangeDays.value));
 // 负荷平衡至少看一个月：28 天窗口要先有这么长的跑道才算得出比值。
 const balance = computed(() => sliceByDate(fullBalance.value, Math.max(28, rangeDays.value)));
+const aerobicEfficiency = computed(() => buildAerobicEfficiency(recentWorkouts.value, Math.max(30, rangeDays.value)));
+const acwrSignal = computed(() => detectAcwrRisk(
+  fullBalance.value,
+  recoverySeries.value.hrv_rmssd ?? recoverySeries.value.hrv ?? null,
+  recoverySeries.value.resting_hr ?? null,
+));
+const acwrAlertCopy = computed(() => {
+  const sig = acwrSignal.value;
+  if (!sig) return null;
+  const ratio = sig.acwr.toFixed(2);
+  const parts: string[] = [];
+  if (sig.hrvDeltaPct != null) parts.push(st.value.acwrHrvDrop(sig.hrvDeltaPct));
+  if (sig.rhrDeltaBpm != null) parts.push(st.value.acwrRhrRise(sig.rhrDeltaBpm));
+  const extra = parts.join(' · ');
+  return {
+    title: sig.level === 'high' && !extra ? st.value.acwrHighTitle(ratio) : st.value.acwrWarnTitle(ratio, extra || st.value.acwrHighLine),
+    prompt: st.value.acwrAskPrompt(ratio, extra),
+    date: sig.date,
+  };
+});
+const askAcwrRisk = (event: MouseEvent) => {
+  const copy = acwrAlertCopy.value;
+  if (!copy) return;
+  void launchAsk({
+    preset: {
+      key: 'trainingAcwrRisk',
+      categories: ['training', 'workout', 'recovery', 'sleep', 'resting_hr'],
+      days: 28,
+      daysBy: { sleep: 14, recovery: 14, resting_hr: 14, workout: 14 },
+    },
+    prompt: copy.prompt,
+    nightDate: copy.date,
+    sourceEl: (event.currentTarget as HTMLElement | null) ?? null,
+    anySize: true,
+  });
+};
 trackRangeSwap(rangeDays);
 const loading = ref(true);
 // 从概览点进来之前，这一页要的数据多半已经预先读好了（lib/pageQueries.ts）：第一帧就用它，不放骨架。
@@ -194,6 +241,8 @@ const chronicWeeklyOf = (point: TrainingBalancePoint): number | null =>
 const balanceOption = computed(() => {
   if (balance.value.length < 2) return null;
   const dates = balance.value.map((point) => point.date);
+  const palette = chartPalette.value;
+  const injuryMarkers = injurySpansInRange(injuries.value, dates);
   return {
     grid: { left: 8, right: 12, top: 38, bottom: 8, containLabel: true },
     legend: {
@@ -201,7 +250,7 @@ const balanceOption = computed(() => {
       top: 0,
       itemWidth: 14,
       itemHeight: 8,
-      textStyle: { fontSize: 14.5 },
+      textStyle: { fontSize: 13.5 },
     },
     tooltip: {
       trigger: 'axis',
@@ -216,7 +265,8 @@ const balanceOption = computed(() => {
             : t.value.notProvided;
         const acute = point.acute_7d;
         const chronic = chronicWeeklyOf(point);
-        return [
+        const activeInjury = injuryMarkers.find((item) => point.date >= item.startDate && point.date <= item.endDate);
+        const rows = [
           point.date,
           t.value.acuteTooltip(
             acute === null ? t.value.notProvided : String(Math.round(acute)),
@@ -224,13 +274,22 @@ const balanceOption = computed(() => {
           ),
           t.value.chronicTooltip(chronic === null ? t.value.notProvided : String(Math.round(chronic))),
           t.value.ratioTooltip(ratio),
-        ].join('<br>');
+        ];
+        if (activeInjury) rows.push(st.value.acwrInjuryMark(activeInjury.title));
+        return rows.join('<br>');
       },
     },
-    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { fontSize: 14.5, hideOverlap: true } },
+    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { fontSize: 13, hideOverlap: true } },
     yAxis: [
-      { type: 'value', scale: true, splitNumber: 3, axisLabel: { fontSize: 14.5 } },
-      { type: 'value', scale: true, splitNumber: 3, splitLine: { show: false }, axisLabel: { fontSize: 14.5 } },
+      { type: 'value', scale: true, splitNumber: 3, axisLabel: { fontSize: 13 } },
+      {
+        type: 'value',
+        min: (extent: { min: number }) => Math.min(0.4, Math.floor((extent.min - 0.1) * 5) / 5),
+        max: (extent: { max: number }) => Math.max(1.6, Math.ceil((extent.max + 0.1) * 5) / 5),
+        splitNumber: 3,
+        splitLine: { show: false },
+        axisLabel: { fontSize: 13 },
+      },
     ],
     series: [
       {
@@ -240,8 +299,29 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: chartPalette.value.series.training },
-        lineStyle: { width: 2, color: chartPalette.value.series.training },
+        itemStyle: { color: palette.series.training },
+        lineStyle: { width: 2, color: palette.series.training },
+        ...(injuryMarkers.length ? {
+          markArea: {
+            silent: true,
+            data: injuryMarkers.map((item) => [
+              {
+                xAxis: item.axisStart,
+                itemStyle: { color: `${palette.series.heart}14` },
+                label: {
+                  show: true,
+                  position: 'insideTop',
+                  distance: 4,
+                  formatter: st.value.acwrInjuryMark(item.title),
+                  color: palette.series.heart,
+                  fontSize: 11,
+                  fontWeight: 600,
+                },
+              },
+              { xAxis: item.axisEnd },
+            ]),
+          },
+        } : {}),
       },
       {
         name: t.value.chronicWeekly,
@@ -250,8 +330,8 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: chartPalette.value.series.cadence },
-        lineStyle: { width: 2, type: 'dashed', color: chartPalette.value.series.cadence },
+        itemStyle: { color: palette.series.cadence },
+        lineStyle: { width: 2, type: 'dashed', color: palette.series.cadence },
       },
       {
         name: t.value.acuteChronic,
@@ -263,8 +343,41 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: chartPalette.value.series.altitude },
-        lineStyle: { width: 1.6, color: chartPalette.value.series.altitude },
+        itemStyle: { color: palette.series.altitude },
+        lineStyle: { width: 1.8, color: palette.series.altitude },
+        markArea: {
+          silent: true,
+          data: [[
+            {
+              yAxis: 0.8,
+              itemStyle: { color: `${palette.series.training}22` },
+              label: {
+                show: true,
+                position: 'insideTopRight',
+                distance: 6,
+                formatter: st.value.acwrSweetZone,
+                color: palette.series.training,
+                fontSize: 11,
+                fontWeight: 600,
+              },
+            },
+            { yAxis: 1.3 },
+          ]],
+        },
+        markLine: {
+          silent: true,
+          symbol: 'none',
+          lineStyle: { color: palette.series.heart, type: 'dashed', width: 1.2, opacity: 0.78 },
+          label: {
+            show: true,
+            position: 'insideEndTop',
+            formatter: st.value.acwrHighLine,
+            color: palette.series.heart,
+            fontSize: 11,
+            fontWeight: 600,
+          },
+          data: [{ yAxis: 1.5 }],
+        },
       },
     ],
   };
@@ -275,6 +388,14 @@ const latestBalance = computed(() => {
     if (typeof balance.value[index].acute_chronic_ratio === 'number') return balance.value[index];
   }
   return balance.value[balance.value.length - 1] ?? null;
+});
+const acwrTier = computed(() => {
+  const ratio = latestBalance.value?.acute_chronic_ratio;
+  if (typeof ratio !== 'number' || !Number.isFinite(ratio)) return null;
+  if (ratio >= 1.5) return { label: st.value.acwrTierHigh, tone: 'high' };
+  if (ratio > 1.3) return { label: st.value.acwrTierElevated, tone: 'elevated' };
+  if (ratio >= 0.8) return { label: st.value.acwrTierSteady, tone: 'steady' };
+  return { label: st.value.acwrTierLow, tone: 'low' };
 });
 
 const load = async () => {
@@ -290,13 +411,21 @@ const load = async () => {
     return;
   }
   const [metricsQuery, balanceQuery] = trainingPageQueries();
-  const results = await Promise.allSettled([cached(metricsQuery), cached(balanceQuery)]);
+  const [metrics, trend, workoutPage, injuryList, recovery] = await Promise.allSettled([
+    cached(metricsQuery),
+    cached(balanceQuery),
+    backend.getWorkoutPage(180, 0),
+    backend.injuriesList(),
+    backend.getMetricSeries(['hrv_rmssd', 'hrv', 'resting_hr'], 45),
+  ]);
   if (!loadSeq.isCurrent(seq)) return;
-  const [metrics, trend] = results;
   // 失败的那一样保留上一次的结果：真数据不能因为一次库忙被显示成「没有记录」。
   if (metrics.status === 'fulfilled') fullSeries.value = indexSeries(metrics.value);
   if (trend.status === 'fulfilled') fullBalance.value = trend.value;
-  const rejected = results.find((result) => result.status === 'rejected');
+  if (workoutPage.status === 'fulfilled') recentWorkouts.value = workoutPage.value.items;
+  if (injuryList.status === 'fulfilled') injuries.value = injuryList.value;
+  if (recovery.status === 'fulfilled') recoverySeries.value = indexSeries(recovery.value);
+  const rejected = [metrics, trend].find((result) => result.status === 'rejected');
   if (rejected && rejected.status === 'rejected') {
     error.value = toUserMessage(rejected.reason, t.value.loadFailed);
   }
@@ -319,7 +448,9 @@ useRevisionReload(() => { void load(); });
       title-id="training-title"
       :title="t.title"
       :intro="t.intro"
-    />
+    >
+      <AskAiButton v-if="isDesktop()" metric="training_load" :label="t.title" />
+    </PageHeader>
 
     <LifeEventShortcut :days="rangeDays" />
     <CoverageNotice :requested-days="rangeDays" />
@@ -397,15 +528,31 @@ useRevisionReload(() => { void load(); });
 
       <MissingMetricsRow :items="missing" />
 
+      <AerobicEfficiencyCard v-if="aerobicEfficiency.points.length >= 3" :efficiency="aerobicEfficiency" />
+
       <!-- 负荷平衡与心率区间直接摊开。 -->
           <section v-if="show.balance" class="chart-card wide" :aria-label="t.balanceLabel">
             <header class="chart-head">
               <span class="chart-title">
                 <strong>{{ t.balanceLabel }}<MetricInfoButton metric="training_balance" :label="t.balanceLabel" /></strong>
               </span>
-              <span v-if="latestBalance" class="chart-latest">
-                <b>{{ latestBalance.acute_chronic_ratio?.toFixed(2) ?? '—' }}</b><i>{{ t.acuteChronic }}</i>
-              </span>
+              <div class="balance-right">
+                <button
+                  v-if="acwrAlertCopy"
+                  type="button"
+                  class="acwr-alert"
+                  @click="askAcwrRisk"
+                >
+                  <span class="acwr-alert-bang" aria-hidden="true">!</span>
+                  <span class="acwr-alert-text">{{ acwrAlertCopy.title }}</span>
+                  <span class="acwr-alert-cta"><Icon name="spark" :size="12" />{{ st.acwrAskCta }}</span>
+                </button>
+                <span v-if="latestBalance" class="chart-latest">
+                  <b>{{ latestBalance.acute_chronic_ratio?.toFixed(2) ?? '—' }}</b>
+                  <i>{{ t.acuteChronic }}</i>
+                  <span v-if="acwrTier" :class="['acwr-tier', `is-${acwrTier.tone}`]">{{ acwrTier.label }}</span>
+                </span>
+              </div>
             </header>
             <SwapChart
               v-if="shownBalance"
