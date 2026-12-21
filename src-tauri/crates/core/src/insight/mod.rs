@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 pub mod analysis;
 pub mod anomaly;
 pub mod letters;
+pub mod signals;
 pub mod suggest;
 mod weekly_report;
 mod workout_insight;
@@ -145,6 +146,12 @@ pub struct HeartRateDrift {
     pub second_half_samples: i64,
     /// 速度的变异系数，读的人可以自己判断这次到底稳不稳。
     pub speed_cv: f64,
+    /// 剔除的开头热身时长（秒）；短程或剔除后样本不足时为空。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warmup_skipped_seconds: Option<i64>,
+    /// 显著漂移（≥ 4.5%）时连续下滑起始公里号；无明显连续拐点时为空。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub onset_km: Option<i32>,
 }
 
 /// 一个同时带心率和速度的采样点。
@@ -259,6 +266,9 @@ pub struct WorkoutInsight {
     /// `pace_too_variable`。**不硬算一个百分比**是这里的规矩。
     #[serde(default)]
     pub heart_rate_drift_unavailable: Option<String>,
+    /// 疑似光电心率步频锁区间（心率锁在步频附近，已在漂移统计中排除）。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cadence_lock_spans: Vec<signals::CadenceLockSpan>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -416,3 +416,83 @@ fn interval_session_renders_weather_reps_and_course_history() {
     assert_eq!(cell_of(laps, "0", "stride_cm (cm)"), "131");
     assert!(!laps.1.iter().any(|header| header == "stats"));
 }
+
+/// 确定性跑者信号进 `.md`：露点温度、步频锁区间、漂移拐点公里、夜间心率晚触底、训练负荷 ACWR。
+#[test]
+fn runner_signals_render_into_markdown_sections() {
+    let mut document = sample_document(20);
+    document["units"]["sleep_hr_nadir_bpm"] = json!("bpm");
+    document["units"]["sleep_hr_nadir_pct"] = json!("%");
+    document["units"]["aerobic_efficiency"] = json!("m/beat");
+    document["training_load_balance"] = json!({
+        "date": "2026-09-20",
+        "acute_7d": 540.0,
+        "chronic_28d": 1440.0,
+        "chronic_weekly": 360.0,
+        "acwr": 1.5,
+        "zone": "overload"
+    });
+    document["context"][1]["days"][0]["sleeps"][0]["sleep_hr_nadir_time"] =
+        json!("2026-09-19T21:30:00+00:00");
+    document["context"][1]["days"][0]["sleeps"][0]["sleep_hr_nadir_bpm"] = json!(51);
+    document["context"][1]["days"][0]["sleeps"][0]["sleep_hr_nadir_pct"] = json!(83.7);
+    document["context"][1]["days"][0]["sleeps"][0]["sleep_hr_nadir_late"] = json!(true);
+
+    let workout = document["workouts"][0].as_object_mut().unwrap();
+    workout.insert("aerobic_efficiency".into(), json!(1.25));
+    workout.insert(
+        "weather".into(),
+        json!({ "temperature_c": 26.0, "humidity_pct": 80.0, "dew_point_c": 22.3 }),
+    );
+    workout.insert(
+        "comparison".into(),
+        json!({
+            "baseline_runs": 3,
+            "facts": [],
+            "heart_rate_drift": {
+                "first_half_avg_hr": 145.0,
+                "second_half_avg_hr": 158.0,
+                "drift_percent": -8.2,
+                "onset_km": 8
+            },
+            "cadence_lock_spans": [{
+                "start_time": "2026-09-20T07:12:00+00:00",
+                "end_time": "2026-09-20T07:14:00+00:00",
+                "avg_hr": 176,
+                "avg_cadence": 178
+            }]
+        }),
+    );
+
+    let text = render_task_markdown(&document, "PROMPT", usize::MAX).text;
+    assert!(
+        text.contains("humidity 80.0 %, dew point 22.3 °C"),
+        "{text}"
+    );
+    let all = tables(&text);
+    let acwr = table(&all, "Training load balance (ACWR)");
+    assert_eq!(cell_of(acwr, "acwr", "value"), "1.5");
+    assert_eq!(cell_of(acwr, "zone", "value"), "overload");
+
+    let sleep = table(&all, "Sleep");
+    assert_eq!(
+        cell_of(sleep, "2026-09-20", "sleep_hr_nadir_bpm (bpm)"),
+        "51"
+    );
+    assert_eq!(cell_of(sleep, "2026-09-20", "sleep_hr_nadir_late"), "true");
+
+    let selected = table(&all, "Selected workouts");
+    assert_eq!(
+        cell_of(selected, "w-1", "aerobic_efficiency (m/beat)"),
+        "1.25"
+    );
+
+    let halves = table(&all, "First half vs second half");
+    assert_eq!(cell_of(halves, "onset_km", "value"), "8");
+
+    let locks = table(&all, "Suspected optical cadence lock");
+    assert_eq!(
+        cell_of(locks, "2026-09-20T07:12:00+00:00", "avg_hr (bpm)"),
+        "176"
+    );
+}

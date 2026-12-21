@@ -923,3 +923,140 @@ fn anchor_interval_workouts_carry_weather_reps_and_course_history() {
         assert!(session.get("recovery_drop_bpm").is_none(), "{session}");
     }
 }
+
+/// 确定性跑者信号（有氧效率、露点、步频锁、夜间心率触底）端到端进 JSON，排除心率时全部剥离。
+#[test]
+fn runner_signals_export_and_strip_cleanly_when_hr_excluded() {
+    let db = Database::in_memory().unwrap();
+    let start = utc(2026, 9, 10, 6);
+    let end = start + Duration::seconds(2400);
+    db.insert_workout(&Workout {
+        workout_id: "w-run".into(),
+        workout_type: "run".into(),
+        normalized_type: "run".into(),
+        type_source: "string_field".into(),
+        effective_type: "run".into(),
+        start_time: start,
+        end_time: end,
+        distance_meters: Some(7_200.0),
+        moving_seconds: Some(2400),
+        avg_hr: Some(150),
+        source_scope: SourceScope::Device,
+        ..Default::default()
+    })
+    .unwrap();
+    db.conn
+        .execute(
+            "UPDATE workouts SET cloud_summary_json = ?1 WHERE workout_id = 'w-run'",
+            rusqlite::params![r#"{"weather":{"temperature_c":26.0,"humidity_pct":80.0}}"#],
+        )
+        .unwrap();
+    for second in (0..=2400).step_by(5) {
+        let hr = if (1200..=1320).contains(&second) {
+            176.0
+        } else {
+            142.0
+        };
+        db.conn
+            .execute(
+                "INSERT INTO workout_samples (workout_id, timestamp, heart_rate, speed, cadence)
+                 VALUES ('w-run', ?1, ?2, 3.0, 178.0)",
+                rusqlite::params![(start + Duration::seconds(second)).to_rfc3339(), hr],
+            )
+            .unwrap();
+    }
+
+    // 同一天的一晚 7 小时睡眠，制造 82% 处晚触底。
+    let sleep_start = utc(2026, 9, 9, 22);
+    let sleep_span = 7 * 3600i64;
+    let sleep_end = sleep_start + Duration::seconds(sleep_span);
+    db.conn
+        .execute(
+            "INSERT INTO sleep_sessions
+             (sleep_id, start_time, end_time, score, duration_minutes, deep_minutes, light_minutes, rem_minutes, awake_minutes, source_scope, synced_at)
+             VALUES ('s-late', ?1, ?2, 76, 420, 80, 240, 80, 20, 'device', ?2)",
+            rusqlite::params![sleep_start.to_rfc3339(), sleep_end.to_rfc3339()],
+        )
+        .unwrap();
+    for minute in (0..=415).step_by(5) {
+        let pct = (minute * 60) as f64 / sleep_span as f64;
+        let bpm = if pct < 0.70 {
+            63.0 - pct * 6.0
+        } else {
+            51.0 + (pct - 0.82).abs() * 35.0
+        };
+        db.conn
+            .execute(
+                "INSERT INTO metric_samples (metric, timestamp, value, unit, source_scope)
+                 VALUES ('heart_rate', ?1, ?2, 'bpm', 'device')",
+                rusqlite::params![(sleep_start + Duration::minutes(minute)).to_rfc3339(), bpm],
+            )
+            .unwrap();
+    }
+
+    let export = |t: &AiTask| {
+        let dir = temp_dir("signals");
+        let result = db.ai_task_prepare(t, "", &dir).unwrap();
+        let text = std::fs::read_to_string(result.json_path.unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+
+    let mut t = task();
+    t.workout_ids = vec!["w-run".into()];
+    t.categories = vec![
+        range(AiTaskCategory::Workout, 0, true),
+        range(AiTaskCategory::Sleep, 1, true),
+    ];
+
+    let doc = export(&t);
+    let anchor = &doc["workouts"][0];
+    assert_eq!(anchor["aerobic_efficiency"], 1.2, "{anchor}");
+    assert!(
+        anchor["weather"]["dew_point_c"].as_f64().unwrap() > 21.5,
+        "{anchor}"
+    );
+    assert_eq!(
+        anchor["comparison"]["cadence_lock_spans"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1,
+        "{anchor}"
+    );
+    let sleep_section = doc["context"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["category"] == "sleep")
+        .unwrap();
+    let sleep_row = &sleep_section["days"][0]["sleeps"][0];
+    assert_eq!(sleep_row["sleep_hr_nadir_late"], true, "{sleep_row}");
+
+    // 排除心率后：有氧效率、步频锁、漂移和睡眠触底必须全部剥离，绝不反向泄漏心率。
+    t.categories[0].excluded_metrics = vec!["avg_hr".into()];
+    t.categories[1].excluded_metrics = vec!["sleep_avg_hr".into()];
+    let doc = export(&t);
+    let anchor = &doc["workouts"][0];
+    assert!(anchor.get("aerobic_efficiency").is_none(), "{anchor}");
+    assert!(
+        anchor["comparison"].get("cadence_lock_spans").is_none(),
+        "{anchor}"
+    );
+    let sleep_section = doc["context"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["category"] == "sleep")
+        .unwrap();
+    let sleep_row = &sleep_section["days"][0]["sleeps"][0];
+    assert!(
+        sleep_row.get("sleep_hr_nadir_time").is_none(),
+        "{sleep_row}"
+    );
+    assert!(sleep_row.get("sleep_hr_nadir_bpm").is_none(), "{sleep_row}");
+    assert!(
+        sleep_row.get("sleep_hr_nadir_late").is_none(),
+        "{sleep_row}"
+    );
+}

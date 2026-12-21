@@ -1061,7 +1061,7 @@ impl Database {
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
     }
 
-    pub(super) fn load_workout_splits(&self, workout_id: &str) -> Result<Vec<WorkoutSplitRow>> {
+    pub(crate) fn load_workout_splits(&self, workout_id: &str) -> Result<Vec<WorkoutSplitRow>> {
         let mut stmt = self.conn.prepare(
             "SELECT split_index, start_time, end_time, distance_m, duration_seconds,
                     pace_min_per_km, avg_hr, max_hr, elevation_gain_m, elevation_loss_m, partial

@@ -26,6 +26,7 @@ impl Database {
                 // 规矩冲突，所以这里如实空着。
                 heart_rate_drift: None,
                 heart_rate_drift_unavailable: Some("unsupported_workout_type".into()),
+                cadence_lock_spans: Vec::new(),
                 facts: Vec::new(),
                 baseline_included: Vec::new(),
                 baseline_excluded: Vec::new(),
@@ -101,11 +102,8 @@ impl Database {
         // 前后半程的对比和上面那组基线比较是两件事：它只看这一次运动自己的
         // 逐点采样，不需要任何历史。所以即使可比样本不够、上面全是
         // `insufficient`，这一条仍然可能有结论。
-        let (heart_rate_drift, heart_rate_drift_unavailable) =
-            match self.heart_rate_drift(workout_id)? {
-                Ok(drift) => (Some(drift), None),
-                Err(code) => (None, Some(code)),
-            };
+        let (heart_rate_drift, heart_rate_drift_unavailable, cadence_lock_spans) =
+            self.heart_rate_drift_and_locks(workout_id)?;
 
         Ok(WorkoutInsight {
             workout_id: workout_id.to_string(),
@@ -115,6 +113,7 @@ impl Database {
             unsupported_code: None,
             heart_rate_drift,
             heart_rate_drift_unavailable,
+            cadence_lock_spans,
             facts,
             baseline_included: included
                 .iter()
@@ -136,61 +135,162 @@ impl Database {
         &self,
         workout_id: &str,
     ) -> Result<std::result::Result<HeartRateDrift, String>> {
+        let (drift, err, _) = self.heart_rate_drift_and_locks(workout_id)?;
+        Ok(match drift {
+            Some(value) => Ok(value),
+            None => Err(err.unwrap_or_else(|| "not_enough_samples".into())),
+        })
+    }
+
+    fn heart_rate_drift_and_locks(
+        &self,
+        workout_id: &str,
+    ) -> Result<(
+        Option<HeartRateDrift>,
+        Option<String>,
+        Vec<signals::CadenceLockSpan>,
+    )> {
+        let mut pause_stmt = self.conn.prepare(
+            "SELECT start_time, end_time
+             FROM workout_pauses_shown
+             WHERE workout_id = ?1
+             ORDER BY start_time",
+        )?;
+        let pause_rows = pause_stmt.query_map(rusqlite::params![workout_id], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        let mut pauses: Vec<(i64, i64)> = Vec::new();
+        for row in pause_rows {
+            let (s, e) = row?;
+            if let (Ok(ps), Ok(pe)) = (
+                DateTime::parse_from_rfc3339(&s),
+                DateTime::parse_from_rfc3339(&e),
+            ) {
+                if pe.timestamp() > ps.timestamp() {
+                    pauses.push((ps.timestamp(), pe.timestamp()));
+                }
+            }
+        }
+
         let mut stmt = self.conn.prepare(
-            "SELECT timestamp, heart_rate, speed
+            "SELECT timestamp, heart_rate, speed, cadence
              FROM workout_samples_shown
-             WHERE workout_id = ?1 AND heart_rate IS NOT NULL AND speed IS NOT NULL
+             WHERE workout_id = ?1 AND heart_rate IS NOT NULL
              ORDER BY timestamp",
         )?;
         let rows = stmt.query_map(rusqlite::params![workout_id], |row| {
-            let timestamp: String = row.get(0)?;
-            let heart_rate: f64 = row.get(1)?;
-            let speed: f64 = row.get(2)?;
-            Ok((timestamp, heart_rate, speed))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, f64>(1)?,
+                row.get::<_, Option<f64>>(2)?,
+                row.get::<_, Option<f64>>(3)?,
+            ))
         })?;
 
-        let mut samples: Vec<DriftSample> = Vec::new();
+        let mut raw_samples: Vec<(i64, f64, Option<f64>)> = Vec::new();
+        let mut cadence_samples: Vec<signals::CadenceSample> = Vec::new();
         for row in rows {
-            let (timestamp, heart_rate, speed) = row?;
-            // 贴合不良会把心率掉到个位数，停下来会把速度掉到 0。两种都不是
-            // 「这一秒的真实强度」，参与平均只会把两半程都拉偏。
+            let (timestamp, heart_rate, speed, cadence) = row?;
             if !(heart_rate.is_finite() && heart_rate >= drift::MIN_PLAUSIBLE_HR) {
-                continue;
-            }
-            if !(speed.is_finite() && speed >= drift::MIN_PLAUSIBLE_SPEED_MPS) {
                 continue;
             }
             let Ok(parsed) = DateTime::parse_from_rfc3339(&timestamp) else {
                 continue;
             };
-            samples.push(DriftSample {
-                unix: parsed.timestamp(),
-                heart_rate,
-                speed_mps: speed,
-            });
+            let unix = parsed.timestamp();
+            if let Some(cad) = cadence.filter(|c| c.is_finite()) {
+                cadence_samples.push(signals::CadenceSample {
+                    unix,
+                    hr: heart_rate,
+                    cadence: cad,
+                });
+            }
+            raw_samples.push((unix, heart_rate, speed));
         }
 
+        let detected_locks = signals::detect_cadence_lock(&cadence_samples, &pauses);
+        let mut excluded: Vec<(i64, i64)> = pauses;
+        excluded.extend(detected_locks.iter().map(|&(s, e, _)| (s, e)));
+        let cadence_lock_spans: Vec<signals::CadenceLockSpan> = detected_locks
+            .into_iter()
+            .map(|(_, _, span)| span)
+            .collect();
+
+        let in_excluded = |unix: i64| {
+            excluded
+                .iter()
+                .any(|&(start, end)| unix >= start && unix <= end)
+        };
+
+        let samples: Vec<DriftSample> = raw_samples
+            .iter()
+            .filter_map(|&(unix, heart_rate, speed)| {
+                let speed = speed?;
+                // 贴合不良、暂停段、疑似步频锁段和停下来的 0 速度都不参与统计。
+                if !(speed.is_finite() && speed >= drift::MIN_PLAUSIBLE_SPEED_MPS) {
+                    return None;
+                }
+                if in_excluded(unix) {
+                    return None;
+                }
+                Some(DriftSample {
+                    unix,
+                    heart_rate,
+                    speed_mps: speed,
+                })
+            })
+            .collect();
+
         if samples.len() < drift::MIN_SAMPLES_PER_HALF * 2 {
-            return Ok(Err("not_enough_samples".into()));
+            return Ok((None, Some("not_enough_samples".into()), cadence_lock_spans));
         }
 
         let start = samples[0].unix;
         let end = samples[samples.len() - 1].unix;
-        if end - start < drift::MIN_DURATION_SECONDS {
-            return Ok(Err("too_short".into()));
+        let total_span = end - start;
+        if total_span < drift::MIN_DURATION_SECONDS {
+            return Ok((None, Some("too_short".into()), cadence_lock_spans));
         }
+
+        // 跳过开头热身（前 10 分钟或总时长 15% 取较小值），与前端 workoutSignals.ts 对齐；
+        // 若跳过后剩余稳态不足 15 分钟或半程样本不足，则退回整段对比以免误判边界长跑。
+        let candidate_warmup = (10 * 60).min((total_span * 15) / 100);
+        let steady_start_candidate = start + candidate_warmup;
+        let steady_slice: Vec<&DriftSample> = samples
+            .iter()
+            .filter(|sample| sample.unix >= steady_start_candidate)
+            .collect();
+        let steady_midpoint_candidate = steady_start_candidate + (end - steady_start_candidate) / 2;
+        let steady_first_count = steady_slice
+            .iter()
+            .filter(|sample| sample.unix < steady_midpoint_candidate)
+            .count();
+        let steady_second_count = steady_slice.len().saturating_sub(steady_first_count);
+
+        let (active, steady_start, warmup_skipped_seconds): (Vec<&DriftSample>, i64, Option<i64>) =
+            if candidate_warmup > 0
+                && end - steady_start_candidate >= 15 * 60
+                && steady_first_count >= drift::MIN_SAMPLES_PER_HALF
+                && steady_second_count >= drift::MIN_SAMPLES_PER_HALF
+            {
+                (steady_slice, steady_start_candidate, Some(candidate_warmup))
+            } else {
+                (samples.iter().collect(), start, None)
+            };
 
         // 按**时间**的中点切，不是按样本个数切：中间掉了一段采样时，按个数切
         // 会把两边的时长切得完全不一样，比出来的东西没有意义。
-        let midpoint = start + (end - start) / 2;
-        let (first, second): (Vec<&DriftSample>, Vec<&DriftSample>) =
-            samples.iter().partition(|sample| sample.unix < midpoint);
+        let midpoint = steady_start + (end - steady_start) / 2;
+        let (first, second): (Vec<&DriftSample>, Vec<&DriftSample>) = active
+            .iter()
+            .copied()
+            .partition(|sample| sample.unix < midpoint);
 
         if first.len() < drift::MIN_SAMPLES_PER_HALF || second.len() < drift::MIN_SAMPLES_PER_HALF {
-            return Ok(Err("not_enough_samples".into()));
+            return Ok((None, Some("not_enough_samples".into()), cadence_lock_spans));
         }
 
-        let speeds: Vec<f64> = samples.iter().map(|sample| sample.speed_mps).collect();
+        let speeds: Vec<f64> = active.iter().map(|sample| sample.speed_mps).collect();
         let speed_mean = speeds.iter().sum::<f64>() / speeds.len() as f64;
         let variance = speeds
             .iter()
@@ -205,7 +305,7 @@ impl Database {
         if !(speed_cv.is_finite() && speed_cv <= drift::MAX_SPEED_CV) {
             // 间歇、红绿灯、爬坡。两半程根本不可比，算出来的百分比是路况的
             // 百分比，不是身体的。
-            return Ok(Err("pace_too_variable".into()));
+            return Ok((None, Some("pace_too_variable".into()), cadence_lock_spans));
         }
 
         let mean = |half: &[&DriftSample], pick: fn(&DriftSample) -> f64| {
@@ -220,21 +320,49 @@ impl Database {
         let first_eff = first_speed * 60.0 / first_hr;
         let second_eff = second_speed * 60.0 / second_hr;
         if !(first_eff.is_finite() && second_eff.is_finite() && first_eff > 0.0) {
-            return Ok(Err("not_enough_samples".into()));
+            return Ok((None, Some("not_enough_samples".into()), cadence_lock_spans));
         }
+        let drift_percent = (second_eff - first_eff) / first_eff * 100.0;
 
-        Ok(Ok(HeartRateDrift {
-            first_half_metres_per_beat: first_eff,
-            second_half_metres_per_beat: second_eff,
-            drift_percent: (second_eff - first_eff) / first_eff * 100.0,
-            first_half_avg_hr: first_hr,
-            second_half_avg_hr: second_hr,
-            first_half_avg_speed_mps: first_speed,
-            second_half_avg_speed_mps: second_speed,
-            first_half_samples: first.len() as i64,
-            second_half_samples: second.len() as i64,
-            speed_cv,
-        }))
+        // 显著漂移（≥ 4.5%，即 drift_percent <= -4.5）时定位连续下滑起始公里号。
+        let onset_km = if drift_percent <= -4.5 {
+            self.load_workout_splits(workout_id)
+                .ok()
+                .and_then(|splits| {
+                    signals::detect_drift_onset_km(&splits, steady_start, |s, e| {
+                        let mut sum = 0.0;
+                        let mut count = 0usize;
+                        for sample in &samples {
+                            if sample.unix >= s && sample.unix <= e {
+                                sum += sample.heart_rate;
+                                count += 1;
+                            }
+                        }
+                        (count > 0).then(|| sum / count as f64)
+                    })
+                })
+        } else {
+            None
+        };
+
+        Ok((
+            Some(HeartRateDrift {
+                first_half_metres_per_beat: first_eff,
+                second_half_metres_per_beat: second_eff,
+                drift_percent,
+                first_half_avg_hr: first_hr,
+                second_half_avg_hr: second_hr,
+                first_half_avg_speed_mps: first_speed,
+                second_half_avg_speed_mps: second_speed,
+                first_half_samples: first.len() as i64,
+                second_half_samples: second.len() as i64,
+                speed_cv,
+                warmup_skipped_seconds,
+                onset_km,
+            }),
+            None,
+            cadence_lock_spans,
+        ))
     }
 
     pub(super) fn run_row(&self, workout_id: &str) -> Result<Option<RunRow>> {

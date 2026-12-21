@@ -431,6 +431,7 @@ fn rescore_recomputes_baseline_over_granted_runs_only() {
         }],
         heart_rate_drift: None,
         heart_rate_drift_unavailable: Some("not_enough_samples".into()),
+        cadence_lock_spans: Vec::new(),
     };
     // 原始均值里混着未授权样本——重算前先把比较值塞成一个明显错的标记。
     insight.facts[0].comparison = Some(Comparison {
@@ -510,6 +511,7 @@ fn rescore_promotes_beyond_max_samples_rows_into_freed_slots() {
         ],
         heart_rate_drift: None,
         heart_rate_drift_unavailable: None,
+        cadence_lock_spans: Vec::new(),
     };
     rescore_insight(&mut insight, &granted, &rows);
     let ids: Vec<&str> = insight
@@ -550,6 +552,7 @@ fn rescore_thins_out_when_few_granted_samples_remain() {
         baseline_excluded: Vec::new(),
         heart_rate_drift: None,
         heart_rate_drift_unavailable: None,
+        cadence_lock_spans: Vec::new(),
     };
     rescore_insight(&mut insight, &granted, &rows);
     let fact = &insight.facts[0];
@@ -572,6 +575,7 @@ fn rescore_leaves_unsupported_insights_alone() {
         baseline_excluded: Vec::new(),
         heart_rate_drift: None,
         heart_rate_drift_unavailable: None,
+        cadence_lock_spans: Vec::new(),
     };
     let snapshot = insight.clone();
     rescore_insight(&mut insight, &granted, &BTreeMap::new());

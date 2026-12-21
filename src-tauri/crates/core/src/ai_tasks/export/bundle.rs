@@ -348,6 +348,57 @@ impl Database {
         if !journal.is_empty() {
             document.insert("journal".into(), serde_json::to_value(&journal)?);
         }
+        // 训练负荷急慢比（ACWR）：开了「训练」且未排除 training_load 时附上窗口内最新有效点，
+        // 让 AI 直接拿到 7 天/28 天周均负荷与档位（light / steady / elevated / overload）。
+        if let Some(training_range) = task
+            .categories
+            .iter()
+            .find(|r| r.category == AiTaskCategory::Training && r.enabled)
+        {
+            let load_excluded = training_range
+                .excluded_metrics
+                .iter()
+                .any(|m| m == "training_load");
+            if !load_excluded {
+                let mut latest_acwr: Option<crate::models::TrainingBalancePoint> = None;
+                for window in coverage
+                    .iter()
+                    .filter(|r| r.category == AiTaskCategory::Training)
+                {
+                    if let (Ok(from), Ok(to)) = (
+                        NaiveDate::parse_from_str(&window.start_date, "%Y-%m-%d"),
+                        NaiveDate::parse_from_str(&window.end_date, "%Y-%m-%d"),
+                    ) {
+                        for point in self.training_load_balance(from, to)? {
+                            if point.acute_chronic_ratio.is_some()
+                                && latest_acwr
+                                    .as_ref()
+                                    .is_none_or(|prev| point.date >= prev.date)
+                            {
+                                latest_acwr = Some(point);
+                            }
+                        }
+                    }
+                }
+                if let Some(point) = latest_acwr {
+                    if let Some(acwr) = point.acute_chronic_ratio {
+                        let chronic_weekly =
+                            point.chronic_28d.map(|v| (v / 4.0 * 10.0).round() / 10.0);
+                        document.insert(
+                            "training_load_balance".into(),
+                            json!({
+                                "date": point.date,
+                                "acute_7d": point.acute_7d,
+                                "chronic_28d": point.chronic_28d,
+                                "chronic_weekly": chronic_weekly,
+                                "acwr": acwr,
+                                "zone": crate::insight::signals::acwr_zone(acwr),
+                            }),
+                        );
+                    }
+                }
+            }
+        }
         if self.is_demo_library()? {
             document.insert("simulated_data".into(), json!(true));
         }
@@ -394,6 +445,9 @@ impl Database {
             ("wake_count", "count"),
             ("sleep_avg_hr", "bpm"),
             ("sleep_hr_minutes", "min"),
+            ("sleep_hr_nadir_bpm", "bpm"),
+            ("sleep_hr_nadir_pct", "%"),
+            ("aerobic_efficiency", "m/beat"),
             ("pace", "min/km"),
             ("speed", "m/s"),
             ("cadence", "spm"),
@@ -498,6 +552,22 @@ impl Database {
         if !workout.hr_zones.is_empty() {
             object.insert("hr_zones".into(), serde_json::to_value(&workout.hr_zones)?);
         }
+        // 稳态长度跑步的原始有氧效率（米/每拍心跳，与训练状态页有氧效率图同一公式）。
+        if crate::insight::analysis::sport_of(&workout.effective_type) == Some("run") {
+            let moving = workout
+                .moving_seconds
+                .map(|v| v as f64)
+                .unwrap_or_else(|| (workout.end_time - workout.start_time).num_seconds() as f64);
+            if let (Some(dist), Some(hr)) = (workout.distance_meters, workout.avg_hr) {
+                if let Some(ef) = crate::insight::signals::aerobic_efficiency_m_per_beat(
+                    dist,
+                    moving,
+                    f64::from(hr),
+                ) {
+                    object.insert("aerobic_efficiency".into(), json!(ef));
+                }
+            }
+        }
         // 用户自己打的 RPE / 酸痛（批次 7）；和手表的 `rpe` 分开。
         if let Some((rpe, soreness)) = self.workout_feel_map()?.remove(&workout.workout_id) {
             if let Some(rpe) = rpe {
@@ -525,8 +595,17 @@ impl Database {
         };
         if let Some(weather) = cloud.as_ref().and_then(|cloud| cloud.weather.as_ref()) {
             let mut value = serde_json::to_value(weather)?;
-            if let (Some(condition), Some(map)) = (weather.condition(), value.as_object_mut()) {
-                map.insert("condition".into(), json!(condition));
+            if let Some(map) = value.as_object_mut() {
+                if let Some(condition) = weather.condition() {
+                    map.insert("condition".into(), json!(condition));
+                }
+                if let (Some(temp_c), Some(humidity_pct)) =
+                    (weather.temperature_c, weather.humidity_pct)
+                {
+                    if let Some(dp) = crate::insight::signals::dew_point_c(temp_c, humidity_pct) {
+                        map.insert("dew_point_c".into(), json!(dp));
+                    }
+                }
             }
             object.insert("weather".into(), value);
         }
@@ -573,11 +652,15 @@ fn strip_excluded_workout_fields(object: &mut Map<String, Value>, excluded: &[St
     for field in excluded {
         object.remove(field);
     }
-    // 距离不交出去，裁剪前的距离也不交。
+    // 距离或运动用时不交出去时，依赖它们的裁剪前距离与有氧效率也不交。
     if excluded.iter().any(|field| field == "distance_meters") {
+        object.remove("aerobic_efficiency");
         if let Some(trim) = object.get_mut("local_trim").and_then(Value::as_object_mut) {
             trim.remove("original_distance_meters");
         }
+    }
+    if excluded.iter().any(|field| field == "moving_seconds") {
+        object.remove("aerobic_efficiency");
     }
     let calories_hidden = excluded.iter().any(|field| field == "calories");
     if calories_hidden {

@@ -87,6 +87,20 @@ pub(super) fn render(out: &mut String, workout: &Value) {
                 cell(code)
             );
         }
+        if let Some(locks) = comparison
+            .get("cadence_lock_spans")
+            .and_then(Value::as_array)
+            .filter(|locks| !locks.is_empty())
+        {
+            out.push_str("#### Suspected optical cadence lock\n\n");
+            out.push_str("Intervals where optical heart rate closely tracked running cadence (>= 60 s, |HR - cadence| <= 5 bpm after a sharp jump or right after start); excluded from steady-state drift.\n\n");
+            object_table(
+                out,
+                locks,
+                &["start_time", "end_time", "avg_hr", "avg_cadence"],
+                &[("avg_hr", "bpm"), ("avg_cadence", "spm")],
+            );
+        }
     }
     intervals(out, workout);
     if let Some(climbs) = workout.get("climbs") {
@@ -215,6 +229,9 @@ fn conditions(out: &mut String, workout: &Value) {
         }
         if let Some(humidity) = field("humidity_pct") {
             parts.push(format!("humidity {humidity} %"));
+        }
+        if let Some(dew_point) = field("dew_point_c") {
+            parts.push(format!("dew point {dew_point} °C"));
         }
         if let Some(speed) = field("wind_speed_kmh") {
             let from = field("wind_direction")

@@ -55,6 +55,10 @@ impl Database {
                     }
                     if is_excluded("sleep_avg_hr") {
                         object.remove("sleep_hr_minutes");
+                        object.remove("sleep_hr_nadir_time");
+                        object.remove("sleep_hr_nadir_bpm");
+                        object.remove("sleep_hr_nadir_pct");
+                        object.remove("sleep_hr_nadir_late");
                     }
                     // 分期分钟被排除时阶段时间轴也不出去——从片段能算回分钟数。
                     // 与 MCP 的 `access::project_sleep_fields` 同一张表。
@@ -286,6 +290,7 @@ impl Database {
         {
             let mut object = Map::new();
             self.add_sleep_heart_rate(&mut object, &start_time, &end_time)?;
+            self.add_sleep_hr_nadir(&mut object, &start_time, &end_time)?;
             object.insert("sleep_id".into(), json!(sleep_id));
             object.insert("start_time".into(), json!(start_time));
             object.insert("end_time".into(), json!(end_time));
@@ -366,5 +371,52 @@ impl Database {
             });
         }
         Ok(map)
+    }
+
+    /// 夜间心率触底位置（与睡眠详情页 `sleepSignals.ts` 同一套平滑窗口与晚触底阈值）。
+    /// 只用于 AI 任务出仓，不改变旧版 JSON 导出快照。
+    pub(super) fn add_sleep_hr_nadir(
+        &self,
+        fields: &mut Map<String, Value>,
+        start: &str,
+        end: &str,
+    ) -> Result<()> {
+        let (Ok(start_dt), Ok(end_dt)) = (
+            DateTime::parse_from_rfc3339(start),
+            DateTime::parse_from_rfc3339(end),
+        ) else {
+            return Ok(());
+        };
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT MIN(timestamp),
+                    COALESCE(AVG(CASE WHEN source_scope = 'user_fused' THEN value END),
+                             AVG(value)) AS bpm
+             FROM metric_samples
+             WHERE metric = 'heart_rate' AND timestamp >= ?1 AND timestamp < ?2
+               AND unit = 'bpm' AND value > 0
+             GROUP BY substr(timestamp, 1, 16)
+             ORDER BY MIN(timestamp)",
+        )?;
+        let rows = stmt.query_map([start, end], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, f64>(1)?))
+        })?;
+        let mut points: Vec<(i64, f64)> = Vec::new();
+        for row in rows {
+            let (ts, bpm) = row?;
+            if let Ok(parsed) = DateTime::parse_from_rfc3339(&ts) {
+                points.push((parsed.timestamp(), bpm));
+            }
+        }
+        if let Some(nadir) = crate::insight::signals::analyze_nocturnal_hr_nadir(
+            &points,
+            start_dt.timestamp(),
+            end_dt.timestamp(),
+        ) {
+            fields.insert("sleep_hr_nadir_time".into(), json!(nadir.nadir_time));
+            fields.insert("sleep_hr_nadir_bpm".into(), json!(nadir.nadir_bpm));
+            fields.insert("sleep_hr_nadir_pct".into(), json!(nadir.progress_pct));
+            fields.insert("sleep_hr_nadir_late".into(), json!(nadir.late));
+        }
+        Ok(())
     }
 }

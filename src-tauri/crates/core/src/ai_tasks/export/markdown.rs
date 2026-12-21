@@ -150,6 +150,7 @@ fn render_with(
 
     summary_section(&mut out, document, curve_average, summarized);
     daily_metrics_section(&mut out, document);
+    training_load_balance_section(&mut out, document);
     sleep_section(&mut out, document, &units);
     workouts_section(&mut out, document, &units, curve_average, summarized);
     periods::render(&mut out, document);
@@ -454,6 +455,36 @@ fn daily_metrics_section(out: &mut String, document: &Value) {
     csv_block(out, &headers, body);
 }
 
+fn training_load_balance_section(out: &mut String, document: &Value) {
+    let Some(balance) = document
+        .get("training_load_balance")
+        .and_then(Value::as_object)
+    else {
+        return;
+    };
+    let mut rows = Vec::new();
+    for key in [
+        "date",
+        "acute_7d",
+        "chronic_28d",
+        "chronic_weekly",
+        "acwr",
+        "zone",
+    ] {
+        if let Some(value) = balance.get(key).filter(|value| !value.is_null()) {
+            rows.push(vec![key.to_string(), cell(value)]);
+        }
+    }
+    if rows.is_empty() {
+        return;
+    }
+    out.push_str("## Training load balance (ACWR)\n\n");
+    out.push_str(
+        "Acute 7-day load divided by 28-day weekly average load (sweet spot 0.8–1.3; caution >= 1.5).\n\n",
+    );
+    csv_block(out, &["field".to_string(), "value".to_string()], rows);
+}
+
 const SLEEP_COLUMNS: [&str; 13] = [
     "sleep_id",
     "start_time",
@@ -468,6 +499,13 @@ const SLEEP_COLUMNS: [&str; 13] = [
     "sleep_avg_hr",
     "sleep_hr_minutes",
     "source_scope",
+];
+
+const SLEEP_NADIR_COLUMNS: [&str; 4] = [
+    "sleep_hr_nadir_time",
+    "sleep_hr_nadir_bpm",
+    "sleep_hr_nadir_pct",
+    "sleep_hr_nadir_late",
 ];
 
 fn sleep_section(out: &mut String, document: &Value, units: &Map<String, Value>) {
@@ -490,14 +528,21 @@ fn sleep_section(out: &mut String, document: &Value, units: &Map<String, Value>)
     if sleeps.is_empty() {
         return;
     }
+    let has_nadir = sleeps
+        .iter()
+        .any(|(_, sleep)| sleep.get("sleep_hr_nadir_time").is_some());
+    let mut columns: Vec<&str> = SLEEP_COLUMNS.to_vec();
+    if has_nadir {
+        columns.extend(SLEEP_NADIR_COLUMNS);
+    }
     out.push_str("## Sleep\n\n");
     let mut headers = vec!["date".to_string()];
-    headers.extend(SLEEP_COLUMNS.iter().map(|key| column_name(key, units)));
+    headers.extend(columns.iter().map(|key| column_name(key, units)));
     let body = sleeps
         .iter()
         .map(|(date, sleep)| {
             let mut row = vec![date.clone()];
-            row.extend(SLEEP_COLUMNS.iter().map(|key| cell_opt(sleep.get(*key))));
+            row.extend(columns.iter().map(|key| cell_opt(sleep.get(*key))));
             row
         })
         .collect();

@@ -782,6 +782,7 @@ pub fn project_workout_insight(insight: &mut WorkoutInsight, excluded: &BTreeSet
     if excluded.contains("avg_hr") || excluded.contains("max_hr") {
         insight.heart_rate_drift = None;
         insight.heart_rate_drift_unavailable = None;
+        insight.cadence_lock_spans.clear();
     }
 }
 

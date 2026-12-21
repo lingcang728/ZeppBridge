@@ -46,6 +46,12 @@ pub(super) fn comparison_json(insight: &WorkoutInsight) -> Result<Option<Value>>
     } else if let Some(code) = &insight.heart_rate_drift_unavailable {
         object.insert("heart_rate_drift_unavailable".into(), json!(code));
     }
+    if !insight.cadence_lock_spans.is_empty() {
+        object.insert(
+            "cadence_lock_spans".into(),
+            serde_json::to_value(&insight.cadence_lock_spans)?,
+        );
+    }
     Ok(Some(Value::Object(object)))
 }
 
@@ -56,12 +62,14 @@ pub(super) fn climbs_json(climbs: &WorkoutClimbs) -> Result<Value> {
 
 /// 排除心率时：对比里的心率项、前后半程（每拍跑出的米数能算回心率）、每段的平均心率一起去掉。
 pub(super) fn strip_heart_rate(object: &mut Map<String, Value>) {
+    object.remove("aerobic_efficiency");
     let is_heart = |metric: &str| {
         metric.ends_with("_hr") || metric.starts_with("hr_") || metric.contains("heart")
     };
     if let Some(comparison) = object.get_mut("comparison").and_then(Value::as_object_mut) {
         comparison.remove("heart_rate_drift");
         comparison.remove("heart_rate_drift_unavailable");
+        comparison.remove("cadence_lock_spans");
         if let Some(facts) = comparison.get_mut("facts").and_then(Value::as_array_mut) {
             facts.retain(
                 |fact| !matches!(fact.get("metric").and_then(Value::as_str), Some(metric) if is_heart(metric)),

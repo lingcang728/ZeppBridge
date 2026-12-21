@@ -203,6 +203,50 @@ fn implausible_readings_are_dropped_before_the_halves_are_compared() {
     );
 }
 
+/// 步频锁区间必须从漂移统计中排除，同时在 WorkoutInsight 里如实报告出来。
+#[test]
+fn cadence_lock_span_is_reported_and_excluded_from_drift() {
+    let db = Database::in_memory().unwrap();
+    let start = Utc.with_ymd_and_hms(2026, 8, 24, 6, 0, 0).unwrap();
+    let seconds = 2400i64;
+    db.conn
+        .execute(
+            "INSERT INTO workouts (workout_id, workout_type, start_time, end_time,
+                                   distance_meters, avg_hr, source_scope, synced_at)
+             VALUES ('w-lock', 'run', ?1, ?2, 7200.0, 145, 'device', ?2)",
+            rusqlite::params![
+                start.to_rfc3339(),
+                (start + Duration::seconds(seconds)).to_rfc3339()
+            ],
+        )
+        .unwrap();
+    for second in (0..=seconds).step_by(5) {
+        // 第 1500..1620 秒发生 2 分钟突跳步频锁（心率冲到 176 贴着步频 178），其余全程平稳 142 bpm。
+        let hr = if (1500..=1620).contains(&second) {
+            176.0
+        } else {
+            142.0
+        };
+        db.conn
+            .execute(
+                "INSERT INTO workout_samples (workout_id, timestamp, heart_rate, speed, cadence)
+                 VALUES ('w-lock', ?1, ?2, 3.0, 178.0)",
+                rusqlite::params![(start + Duration::seconds(second)).to_rfc3339(), hr],
+            )
+            .unwrap();
+    }
+
+    let insight = db.workout_insight("w-lock").unwrap();
+    assert_eq!(insight.cadence_lock_spans.len(), 1);
+    let drift = insight.heart_rate_drift.expect("剔除步频锁后仍应可算");
+    assert!(
+        drift.drift_percent.abs() < 0.2,
+        "步频锁已剔除，平稳跑不应被误算成漂移：{}",
+        drift.drift_percent
+    );
+    assert!(drift.warmup_skipped_seconds.is_some());
+}
+
 /// 一次跑步。`minutes` 是时长，`distance` 是米。
 fn run(
     id: &str,
