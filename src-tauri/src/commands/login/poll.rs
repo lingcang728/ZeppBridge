@@ -59,6 +59,18 @@ pub(super) fn spawn_login_poll(
                 return;
             }
 
+            // 主文档尚未提交就被拒绝，窗口可能仍是 about:blank，脚本也无法回答。
+            #[cfg(target_os = "linux")]
+            if !fallback_used
+                && !credentials_extracted
+                && !looked_signed_in
+                && events.needs_http_fallback()
+            {
+                fallback_used = true;
+                open_alternate(&app, epoch, &window, &events).await;
+                continue;
+            }
+
             let page_url = current_page_url(&window);
             if page_url == "about:blank" {
                 tokio::time::sleep(POLL_INTERVAL).await;
@@ -174,28 +186,42 @@ pub(super) fn spawn_login_poll(
                 && current_page_url(&window) == page_url
             {
                 fallback_used = true;
-                crate::diagnostics::log("Zepp login: opening alternate sign-in page");
-                if window
-                    .navigate(FALLBACK_LOGIN_URL.parse().expect("static login URL"))
-                    .is_err()
-                {
-                    events.load_failed();
-                    continue;
-                }
-                emit_progress(
-                    &app,
-                    epoch,
-                    "waiting",
-                    "err.login.fallback_page",
-                    "正在打开备用登录页",
-                    FALLBACK_LOGIN_URL,
-                )
-                .await;
+                open_alternate(&app, epoch, &window, &events).await;
             }
 
             tokio::time::sleep(POLL_INTERVAL).await;
         }
     });
+}
+
+async fn open_alternate(
+    app: &AppHandle,
+    epoch: u64,
+    window: &WebviewWindow,
+    events: &LoginWindowEvents,
+) {
+    if !epoch_active(app, epoch) || events.failure.get().is_some() {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    events.begin_alternate();
+    crate::diagnostics::log("Zepp login: opening alternate sign-in page");
+    if window
+        .navigate(FALLBACK_LOGIN_URL.parse().expect("static login URL"))
+        .is_err()
+    {
+        events.load_failed();
+        return;
+    }
+    emit_progress(
+        app,
+        epoch,
+        "waiting",
+        "err.login.fallback_page",
+        "正在打开备用登录页",
+        FALLBACK_LOGIN_URL,
+    )
+    .await;
 }
 
 /// 一次登录失败，值不值得原地再试一次。

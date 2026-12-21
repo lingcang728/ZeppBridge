@@ -2,13 +2,61 @@
 
 use super::*;
 
+// 只看应用主动打开的两个入口各自的首个主文档响应。表单提交和验证码页
+// 即使返回 4xx，也不能触发第二次导航或关闭窗口。
+#[cfg(target_os = "linux")]
+#[derive(Default, PartialEq)]
+enum EntryResponse {
+    #[default]
+    Primary,
+    Retry,
+    Alternate,
+    Done,
+}
+
 #[derive(Default)]
 pub(super) struct LoginWindowEvents {
     pub third_party_blocked: AtomicBool,
     pub failure: std::sync::OnceLock<AppError>,
+    #[cfg(target_os = "linux")]
+    entry: std::sync::Mutex<EntryResponse>,
 }
 
 impl LoginWindowEvents {
+    // 返回 true 时拦下这份错误响应，避免 WebKit 把它当作页面或下载。
+    #[cfg(target_os = "linux")]
+    pub(super) fn handle_entry_response(&self, status: u32) -> bool {
+        // about:blank 没有 HTTP 状态码。重定向由 WebKit 和导航白名单处理。
+        if status < 200 || (300..400).contains(&status) {
+            return false;
+        }
+        let mut entry = self.entry.lock().unwrap();
+        if !matches!(*entry, EntryResponse::Primary | EntryResponse::Alternate) {
+            return false;
+        }
+        if !(400..600).contains(&status) {
+            *entry = EntryResponse::Done;
+            return false;
+        }
+        if *entry == EntryResponse::Primary {
+            *entry = EntryResponse::Retry;
+        } else {
+            *entry = EntryResponse::Done;
+            self.load_failed();
+        }
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn needs_http_fallback(&self) -> bool {
+        *self.entry.lock().unwrap() == EntryResponse::Retry
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn begin_alternate(&self) {
+        *self.entry.lock().unwrap() = EntryResponse::Alternate;
+    }
+
     #[cfg(target_os = "linux")]
     pub fn tls_failed(&self) {
         let _ = self.failure.set(AppError::new(
@@ -36,6 +84,7 @@ fn start_webkit_login(view: &webkit2gtk::WebView, language: &str, events: Arc<Lo
         return;
     };
     context.set_preferred_languages(&[language]);
+    observe_login_responses(view, events.clone());
     let tls = events.clone();
     view.connect_load_failed_with_tls_errors(move |_, _, _, _| {
         tls.tls_failed();
@@ -52,6 +101,28 @@ fn start_webkit_login(view: &webkit2gtk::WebView, language: &str, events: Arc<Lo
         false
     });
     view.load_uri(PRIMARY_LOGIN_URL);
+}
+
+#[cfg(target_os = "linux")]
+fn observe_login_responses(view: &webkit2gtk::WebView, events: Arc<LoginWindowEvents>) {
+    use webkit2gtk::{
+        glib::Cast, PolicyDecisionExt, ResponsePolicyDecision, ResponsePolicyDecisionExt,
+        URIResponseExt, WebViewExt,
+    };
+
+    // HTTP 403 可能提交为普通 HTML，也可能因 MIME 类型不受支持而根本没有
+    // 可探测的文档。两种情况都不能依赖 load-failed 或页面脚本来识别。
+    view.connect_decide_policy(move |_, decision, _| {
+        let handled = decision
+            .downcast_ref::<ResponsePolicyDecision>()
+            .filter(|policy| policy.is_main_frame_main_resource())
+            .and_then(|policy| policy.response())
+            .is_some_and(|response| events.handle_entry_response(response.status_code()));
+        if handled {
+            decision.ignore();
+        }
+        handled
+    });
 }
 
 pub(super) fn build_login_window(

@@ -591,6 +591,40 @@ fn webkit_login_uses_supported_language_even_for_posix_locales() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn webkit_retries_a_rejected_entry_only_once() {
+    for status in [403, 404, 429, 500, 503] {
+        let events = LoginWindowEvents::default();
+        assert!(!events.handle_entry_response(0));
+        assert!(!events.handle_entry_response(302));
+        assert!(events.handle_entry_response(status));
+        assert!(events.needs_http_fallback());
+        assert!(events.failure.get().is_none());
+        events.begin_alternate();
+        assert!(!events.needs_http_fallback());
+        assert!(events.handle_entry_response(403));
+        assert_eq!(
+            events.failure.get().unwrap().code,
+            "err.login.page_load_failed"
+        );
+        assert!(!events.needs_http_fallback());
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn webkit_leaves_form_errors_and_verification_pages_alone() {
+    let events = LoginWindowEvents::default();
+    assert!(!events.handle_entry_response(200));
+    assert!(!events.handle_entry_response(403));
+    assert!(!events.needs_http_fallback());
+    events.begin_alternate();
+    assert!(!events.handle_entry_response(200));
+    assert!(!events.handle_entry_response(401));
+    assert!(events.failure.get().is_none());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn webkit_tls_failure_survives_followup_load_failure_but_not_a_retry() {
     let first = LoginWindowEvents::default();
     first.tls_failed();
