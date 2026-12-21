@@ -22,7 +22,6 @@ export default {
     'err.trim.invalid_range': 'Trzeba odciąć co najmniej 1 sekundę i zostawić co najmniej 1 minutę',
     'err.trim.no_series': 'Ten trening nie ma danych sekunda po sekundzie, więc nie da się wyliczyć przyciętego dystansu ani tempa',
     'err.sleep.not_found': 'Ten zapis snu już nie istnieje; synchronizacja mogła go zastąpić',
-    'err.sleep.not_nap': 'Ukrywać można tylko drzemki, a ten odcinek jest za długi',
     'err.strength.invalid': 'Tego ćwiczenia nie da się tak zmienić — sprawdź nazwę i ćwiczenie, do którego jest scalane',
     'err.import.xunji_no_key': 'Najpierw wklej klucz Xunji.',
     'err.import.xunji_key_invalid': 'To nie wygląda na klucz Xunji. Skopiuj go bez spacji.',
@@ -592,6 +591,20 @@ export default {
     workoutReview: (label: string) => `Jak poszedł ten trening (${label})?`,
     workoutRecovery: (label: string) => `Czy wystarczająco się zregenerowałem po tym treningu (${label})?`,
     workoutNext: (label: string) => `Jak zaplanować kolejny trening (${label})?`,
+    workoutDrift: (pct: string, onsetKm: number | null) =>
+      onsetKm != null
+        ? `Od km ${onsetKm} tętno wyraźnie rosło (${pct}% dryfu przy stałym wysiłku). Uwzględniając upał i wilgotność, podbiegi, sen z ostatniej nocy oraz ostatnie obciążenie, wyjaśnij główne przyczyny i zaproponuj korektę tempa lub odżywiania na kolejny długi bieg.`
+        : `W drugiej połowie biegu tętno wyraźnie rosło (${pct}% dryfu przy stałym wysiłku). Uwzględniając upał i wilgotność, podbiegi, sen z ostatniej nocy oraz ostatnie obciążenie, wyjaśnij główne przyczyny i zaproponuj korektę tempa lub odżywiania na kolejny bieg.`,
+    workoutCadenceLock: (startKm: number | null, endKm: number | null) =>
+      startKm != null && endKm != null
+        ? `Tętno na odcinku km ${startKm === endKm ? startKm : `${startKm}–${endKm}`} mogło zablokować się na kadencji. Oceń rzeczywisty wysiłek bez tego fragmentu i sprawdź, jak poszedł cały bieg.`
+        : `Tętno na części biegu mogło zablokować się na kadencji. Oceń rzeczywisty wysiłek bez tego fragmentu i sprawdź, jak poszedł cały bieg.`,
+    workoutIntervalFade: (pct: string) => `Tempo w późniejszych powtórzeniach spadło o ${pct}%. Uwzględniając moje tempo na początku i ostatnią regenerację, oceń, czy zacząłem za szybko, czy nagromadziło się zmęczenie, i podpowiedz, jak rozłożyć tempo następnym razem.`,
+    signalDriftBadge: (pct: string, onsetKm: number | null) =>
+      onsetKm != null ? `Dryf tętna ${pct}% od km ${onsetKm}` : `Dryf tętna ${pct}%`,
+    signalCadenceBadge: 'Podejrzenie blokady kadencji',
+    signalFadeBadge: (pct: string) => `Spadek tempa w końcowych odcinkach: ${pct}%`,
+    signalAskAction: 'Zapytaj AI o przyczynę',
     sleepHint: 'Wybierz pytanie na początek: otworzy ono nowe zadanie z tą nocą oraz dwoma tygodniami snu i regeneracji przed nią, z wpisanym pytaniem. Przed wysłaniem możesz je zmodyfikować.',
     sleepNight: 'Jak spałem tej nocy?',
     sleepRecovery: 'Czy po tej nocy snu mój organizm się zregenerował?',
@@ -1817,6 +1830,45 @@ export default {
     clear: 'Wyczyść plan zegarka',
     resend: 'Wyślij ponownie niepotwierdzone tygodnie',
   },
+// Source: src/components/plan/reconcile.i18n.ts
+'components/plan/reconcile': {
+    recentTitle: 'Rozliczenie planu z poprzedniego tygodnia',
+    recentSubtitle: (done: number, total: number) => `Automatycznie dopasowano do rzeczywistych biegów z poprzedniego tygodnia · ukończono ${done}/${total}`,
+    colDate: 'Data',
+    colWorkout: 'Planowany trening',
+    colTarget: 'Docelowe tętno',
+    colActual: 'Śr. tętno z treningu',
+    colDelta: 'Różnica',
+    statusOnTarget: 'Zgodnie z celem',
+    statusTooHard: (bpm: number) => `+${bpm} bpm`,
+    statusTooEasy: (bpm: number) => `−${Math.abs(bpm)} bpm`,
+    statusMissed: 'Nieodbyty',
+    statusDone: 'Ukończony',
+    statusUpcoming: 'Nadchodzący',
+    greyZoneHint: 'Średnie tętno na spokojnym biegu przekroczyło górny limit (strefa szara)',
+    alertGreyZone: (count: number, bpm: number | null) => {
+      const runs = plural(count, {
+        one: `${count} spokojny bieg`,
+        few: `${count} spokojne biegi`,
+        many: `${count} spokojnych biegów`,
+        other: `${count} spokojnego biegu`,
+      });
+      return bpm ? `${runs} powyżej limitu tętna (śr. +${bpm} bpm)` : `${runs} w strefie szarej`;
+    },
+    alertTooHard: (count: number, bpm: number | null) => {
+      const sessions = plural(count, {
+        one: `${count} trening`,
+        few: `${count} treningi`,
+        many: `${count} treningów`,
+        other: `${count} treningu`,
+      });
+      return bpm ? `${sessions} powyżej docelowego tętna (śr. +${bpm} bpm)` : `${sessions} z intensywnością powyżej celu`;
+    },
+    askAdjustCta: 'Poproś AI o zmianę planu',
+    askAdjustPrompt: (done: number, total: number, detail: string) =>
+      `W zeszłym tygodniu zrealizowałem ${done}/${total} zaplanowanych treningów; rozliczenie pokazuje: ${detail}. Na podstawie rzeczywistego tętna podczas biegów, snu i regeneracji z ostatnich 14 dni wyjaśnij, dlaczego intensywność odbiegała od celu, i zaproponuj zmiany stref na przyszły tydzień.`,
+    openWorkout: 'Otwórz trening',
+  },
 // Source: src/components/shell/AppTopBar.vue
 "components/shell/AppTopBar": {
     mainNav: 'Główna nawigacja',
@@ -2148,6 +2200,9 @@ export default {
     cards: {
       summary: 'Podsumowanie',
       insight: 'Wnioski',
+      segments: 'Międzyczasy',
+      intervals: 'Interwały',
+      course: 'Ten sam trening',
       'strength-sets': 'Serie',
       'strength-map': 'Mięśnie',
       swim: 'Basen',
@@ -2159,6 +2214,115 @@ export default {
       export: 'Eksport',
       feel: 'Odczucia',
       provenance: 'Źródło',
+    },
+  },
+  // Source: src/components/workout/compare.i18n.ts
+  'components/workout/compare': {
+    overlayToggle: 'Porównaj',
+    overlayActive: (date: string) => `Porównanie z ${date}`,
+    overlayPopTitle: 'Nałóż wykres poprzedniego biegu',
+    overlayPopHint: 'Wykresy tętna, tempa, wysokości i kadencji zostaną wyrównane względem wspólnego dystansu z przerywaną krzywą odniesienia.',
+    overlayExit: 'Wyłącz porównanie',
+    overlayLoading: 'Wyrównywanie wspólnego dystansu…',
+    overlayLoadFailed: 'Nie udało się wczytać próbek z treningu odniesienia.',
+    overlayOpenPeer: 'Otwórz trening odniesienia',
+    overlayCurrent: 'Ten trening',
+    overlayShared: (dist: string) => `Wspólny dystans ${dist}`,
+    verdictMoreEfficient: 'Większa efektywność',
+    verdictHarderEffort: 'Większy wysiłek',
+    verdictHigherCost: 'Większe obciążenie serca',
+    verdictSimilar: 'Podobne wyniki',
+    factPaceFaster: (sec: string) => `${sec} szybciej`,
+    factPaceSlower: (sec: string) => `${sec} wolniej`,
+    factPaceSame: 'podobne tempo',
+    factHrLower: (bpm: number) => `Tętno niższe o ${bpm} bpm`,
+    factHrHigher: (bpm: number) => `Tętno wyższe o ${bpm} bpm`,
+    factTempCooler: (deg: string) => `${deg} chłodniej`,
+    factTempWarmer: (deg: string) => `${deg} cieplej`,
+    factDivergeKm: (range: string, delta: string) => `km ${range}: tętno ${delta}`,
+    divChartLabel: (range: string, delta: string) => `km ${range} ${delta}`,
+    askAi: 'Zapytaj AI o porównanie',
+    close: 'Zamknij',
+    deltaAhead: (sec: string) => `${sec} szybciej`,
+    deltaBehind: (sec: string) => `${sec} wolniej`,
+    courseCompareHint: 'Kliknij punkt, aby nałożyć wykres porównawczy',
+    compareButton: 'Porównaj na wykresie',
+    compareWithLast: (date: string) => `Nałóż wykres poprzedniego podobnego biegu (${date})`,
+    compareNeedTwoHint: 'Wybierz 2 treningi tego samego rodzaju, aby nałożyć wykresy względem dystansu',
+    comparePrompt: (labelA: string, labelB: string, summary: string) =>
+      `Porównaj te dwa biegi: „${labelA}” i „${labelB}”. Różnice zmierzone na wspólnym odcinku: ${summary}. Uwzględniając tętno, tempo, pogodę i sen poprzedzający oba treningi, wyjaśnij, skąd wynikają różnice i co uwzględnić w kolejnym treningu.`,
+  },
+
+  // Source: src/components/workout/segments.i18n.ts
+  'components/workout/segments': {
+    title: 'Międzyczasy',
+    tabsAria: 'Widok międzyczasów',
+    tabKm: 'km',
+    tabIntervals: 'Interwały',
+    tabLaps: 'Okrążenia',
+    colKm: 'km',
+    colIndex: '#',
+    colType: 'Typ',
+    colDistance: 'Dystans',
+    colPace: 'Tempo',
+    colTime: 'Czas',
+    colHr: 'Tętno',
+    colCadence: 'Kadencja',
+    colStride: 'Dł. kroku',
+    colCalories: 'kcal',
+    paused: (time: string) => `pauza ${time}`,
+    fastest: (km: number, pace: string) => `Najszybciej: km ${km} · ${pace}`,
+    slowest: (km: number, pace: string) => `Najwolniej: km ${km} · ${pace}`,
+    halves: (first: string, second: string) => `I połowa ${first} → II ${second}`,
+    pausedTotal: (count: number, time: string) => `Pauzy: ${count}×, łącznie ${time}; odjęte od tempa`,
+    heartRate: 'Tętno',
+    kind: {
+      warmup: 'Rozgrzewka',
+      work: 'Trening',
+      rest: 'Odpoczynek',
+      cooldown: 'Schłodzenie',
+      recovery: 'Regeneracja',
+    },
+    repsTitle: 'Interwały i przerwy',
+    repsAria: 'Tempo każdego interwału i przerwa po nim',
+    repMinutes: (minutes: string) => `${minutes} min`,
+    recoveryMinutes: (minutes: string) => `${minutes} min przerwy`,
+    recoverySeconds: (seconds: string) => `${seconds} s przerwy`,
+    fastAverage: (pace: string) => `Średnie tempo interwałów: ${pace}`,
+    fastBest: (pace: string, index: number) => `Najszybszy: ${pace} (odcinek ${index})`,
+    dropAverage: (bpm: string) => `Średni spadek tętna podczas przerwy: ${bpm} ud./min`,
+    dropTitle: (peak: number, end: number) => `Szczyt ${peak} → koniec ${end}`,
+    courseTitle: (count: number) => `Ten sam trening · ${count}×`,
+    courseFast: 'Średnie tempo interwałów',
+    courseDrop: 'Spadek tętna podczas przerwy',
+    courseThis: 'Ta sesja',
+    cadenceLockHint: 'Podejrzenie blokady kadencji',
+    driftMarker: (km: number) => `Dryf tętna od ${km} km`,
+    driftOnsetTip: (km: number, pct: string) => `Dryf tętna ${pct}% od km ${km}`,
+    kmIndex: (km: number) => `km ${km}`,
+    pauseHint: (time: string) => `Pauza ${time}`,
+  },
+  // Source: src/components/workout/weather.i18n.ts
+  'components/workout/weather': {
+    aria: 'Pogoda podczas treningu',
+    humidity: 'wilg.',
+    dewPoint: (value: string) => `Punkt rosy ${value}`,
+    condition: {
+      clear: 'Bezchmurnie',
+      clearNight: 'Bezchmurnie',
+      cloudy: 'Pochmurno',
+      cloudyNight: 'Pochmurno',
+      overcast: 'Zachmurzenie całkowite',
+    },
+    wind: {
+      N: 'płn.',
+      NE: 'płn.-wsch.',
+      E: 'wsch.',
+      SE: 'płd.-wsch.',
+      S: 'płd.',
+      SW: 'płd.-zach.',
+      W: 'zach.',
+      NW: 'płn.-zach.',
     },
   },
   // Source: src/components/anatomy/anatomy.i18n.ts
@@ -3178,6 +3342,9 @@ export default {
     training_balanceWhat: 'Równowaga obciążenia treningowego: obciążenie z ostatnich 7 dni w odniesieniu do 28-dniowej średniej tygodniowej — stosunek obciążenia ostrego do przewlekłego (ACWR).',
     training_balanceChart: 'Trzy linie: obciążenie 7-dniowe, 28-dniowa średnia tygodniowa i wskaźnik proporcji; przerwa w linii oznacza niepełny okres danych — wartość nieobliczona, a nie zero.',
     training_balanceHow: 'Obliczane lokalnie z obciążeń pojedynczych treningów zsumowanych według lokalnej daty rozpoczęcia (a nie kroczącego obciążenia 7-dniowego Zepp, które zliczałoby treningi wielokrotnie); proporcja ostry:przewlekły = suma 7 dni ÷ (suma 28 dni ÷ 4). Dzień uznaje się za kompletny tylko wtedy, gdy lista treningów została w pełni zsynchronizowana przez zaawansowane dane i każdy trening ma prawidłowe obciążenie; tylko potwierdzone dni bez treningu liczą się jako zero, a niepełne okna 7- lub 28-dniowe pozostają puste. Treningi z oficjalnego API nie zawierają obciążenia, dlatego dni zsynchronizowane wyłącznie przez oficjalne API są pomijane.',
+    aerobic_efficiencyWhat: 'Efektywność aerobowa (EF): liczba metrów przebytych na jedno uderzenie serca (prędkość ÷ średnie tętno, m/uderzenie), czyli miara ekonomii pracy serca przy danym tempie. Wyższa wartość wskazuje na lepszą wydolność tlenową.',
+    aerobic_efficiencyChart: 'Każdy punkt to zmierzona wartość z biegu trwającego co najmniej 20 min, oznaczona kolorem według odczuwalnych warunków (chłodno, umiarkowanie, ciepło i wilgotno); szara linia pokazuje kroczącą medianę z 28 dni. Niższe wartości w upale i wilgoci są normalne — porównuj punkty tego samego koloru, aby śledzić rzeczywisty postęp. Kliknij punkt, aby otworzyć bieg.',
+    aerobic_efficiencyHow: 'Obliczana lokalnie na podstawie zsynchronizowanego dystansu biegu, czasu ruchu i średniego tętna, bez nieprzejrzystych poprawek pogodowych; przedziały warunków wykorzystują zapisaną temperaturę i punkt rosy.',
   },
 
   // Source: src/lib/metricInfo/vitals.ts
@@ -5187,6 +5354,15 @@ Zasady:
         many: 'Zapisano tabelę CSV z międzyczasami (' + rows + ' wierszy), gotową do otwarcia w Excelu',
         other: 'Zapisano tabelę CSV z międzyczasami (' + rows + ' wiersza), gotową do otwarcia w Excelu',
       }),
+    saveIntervalsCsv: 'Zapisz tylko interwały (.csv)',
+    saveIntervalsCsvDialog: 'Zapisz CSV ze szczegółami interwałów',
+    savedIntervalsCsv: (rows: number) =>
+      plural(rows, {
+        one: `Zapisano tabelę interwałów (${rows} odcinek), gotową do otwarcia w Excelu`,
+        few: `Zapisano tabelę interwałów (${rows} odcinki), gotową do otwarcia w Excelu`,
+        many: `Zapisano tabelę interwałów (${rows} odcinków), gotową do otwarcia w Excelu`,
+        other: `Zapisano tabelę interwałów (${rows} odcinka), gotową do otwarcia w Excelu`,
+      }),
     exportFailed: 'Eksport nie powiódł się',
 
     preparing: 'Przygotowywanie…',
@@ -5969,12 +6145,60 @@ Zasady:
   // Source: src/components/sleep/hiddenNaps.i18n.ts
   'components/sleep/hiddenNaps': {
     hide: 'To nie drzemka',
+    hideSleep: 'To nie sen',
     hideHint: 'Ukryj ten odcinek: poza statystykami, przekazaniem do AI i eksportem. W każdej chwili można go przywrócić',
     restore: 'Przywróć',
     hidden: 'Ukryte',
-    listTitle: 'Ukryte drzemki',
+    listTitle: 'Ukryty sen',
     close: 'Zamknij',
     failed: 'Nie udało się zmienić',
+  },
+
+  // Source: src/components/sleep/sleepSignals.i18n.ts
+  'components/sleep/sleepSignals': {
+    nadirTrackTag: (time: string, bpm: number) => `${time} · ${bpm} bpm`,
+    nadirLatePill: (time: string) => `Tętno osiągnęło minimum dopiero o ${time}`,
+    nadirPopTitle: 'Nocne tętno obniżyło się późno',
+    nadirPopWhatHead: 'Z ostatniej nocy',
+    nadirPopWhat: (time: string, nadirBpm: number, earlyBpm: number) =>
+      `Podczas dobrze zregenerowanych nocy tętno zwykle osiąga minimum w pierwszej połowie snu. Ostatniej nocy na początku utrzymywało się w okolicy ${earlyBpm} bpm i osiągnęło ${nadirBpm} bpm dopiero o ${time}.`,
+    nadirPopWhyHead: 'Częste przyczyny',
+    nadirPopWhy: 'Często zdarza się po późnym treningu, obfitej późnej kolacji, alkoholu lub przy nagromadzonym zmęczeniu.',
+    nadirAskCta: 'Zapytaj AI o sen i ostatnie treningi',
+    nadirAskPrompt: (time: string, pct: number, nadirBpm: number, earlyBpm: number) =>
+      `Ostatniej nocy tętno osiągnęło minimum (${nadirBpm} bpm) dopiero o ${time} (${pct}% snu), a na początku było podwyższone (ok. ${earlyBpm} bpm). Uwzględniając wczorajsze obciążenie treningowe, pory aktywności i moje notatki przed snem, wyjaśnij, dlaczego nocna regeneracja tętna się opóźniła i czy powinienem dziś zmienić intensywność treningu.`,
+  },
+
+  // Source: src/components/training/trainingSignals.i18n.ts
+  'components/training/trainingSignals': {
+    acwrAskCta: 'Zapytaj AI o zmianę planu',
+    acwrAskPrompt: (ratio: string, recovery: string) =>
+      `Stosunek obciążenia ostrego do przewlekłego wzrósł do ${ratio}${recovery ? ` (${recovery})` : ''}. Na podstawie moich treningów z ostatnich 28 dni, snu i normy HRV/tętna spoczynkowego oceń, czy gromadzę nadmierne zmęczenie lub ryzyko urazu, i zaproponuj konkretne zmiany objętości i intensywności w przyszłym tygodniu.`,
+    acwrHighLine: '1,5 — poziom ostrzegawczy',
+    acwrHighTitle: (ratio: string) => `Stosunek obciążenia wzrósł do ${ratio}`,
+    acwrHrvDrop: (pct: number) => `HRV ${pct}% względem normy`,
+    acwrInjuryMark: (title: string) => `Uraz · ${title}`,
+    acwrRhrRise: (bpm: number) => `Tętno spoczynkowe +${bpm} bpm`,
+    acwrSweetZone: 'Stabilny zakres 0,8–1,3',
+    acwrTierElevated: 'Podwyższone',
+    acwrTierHigh: 'Wysokie',
+    acwrTierLow: 'Niewielkie',
+    acwrTierSteady: 'Stabilne',
+    acwrWarnTitle: (ratio: string, extra: string) => `Wskaźnik obciążenia ${ratio} · ${extra}`,
+    comfortCool: 'Chłodno',
+    comfortHumidHot: 'Ciepło i wilgotno',
+    comfortMild: 'Umiarkowanie',
+    comfortUnknown: 'Brak pogody',
+    efChartAria: 'Długoterminowy wykres punktowy i trend efektywności aerobowej podczas biegu w stałym tempie',
+    efDelta30d: (delta: string) => `${delta} względem poprzednich 30 dni`,
+    efEmpty: 'Potrzeba co najmniej 3 biegów trwających co najmniej 20 min z pomiarem tętna.',
+    efTitle: 'Efektywność aerobowa',
+    efTrend: 'Mediana z 28 dni',
+    efUnit: 'm/uderzenie',
+    tipDew: (val: string) => `punkt rosy ${val}`,
+    tipHr: 'Śr. tętno',
+    tipPace: 'Tempo',
+    tipWeather: 'Temp.',
   },
 
   // Source: src/components/strength/strength.i18n.ts

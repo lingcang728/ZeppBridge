@@ -471,3 +471,14 @@ components/TimeRow.minute
 
 # German, Dutch and French also use “Marathon”.
 views/WorkoutDetail.prFull
+
+# Split table symbols, units and heart-rate abbreviation.
+components/workout/segments.colIndex
+components/workout/segments.colCalories
+components/workout/segments.colHr
+
+# German and Dutch Splits, Dutch and French Type, and Catalan Intervals.
+components/workout/segments.title
+components/workout/stage/stage.cards.segments
+components/workout/segments.colType
+components/workout/segments.tabIntervals

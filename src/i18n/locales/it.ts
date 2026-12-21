@@ -1121,6 +1121,21 @@ export default {
     workoutReview: (label: string) => `Come è andata questa sessione di ${label}?`,
     workoutRecovery: (label: string) => `Ho recuperato a sufficienza dopo questa sessione di ${label}?`,
     workoutNext: (label: string) => `Come organizzare il mio prossimo allenamento di ${label}?`,
+    workoutDrift: (pct: string, onsetKm: number | null) =>
+      onsetKm != null
+        ? `La frequenza cardiaca è salita in modo evidente dal km ${onsetKm} in poi (deriva a ritmo costante ${pct}%). Confronta caldo e umidità, saliscendi, sonno della notte scorsa e carico recente per capirne la causa e suggerire come regolare il passo o l’integrazione la prossima volta.`
+        : `La frequenza cardiaca è salita in modo evidente nella seconda metà (${pct}% di deriva a ritmo costante). Confronta caldo e umidità, saliscendi, sonno della notte scorsa e carico recente per capirne la causa e suggerire come regolare il passo o l’integrazione la prossima volta.`,
+    workoutCadenceLock: (startKm: number | null, endKm: number | null) =>
+      startKm != null && endKm != null
+        ? `La frequenza cardiaca intorno al km ${startKm === endKm ? startKm : `${startKm}–${endKm}`} sembra bloccata sulla cadenza ottica. Rivaluta l’intensità reale escludendo quel tratto e rivedi l’andamento complessivo della corsa.`
+        : `Parte della frequenza cardiaca sembra bloccata sulla cadenza ottica. Rivaluta l’intensità reale escludendo quel tratto e rivedi l’andamento complessivo della corsa.`,
+    workoutIntervalFade: (pct: string) =>
+      `Il passo è calato del ${pct}% nelle ripetute finali. Considerando il passo iniziale e il recupero recente, sono partito troppo forte o si è accumulata fatica? Come dovrei regolarmi la prossima volta?`,
+    signalDriftBadge: (pct: string, onsetKm: number | null) =>
+      onsetKm != null ? `Deriva della FC ${pct}% dal km ${onsetKm}` : `Deriva della FC ${pct}%`,
+    signalCadenceBadge: 'Possibile blocco della cadenza',
+    signalFadeBadge: (pct: string) => `Calo del passo nelle ripetute finali ${pct}%`,
+    signalAskAction: 'Chiedi all’IA perché',
     sleepHint: 'Scegli una domanda per iniziare: verrà creata una nuova attività con questa notte e le due settimane di sonno e recupero precedenti, con la domanda precompilata. Potrai modificarla prima dell’invio.',
     sleepNight: 'Come ho dormito questa notte?',
     sleepRecovery: 'Questa notte di sonno mi ha permesso di recuperare?',
@@ -1509,12 +1524,88 @@ export default {
 
   'components/sleep/hiddenNaps': {
     hide: 'Non è un pisolino',
+    hideSleep: 'Non è sonno',
     hideHint: 'Nascondilo: fuori da statistiche, passaggi all’IA ed esportazioni. Puoi rimetterlo quando vuoi',
     restore: 'Rimetti',
     hidden: 'Nascosti',
-    listTitle: 'Pisolini nascosti',
+    listTitle: 'Sonno nascosto',
     close: 'Chiudi',
     failed: 'Modifica non riuscita',
+  },
+
+  'components/sleep/sleepSignals': {
+    nadirTrackTag: (time: string, bpm: number) => `${time} · ${bpm} bpm`,
+    nadirLatePill: (time: string) => `La FC ha toccato il minimo solo alle ${time}`,
+    nadirPopTitle: 'La FC notturna è scesa tardi',
+    nadirPopWhatHead: 'La notte scorsa',
+    nadirPopWhat: (time: string, nadirBpm: number, earlyBpm: number) =>
+      `Nelle notti con un buon recupero, la frequenza cardiaca raggiunge di solito il punto più basso nella prima metà del sonno. La notte scorsa è rimasta intorno a ${earlyBpm} bpm all’inizio ed è scesa a ${nadirBpm} bpm solo alle ${time}.`,
+    nadirPopWhyHead: 'Cause comuni',
+    nadirPopWhy: 'Può succedere dopo un allenamento intenso a tarda ora, una cena abbondante e tardiva, aver bevuto alcol o per la fatica accumulata.',
+    nadirAskCta: 'Chiedi all’IA considerando sonno e allenamenti recenti',
+    nadirAskPrompt: (time: string, pct: number, nadirBpm: number, earlyBpm: number) =>
+      `La notte scorsa la mia frequenza cardiaca ha raggiunto il minimo (${nadirBpm} bpm) solo alle ${time} (${pct}% del sonno), restando alta nella prima parte (circa ${earlyBpm} bpm). Considerando il carico e l’orario degli allenamenti di ieri e le mie note prima di dormire, perché il recupero notturno della FC è stato tardivo? Dovrei modificare l’intensità di oggi?`,
+  },
+
+  'components/plan/reconcile': {
+    recentTitle: 'Confronto della settimana scorsa',
+    recentSubtitle: (done: number, total: number) =>
+      `Confronto automatico con le corse effettive della settimana scorsa · ${done}/${total} completate`,
+    colDate: 'Data',
+    colWorkout: 'Pianificato',
+    colTarget: 'FC obiettivo',
+    colActual: 'FC media effettiva',
+    colDelta: 'Scarto',
+    statusOnTarget: 'In linea',
+    statusTooHard: (bpm: number) => `+${bpm} bpm`,
+    statusTooEasy: (bpm: number) => `−${Math.abs(bpm)} bpm`,
+    statusMissed: 'Saltato',
+    statusDone: 'Completato',
+    statusUpcoming: 'In programma',
+    greyZoneHint: 'La frequenza cardiaca media della corsa facile supera il limite previsto (zona grigia)',
+    alertGreyZone: (count: number, bpm: number | null) =>
+      bpm
+        ? `${count} ${count === 1 ? 'corsa facile' : 'corse facili'} oltre il limite FC (media +${bpm} bpm)`
+        : `${count} ${count === 1 ? 'corsa facile finita' : 'corse facili finite'} in zona grigia`,
+    alertTooHard: (count: number, bpm: number | null) =>
+      bpm
+        ? `${count} ${count === 1 ? 'allenamento' : 'allenamenti'} sopra la FC obiettivo (media +${bpm} bpm)`
+        : `${count} ${count === 1 ? 'allenamento' : 'allenamenti'} con intensità oltre l’obiettivo`,
+    askAdjustCta: 'Chiedi all’IA di modificare il piano',
+    askAdjustPrompt: (done: number, total: number, detail: string) =>
+      `La settimana scorsa ho completato ${done}/${total} allenamenti previsti; dal confronto risulta: ${detail}. Considerando corse, sonno e recupero degli ultimi 14 giorni, perché l’intensità è stata sopra l’obiettivo e come dovrei modificare le zone per la prossima settimana?`,
+    openWorkout: 'Apri allenamento',
+  },
+
+  'components/training/trainingSignals': {
+    efTitle: 'Efficienza aerobica',
+    efUnit: 'm/battito',
+    efChartAria: 'Grafico a dispersione e tendenza a lungo termine dell’efficienza aerobica nella corsa continua',
+    efTrend: 'Mediana mobile di 28 giorni',
+    efEmpty: 'Servono almeno 3 corse di almeno 20 minuti con dati sulla frequenza cardiaca.',
+    efDelta30d: (delta: string) => `${delta} rispetto ai 30 giorni precedenti`,
+    comfortCool: 'Fresco',
+    comfortMild: 'Mite',
+    comfortHumidHot: 'Caldo e umido',
+    comfortUnknown: 'Meteo non disponibile',
+    tipPace: 'Passo',
+    tipHr: 'FC media',
+    tipWeather: 'Temperatura',
+    tipDew: (val: string) => `Punto di rugiada ${val}`,
+    acwrSweetZone: 'Stabile 0,8–1,3',
+    acwrHighLine: '1,5 attenzione',
+    acwrTierLow: 'Basso',
+    acwrTierSteady: 'Stabile',
+    acwrTierElevated: 'Elevato',
+    acwrTierHigh: 'Alto',
+    acwrInjuryMark: (title: string) => `Infortunio · ${title}`,
+    acwrAskCta: 'Chiedi all’IA',
+    acwrHighTitle: (ratio: string) => `Rapporto di carico salito a ${ratio}`,
+    acwrWarnTitle: (ratio: string, extra: string) => `Rapporto di carico ${ratio} · ${extra}`,
+    acwrHrvDrop: (pct: number) => `HRV ${pct}% rispetto al valore di riferimento`,
+    acwrRhrRise: (bpm: number) => `FC a riposo +${bpm} bpm`,
+    acwrAskPrompt: (ratio: string, recovery: string) =>
+      `Il mio rapporto tra carico acuto e cronico è arrivato a ${ratio}${recovery ? ` (${recovery})` : ''}. Considerando i carichi degli ultimi 28 giorni, il sonno e i valori di riferimento di HRV e FC a riposo, sto accumulando troppa fatica o rischio infortuni? Come dovrei regolare volume e intensità la prossima settimana?`,
   },
 
   'components/sleepJournal/sleepJournal': {
@@ -2030,6 +2121,115 @@ export default {
       'I dettagli per singola serie di questo allenamento non sono ancora stati recuperati. Viene mostrato il riepilogo per esercizio dallo storico; usa «Completa i dettagli degli allenamenti» nella pagina «Allenamenti» per scaricare pesi e durate.',
   },
 
+  'components/workout/compare': {
+    overlayToggle: 'Confronta',
+    overlayActive: (date: string) => `Confronto con ${date}`,
+    overlayPopTitle: 'Sovrapponi una corsa precedente',
+    overlayPopHint: 'I grafici di frequenza cardiaca, passo, altitudine e cadenza si allineano sulla distanza comune con una curva di riferimento tratteggiata.',
+    overlayExit: 'Disattiva la sovrapposizione',
+    overlayLoading: 'Allineamento sulla distanza comune…',
+    overlayLoadFailed: 'Impossibile caricare i campioni dell’allenamento di riferimento.',
+    overlayOpenPeer: 'Apri l’allenamento di riferimento',
+    overlayCurrent: 'Questa corsa',
+    overlayShared: (dist: string) => `Tratto comune ${dist}`,
+    verdictMoreEfficient: 'Più efficiente',
+    verdictHarderEffort: 'Sforzo maggiore',
+    verdictHigherCost: 'Maggiore costo cardiaco',
+    verdictSimilar: 'Prestazione simile',
+    factPaceFaster: (sec: string) => `${sec} più veloce`,
+    factPaceSlower: (sec: string) => `${sec} più lento`,
+    factPaceSame: 'passo simile',
+    factHrLower: (bpm: number) => `FC −${bpm} bpm`,
+    factHrHigher: (bpm: number) => `FC +${bpm} bpm`,
+    factTempCooler: (deg: string) => `${deg} più fresco`,
+    factTempWarmer: (deg: string) => `${deg} più caldo`,
+    factDivergeKm: (range: string, delta: string) => `km ${range} · FC ${delta}`,
+    divChartLabel: (range: string, delta: string) => `km ${range} · ${delta}`,
+    askAi: 'Chiedi all’IA di confrontare',
+    close: 'Chiudi',
+    deltaAhead: (sec: string) => `${sec} più veloce`,
+    deltaBehind: (sec: string) => `${sec} più lento`,
+    courseCompareHint: 'Fai clic su un punto per sovrapporre il confronto',
+    compareButton: 'Confronta sovrapponendo',
+    compareWithLast: (date: string) => `Confronta con la corsa simile precedente (${date})`,
+    compareNeedTwoHint: 'Seleziona 2 allenamenti dello stesso sport per confrontarli sovrapponendoli in base alla distanza',
+    comparePrompt: (labelA: string, labelB: string, summary: string) =>
+      `Confronta queste due corse: «${labelA}» e «${labelB}». Differenze misurate sul tratto comune: ${summary}. Considerando frequenza cardiaca, passo, meteo e sonno della notte precedente per entrambe, perché sono diverse e come posso tenerne conto nel prossimo allenamento?`,
+  },
+
+  'components/workout/segments': {
+    title: 'Parziali',
+    tabsAria: 'Vista dei parziali',
+    tabKm: 'km',
+    tabIntervals: 'Intervalli',
+    tabLaps: 'Giri',
+    colKm: 'km',
+    colIndex: '#',
+    colType: 'Tipo',
+    colDistance: 'Distanza',
+    colPace: 'Passo',
+    colTime: 'Tempo',
+    colHr: 'FC',
+    colCadence: 'Cadenza',
+    colStride: 'Falcata',
+    colCalories: 'kcal',
+    paused: (time: string) => `pausa ${time}`,
+    fastest: (km: number, pace: string) => `Più veloce: km ${km} ${pace}`,
+    slowest: (km: number, pace: string) => `Più lento: km ${km} ${pace}`,
+    halves: (first: string, second: string) => `Prima metà ${first} → seconda ${second}`,
+    pausedTotal: (count: number, time: string) =>
+      `${count} ${count === 1 ? 'pausa' : 'pause'}, ${time} in totale (esclus${count === 1 ? 'a' : 'e'} dal passo)`,
+    heartRate: 'Frequenza cardiaca',
+    kind: {
+      warmup: 'Riscaldamento',
+      work: 'Lavoro',
+      rest: 'Riposo',
+      cooldown: 'Defaticamento',
+      recovery: 'Recupero',
+    },
+    repsTitle: 'Ripetute e recupero',
+    repsAria: 'Passo delle ripetute e recupero successivo',
+    repMinutes: (minutes: string) => `${minutes} min`,
+    recoveryMinutes: (minutes: string) => `${minutes} min rec.`,
+    recoverySeconds: (seconds: string) => `${seconds} s rec.`,
+    fastAverage: (pace: string) => `Media delle ripetute ${pace}`,
+    fastBest: (pace: string, index: number) => `Più veloce ${pace} (rip. ${index})`,
+    dropAverage: (bpm: string) => `FC in recupero −${bpm} bpm in media`,
+    dropTitle: (peak: number, end: number) => `Picco ${peak} → fine ${end}`,
+    courseTitle: (count: number) => `Stesso allenamento · ${count} ${count === 1 ? 'volta' : 'volte'}`,
+    courseFast: 'Passo medio delle ripetute',
+    courseDrop: 'Calo della FC in recupero',
+    courseThis: 'Questa',
+    kmIndex: (km: number) => `km ${km}`,
+    cadenceLockHint: 'Possibile blocco della cadenza',
+    driftOnsetTip: (km: number, pct: string) => `Deriva FC ${pct}% dal km ${km}`,
+    driftMarker: (km: number) => `Deriva al km ${km}`,
+    pauseHint: (time: string) => `In pausa ${time}`,
+  },
+
+  'components/workout/weather': {
+    aria: 'Meteo durante l’allenamento',
+    humidity: 'umidità',
+    dewPoint: (value: string) => `Punto di rugiada ${value}`,
+    condition: {
+      clear: 'Sereno',
+      clearNight: 'Sereno',
+      cloudy: 'Nuvoloso',
+      cloudyNight: 'Nuvoloso',
+      overcast: 'Coperto',
+    },
+    wind: {
+      N: 'da N',
+      NE: 'da NE',
+      E: 'da E',
+      SE: 'da SE',
+      S: 'da S',
+      SW: 'da SO',
+      W: 'da O',
+      NW: 'da NO',
+    },
+  },
+
   'components/workout/stage/stage': {
     region: 'Area di lavoro per le schede dell’allenamento',
     strip: 'Schede nella barra laterale',
@@ -2060,6 +2260,9 @@ export default {
     cards: {
       summary: 'Riepilogo',
       insight: 'Analisi',
+      segments: 'Parziali',
+      intervals: 'Ripetute e rec.',
+      course: 'Stesso allenamento',
       'strength-sets': 'Serie',
       'strength-map': 'Muscoli',
       swim: 'Piscina',
@@ -2850,6 +3053,12 @@ export default {
   },
 
   "lib/metricInfo/training": {
+    aerobic_efficiencyWhat:
+      "Efficienza aerobica (EF): metri percorsi per battito (velocità ÷ FC media, in m/battito); indica quanto lavora in modo efficiente il cuore a un determinato passo. Valori più alti indicano una migliore capacità aerobica.",
+    aerobic_efficiencyChart:
+      "Ogni punto rappresenta una corsa misurata di almeno 20 minuti, colorata in base alla sensazione termica rilevata (fresco, mite, caldo/umido); la linea grigia mostra la mediana mobile di 28 giorni. Valori più bassi con caldo e umidità sono normali: confronta i punti dello stesso colore per seguire i progressi. Fai clic su un punto per aprire la corsa.",
+    aerobic_efficiencyHow:
+      "Calcolata localmente a partire da distanza, tempo in movimento e FC media delle corse sincronizzate, senza correzioni meteorologiche opache; le fasce di sensazione termica usano temperatura e punto di rugiada registrati durante la corsa.",
     vo2maxWhat:
       "VO₂ max: quantità massima di ossigeno che l’organismo può utilizzare al minuto per chilogrammo di peso corporeo (ml/kg/min).",
     vo2maxChart:
@@ -4382,6 +4591,10 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     saveSplitsCsv: 'Salva tabella dei parziali (.csv)',
     saveSplitsCsvDialog: 'Salva CSV dei parziali e dei giri',
     savedSplitsCsv: (rows: number) => `Tabella CSV dei parziali salvata (${rows} righe), pronta per Excel`,
+    saveIntervalsCsv: 'Salva solo gli intervalli (.csv)',
+    saveIntervalsCsvDialog: 'Salva CSV dei dettagli degli intervalli',
+    savedIntervalsCsv: (rows: number) =>
+      `CSV degli intervalli salvato (${rows} ${rows === 1 ? 'segmento' : 'segmenti'}), pronto per Excel`,
     copied: (format: string) => `Dati ${format} copiati.`,
 
     preparing: 'Preparazione in corso…',
@@ -5689,7 +5902,6 @@ Regole:
   'err.trim.invalid_range': 'Taglia almeno 1 secondo e conserva almeno 1 minuto',
   'err.trim.no_series': 'Questo allenamento non ha dati secondo per secondo, quindi non si possono calcolare distanza e passo dopo il taglio',
   'err.sleep.not_found': 'Questa registrazione del sonno non esiste più; una sincronizzazione potrebbe averla sostituita',
-  'err.sleep.not_nap': 'Si possono nascondere solo i pisolini, e questo è troppo lungo',
   'err.workout.gpx_clipboard': 'Impossibile copiare il GPX negli appunti',
   'err.workout.gpx_no_route':
     'Questo allenamento non ha punti traccia GPS da esportare',
