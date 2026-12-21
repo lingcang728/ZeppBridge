@@ -507,6 +507,10 @@ impl Database {
         if let Some(detail) = self.touch_unchanged_empty_raw(record, &serialized)? {
             return Err(ZeppBridgeError::DataUnavailable(detail));
         }
+        // 覆盖睡眠原始报文前，先把将被新报文顶掉的非重叠睡眠归档保留，保证整库重放不丢。
+        if record.stream == "sleep" {
+            self.archive_displaced_sleep_raw(record, &serialized)?;
+        }
         let raw_id = self.insert_serialized_raw(record, &serialized, &Utc::now().to_rfc3339())?;
         let normalized = (|| {
             let transaction = ReplayBatch::begin(&self.conn)?;

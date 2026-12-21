@@ -6,7 +6,7 @@ use crate::app_state::AppState;
 use crate::ipc_error::AppError;
 use crate::storage::{HiddenSleep, HideSleepOutcome, TrimOutcome, WorkoutTrim};
 use chrono::{DateTime, Utc};
-use zeppbridge_core::contract::{NAP_HIDE_MAX_MINUTES, TRIM_MIN_SECONDS};
+use zeppbridge_core::contract::TRIM_MIN_SECONDS;
 use zeppbridge_core::storage::write_lock::WritePurpose;
 
 #[tauri::command]
@@ -48,7 +48,7 @@ pub async fn remove_workout_trim(
     .await
 }
 
-/// `nap_start` 给了就只管当晚名下那一段小睡，没给就是整条（小睡）记录。
+/// `nap_start` 给了就只管当晚名下那一段小睡，没给就是整条睡眠记录。
 #[tauri::command]
 pub async fn set_sleep_hidden(
     state: tauri::State<'_, AppState>,
@@ -66,11 +66,6 @@ pub async fn set_sleep_hidden(
             "err.sleep.not_found",
             "这条睡眠记录不存在，可能已经随同步更新",
         )),
-        HideSleepOutcome::NotNap => Err(AppError::new(
-            "err.sleep.not_nap",
-            "只能隐藏小睡，这一段太长了",
-        )
-        .with_params(serde_json::json!({ "maxHours": NAP_HIDE_MAX_MINUTES / 60 }))),
     }
 }
 

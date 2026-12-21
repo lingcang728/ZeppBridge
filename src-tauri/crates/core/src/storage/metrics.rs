@@ -189,7 +189,8 @@ impl Database {
     }
 
     /// A night's score belongs to its local wake date. If more than one
-    /// session ends on a date, prefer the fused session then the latest end.
+    /// session ends on a date, prefer the longest session (matching rings and
+    /// summaries), breaking ties by scope then latest end.
     pub(crate) fn sleep_score_points(
         &self,
         start: &str,
@@ -204,8 +205,9 @@ impl Database {
                    SELECT s2.id FROM sleep_sessions_shown s2
                    WHERE s2.score IS NOT NULL
                      AND date(s2.end_time, 'localtime') = date(s.end_time, 'localtime')
-                   ORDER BY CASE s2.source_scope
-                       WHEN 'user_fused' THEN 0 WHEN 'device' THEN 1 ELSE 2 END,
+                   ORDER BY s2.duration_minutes DESC,
+                       CASE s2.source_scope
+                           WHEN 'user_fused' THEN 0 WHEN 'device' THEN 1 ELSE 2 END,
                        s2.end_time DESC, s2.id DESC LIMIT 1)
              ORDER BY date(s.end_time, 'localtime')",
         )?;

@@ -2,6 +2,33 @@
 
 use super::*;
 
+const BAND_SLEEP_ARCHIVED_PREFIX: &str = "band_data:sleep_archived:";
+const OFFICIAL_SLEEP_ARCHIVED_PREFIX: &str = "official:sleep:archived:";
+
+pub(super) fn is_archived_sleep_source_key(source_key: &str) -> bool {
+    source_key.starts_with(BAND_SLEEP_ARCHIVED_PREFIX)
+        || source_key.starts_with(OFFICIAL_SLEEP_ARCHIVED_PREFIX)
+}
+
+fn archived_sleep_source_key(source_key: &str, payload_hash: &str) -> String {
+    let short_hash = &payload_hash[..payload_hash.len().min(12)];
+    if let Some(rest) = source_key.strip_prefix("official:sleep:") {
+        let rest = rest.strip_prefix("day:").unwrap_or(rest);
+        format!("{OFFICIAL_SLEEP_ARCHIVED_PREFIX}{rest}:{short_hash}")
+    } else if let Some(rest) = source_key.strip_prefix("band_data:detail:") {
+        format!("{BAND_SLEEP_ARCHIVED_PREFIX}{rest}:{short_hash}")
+    } else {
+        format!("{BAND_SLEEP_ARCHIVED_PREFIX}{source_key}:{short_hash}")
+    }
+}
+
+fn spans_overlap(
+    left: (DateTime<Utc>, DateTime<Utc>),
+    right: (DateTime<Utc>, DateTime<Utc>),
+) -> bool {
+    left.0 < right.1 && left.1 > right.0
+}
+
 /// 序列化好的报文和它的校验和。
 ///
 /// 校验和永远针对**未压缩**的 JSON。压缩是存储细节，不该改变「这份报文是什么」
@@ -58,6 +85,183 @@ impl Database {
             }
         }
         Ok(())
+    }
+
+    /// 覆盖同一条睡眠原始报文之前，如果云端的新报文不再包含原来某段「时间完全不重叠」的
+    /// 睡眠（例如多设备或白天误判把当天主睡眠槽位顶掉），先把旧报文归档成只保留睡眠的快照，
+    /// 再把那些被顶替的睡眠行挂到归档报文名下。
+    ///
+    /// 时间有重叠的修订（改入睡/醒来时间、续睡延长）不触发归档，不会在正常日子里多写副本。
+    pub(super) fn archive_displaced_sleep_raw(
+        &self,
+        record: &RawRecord,
+        serialized: &SerializedPayload,
+    ) -> Result<()> {
+        if record.stream != "sleep" || is_archived_sleep_source_key(&record.source_key) {
+            return Ok(());
+        }
+        struct StoredRawSnapshot {
+            id: i64,
+            source_scope: String,
+            device_id: Option<String>,
+            start_utc: String,
+            end_utc: Option<String>,
+            payload: String,
+            payload_zip: Option<Vec<u8>>,
+            payload_hash: String,
+            fetched_at: String,
+            provider: String,
+            account_id: Option<String>,
+            channel: String,
+            received_at: Option<String>,
+            parsed_at: Option<String>,
+        }
+        let existing: Option<StoredRawSnapshot> = self
+            .conn
+            .query_row(
+                "SELECT id, source_scope, device_id, start_utc, end_utc,
+                        payload, payload_zip, payload_hash, fetched_at,
+                        provider, account_id, channel, received_at, parsed_at
+                 FROM raw_records
+                 WHERE stream = 'sleep' AND source_key = ?1",
+                [&record.source_key],
+                |row| {
+                    Ok(StoredRawSnapshot {
+                        id: row.get(0)?,
+                        source_scope: row.get(1)?,
+                        device_id: row.get(2)?,
+                        start_utc: row.get(3)?,
+                        end_utc: row.get(4)?,
+                        payload: row.get(5)?,
+                        payload_zip: row.get(6)?,
+                        payload_hash: row.get(7)?,
+                        fetched_at: row.get(8)?,
+                        provider: row.get(9)?,
+                        account_id: row.get(10)?,
+                        channel: row.get(11)?,
+                        received_at: row.get(12)?,
+                        parsed_at: row.get(13)?,
+                    })
+                },
+            )
+            .optional()?;
+        let Some(existing) = existing else {
+            return Ok(());
+        };
+        if existing.payload_hash == serialized.hash {
+            return Ok(());
+        }
+        let owned: Vec<(String, String, String)> = {
+            let mut stmt = self.conn.prepare(
+                "SELECT sleep_id, start_time, end_time
+                 FROM sleep_sessions
+                 WHERE raw_record_id = ?1",
+            )?;
+            let rows = stmt.query_map([existing.id], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })?;
+            rows.collect::<std::result::Result<Vec<_>, _>>()?
+        };
+        if owned.is_empty() {
+            return Ok(());
+        }
+        let incoming_spans: Vec<(DateTime<Utc>, DateTime<Utc>)> = if record
+            .source_key
+            .starts_with(crate::official::fetch::SOURCE_PREFIX)
+        {
+            Normalizer::normalize_official_sleep(&record.payload)
+                .into_iter()
+                .map(|night| (night.session.start_time, night.session.end_time))
+                .collect()
+        } else {
+            let zone = self.device_time_zone().ok().flatten();
+            Normalizer::normalize_band_data_in_zone(&record.payload, zone.as_deref())
+                .map(|band| {
+                    band.sleep_sessions
+                        .into_iter()
+                        .map(|session| (session.start_time, session.end_time))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let mut displaced_ids = Vec::new();
+        for (sleep_id, start_text, end_text) in owned {
+            let Ok(start) = parse_datetime(&start_text, "sleep_sessions.start_time") else {
+                continue;
+            };
+            let Ok(end) = parse_datetime(&end_text, "sleep_sessions.end_time") else {
+                continue;
+            };
+            if !incoming_spans
+                .iter()
+                .any(|span| spans_overlap((start, end), *span))
+            {
+                displaced_ids.push(sleep_id);
+            }
+        }
+        if displaced_ids.is_empty() {
+            return Ok(());
+        }
+        let archive_key = archived_sleep_source_key(&record.source_key, &existing.payload_hash);
+        self.conn.execute("SAVEPOINT archive_displaced_sleep", [])?;
+        let outcome = (|| -> Result<()> {
+            self.conn.execute(
+                "INSERT OR IGNORE INTO raw_records
+                    (stream, source_key, source_scope, device_id, start_utc, end_utc,
+                     payload, payload_zip, payload_hash, fetched_at,
+                     provider, account_id, channel, received_at, parsed_at)
+                 VALUES ('sleep', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                params![
+                    archive_key,
+                    existing.source_scope,
+                    existing.device_id,
+                    existing.start_utc,
+                    existing.end_utc,
+                    existing.payload,
+                    existing.payload_zip,
+                    existing.payload_hash,
+                    existing.fetched_at,
+                    existing.provider,
+                    existing.account_id,
+                    existing.channel,
+                    existing.received_at,
+                    existing.parsed_at,
+                ],
+            )?;
+            let archive_id: i64 = self.conn.query_row(
+                "SELECT id FROM raw_records WHERE stream = 'sleep' AND source_key = ?1",
+                [&archive_key],
+                |row| row.get(0),
+            )?;
+            self.conn.execute(
+                "INSERT OR IGNORE INTO raw_normalization(raw_record_id, revision, records_written)
+                 VALUES (?1, ?2, ?3)",
+                params![archive_id, NORMALIZER_REVISION, displaced_ids.len() as i64],
+            )?;
+            for sleep_id in &displaced_ids {
+                self.conn.execute(
+                    "UPDATE sleep_sessions SET raw_record_id = ?1
+                     WHERE sleep_id = ?2 AND raw_record_id = ?3",
+                    params![archive_id, sleep_id, existing.id],
+                )?;
+            }
+            Ok(())
+        })();
+        match outcome {
+            Ok(()) => {
+                self.conn.execute("RELEASE archive_displaced_sleep", [])?;
+                Ok(())
+            }
+            Err(error) => {
+                let _ = self.conn.execute("ROLLBACK TO archive_displaced_sleep", []);
+                let _ = self.conn.execute("RELEASE archive_displaced_sleep", []);
+                Err(error)
+            }
+        }
     }
 
     pub fn insert_raw_record(&self, record: &RawRecord) -> Result<i64> {
@@ -317,31 +521,39 @@ impl Database {
             "sleep" => {
                 let zone = self.device_time_zone().ok().flatten();
                 let band = Normalizer::normalize_band_data_in_zone(payload, zone.as_deref())?;
-                if band.sleep_sessions.is_empty()
-                    && band.heart_rate_samples.is_empty()
-                    && band.daily_metrics.is_empty()
-                {
-                    let detail = if band.diagnostics.is_empty() {
-                        "band_data 没有可识别记录".to_string()
-                    } else {
-                        band.diagnostics.join("; ")
-                    };
-                    return Err(ZeppBridgeError::DataUnavailable(detail));
+                let sleep_only_archive = source_key.starts_with(BAND_SLEEP_ARCHIVED_PREFIX);
+                if sleep_only_archive {
+                    counts.primary_records = band.sleep_sessions.len() as i64;
+                    for row in band.sleep_sessions {
+                        let _ = self.insert_sleep_session_checked(&row, Some(raw_record_id))?;
+                    }
+                } else {
+                    if band.sleep_sessions.is_empty()
+                        && band.heart_rate_samples.is_empty()
+                        && band.daily_metrics.is_empty()
+                    {
+                        let detail = if band.diagnostics.is_empty() {
+                            "band_data 没有可识别记录".to_string()
+                        } else {
+                            band.diagnostics.join("; ")
+                        };
+                        return Err(ZeppBridgeError::DataUnavailable(detail));
+                    }
+                    counts.primary_records = band.sleep_sessions.len() as i64;
+                    counts.band_heart_rate_records = band.heart_rate_samples.len() as i64;
+                    counts.supplemental_daily_records = band.daily_metrics.len() as i64;
+                    self.clear_normalized_for_raw(raw_record_id, stream)?;
+                    for row in band.sleep_sessions {
+                        let _ = self.insert_sleep_session_checked(&row, Some(raw_record_id))?;
+                    }
+                    for row in band.heart_rate_samples {
+                        self.insert_metric_sample_with_raw(&row, Some(raw_record_id))?;
+                    }
+                    for row in band.daily_metrics {
+                        self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
+                    }
+                    self.harvest_device_identities(payload)?;
                 }
-                counts.primary_records = band.sleep_sessions.len() as i64;
-                counts.band_heart_rate_records = band.heart_rate_samples.len() as i64;
-                counts.supplemental_daily_records = band.daily_metrics.len() as i64;
-                self.clear_normalized_for_raw(raw_record_id, stream)?;
-                for row in band.sleep_sessions {
-                    self.insert_sleep_session_with_raw(&row, Some(raw_record_id))?;
-                }
-                for row in band.heart_rate_samples {
-                    self.insert_metric_sample_with_raw(&row, Some(raw_record_id))?;
-                }
-                for row in band.daily_metrics {
-                    self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
-                }
-                self.harvest_device_identities(payload)?;
             }
             "workouts" => {
                 let sport = source_key
@@ -437,10 +649,8 @@ impl Database {
                     "DELETE FROM daily_metrics WHERE raw_record_id = ?1",
                     [raw_record_id],
                 )?;
-                self.conn.execute(
-                    "DELETE FROM sleep_sessions WHERE raw_record_id = ?1",
-                    [raw_record_id],
-                )?;
+                // 睡眠会话不在这里整批清空：时间重叠的修正由 `drop_superseded_band_sleep` 替换，
+                // 时间不重叠的另一段保留。
             }
             // workouts 的清理不在这里：它必须先知道哪些行马上会被重新插回来。
             // 见 `clear_workouts_for_raw_except`。

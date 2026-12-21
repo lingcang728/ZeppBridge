@@ -29,17 +29,21 @@ impl Database {
         match kind {
             OfficialKind::Sleep => {
                 let nights = Normalizer::normalize_official_sleep(payload);
-                self.conn.execute(
-                    "DELETE FROM sleep_sessions WHERE raw_record_id = ?1",
-                    [raw_record_id],
-                )?;
+                // 不按 raw_record_id 整批清空睡眠：云端每天只有一个主睡眠槽位，被另一段不重叠
+                // 睡眠顶替时旧段要留着；时间重叠的修订由 `drop_superseded_official_sleep` 替换。
                 for night in &nights {
-                    self.insert_sleep_session_with_raw(&night.session, Some(raw_record_id))?;
-                    self.conn.execute(
-                        "UPDATE sleep_sessions SET rem_seconds = ?2, nap_total_seconds = ?3 WHERE sleep_id = ?1",
-                        params![night.session.sleep_id, night.rem_seconds, night.nap_total_seconds],
-                    )?;
-                    self.replace_sleep_nap_stages(&night.session.sleep_id, &night.nap_stages)?;
+                    if self.insert_sleep_session_checked(&night.session, Some(raw_record_id))? {
+                        self.conn.execute(
+                            "UPDATE sleep_sessions SET rem_seconds = ?2, nap_total_seconds = ?3, provider = ?4 WHERE sleep_id = ?1",
+                            params![
+                                night.session.sleep_id,
+                                night.rem_seconds,
+                                night.nap_total_seconds,
+                                PROVIDER
+                            ],
+                        )?;
+                        self.replace_sleep_nap_stages(&night.session.sleep_id, &night.nap_stages)?;
+                    }
                 }
                 counts.primary_records = nights.len() as i64;
             }

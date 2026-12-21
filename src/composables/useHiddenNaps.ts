@@ -5,10 +5,7 @@ import { useMessages } from '../i18n';
 import { hiddenNapsMessages } from '../components/sleep/hiddenNaps.i18n';
 import type { HiddenSleep } from '../types';
 
-/** 只有这么短的记录才给「不是小睡」（后端同样拦）：一整夜不能隐藏。 */
-export const NAP_HIDE_MAX_MINUTES = 240;
-
-/** 误判的小睡：隐藏 / 放回，以及隐藏了哪些。 */
+/** 误判的睡眠或小睡：隐藏 / 放回，以及隐藏了哪些。 */
 export const useHiddenNaps = () => {
   const t = useMessages(hiddenNapsMessages);
   const { dataRevision, markDataChanged } = useSyncController();

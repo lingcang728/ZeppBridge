@@ -414,3 +414,331 @@ fn an_edited_band_night_replaces_the_one_it_overlaps() {
     assert!(!ids.contains(&format!("band:dev:{start}:{}", start + 450 * 60)));
     assert!(ids.contains(&other_watch.sleep_id));
 }
+
+fn official_sleep_item(
+    date: &str,
+    start: i64,
+    stop: i64,
+    score: i64,
+    stage_start_min: i64,
+    stage_stop_min: i64,
+) -> serde_json::Value {
+    let total = (stop - start) / 60;
+    let deep = total / 4;
+    let rem = total / 4;
+    let light = (total - deep - rem).max(0);
+    serde_json::json!({
+        "date": date,
+        "deepSleepTime": deep,
+        "shallowSleepTime": light,
+        "wakeTime": 0,
+        "rem": rem,
+        "start": start,
+        "stop": stop,
+        "sleepScore": score,
+        "stage": [{"start": stage_start_min, "stop": stage_stop_min, "mode": 4}],
+        "napStage": []
+    })
+}
+
+fn band_sleep_raw(
+    source_key: &str,
+    date: &str,
+    start: i64,
+    end: i64,
+    score: i64,
+    steps: i64,
+) -> RawRecord {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    let total = (end - start) / 60;
+    let deep = total / 4;
+    let rem = total / 4;
+    let light = (total - deep - rem).max(0);
+    let summary = serde_json::json!({
+        "tz": "28800",
+        "sn": "DEV-BAND",
+        "stp": { "ttl": steps, "dis": steps, "cal": 50 },
+        "slp": {
+            "st": start,
+            "ed": end,
+            "dp": deep,
+            "lt": light,
+            "dt": rem,
+            "wk": 0,
+            "wc": 0,
+            "ss": score,
+            "stage": [{ "mode": 4, "start": 0, "stop": total.saturating_sub(1) }]
+        }
+    });
+    RawRecord {
+        stream: "sleep".into(),
+        source_key: source_key.into(),
+        source_scope: SourceScope::Device,
+        device_id: None,
+        start_utc: DateTime::from_timestamp(start, 0).unwrap(),
+        end_utc: Some(DateTime::from_timestamp(end, 0).unwrap()),
+        payload: serde_json::json!({
+            "data": [{
+                "date_time": date,
+                "device_id": "DEV-BAND",
+                "summary": STANDARD.encode(serde_json::to_vec(&summary).unwrap())
+            }]
+        }),
+        capability: CapabilityStatus::Verified,
+    }
+}
+
+/// 同一天云端官方睡眠被另一段完全不重叠的睡眠顶替时，两段都保留且归档旧报文，
+/// 后续持续延长则按重叠替换新段本身，整库重放后两段仍完整存在。
+#[test]
+fn non_overlapping_official_sleep_is_preserved_archived_and_survives_replay() {
+    let db = Database::in_memory().unwrap();
+    // 夜间 00:53 - 10:14 (UTC+8)
+    let night_start = SHANGHAI_MIDNIGHT + 1493 * 60;
+    let night_stop = SHANGHAI_MIDNIGHT + 2054 * 60;
+    // 白天 11:14 - 15:48 (UTC+8)，不重叠
+    let day_start_1 = SHANGHAI_MIDNIGHT + 2114 * 60;
+    let day_stop_1 = SHANGHAI_MIDNIGHT + 2388 * 60;
+    // 白天延长为 11:15 - 16:42 (UTC+8)，与上一段白天重叠
+    let day_start_2 = SHANGHAI_MIDNIGHT + 2115 * 60;
+    let day_stop_2 = SHANGHAI_MIDNIGHT + 2442 * 60;
+
+    let persist = |item: serde_json::Value| {
+        for raw in split_records(OfficialKind::Sleep, vec![item], "Asia/Shanghai") {
+            db.persist_fetched_record(&raw).unwrap();
+        }
+    };
+
+    persist(official_sleep_item(
+        "2026-09-22",
+        night_start,
+        night_stop,
+        83,
+        1493,
+        2053,
+    ));
+    persist(official_sleep_item(
+        "2026-09-22",
+        day_start_1,
+        day_stop_1,
+        44,
+        2114,
+        2387,
+    ));
+    let ids = shown_ids(&db);
+    assert_eq!(
+        ids,
+        vec![
+            format!("official:{night_start}"),
+            format!("official:{day_start_1}"),
+        ]
+    );
+    assert_eq!(db.unstamped_raw_count().unwrap(), 0);
+
+    // 白天段延长并起点偏移 1 分钟：替换 11:14-15:48，不动 00:53-10:14，也不多写归档。
+    persist(official_sleep_item(
+        "2026-09-22",
+        day_start_2,
+        day_stop_2,
+        56,
+        2115,
+        2441,
+    ));
+    let ids = shown_ids(&db);
+    assert_eq!(
+        ids,
+        vec![
+            format!("official:{night_start}"),
+            format!("official:{day_start_2}"),
+        ]
+    );
+    let archived_count: i64 = db
+        .conn
+        .query_row(
+            "SELECT COUNT(*) FROM raw_records WHERE source_key LIKE 'official:sleep:archived:%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        archived_count, 1,
+        "只归档被非重叠顶替的早间报文，不归档重叠延长"
+    );
+
+    // 整库重放后两段照旧都在。
+    db.reprocess_raw_records().unwrap();
+    let after_replay = shown_ids(&db);
+    assert_eq!(
+        after_replay,
+        vec![
+            format!("official:{night_start}"),
+            format!("official:{day_start_2}"),
+        ]
+    );
+}
+
+/// 官方睡眠只是同一晚微调起止时间（时间重叠）：新段替换旧段，不留重复也不归档。
+#[test]
+fn overlapping_official_sleep_revision_replaces_without_archiving() {
+    let db = Database::in_memory().unwrap();
+    let start = SHANGHAI_MIDNIGHT + 1493 * 60;
+    let stop = SHANGHAI_MIDNIGHT + 2054 * 60;
+    for raw in split_records(
+        OfficialKind::Sleep,
+        vec![official_sleep_item(
+            "2026-09-22",
+            start,
+            stop,
+            83,
+            1493,
+            2053,
+        )],
+        "Asia/Shanghai",
+    ) {
+        db.persist_fetched_record(&raw).unwrap();
+    }
+    let revised_start = start + 15 * 60;
+    for raw in split_records(
+        OfficialKind::Sleep,
+        vec![official_sleep_item(
+            "2026-09-22",
+            revised_start,
+            stop,
+            84,
+            1508,
+            2053,
+        )],
+        "Asia/Shanghai",
+    ) {
+        db.persist_fetched_record(&raw).unwrap();
+    }
+    assert_eq!(shown_ids(&db), vec![format!("official:{revised_start}")]);
+    let archived_count: i64 = db
+        .conn
+        .query_row(
+            "SELECT COUNT(*) FROM raw_records WHERE source_key LIKE 'official:sleep:archived:%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(archived_count, 0);
+}
+
+/// 旧通道跨窗口同步接管了早间睡眠的 raw_record_id 后，若新窗口被非重叠睡眠覆盖，
+/// 早间睡眠与归档报文都保留，且重放归档报文不会把下午已更新的步数回退成早上旧值。
+#[test]
+fn band_data_cross_window_non_overlapping_overwrite_preserves_night_and_keeps_latest_steps() {
+    let db = Database::in_memory().unwrap();
+    let night_start = SHANGHAI_MIDNIGHT + 1493 * 60;
+    let night_stop = SHANGHAI_MIDNIGHT + 2054 * 60;
+    let day_start_1 = SHANGHAI_MIDNIGHT + 2114 * 60;
+    let day_stop_1 = SHANGHAI_MIDNIGHT + 2388 * 60;
+    let day_start_2 = SHANGHAI_MIDNIGHT + 2115 * 60;
+    let day_stop_2 = SHANGHAI_MIDNIGHT + 2442 * 60;
+
+    // 增量窗口写入早间睡眠，随后快速窗口拉到同一晚并接管 raw_record_id。
+    db.persist_fetched_record(&band_sleep_raw(
+        "band_data:detail:2026-09-20:2026-09-22",
+        "2026-09-22",
+        night_start,
+        night_stop,
+        83,
+        71,
+    ))
+    .unwrap();
+    db.persist_fetched_record(&band_sleep_raw(
+        "band_data:detail:2026-09-19:2026-09-22",
+        "2026-09-22",
+        night_start,
+        night_stop,
+        83,
+        120,
+    ))
+    .unwrap();
+    // 下午快速窗口被非重叠段顶替，随后继续延长。
+    db.persist_fetched_record(&band_sleep_raw(
+        "band_data:detail:2026-09-19:2026-09-22",
+        "2026-09-22",
+        day_start_1,
+        day_stop_1,
+        44,
+        900,
+    ))
+    .unwrap();
+    db.persist_fetched_record(&band_sleep_raw(
+        "band_data:detail:2026-09-19:2026-09-22",
+        "2026-09-22",
+        day_start_2,
+        day_stop_2,
+        56,
+        1120,
+    ))
+    .unwrap();
+
+    let night_id = format!("band:DEV-BAND:{night_start}:{night_stop}");
+    let day_id = format!("band:DEV-BAND:{day_start_2}:{day_stop_2}");
+    assert_eq!(shown_ids(&db), vec![night_id.clone(), day_id.clone()]);
+
+    // 整库重放后两段睡眠都在，且当日步数保持下午最新值 1120。
+    db.reprocess_raw_records().unwrap();
+    assert_eq!(shown_ids(&db), vec![night_id, day_id]);
+    let steps: f64 = db
+        .conn
+        .query_row(
+            "SELECT value FROM daily_metrics WHERE date = '2026-09-22' AND metric = 'steps'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(steps, 1120.0);
+}
+
+/// 同一醒来日存在两段可见睡眠时，评分趋势按时长最长选主睡眠，不被更晚结束的短段盖过；
+/// 且超过 4 小时的误判段可直接隐藏。
+#[test]
+fn sleep_score_prefers_longest_session_on_same_wake_day() {
+    let db = Database::in_memory().unwrap();
+    let night_start = SHANGHAI_MIDNIGHT + 1493 * 60;
+    let night_stop = SHANGHAI_MIDNIGHT + 2054 * 60;
+    let day_start = SHANGHAI_MIDNIGHT + 2115 * 60;
+    let day_stop = SHANGHAI_MIDNIGHT + 2442 * 60;
+
+    let mut night = legacy_night(night_start, night_stop);
+    night.duration_minutes = 519;
+    night.score = Some(83);
+    db.insert_sleep_session(&night).unwrap();
+
+    for raw in split_records(
+        OfficialKind::Sleep,
+        vec![official_sleep_item(
+            "2026-09-22",
+            day_start,
+            day_stop,
+            56,
+            2115,
+            2441,
+        )],
+        "Asia/Shanghai",
+    ) {
+        db.persist_fetched_record(&raw).unwrap();
+    }
+
+    let wake_day = DateTime::from_timestamp(night_stop, 0)
+        .unwrap()
+        .with_timezone(&chrono::Local)
+        .date_naive()
+        .to_string();
+    let points = db.sleep_score_points(&wake_day, &wake_day).unwrap();
+    assert_eq!(points.len(), 1);
+    assert_eq!(
+        points[0].value, 83.0,
+        "同日多段取时长最长的 83 分，不取更晚但更短的 56 分"
+    );
+
+    assert_eq!(
+        db.set_sleep_hidden(&format!("official:{day_start}"), None, true)
+            .unwrap(),
+        HideSleepOutcome::Done
+    );
+    assert_eq!(shown_ids(&db), vec![night.sleep_id]);
+}

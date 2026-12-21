@@ -156,22 +156,36 @@ impl Database {
         let end_text = end.to_string();
         match metric {
             "sleep_duration" => self.collect_samples(
-                "SELECT date(end_time, 'localtime'), CAST(duration_minutes AS REAL), source_scope
-                 FROM sleep_sessions_shown
-                 WHERE date(end_time, 'localtime') BETWEEN ?1 AND ?2",
+                "SELECT date(s.end_time, 'localtime'), CAST(s.duration_minutes AS REAL), s.source_scope
+                 FROM sleep_sessions_shown s
+                 WHERE date(s.end_time, 'localtime') BETWEEN ?1 AND ?2
+                   AND s.id = (
+                       SELECT s2.id FROM sleep_sessions_shown s2
+                       WHERE date(s2.end_time, 'localtime') = date(s.end_time, 'localtime')
+                       ORDER BY s2.duration_minutes DESC,
+                           CASE s2.source_scope
+                               WHEN 'user_fused' THEN 0 WHEN 'device' THEN 1 ELSE 2 END,
+                           s2.end_time DESC, s2.id DESC LIMIT 1)",
                 &start_text,
                 &end_text,
             ),
-            // 入睡时间的规律性：每晚入睡的分钟数（自当地午夜起算）本身就是
-            // 一个可比的日度值，两段窗口各自取标准差来对比。
+            // 入睡时间的规律性：每晚取主睡眠（同醒来日时长最长的一段）的入睡分钟数
+            // （自当地午夜起算）作为日度值，两段窗口各自取标准差来对比。
             "sleep_start_regularity" => {
                 let mut raw = self.collect_raw_samples(
-                    "SELECT date(start_time, 'localtime'),
-                            CAST(strftime('%H', start_time, 'localtime') AS REAL) * 60
-                              + CAST(strftime('%M', start_time, 'localtime') AS REAL),
-                            source_scope
-                     FROM sleep_sessions_shown
-                     WHERE date(start_time, 'localtime') BETWEEN ?1 AND ?2",
+                    "SELECT date(s.start_time, 'localtime'),
+                            CAST(strftime('%H', s.start_time, 'localtime') AS REAL) * 60
+                              + CAST(strftime('%M', s.start_time, 'localtime') AS REAL),
+                            s.source_scope
+                     FROM sleep_sessions_shown s
+                     WHERE date(s.start_time, 'localtime') BETWEEN ?1 AND ?2
+                       AND s.id = (
+                           SELECT s2.id FROM sleep_sessions_shown s2
+                           WHERE date(s2.end_time, 'localtime') = date(s.end_time, 'localtime')
+                           ORDER BY s2.duration_minutes DESC,
+                               CASE s2.source_scope
+                                   WHEN 'user_fused' THEN 0 WHEN 'device' THEN 1 ELSE 2 END,
+                               s2.end_time DESC, s2.id DESC LIMIT 1)",
                     &start_text,
                     &end_text,
                 )?;

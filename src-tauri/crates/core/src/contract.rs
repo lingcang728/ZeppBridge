@@ -50,9 +50,6 @@ pub const AI_TASK_MONTHLY_OVER_DAYS: i64 = 730;
 /// 汇总时每个窗口的最后这么多天仍然逐条。
 pub const AI_TASK_DETAIL_DAYS: i64 = 14;
 
-/// 能当成误判小睡隐藏的睡眠，最长多少分钟。再长就是一夜，不能隐藏。
-pub const NAP_HIDE_MAX_MINUTES: i64 = 240;
-
 /// 裁剪运动以后至少要剩多少秒。
 pub const TRIM_MIN_SECONDS: i64 = 60;
 

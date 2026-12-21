@@ -187,6 +187,22 @@ impl Database {
         sleep: &SleepSession,
         raw_record_id: Option<i64>,
     ) -> Result<()> {
+        let _ = self.insert_sleep_session_checked(sleep, raw_record_id)?;
+        Ok(())
+    }
+
+    /// 落库一条睡眠，同时只替换同通道下时间重叠且不比自己新的旧行。
+    ///
+    /// 返回 `false` 表示同一通道下已有更新鲜的报文写下了时间重叠的睡眠，本条跳过，
+    /// 避免旧窗口或归档报文按任意顺序重放时反向覆盖新结论。
+    pub(super) fn insert_sleep_session_checked(
+        &self,
+        sleep: &SleepSession,
+        raw_record_id: Option<i64>,
+    ) -> Result<bool> {
+        if self.sleep_superseded_by_newer(sleep, raw_record_id)? {
+            return Ok(false);
+        }
         let synced_at = sleep
             .synced_at
             .or_else(|| self.fetched_at_for_raw(raw_record_id))
@@ -244,14 +260,70 @@ impl Database {
         self.replace_sleep_stages(&sleep.sleep_id, &sleep.stages)?;
         if sleep.sleep_id.starts_with("band:") {
             self.drop_superseded_band_sleep(sleep, raw_record_id)?;
+        } else if sleep.sleep_id.starts_with("official:") {
+            self.drop_superseded_official_sleep(sleep, raw_record_id)?;
         }
-        Ok(())
+        Ok(true)
+    }
+
+    /// 同一通道下已有更新鲜的报文写下了时间重叠的睡眠，旧报文不再反写。
+    fn sleep_superseded_by_newer(
+        &self,
+        sleep: &SleepSession,
+        raw_record_id: Option<i64>,
+    ) -> Result<bool> {
+        let Some(raw_id) = raw_record_id else {
+            return Ok(false);
+        };
+        let exists: bool = if sleep.sleep_id.starts_with("band:") {
+            self.conn.query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM sleep_sessions s
+                    WHERE s.sleep_id LIKE 'band:%'
+                      AND COALESCE(s.device_id, '') = COALESCE(?1, '')
+                      AND julianday(s.start_time) < julianday(?3)
+                      AND julianday(s.end_time) > julianday(?2)
+                      AND s.raw_record_id IS NOT NULL
+                      AND s.raw_record_id <> ?4
+                      AND COALESCE((SELECT fetched_at FROM raw_records WHERE id = s.raw_record_id), '')
+                          > COALESCE((SELECT fetched_at FROM raw_records WHERE id = ?4), '')
+                 )",
+                params![
+                    sleep.device_id,
+                    sleep.start_time.to_rfc3339(),
+                    sleep.end_time.to_rfc3339(),
+                    raw_id,
+                ],
+                |row| row.get(0),
+            )?
+        } else if sleep.sleep_id.starts_with("official:") {
+            self.conn.query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM sleep_sessions s
+                    WHERE (s.provider = 'official' OR s.sleep_id LIKE 'official:%')
+                      AND julianday(s.start_time) < julianday(?2)
+                      AND julianday(s.end_time) > julianday(?1)
+                      AND s.raw_record_id IS NOT NULL
+                      AND s.raw_record_id <> ?3
+                      AND COALESCE((SELECT fetched_at FROM raw_records WHERE id = s.raw_record_id), '')
+                          > COALESCE((SELECT fetched_at FROM raw_records WHERE id = ?3), '')
+                 )",
+                params![
+                    sleep.start_time.to_rfc3339(),
+                    sleep.end_time.to_rfc3339(),
+                    raw_id,
+                ],
+                |row| row.get(0),
+            )?
+        } else {
+            false
+        };
+        Ok(exists)
     }
 
     /// 没有云端 id 的旧通道睡眠，id 由起止时刻拼成。用户在 App 里改了入睡 / 醒来，
-    /// 新的一晚换了 id，旧的那条还留着，于是一晚两条（10-30 / 11-01 反馈）。
-    /// 新行入库后删掉同一台设备、时间和它重叠的旧通道行——只删不比它新的那些，
-    /// 免得重放时一份过期报文把改过的那晚顶掉。
+    /// 新的一晚换了 id，旧的那条还留着，于是一晚两条。
+    /// 新行入库后只删同一台设备、时间和它重叠且不比它新的旧通道行；时间不重叠的另一段保留。
     fn drop_superseded_band_sleep(
         &self,
         sleep: &SleepSession,
@@ -272,6 +344,34 @@ impl Database {
             params![
                 sleep.sleep_id,
                 sleep.device_id,
+                sleep.start_time.to_rfc3339(),
+                sleep.end_time.to_rfc3339(),
+                raw_record_id,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// 官方睡眠的 id 按入睡秒数拼成。修改入睡/醒来时间或续睡延长时，新行与旧行时间重叠，
+    /// 替换掉不比它新的旧官方行；同一天出现另一段完全不重叠的睡眠时，旧段保留。
+    fn drop_superseded_official_sleep(
+        &self,
+        sleep: &SleepSession,
+        raw_record_id: Option<i64>,
+    ) -> Result<()> {
+        self.conn.execute(
+            "DELETE FROM sleep_sessions
+              WHERE (provider = 'official' OR sleep_id LIKE 'official:%')
+                AND sleep_id <> ?1
+                AND julianday(start_time) < julianday(?3)
+                AND julianday(end_time) > julianday(?2)
+                AND (?4 IS NULL
+                     OR raw_record_id IS NULL
+                     OR raw_record_id = ?4
+                     OR COALESCE((SELECT fetched_at FROM raw_records WHERE id = sleep_sessions.raw_record_id), '')
+                        <= COALESCE((SELECT fetched_at FROM raw_records WHERE id = ?4), ''))",
+            params![
+                sleep.sleep_id,
                 sleep.start_time.to_rfc3339(),
                 sleep.end_time.to_rfc3339(),
                 raw_record_id,

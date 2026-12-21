@@ -288,11 +288,6 @@ fn a_hidden_nap_leaves_every_statistic_and_comes_back_whole() {
     let exported = parsed_export(&db, &["sleep"], ExportDetail::Full);
 
     assert_eq!(
-        db.set_sleep_hidden("night", None, true).unwrap(),
-        HideSleepOutcome::NotNap,
-        "一整夜不能隐藏"
-    );
-    assert_eq!(
         db.set_sleep_hidden("nope", None, true).unwrap(),
         HideSleepOutcome::NotFound
     );
@@ -333,6 +328,19 @@ fn a_hidden_nap_leaves_every_statistic_and_comes_back_whole() {
         parsed_export(&db, &["sleep"], ExportDetail::Full)["data"],
         exported["data"]
     );
+
+    // 超过 4 小时的误判整段睡眠同样可以隐藏并原样放回。
+    assert_eq!(
+        db.set_sleep_hidden("night", None, true).unwrap(),
+        HideSleepOutcome::Done
+    );
+    assert_eq!(db.count_sleep_sessions().unwrap(), 1);
+    assert_eq!(db.hidden_sleep().unwrap().len(), 1);
+    assert_eq!(
+        db.set_sleep_hidden("night", None, false).unwrap(),
+        HideSleepOutcome::Done
+    );
+    assert_eq!(dump(&db, "sleep_sessions_shown"), shown);
 }
 
 #[test]

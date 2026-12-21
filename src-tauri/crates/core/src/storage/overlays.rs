@@ -13,7 +13,7 @@
 //! 重算裁剪的汇总（[`Database::refresh_workout_trim`]）。
 
 use super::*;
-use crate::contract::{NAP_GAP_SECONDS, NAP_HIDE_MAX_MINUTES, TRIM_MIN_SECONDS};
+use crate::contract::{NAP_GAP_SECONDS, TRIM_MIN_SECONDS};
 use crate::decoder::{splits_from_cumulative_distance, WorkoutSample};
 
 /// 裁剪时重算不出来、沿用整场记录的字段。输出里和裁剪标注一起给，读的人知道它们不是裁剪后的。
@@ -103,8 +103,6 @@ pub struct HiddenSleep {
 pub enum HideSleepOutcome {
     Done,
     NotFound,
-    /// 太长，不像小睡：一整夜不能隐藏。
-    NotNap,
 }
 
 impl Database {
@@ -280,10 +278,10 @@ impl Database {
         Ok(())
     }
 
-    // ---- 小睡 -----------------------------------------------------------------
+    // ---- 误判睡眠隐藏 ---------------------------------------------------------
 
-    /// 隐藏或放回一条小睡。`nap_start` 给了就是当晚名下那一段小睡（起点取它第一片阶段的起点），
-    /// 没给就是整条睡眠记录。调用方负责拿写锁。
+    /// 隐藏或放回一条误判睡眠。`nap_start` 给了就是当晚名下那一段小睡（起点取它第一片阶段的起点），
+    /// 没给就是整条睡眠记录（不限时长，原始报文不动，随时可放回）。调用方负责拿写锁。
     pub fn set_sleep_hidden(
         &self,
         sleep_id: &str,
@@ -326,12 +324,6 @@ impl Database {
         let Some((start, end)) = range else {
             return Ok(HideSleepOutcome::NotFound);
         };
-        let minutes = (parse_datetime(&end, "sleep.end_time")?
-            - parse_datetime(&start, "sleep.start_time")?)
-        .num_minutes();
-        if minutes > NAP_HIDE_MAX_MINUTES {
-            return Ok(HideSleepOutcome::NotNap);
-        }
         self.conn.execute(
             "INSERT INTO sleep_hidden(sleep_id, nap_start, nap_end, hidden_at) VALUES(?1, ?2, ?3, ?4)
              ON CONFLICT(sleep_id, nap_start) DO NOTHING",

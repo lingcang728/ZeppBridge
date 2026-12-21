@@ -43,6 +43,7 @@ import { formatMetric, isFiniteNumber } from '../lib/format';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { focusSplit, type FocusChoice, type FocusModule } from '../lib/focusAreas';
 import { trainingLoadTierText } from '../lib/trainingLoadTier';
+import { pickLatestMainSleep } from '../lib/sleepMain';
 import type { HealthOverview, HeartRatePoint, MetricSeries, SleepSession, Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
 
@@ -210,7 +211,7 @@ const dismissDevice = (key: string) => {
 };
 
 const stepsToday = computed(() => isFiniteNumber(overview.value?.steps_today) ? overview.value.steps_today : null);
-const lastSleep = computed(() => recentSleep.value[0] ?? null);
+const lastSleep = computed(() => pickLatestMainSleep(recentSleep.value));
 
 const trainingLoad = computed(() => isFiniteNumber(overview.value?.training_load) ? overview.value.training_load : null);
 const loadBand = computed(() => trainingLoadTierText(trainingLoad.value, overview.value?.training_load_scale, overview.value?.training_load_target));
@@ -354,7 +355,7 @@ const publish = async <T,>(key: string, query: () => Promise<T>, apply: (value: 
 const queries = () => ({
   health: () => publish('health', () => backend.getHealthOverview(), value => { overview.value = value; }),
   heart: () => publish('heart', () => backend.getHeartRateSeries(6), value => { heartRateSeries.value = value; }),
-  sleep: () => publish('sleep', () => backend.getRecentSleep(3), value => { recentSleep.value = value; }),
+  sleep: () => publish('sleep', () => backend.getRecentSleep(6), value => { recentSleep.value = value; }),
   workouts: () => publish('workouts', () => backend.getRecentWorkouts(5), value => { recentWorkouts.value = value; }),
   status: () => publish('status', () => Promise.all([backend.getMetricSeries(ENTRY_METRICS, 7), backend.getMetricSeries(SPARSE_METRICS, SPARSE_DAYS)]), ([week, wide]) => {
     statusSeries.value = indexSeries(week);
