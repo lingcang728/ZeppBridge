@@ -17,7 +17,7 @@
  * - **拖**：按住抓手跟手，越出窗口按橡皮筋收着；松手按最后 ~80ms 的速度弹回原位；往下拖过 140px 或往下甩就关。
  * - 少动效（lessMotion）：一律淡入淡出。
  */
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue';
 import { exemptFromSettle, onMotionEscape } from '../lib/motion/interrupt';
 import { SPRINGS } from '../lib/motion/cards/spring';
 import { lessMotion } from '../lib/motion/lessMotion';
@@ -52,6 +52,8 @@ const CLOSE_MS = paced(360);
 /** 起点不是 0：透明度为 0 的层 Chromium 可能不合成，第一帧可见时才去光栅化，又是一跳。 */
 const NEARLY_HIDDEN = 0.001;
 let closing: Promise<void> | null = null;
+let closed = false;
+let alive = true;
 let placed = { left: 0, top: 0, width: 0, height: 0 };
 let replica: HTMLElement | null = null;
 /** 浮层开着、收回还没落地时，按钮藏着（lib/motion/sourceHold.ts）：窗口里是它的拷贝，不叠两份「?」。 */
@@ -217,8 +219,11 @@ const close = (): Promise<void> => {
     }
     // 落地这一帧：拷贝正好叠在按钮上（逐像素一致），真按钮露出来、浮层随后卸掉——画面上只有一颗按钮。
     releaseAnchor();
-    props.anchor?.focus({ preventScroll: true });
-    emit('close');
+    if (alive && props.anchor?.isConnected) props.anchor.focus({ preventScroll: true });
+    if (!closed) {
+      closed = true;
+      emit('close');
+    }
   })();
   return closing;
 };
@@ -284,12 +289,27 @@ onMounted(() => {
   window.addEventListener('resize', onResize);
   void open();
 });
-onBeforeUnmount(() => {
+const teardown = () => {
+  alive = false;
   releaseEscape();
   releaseAnchor();
   resizer?.disconnect();
   replica?.remove();
+  replica = null;
   window.removeEventListener('resize', onResize);
+  if (panel.value) for (const animation of panel.value.getAnimations({ subtree: true })) animation.cancel();
+  if (veil.value) for (const animation of veil.value.getAnimations()) animation.cancel();
+};
+onDeactivated(() => {
+  // 所在页被 KeepAlive 收起时立刻清掉浮层与遮罩：防止 WAAPI 动画在离屏节点上挂死、返回时留下一层透明 pop-veil 截断整页点击。
+  teardown();
+  if (!closed) {
+    closed = true;
+    emit('close');
+  }
+});
+onBeforeUnmount(() => {
+  teardown();
 });
 defineExpose({ close });
 </script>

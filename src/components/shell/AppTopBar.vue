@@ -14,6 +14,7 @@ import GlassRim from './GlassRim.vue';
 import { useSyncController } from '../../composables/useSyncController';
 import { useTheme } from '../../composables/useTheme';
 import { useWidthMorph } from '../../composables/useWidthMorph';
+import { armPageMorph } from '../../composables/usePageMorph';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
 import { defineMessages, locale, LOCALES, LOCALE_LABELS, useMessages } from '../../i18n';
 import { backDestination, historyBackPath, navigationBranch } from '../../lib/navigation';
@@ -341,12 +342,14 @@ const onSyncClick = () => {
     pickUpReady('pickup');
     void router.push('/').then(() => revealWeeklyReport());
   } else if (readyToHand.value) {
+    armPageMorph(syncPill.value, '/ai', { anySize: true });
     void router.push('/ai');
   } else if (isSyncing.value) {
     return;
   } else if (canIncrementalSync.value) {
     void runSync('incremental');
   } else if (needsConnection.value) {
+    armPageMorph(syncPill.value, '/settings/account', { anySize: true });
     void router.push('/settings/account');
   }
 };

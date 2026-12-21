@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
  */
 export type MotionTier = 'high' | 'mid' | 'low';
 export const ORDER: MotionTier[] = ['low', 'mid', 'high'];
-const TIER_KEY = 'zeppbridge.motion.tier.v1';
+const TIER_KEY = 'zeppbridge.motion.tier.v2';
 /** 电量低于这个比例且没在充电，算省电（Telegram 的默认阈值也是 15%）。 */
 export const LOW_BATTERY = 0.15;
 
@@ -17,12 +17,12 @@ export const down = (tier: MotionTier): MotionTier => ORDER[Math.max(0, ORDER.in
 export const tierFromCores = (cores?: number): MotionTier =>
   !cores ? 'mid' : cores >= 8 ? 'high' : cores >= 4 ? 'mid' : 'low';
 
-/** 帧间隔 → 档位：看 90 分位。超过 200ms 的一帧当作窗口被拖动 / 切走，不算（Telegram 也这样丢掉异常步长）。 */
+/** 帧间隔 → 档位：看 75 分位（抗住偶发 GC / 切页编译尖峰，真 20–30fps 弱机仍稳稳命中）。超过 200ms 的一帧当作窗口被拖动 / 切走，不算。 */
 export const tierFromFrames = (intervals: number[], ceiling: MotionTier): MotionTier => {
   const usable = intervals.filter((ms) => ms > 0 && ms < 200).sort((a, b) => a - b);
   if (usable.length < 12) return ceiling;
-  const p90 = usable[Math.floor(usable.length * 0.9)]!;
-  return lower(p90 > 40 ? 'low' : p90 > 22 ? 'mid' : 'high', ceiling);
+  const p75 = usable[Math.floor(usable.length * 0.75)]!;
+  return lower(p75 > 40 ? 'low' : p75 > 22 ? 'mid' : 'high', ceiling);
 };
 
 /** 一次重特效的帧：超过 33ms（掉到 30 帧以下）的占三成以上，算「这台机器扛不住」。 */

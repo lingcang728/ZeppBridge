@@ -36,7 +36,9 @@ import { useMessages } from '../i18n';
 import { backendText } from '../i18n/backendText';
 import { healthCheckMessages as messages } from './HealthCheck.i18n';
 import { confirmDialog } from '../composables/useConfirm';
+import { armPageMorph } from '../composables/usePageMorph';
 
+defineOptions({ name: 'HealthCheck' });
 const t = useMessages(messages);
 
 const lookup = (table: unknown, key: string): string | undefined =>
@@ -152,7 +154,8 @@ const sourceSummary = (stream: StreamHealth): string => {
     .join(' · ');
 };
 
-const runAction = async (action: HealthAction) => {
+const runAction = async (action: HealthAction, event?: MouseEvent) => {
+  const originEl = (event?.currentTarget as HTMLElement | null) ?? null;
   const copy = actionCopy(action);
   if (action.destructive && !(await confirmDialog({ title: copy.label, text: copy.reason, danger: true }))) return;
   busyAction.value = action.id;
@@ -184,6 +187,7 @@ const runAction = async (action: HealthAction) => {
       await backend.openDataFolder();
       actionMessage.value = t.value.actionFolderOpened;
     } else if (action.id === 'reauth') {
+      armPageMorph(originEl, '/settings/account', { anySize: true });
       await router.push('/settings/account');
       actionMessage.value = t.value.actionReconnect;
       return;
@@ -378,7 +382,7 @@ useSectionTour('devices');
               class="button secondary"
               type="button"
               :disabled="Boolean(busyAction) || (action.id === 'sync' && isSyncing)"
-              @click="runAction(action)"
+              @click="runAction(action, $event)"
             >{{ busyAction === action.id ? t.actionRunning : t.actionRun }}</button>
           </div>
         </div>

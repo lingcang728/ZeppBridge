@@ -233,8 +233,9 @@ const CACHED_PAGES = [
 const heldPage = ref<string | null>(null);
 const cachedPages = computed(() => (heldPage.value && !CACHED_PAGES.includes(heldPage.value) ? [...CACHED_PAGES, heldPage.value] : CACHED_PAGES));
 const pageNameOf = (location: RouteLocationNormalized): string | null => {
-  const view = location.matched[location.matched.length - 1]?.components?.default as { name?: string } | undefined;
-  return typeof view?.name === 'string' ? view.name : null;
+  const view = location.matched[0]?.components?.default as { name?: string; __name?: string } | undefined;
+  const name = view?.name || view?.__name;
+  return typeof name === 'string' && name ? name : null;
 };
 let releaseHeldAfterEnter = false;
 

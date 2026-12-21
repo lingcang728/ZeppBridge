@@ -18,8 +18,9 @@ describe('motion performance budget', () => {
     expect(tierFromFrames(frames(16.7), 'mid')).toBe('mid');
     expect(tierFromFrames(frames(30), 'high')).toBe('mid');
     expect(tierFromFrames(frames(50), 'high')).toBe('low');
-    // 窗口被拖走那种几百毫秒的一帧不算；样本太少不下结论。
+    // 窗口被拖走那种几百毫秒的一帧不算；偶发几帧冷启动尖峰不把 60fps 机器打成低档；样本太少不下结论。
     expect(tierFromFrames([...frames(16.7), 900, 1200, 800], 'high')).toBe('high');
+    expect(tierFromFrames([...frames(16.7, 42), ...frames(60, 6)], 'high')).toBe('high');
     expect(tierFromFrames(frames(50, 5), 'high')).toBe('high');
   });
 

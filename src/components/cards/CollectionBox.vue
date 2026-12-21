@@ -20,6 +20,7 @@ import Icon from '../Icon.vue';
 import { useCardsText } from './cards.i18n';
 import { useCardCollection } from '../../composables/useCardCollection';
 import { useAiTaskDraft } from '../../composables/useAiTaskDraft';
+import { armPageMorph } from '../../composables/usePageMorph';
 import { useHandGestures } from '../../composables/useHandGestures';
 import { animateFromNow, lidClose, lidOpen, reducedMotion, relay, settled, SPRINGS, springCurve } from '../../lib/motion/cards';
 import { CLOSE_EASE, OPEN_EASE, paced } from '../../lib/motion/timing';
@@ -286,6 +287,7 @@ const go = async () => {
   ctl.applyPicks(box.byCategory(), dayKey(), box.workoutIds());
   box.handedToTask.value = true;
   await hide();
+  armPageMorph(boxButton.value, '/ai', { anySize: true });
   await router.push('/ai');
 };
 const clearAll = async () => {

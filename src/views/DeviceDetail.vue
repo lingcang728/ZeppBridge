@@ -21,6 +21,8 @@ import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { deviceStateLabel, useDeviceAssignment, useDeviceHiding, useDevices } from '../composables/useDevices';
 import { defineMessages, useMessages } from '../i18n';
 
+defineOptions({ name: 'DeviceDetail' });
+
 const messages = defineMessages(
   {
     heroEyebrow: '设备',

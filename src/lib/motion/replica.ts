@@ -173,7 +173,9 @@ export function cardReplica(card: HTMLElement): { el: HTMLElement; rect: Replica
   copy.removeAttribute('id');
   copy.removeAttribute('inert');
   copy.removeAttribute('aria-hidden');
+  copy.removeAttribute('data-source-hold');
   for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
+  for (const node of copy.querySelectorAll('[data-source-hold]')) node.removeAttribute('data-source-hold');
   Object.assign(copy.style, FROZEN, offsetIn(box, host), {
     width: `${box.width}px`,
     height: `${box.height}px`,

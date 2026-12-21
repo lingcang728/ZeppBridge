@@ -6,11 +6,12 @@
  * 长按「重新同步到手表」确认。`goToPlan`：在概览上点的，改完跳到周视图去发；周视图里点的就地变。
  * 条件不满足（今天没间歇、没准备度、比平时低得不多、今天点过「今天不用」）整行不画。
  */
-import { onMounted, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useEasySwap } from '../../composables/useEasySwap';
 import { useRevisionReload } from '../../composables/useRevisionReload';
 import { useTrainingPlan } from '../../composables/useTrainingPlan';
+import { armPageMorph } from '../../composables/usePageMorph';
 import { useEasySwapText } from './easySwap.i18n';
 import type { PlanSport, PlanWorkoutInput } from '../../types/trainingPlan';
 
@@ -19,6 +20,7 @@ const router = useRouter();
 const plan = useTrainingPlan();
 const easy = useEasySwap();
 const t = useEasySwapText();
+const rowEl = ref<HTMLElement | null>(null);
 
 onMounted(async () => {
   if (!plan.state.value) await plan.load();
@@ -37,12 +39,15 @@ const words = (workout: PlanWorkoutInput) => ({
 });
 
 const swap = async () => {
-  if (await easy.swap(words) && props.goToPlan) void router.push('/ai/plan');
+  if (await easy.swap(words) && props.goToPlan) {
+    armPageMorph(rowEl.value, '/ai/plan', { anySize: true });
+    void router.push('/ai/plan');
+  }
 };
 </script>
 
 <template>
-  <div v-if="easy.suggestion.value" class="easy-swap" role="status">
+  <div v-if="easy.suggestion.value" ref="rowEl" class="easy-swap" role="status">
     <i class="easy-shape" aria-hidden="true"></i>
     <span class="easy-text">
       <strong>{{ t.readiness(easy.suggestion.value.readiness, easy.suggestion.value.usual) }}</strong>

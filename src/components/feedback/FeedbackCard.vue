@@ -14,6 +14,7 @@ import Icon from '../Icon.vue';
 import SegmentTrack, { type SegmentItem } from '../SegmentTrack.vue';
 import { useWorkoutFeedback } from '../../composables/useWorkoutFeedback';
 import { useRevisionReload } from '../../composables/useRevisionReload';
+import { armPageMorph } from '../../composables/usePageMorph';
 import { formatDistance, formatDuration } from '../../lib/format';
 import { metricColor } from '../../lib/metricTone';
 import type { FeedbackRating, FeedbackTag } from '../../types/feedback';
@@ -25,6 +26,7 @@ const router = useRouter();
 const feedback = useWorkoutFeedback();
 const { prompt, rating, tags, adjusted, busy } = feedback;
 const notice = ref<string | null>(null);
+const cardEl = ref<HTMLElement | null>(null);
 
 onMounted(() => { void feedback.load(); });
 useRevisionReload(() => { void feedback.load(); });
@@ -71,13 +73,17 @@ const rate = (value: number) => { notice.value = null; void feedback.rate(value 
 
 const lighten = async () => {
   const result = await feedback.lighten(t.value.lighterNote);
-  if (result === 'drafted') { void router.push('/ai/plan'); return; }
+  if (result === 'drafted') {
+    armPageMorph(cardEl.value, '/ai/plan');
+    void router.push('/ai/plan');
+    return;
+  }
   notice.value = result === 'busy' ? null : t.value.noNext;
 };
 </script>
 
 <template>
-  <section v-if="prompt && sides" class="feedback-card" role="group" :aria-label="t.aria" :style="{ '--fb-tone': metricColor('training_load') }">
+  <section v-if="prompt && sides" ref="cardEl" class="feedback-card" role="group" :aria-label="t.aria" :style="{ '--fb-tone': metricColor('training_load') }">
     <header class="fb-head">
       <strong class="fb-ask">{{ ask }}</strong>
       <span v-if="rating === null" class="fb-tools">

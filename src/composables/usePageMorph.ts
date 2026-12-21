@@ -149,13 +149,16 @@ export const usePageMorph = (options: { back: () => void; open: (path: string) =
       state.trails.set(to.fullPath, { back: from.fullPath, href: direct.href, index: 0, rect: expandFrom.rect, radius: expandFrom.radius, source: direct.id, small: !bigEnough(direct.card) });
       return 'expand';
     }
-    // 标了 data-morph-card 的条带跨入口（概览 → 设置卡）也展开：从哪里来回哪里去。
-    if (link && (base === 'forward' || link.closest('[data-morph-card]'))) {
+    // 页面正文里点击的链接（linkOf 已经排除顶栏和底部导航）：不论同分支还是跨分支，
+    // 只要能认出来处（卡、行或按钮胶囊），一律从哪里来展开、返回时缩回哪里。
+    if (link && !link.hasAttribute('data-sheet')) {
       const href = link.getAttribute('href') ?? '';
       const card = href === to.fullPath || href === to.path ? cardOfLink(link) : null;
       if (card) {
+        const rect = rectOf(card);
+        const radius = Math.min(radiusOf(card), rect.width / 2, rect.height / 2);
         // 按下那一刻就把卡拷一份：第一帧窗口里就是它。
-        expandFrom = { card, rect: rectOf(card), radius: radiusOf(card), replica: cardReplica(card) };
+        expandFrom = { card, rect, radius, replica: cardReplica(card) };
         state.expandPath = to.fullPath;
         state.trails.set(to.fullPath, {
           back: from.fullPath,
@@ -163,6 +166,7 @@ export const usePageMorph = (options: { back: () => void; open: (path: string) =
           index: Math.max(0, linksTo(href, '.page-host > *').indexOf(link)),
           rect: expandFrom.rect,
           radius: expandFrom.radius,
+          small: !bigEnough(card),
         });
         return 'expand';
       }

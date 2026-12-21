@@ -8,9 +8,12 @@ import type { WindowRect } from '../../lib/motion/window';
  */
 export type Rect = WindowRect;
 
-/** 太小的东西（行内的小链接、图标）不当作「卡」：从一个字那么大长成整页没有意义。 */
+/** 太小的东西（纯文字里的单个字/图标）不当作卡。 */
 const MIN_WIDTH = 140;
 const MIN_HEIGHT = 56;
+/** 按钮 / 胶囊 / 行内跳转的最低形变尺寸（small 交接，不放大字体）。 */
+const MIN_PILL_WIDTH = 20;
+const MIN_PILL_HEIGHT = 16;
 
 export const rectOf = (el: Element): Rect => {
   const box = el.getBoundingClientRect();
@@ -21,6 +24,11 @@ export const bigEnough = (el: Element | null): boolean => {
   if (!(el instanceof HTMLElement)) return false;
   const box = el.getBoundingClientRect();
   return box.width >= MIN_WIDTH && box.height >= MIN_HEIGHT;
+};
+const usable = (el: Element | null): boolean => {
+  if (!(el instanceof HTMLElement)) return false;
+  const box = el.getBoundingClientRect();
+  return box.width >= MIN_PILL_WIDTH && box.height >= MIN_PILL_HEIGHT;
 };
 /**
  * 宽高都够不上一张卡的小胶囊、小按钮：标了 data-morph-card 也不从它长成整页（返回时整页缩回一枚胶囊，
@@ -34,15 +42,21 @@ export const radiusOf = (el: Element) => Number.parseFloat(getComputedStyle(el).
 export const reducedMotion = () => lessMotion();
 export const noop = () => undefined;
 
-/** 被点的链接所在的那张卡：链接本身够大就是它，否则往外找最近的一块板。 */
+/** 独立按钮 / 胶囊 / 操作链接：从自身长出（small 交接），不再往上误抓整张卡或整张 .page。 */
+const SELF_MORPH_SELECTOR = '.pill-button, .button, .exchanges-pill, .notes-link, .text-action, .ci-more, [data-morph-self]';
+
+/** 被点的链接所在的那张卡（或按钮自身）：先认显式 data-morph-card，再认按钮自身或局部卡容器，绝不抓整页 .page。 */
 export const cardOfLink = (link: HTMLElement): HTMLElement | null => {
-  // 同一层里平移（单天页的「前一天 / 后一天」）：不是从哪张卡打开，不形变。
-  if (link.closest('[data-no-morph]')) return null;
-  // 显式标了 data-morph-card 的一整条（概览底部的「数据来源」）：比一般的卡矮，也按卡算。
+  // 同一层里平移（单天页的「前一天 / 后一天」）或 AI 内部浮卡：不走整页形变。
+  if (link.closest('[data-no-morph]') || link.hasAttribute('data-sheet')) return null;
+  // 显式标了 data-morph-card 的一整块（概览卡、数据来源条、年轮星卡、周计划格）：优先用它。
   const marked = link.closest<HTMLElement>('[data-morph-card]');
   if (marked && !tiny(marked)) return marked;
-  const box = bigEnough(link) ? link : link.closest<HTMLElement>('.metric-panel, .surface-card, .trend-card, li, section');
-  return box && bigEnough(box) ? box : null;
+  if (bigEnough(link)) return link;
+  if (link.matches(SELF_MORPH_SELECTOR)) return usable(link) ? link : null;
+  const box = link.closest<HTMLElement>('.metric-panel, .surface-card, .trend-card, .ai-panel, .chart-card, li');
+  if (box && bigEnough(box)) return box;
+  return usable(link) ? link : null;
 };
 
 /** 按下的是页面内容里的一个链接（顶栏、底部导航里的不算）。浮在页面外面、挂在 body 上的控件
@@ -111,6 +125,7 @@ export const currentCard = (trail: Trail): HTMLElement | null => {
     const sel = `[data-morph-source="${CSS.escape(trail.source)}"]`;
     return main()?.querySelector<HTMLElement>(`${STAYING} ${sel}`)
       ?? document.querySelector<HTMLElement>(`.app-topbar ${sel}`)
+      ?? document.querySelector<HTMLElement>(`body > :not(#app) ${sel}`)
       ?? null;
   }
   const link = currentLink(trail);

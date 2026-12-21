@@ -10,6 +10,8 @@ import AuthorByline from '../components/signature/AuthorByline.vue';
 import { useSignatureText } from '../components/signature/signature.i18n';
 import { useSectionTour } from '../composables/useTour';
 
+defineOptions({ name: 'LetterBox' });
+
 const route = useRoute();
 const queryText = (value: unknown) => (typeof value === 'string' ? value : null);
 const tab = computed(() => queryText(route.query.tab));
