@@ -1,4 +1,4 @@
-//! 登录窗口的地址策略：允许的主机、拦下的第三方登录、日志只记脱敏字段（从 commands/login.rs 拆出）。
+//! 登录窗口的地址策略：允许的主机、拦下的第三方登录、日志只记脱敏字段。
 
 use super::*;
 
@@ -54,11 +54,11 @@ pub(super) fn is_third_party_auth_page(url: &str) -> bool {
 
 pub(super) fn login_url_log_fields(url: &reqwest::Url) -> String {
     let host = url.host_str().unwrap_or("<none>");
-    format!("host={host} path={}", url.path())
+    format!("host={host}")
 }
 
 pub(super) fn log_blocked_login_url(kind: &str, url: &reqwest::Url) {
-    // Query and fragment can contain OAuth state/code values.  Never log them.
+    // Even the path can contain inline data or an OAuth code.
     eprintln!("blocked Zepp login {kind}: {}", login_url_log_fields(url));
 }
 
@@ -89,10 +89,13 @@ pub(super) fn page_looks_signed_in(page_url: &str, cookies: &[(String, String)])
     {
         return true;
     }
-    // 表盘站登录成功后会离开 /login 这一层。
-    page_url.starts_with("https://watchface.zepp.com/")
-        && !page_url.contains("/login")
-        && !page_url.contains("account.xiaomi.com")
+    // The initial document and /unauthorized are both pre-login pages.
+    is_primary_login_page(page_url)
+        && reqwest::Url::parse(page_url).is_ok_and(|url| {
+            !matches!(url.path().trim_end_matches('/'), "" | "/unauthorized")
+                && !page_url.contains("/login")
+                && !page_url.contains("account.xiaomi.com")
+        })
 }
 
 pub(super) fn page_host_is_zepp_or_huami(page_url: &str) -> bool {
@@ -146,5 +149,6 @@ pub(super) fn fallback_is_due(elapsed: Duration, fallback_used: bool) -> bool {
 ///
 /// 地址一变，用户就已经在第三方登录流程里了，任何自动跳转都是打断。
 pub(super) fn is_primary_login_page(page_url: &str) -> bool {
-    page_url.starts_with("https://watchface.zepp.com")
+    reqwest::Url::parse(page_url)
+        .is_ok_and(|url| url.scheme() == "https" && url.host_str() == Some("watchface.zepp.com"))
 }

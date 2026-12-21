@@ -5624,6 +5624,8 @@ Regels:
     'err.login.window_busy':
       'Het vorige inlogvenster is nog niet dicht — wacht even en probeer opnieuw',
     'err.login.window_failed': 'Het inlogvenster kon niet worden geopend',
+    'err.login.page_load_failed': 'De aanmeldpagina kon niet worden geladen. Controleer je netwerk of proxy en probeer het opnieuw.',
+    'err.login.tls_failed': 'Het certificaat van de aanmeldpagina kon niet worden geverifieerd. Controleer de systeemtijd, certificaten en proxy of VPN.',
     'err.mcp.bundle_failed': 'De Claude Desktop-extensie kon niet worden aangemaakt',
     'err.mcp.sidecar_missing':
       'Deze versie bevat het MCP-programma niet; download zeppbridge-tools van GitHub',

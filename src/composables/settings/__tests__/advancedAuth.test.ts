@@ -1,4 +1,4 @@
-import { createSSRApp, h, ref } from 'vue';
+import { createSSRApp, h, nextTick, ref } from 'vue';
 import { renderToString } from '@vue/server-renderer';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,6 +84,25 @@ beforeEach(() => {
 });
 
 describe('advanced data authentication is independent of official authorization', () => {
+  it.each([
+    ['err.login.tls_failed', 'certificate', '证书'],
+    ['err.login.page_load_failed', 'network or proxy', '网络或代理'],
+  ])('shows %s in the selected language and allows a clean retry', async (code, en, zh) => {
+    await auth.attach();
+    onLogin({ state: 'failed', code, message: '', page_url: '' });
+    expect(await render(AccountSection)).toContain(en);
+    expect(await render(AuthSection)).toContain(en);
+    expect(auth.loginInProgress.value).toBe(false);
+    setLocale('zh');
+    await nextTick();
+    expect(auth.loginMessage.value).toContain(zh);
+    expect(auth.loginError.value).toBe(auth.loginMessage.value);
+    await auth.startLogin();
+    expect(auth.loginError.value).toBeNull();
+    expect(auth.loginInProgress.value).toBe(true);
+    auth.detach();
+  });
+
   it('official-only: reports advanced data disconnected and exposes both login entries', async () => {
     const account = await render(AccountSection);
     expect(account).toContain('Official connected · Advanced data not connected');

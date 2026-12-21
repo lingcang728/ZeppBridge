@@ -5103,6 +5103,8 @@ Regras:
       'Data de início muito antiga — é possível buscar no máximo os últimos 3650 dias',
     'err.login.bad_url': 'URL de login inválida',
     'err.login.window_failed': 'Não foi possível abrir a janela de login',
+    'err.login.page_load_failed': 'Não foi possível carregar a página de login. Verifique a rede ou o proxy e tente novamente.',
+    'err.login.tls_failed': 'Não foi possível verificar o certificado da página de login. Verifique a hora, os certificados e o proxy ou a VPN.',
     'err.login.window_busy': 'A janela anterior ainda está sendo encerrada. Aguarde alguns instantes e tente novamente',
     'err.login.state_unavailable': 'Estado do aplicativo indisponível no momento',
     'err.login.cancelled': 'Login cancelado pelo usuário',

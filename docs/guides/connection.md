@@ -106,12 +106,15 @@ ZeppBridge uses the region host returned by the signed-in page before trying
 known fallback regions. A rejected credential and a temporarily unreachable
 region are reported separately.
 
-If the primary page is still untouched after about 90 seconds — nothing typed,
-nothing clicked, and the window still on the page ZeppBridge opened — it switches
-to the fallback page `https://user.huami.com/privacy2/index.html`. That switch is
-for a page that never rendered, so it never happens while you are signing in:
-once you type or click, ZeppBridge leaves it alone for the rest of the session. The whole
-session times out after 15 minutes; **Retry** starts it again.
+On Linux, if the first page returns an HTTP error such as 403, ZeppBridge
+automatically tries the Zepp sign-in page at `user.zepp.com` once. If the watch
+face site opens but you haven’t typed or clicked, ZeppBridge tries that alternate
+page after about 90 seconds. Once you start signing in or reach a verification
+page, ZeppBridge leaves the page alone. The session times out after 15 minutes.
+Select **Retry** to start again.
+
+If ZeppBridge can’t verify the certificate, check your system clock, trusted
+certificates and proxy or VPN settings. Resolve the warning before signing in.
 
 If you are signed in but ZeppBridge says it **could not read the credentials**,
 web sign-in will not get any further no matter how many times you retry — use

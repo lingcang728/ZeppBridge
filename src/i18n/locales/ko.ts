@@ -1262,6 +1262,8 @@ export default {
           'err.backfill.start_too_early': '가져오기 시작 날짜가 너무 오래되었습니다. 최근 3650일까지만 가져올 수 있습니다.',
           'err.login.bad_url': '로그인 주소가 올바르지 않습니다.',
           'err.login.window_failed': '로그인 창을 열지 못했습니다.',
+          'err.login.page_load_failed': '로그인 페이지를 불러오지 못했습니다. 네트워크나 프록시를 확인하고 다시 시도하세요.',
+          'err.login.tls_failed': '로그인 페이지의 인증서를 확인할 수 없습니다. 시스템 시간, 인증서 및 프록시나 VPN을 확인하세요.',
           'err.login.window_busy': '이전 로그인 창이 아직 닫히는 중입니다. 잠시 기다렸다가 다시 시도하세요.',
           'err.login.state_unavailable': '앱 상태를 사용할 수 없습니다.',
           'err.login.cancelled': '로그인이 취소되었습니다.',

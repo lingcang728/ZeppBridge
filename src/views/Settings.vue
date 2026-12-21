@@ -85,6 +85,11 @@ watch(() => [route.name, route.params.card], () => {
   if (onSettings()) ownCard.value = isSettingsCardId(route.params.card) ? route.params.card : null;
 });
 const activeId = computed<SettingsCardId | null>(() => ownCard.value);
+// Account conflicts need the page-level recovery actions even on a login card.
+const loginErrorShownInline = computed(() =>
+  (activeId.value === 'account' || activeId.value === 'advanced')
+  && !accountConflict.value && !loginConflict.value
+  && auth.loginStatus.value.state === 'failed' && loginError.value === auth.loginMessage.value);
 
 const exportFormat = ref(readDefaultExportFormat());
 watch(activeId, () => { exportFormat.value = readDefaultExportFormat(); });
@@ -207,7 +212,7 @@ useSectionTour('settings', () => route.path === '/settings');
       </span>
       <button type="button" :disabled="freshStartBusy" @click="auth.startFresh">{{ t.freshStart }}</button>
     </div>
-    <div v-if="loginError" class="alert danger" role="alert">
+    <div v-if="loginError && !loginErrorShownInline" class="alert danger" role="alert">
       <Icon name="warning" :size="15" />
       <span class="alert-body">
         {{ loginError }}

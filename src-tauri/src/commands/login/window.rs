@@ -1,18 +1,148 @@
-//! 登录窗口：创建、活动探测、按 epoch 关闭（从 commands/login.rs 拆出，逻辑不变）。
+//! 登录窗口：创建、活动探测、按 epoch 关闭。
 
 use super::*;
 
+// 只看应用主动打开的两个入口各自的首个主文档响应。表单提交和验证码页
+// 即使返回 4xx，也不能触发第二次导航或关闭窗口。
+#[cfg(target_os = "linux")]
+#[derive(Default, PartialEq)]
+enum EntryResponse {
+    #[default]
+    Primary,
+    Retry,
+    Alternate,
+    Done,
+}
+
+#[derive(Default)]
+pub(super) struct LoginWindowEvents {
+    pub third_party_blocked: AtomicBool,
+    pub failure: std::sync::OnceLock<AppError>,
+    #[cfg(target_os = "linux")]
+    entry: std::sync::Mutex<EntryResponse>,
+}
+
+impl LoginWindowEvents {
+    // 返回 true 时拦下这份错误响应，避免 WebKit 把它当作页面或下载。
+    #[cfg(target_os = "linux")]
+    pub(super) fn handle_entry_response(&self, status: u32) -> bool {
+        // about:blank 没有 HTTP 状态码。重定向由 WebKit 和导航白名单处理。
+        if status < 200 || (300..400).contains(&status) {
+            return false;
+        }
+        let mut entry = self.entry.lock().unwrap();
+        if !matches!(*entry, EntryResponse::Primary | EntryResponse::Alternate) {
+            return false;
+        }
+        if !(400..600).contains(&status) {
+            *entry = EntryResponse::Done;
+            return false;
+        }
+        if *entry == EntryResponse::Primary {
+            *entry = EntryResponse::Retry;
+        } else {
+            *entry = EntryResponse::Done;
+            self.load_failed();
+        }
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn needs_http_fallback(&self) -> bool {
+        *self.entry.lock().unwrap() == EntryResponse::Retry
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn begin_alternate(&self) {
+        *self.entry.lock().unwrap() = EntryResponse::Alternate;
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn tls_failed(&self) {
+        let _ = self.failure.set(AppError::new(
+            "err.login.tls_failed",
+            "无法验证登录页的证书，请检查系统时间、证书和代理或 VPN 后重试",
+        ));
+    }
+
+    pub fn load_failed(&self) {
+        let _ = self.failure.set(AppError::new(
+            "err.login.page_load_failed",
+            "登录页加载失败，请检查网络或代理后重试",
+        ));
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn start_webkit_login(view: &webkit2gtk::WebView, language: &str, events: Arc<LoginWindowEvents>) {
+    use webkit2gtk::{NetworkError, PolicyError, WebContextExt, WebViewExt};
+
+    // C.UTF-8 can surface as "C" in navigator.languages. The watchface site's
+    // IntlProvider throws before mounting. Only change this private context.
+    let Some(context) = view.context().filter(|context| context.is_ephemeral()) else {
+        events.load_failed();
+        return;
+    };
+    context.set_preferred_languages(&[language]);
+    observe_login_responses(view, events.clone());
+    let tls = events.clone();
+    view.connect_load_failed_with_tls_errors(move |_, _, _, _| {
+        tls.tls_failed();
+        false
+    });
+    // WebKit also emits load-failed after a TLS error, and on ordinary
+    // redirects or navigations rejected by our own policy.
+    view.connect_load_failed(move |_, _, _, error| {
+        if !error.matches(NetworkError::Cancelled)
+            && !error.matches(PolicyError::FrameLoadInterruptedByPolicyChange)
+        {
+            events.load_failed();
+        }
+        false
+    });
+    view.load_uri(PRIMARY_LOGIN_URL);
+}
+
+#[cfg(target_os = "linux")]
+fn observe_login_responses(view: &webkit2gtk::WebView, events: Arc<LoginWindowEvents>) {
+    use webkit2gtk::{
+        glib::Cast, PolicyDecisionExt, ResponsePolicyDecision, ResponsePolicyDecisionExt,
+        URIResponseExt, WebViewExt,
+    };
+
+    // HTTP 403 可能提交为普通 HTML，也可能因 MIME 类型不受支持而根本没有
+    // 可探测的文档。两种情况都不能依赖 load-failed 或页面脚本来识别。
+    view.connect_decide_policy(move |_, decision, _| {
+        let handled = decision
+            .downcast_ref::<ResponsePolicyDecision>()
+            .filter(|policy| policy.is_main_frame_main_resource())
+            .and_then(|policy| policy.response())
+            .is_some_and(|response| events.handle_entry_response(response.status_code()));
+        if handled {
+            decision.ignore();
+        }
+        handled
+    });
+}
+
 pub(super) fn build_login_window(
     app: &AppHandle,
-    page_url: &str,
     locale: &str,
-    third_party_blocked: Arc<AtomicBool>,
+    events: Arc<LoginWindowEvents>,
 ) -> std::result::Result<WebviewWindow, AppError> {
-    let url = page_url
+    // Install the language and failure handlers before the first HTTPS request.
+    // The navigation allowlist still rejects about: URLs from the page.
+    let initial = if cfg!(target_os = "linux") {
+        "about:blank"
+    } else {
+        PRIMARY_LOGIN_URL
+    };
+    let url = initial
         .parse()
         .map_err(|_| AppError::new("err.login.bad_url", "登录地址无效"))?;
     let app_for_new_window = app.clone();
-    let blocked_on_navigation = third_party_blocked.clone();
+    let navigation = events.clone();
+    let popup = events.clone();
     let banner_script = LOGIN_BANNER_SCRIPT.replace(
         "__ZEPPBRIDGE_BANNER_TEXT__",
         &serde_json::to_string(login_banner_text(locale)).unwrap_or_else(|_| "\"\"".into()),
@@ -22,7 +152,7 @@ pub(super) fn build_login_window(
     // cannot invoke app commands: Tauri 2 requires an explicit remote
     // capability for that, and we do not add one. Do not "fix" this isolation
     // by granting remote IPC.
-    WebviewWindowBuilder::new(app, LOGIN_WINDOW_LABEL, WebviewUrl::External(url))
+    let window = WebviewWindowBuilder::new(app, LOGIN_WINDOW_LABEL, WebviewUrl::External(url))
         .title(login_window_title(locale))
         // A login attempt must not inherit a previous account's cookies or
         // localStorage. OAuth popups still stay in this one WebView session,
@@ -43,7 +173,7 @@ pub(super) fn build_login_window(
             if !allowed {
                 log_blocked_login_url("navigation", url);
                 if is_third_party_auth_page(url.as_str()) {
-                    blocked_on_navigation.store(true, Ordering::SeqCst);
+                    navigation.third_party_blocked.store(true, Ordering::SeqCst);
                 }
             }
             allowed
@@ -55,13 +185,13 @@ pub(super) fn build_login_window(
             if !is_allowed_login_url(url.as_str()) {
                 log_blocked_login_url("new-window", &url);
                 if is_third_party_auth_page(url.as_str()) {
-                    third_party_blocked.store(true, Ordering::SeqCst);
+                    popup.third_party_blocked.store(true, Ordering::SeqCst);
                 }
                 return NewWindowResponse::Deny;
             }
             if let Some(window) = app_for_new_window.get_webview_window(LOGIN_WINDOW_LABEL) {
-                if let Err(error) = window.navigate(url) {
-                    eprintln!("Zepp login OAuth navigation failed: {error}");
+                if window.navigate(url).is_err() {
+                    popup.load_failed();
                 }
             }
             NewWindowResponse::Deny
@@ -72,7 +202,20 @@ pub(super) fn build_login_window(
                 "err.login.window_failed",
                 format!("无法打开登录窗口：{error}"),
             )
-        })
+        })?;
+    #[cfg(target_os = "linux")]
+    {
+        let language = login_locale_key(locale);
+        let pending = events.clone();
+        if window
+            .with_webview(move |webview| start_webkit_login(&webview.inner(), language, pending))
+            .is_err()
+        {
+            events.load_failed();
+        }
+    }
+    crate::diagnostics::log("Zepp login: opened private sign-in window");
+    Ok(window)
 }
 
 /// 这一页有没有人在用：`Some(true)` 空闲，`Some(false)` 有人，`None` 问不出来。

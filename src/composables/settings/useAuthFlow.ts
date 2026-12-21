@@ -82,6 +82,11 @@ export const createAuthFlow = (feedback: SettingsFeedback) => {
     if (status.code === 'err.login.timeout') return recoveryText.value.advancedExpired;
     return errorTextFor(status.code) ?? backendText(status.message, '');
   });
+  watch(loginMessage, (message, previous) => {
+    if (loginStatus.value.state === 'failed' && previous && message && loginError.value === previous) {
+      loginError.value = message;
+    }
+  });
 
   const connectionLabel = computed(() => {
     if (loginInProgress.value) {

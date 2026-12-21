@@ -170,10 +170,11 @@ const copy = () => messagesOf(messages) as unknown as Record<string, Text>;
  */
 export const planIssueLines = (issues: PlanIssue[]): string[] => {
   const past = issues.filter((issue) => issue.message_code === 'ui.training_plan.issue.past_date');
-  const days = past.map((issue) => day(issue.params?.date)).join(locale.value.startsWith('zh') ? '、' : ', ');
+  const dates = [...new Set(past.map((issue) => issue.params?.date))];
+  const days = dates.map(day).join(locale.value.startsWith('zh') ? '、' : ', ');
   const lines: string[] = [];
   for (const issue of issues) {
-    const merged = past.length > 1 && past.includes(issue);
+    const merged = dates.length > 1 && issue.message_code === 'ui.training_plan.issue.past_date';
     if (merged && issue !== past[0]) continue;
     const line = merged ? copy().pastDays({ days }) : planIssueText(issue);
     if (!lines.includes(line)) lines.push(line);

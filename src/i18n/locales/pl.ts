@@ -2645,6 +2645,8 @@ export default {
       'Data początkowa jest zbyt wczesna — można pobrać wstecz najwyżej ostatnie 3650 dni',
     'err.login.bad_url': 'Nieprawidłowy adres logowania',
     'err.login.window_failed': 'Nie udało się otworzyć okna logowania',
+    'err.login.page_load_failed': 'Nie udało się wczytać strony logowania. Sprawdź sieć lub serwer proxy i spróbuj ponownie.',
+    'err.login.tls_failed': 'Nie udało się zweryfikować certyfikatu strony logowania. Sprawdź czas systemowy, certyfikaty oraz ustawienia proxy lub VPN.',
     'err.login.window_busy':
       'Poprzednie okno logowania wciąż się zamyka — odczekaj chwilę i spróbuj ponownie',
     'err.login.state_unavailable': 'Stan aplikacji niedostępny',

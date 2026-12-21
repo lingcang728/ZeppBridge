@@ -7009,6 +7009,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tokio",
  "tracing",
+ "webkit2gtk",
  "windows 0.61.3",
  "windows-sys 0.61.2",
  "zeppbridge-core",

@@ -223,6 +223,12 @@ fn fallback_needs_the_full_wait_and_fires_at_most_once() {
 /// 一页，就是「用户正在登录」的确证，轮不到计时器说话。
 #[test]
 fn only_the_page_we_opened_may_be_navigated_away() {
+    assert!(!is_primary_login_page(
+        "https://watchface.zepp.com.example.org/"
+    ));
+    assert!(!is_primary_login_page(
+        "https://watchface.zepp.com@user.zepp.com/"
+    ));
     assert!(is_primary_login_page("https://watchface.zepp.com"));
     assert!(is_primary_login_page("https://watchface.zepp.com/"));
     assert!(is_primary_login_page(
@@ -267,6 +273,13 @@ fn credentials_from_web_storage_parse_like_cookies() {
 #[test]
 fn a_signed_in_page_is_told_apart_from_the_login_page() {
     let none: Vec<(String, String)> = Vec::new();
+    for url in [
+        PRIMARY_LOGIN_URL,
+        "https://watchface.zepp.com/unauthorized?lang=en",
+        FALLBACK_LOGIN_URL,
+    ] {
+        assert!(!page_looks_signed_in(url, &none));
+    }
 
     // 还停在登录页，cookie 里也没有任何登录后才有的名字。
     assert!(!page_looks_signed_in(
@@ -553,6 +566,80 @@ fn an_oversized_candidate_is_not_mistaken_for_an_app_token() {
 }
 
 #[test]
+fn fallback_opens_zepp_sign_in_and_returns_to_watchface() {
+    assert!(is_allowed_login_url(FALLBACK_LOGIN_URL));
+    let url = reqwest::Url::parse(FALLBACK_LOGIN_URL).unwrap();
+    assert_eq!(url.host_str(), Some("user.zepp.com"));
+    assert_eq!(url.path(), "/universalLogin/index.html");
+    let mut params = url.clone();
+    params.set_query(url.fragment().unwrap().strip_prefix("/login?"));
+    assert!(params
+        .query_pairs()
+        .any(|(key, value)| key == "project_redirect_uri"
+            && value == "https://watchface.zepp.com/unauthorized"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn webkit_login_uses_supported_language_even_for_posix_locales() {
+    for locale in ["C", "C.UTF-8", "POSIX", "not_a_locale", ""] {
+        assert_eq!(login_locale_key(locale), "en");
+    }
+    assert_eq!(login_locale_key("zh_CN.UTF-8"), "zh");
+    assert_eq!(login_locale_key("pt-BR"), "pt-br");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn webkit_retries_a_rejected_entry_only_once() {
+    for status in [403, 404, 429, 500, 503] {
+        let events = LoginWindowEvents::default();
+        assert!(!events.handle_entry_response(0));
+        assert!(!events.handle_entry_response(302));
+        assert!(events.handle_entry_response(status));
+        assert!(events.needs_http_fallback());
+        assert!(events.failure.get().is_none());
+        events.begin_alternate();
+        assert!(!events.needs_http_fallback());
+        assert!(events.handle_entry_response(403));
+        assert_eq!(
+            events.failure.get().unwrap().code,
+            "err.login.page_load_failed"
+        );
+        assert!(!events.needs_http_fallback());
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn webkit_leaves_form_errors_and_verification_pages_alone() {
+    let events = LoginWindowEvents::default();
+    assert!(!events.handle_entry_response(200));
+    assert!(!events.handle_entry_response(403));
+    assert!(!events.needs_http_fallback());
+    events.begin_alternate();
+    assert!(!events.handle_entry_response(200));
+    assert!(!events.handle_entry_response(401));
+    assert!(events.failure.get().is_none());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn webkit_tls_failure_survives_followup_load_failure_but_not_a_retry() {
+    let first = LoginWindowEvents::default();
+    first.tls_failed();
+    first.load_failed();
+    assert_eq!(first.failure.get().unwrap().code, "err.login.tls_failed");
+    let retry = LoginWindowEvents::default();
+    assert!(retry.failure.get().is_none());
+    retry.load_failed();
+    assert_eq!(
+        retry.failure.get().unwrap().code,
+        "err.login.page_load_failed"
+    );
+}
+
+#[test]
 fn login_navigation_allow_list() {
     assert!(is_allowed_login_url("https://watchface.zepp.com/"));
     assert!(is_allowed_login_url(
@@ -593,7 +680,9 @@ fn blocked_login_log_omits_query_and_fragment() {
     )
     .unwrap();
     let fields = login_url_log_fields(&url);
-    assert_eq!(fields, "host=example.com path=/oauth/callback");
+    assert_eq!(fields, "host=example.com");
+    let inline = reqwest::Url::parse("data:text/plain,private").unwrap();
+    assert_eq!(login_url_log_fields(&inline), "host=<none>");
     assert!(!fields.contains("secret"));
     assert!(!fields.contains("private"));
     assert!(!fields.contains("access_token"));

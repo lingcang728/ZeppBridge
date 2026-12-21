@@ -2947,6 +2947,8 @@ export default {
       "err.backfill.start_too_early": 'La data d’inici per recuperar l’historial és massa antiga — només es poden recuperar dades dels darrers 3650 dies',
       "err.login.bad_url": 'Adreça d’inici de sessió no vàlida',
       "err.login.window_failed": "No s’ha pogut obrir la finestra d’inici de sessió",
+      "err.login.page_load_failed": "No s’ha pogut carregar la pàgina d’inici de sessió. Comprova la xarxa o el servidor intermediari i torna-ho a provar.",
+      "err.login.tls_failed": "No s’ha pogut verificar el certificat de la pàgina d’inici de sessió. Comprova l’hora, els certificats i el servidor intermediari o la VPN.",
       "err.login.window_busy": 'La finestra d’inici de sessió anterior encara s’està tancant — espera un moment i torna-ho a provar',
       "err.login.state_unavailable": 'Estat de l’aplicació no disponible',
       "err.login.cancelled": 'S’ha cancel·lat l’inici de sessió',

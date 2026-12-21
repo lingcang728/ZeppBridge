@@ -6,7 +6,7 @@ pub(super) fn spawn_login_poll(
     app: AppHandle,
     epoch: u64,
     window: WebviewWindow,
-    third_party_blocked: Arc<AtomicBool>,
+    events: Arc<LoginWindowEvents>,
 ) {
     tauri::async_runtime::spawn(async move {
         let started = std::time::Instant::now();
@@ -50,11 +50,35 @@ pub(super) fn spawn_login_poll(
                 finish_idle_if_active(&app, epoch).await;
                 return;
             }
+            if let Some(error) = events.failure.get() {
+                #[cfg(not(debug_assertions))]
+                eprintln!("Zepp login: {}", error.code);
+                crate::diagnostics::log(&format!("Zepp login: {}", error.code));
+                finish_failed(&app, epoch, &error.code, &error.message, String::new()).await;
+                close_login_window_for_epoch(&app, epoch);
+                return;
+            }
+
+            // 主文档尚未提交就被拒绝，窗口可能仍是 about:blank，脚本也无法回答。
+            #[cfg(target_os = "linux")]
+            if !fallback_used
+                && !credentials_extracted
+                && !looked_signed_in
+                && events.needs_http_fallback()
+            {
+                fallback_used = true;
+                open_alternate(&app, epoch, &window, &events).await;
+                continue;
+            }
 
             let page_url = current_page_url(&window);
+            if page_url == "about:blank" {
+                tokio::time::sleep(POLL_INTERVAL).await;
+                continue;
+            }
             // 点了第三方登录、被导航拦截挡下了：页面上什么都不会发生，所以在
             // 主窗口里说清楚为什么。窗口留着，换成邮箱 + 密码就能接着登。
-            if third_party_blocked.swap(false, Ordering::SeqCst) && !credentials_extracted {
+            if events.third_party_blocked.swap(false, Ordering::SeqCst) && !credentials_extracted {
                 emit_progress(
                     &app,
                     epoch,
@@ -67,7 +91,7 @@ pub(super) fn spawn_login_poll(
             }
             // 只有在还可能跳转时才去问页面；问出「有人在用」就永久作罢。
             let mut page_is_idle = false;
-            if !user_active {
+            if !user_active && !fallback_used && !credentials_extracted {
                 if is_primary_login_page(&page_url) {
                     match login_page_activity(&window).await {
                         Some(true) => page_is_idle = true,
@@ -82,24 +106,6 @@ pub(super) fn spawn_login_poll(
                     user_active = true;
                 }
             }
-            if page_is_idle && fallback_is_due(started.elapsed(), fallback_used) {
-                fallback_used = true;
-                let _ = window.navigate(
-                    FALLBACK_LOGIN_URL
-                        .parse()
-                        .expect("fallback login url is static"),
-                );
-                emit_progress(
-                    &app,
-                    epoch,
-                    "waiting",
-                    "err.login.fallback_page",
-                    "正在打开备用登录页",
-                    FALLBACK_LOGIN_URL,
-                )
-                .await;
-            }
-
             let cookies = collect_cookies(&window, &page_url).await;
             // 只记 cookie 的名字，绝不记值——名字足以判断「是不是根本没有这个
             // cookie」，而值是凭据本身。
@@ -172,11 +178,50 @@ pub(super) fn spawn_login_poll(
                         return;
                     }
                 }
+            } else if page_is_idle
+                && fallback_is_due(started.elapsed(), fallback_used)
+                && !looked_signed_in
+                && login_page_activity(&window).await == Some(true)
+                && epoch_active(&app, epoch)
+                && current_page_url(&window) == page_url
+            {
+                fallback_used = true;
+                open_alternate(&app, epoch, &window, &events).await;
             }
 
             tokio::time::sleep(POLL_INTERVAL).await;
         }
     });
+}
+
+async fn open_alternate(
+    app: &AppHandle,
+    epoch: u64,
+    window: &WebviewWindow,
+    events: &LoginWindowEvents,
+) {
+    if !epoch_active(app, epoch) || events.failure.get().is_some() {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    events.begin_alternate();
+    crate::diagnostics::log("Zepp login: opening alternate sign-in page");
+    if window
+        .navigate(FALLBACK_LOGIN_URL.parse().expect("static login URL"))
+        .is_err()
+    {
+        events.load_failed();
+        return;
+    }
+    emit_progress(
+        app,
+        epoch,
+        "waiting",
+        "err.login.fallback_page",
+        "正在打开备用登录页",
+        FALLBACK_LOGIN_URL,
+    )
+    .await;
 }
 
 /// 一次登录失败，值不值得原地再试一次。

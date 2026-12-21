@@ -135,6 +135,8 @@ export default {
       'Startdatum zu früh – nachladen lassen sich höchstens die letzten 3650 Tage',
     'err.login.bad_url': 'Ungültige Anmeldeadresse',
     'err.login.window_failed': 'Das Anmeldefenster konnte nicht geöffnet werden',
+    'err.login.page_load_failed': 'Anmeldeseite konnte nicht geladen werden. Prüfe Netzwerk oder Proxy und versuche es erneut.',
+    'err.login.tls_failed': 'Das Zertifikat der Anmeldeseite konnte nicht überprüft werden. Prüfe Systemzeit, Zertifikate und Proxy oder VPN.',
     'err.login.window_busy': 'Das vorige Anmeldefenster schließt noch – kurz warten und erneut versuchen',
     'err.login.state_unavailable': 'Der Anwendungszustand ist nicht verfügbar',
     'err.login.cancelled': 'Anmeldung abgebrochen',
