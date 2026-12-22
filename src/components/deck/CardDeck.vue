@@ -231,6 +231,7 @@ const jumpTo = (id: string) => {
    所以要在路由真正换过去之前记下——关卡记大卡此刻的位置，开卡记每张小卡此刻的位置（卡包往下滚过以后
    点开一张，以前板是从「跳回顶部以后」那张卡的位置长出来的）。 */
 let closeFromTop: number | null = null;
+let layerFromTop: number | null = null;
 let openFrom: ReturnType<typeof morph.seenBoxes> | null = null;
 /* 卡包（展开全部）往下滚过再点开：记下滚到哪了。关卡时路由先把滚动区拉回顶部、returnScroll 下一帧才滚回来，
    形变正好夹在中间——终点按滚动 0 量，放到第二三帧整页又被滚回去一截，大卡和源卡一起跳（10-09 录屏「隐私」
@@ -241,7 +242,8 @@ const scroller = () => document.getElementById('main-content');
 let closeScroll = 0;
 onBeforeRouteUpdate(() => {
   closeFromTop = props.activeId && cardEl.value ? cardEl.value.getBoundingClientRect().top : null;
-  closeScroll = props.activeId ? scroller()?.scrollTop ?? 0 : 0;
+  layerFromTop = props.activeId && overview.value ? overview.value.getBoundingClientRect().top : null;
+  if (props.activeId) closeScroll = scroller()?.scrollTop ?? 0;
   openFrom = props.activeId ? null : morph.seenBoxes();
   if (!props.activeId) listScroll = scroller()?.scrollTop ?? 0;
 });
@@ -266,17 +268,23 @@ watch(() => props.activeId, async (id, previous) => {
       if (props.activeId !== id) return;
       holdId.value = null;
     }
+    // 正在关的就是这张：原路掉头。关卡的动画是按滚回总览以后的版面算的，掉头期间按住那个滚动位置，落地那一刻再还回去。
+    const turning = leaving === id && morph.closing();
+    const root = scroller();
+    if (turning && root) root.scrollTop = listScroll;
     closingId.value = null;
     reset();
     markWarm(id);
     await nextTick();
-    morph.open(id, from);
+    morph.open(id, from, turning ? () => { const at = scroller(); if (at) at.scrollTop = closeScroll; } : undefined);
   } else if (!id && previous) {
     ownSwapIds.clear();
     reset();
     closingId.value = previous;
     const fromTop = closeFromTop;
     closeFromTop = null;
+    const layerTop = layerFromTop;
+    layerFromTop = null;
     // 正在打开就关：原路掉头。滚动区等落回原处那一刻再滚回去（打开时总览带着同样的位移补偿，两者正好抵消）。
     const turning = morph.opening(previous);
     const scrollBack = listScroll;
@@ -296,7 +304,7 @@ watch(() => props.activeId, async (id, previous) => {
     morph.close(previous, () => {
       if (turning) restoreScroll();
       if (closingId.value === previous) closingId.value = null;
-    }, fromTop);
+    }, fromTop, layerTop);
   } else if (id && previous && id !== previous) {
     if (ownSwapIds.delete(id)) return;
     // 卡里的链接把人带到另一张卡（隐私卡「去设置」→ 高级卡的本机 API），或从那里按返回回来：

@@ -125,6 +125,8 @@ interface Morph {
   turnable: boolean;
   /** 落在「关上」那一头时调：大卡下场（清掉 closingId）。在撤动画之前调，中间不闪整张大卡。 */
   closed?: () => void;
+  /** 关到一半又打开、落回「打开」那一头时调（撤动画的同一帧）：把掉头期间按住的滚动位置还回去。 */
+  opened?: () => void;
   done: Promise<void>;
   resolve: () => void;
 }
@@ -168,7 +170,9 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
   const finish = (current: Morph) => {
     if (morph === current) morph = null;
     if (kindOf(current) === 'close') current.closed?.();
+    else current.opened?.();
     current.closed = undefined;
+    current.opened = undefined;
     current.flight.dispose();
     current.resolve();
   };
@@ -190,11 +194,12 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
   };
 
   /** 同一张卡正在往反方向走：掉头（同一组动画翻速率，原路、原时长回去）。 */
-  const turnTo = (id: string, kind: 'open' | 'close', closed?: () => void) => {
+  const turnTo = (id: string, kind: 'open' | 'close', landed?: () => void) => {
     const current = morph;
     if (!current || current.id !== id || !current.turnable || kindOf(current) === kind) return false;
     if (!current.flight.turn()) return false;
-    current.closed = kind === 'close' ? closed : undefined;
+    current.closed = kind === 'close' ? landed : undefined;
+    current.opened = kind === 'open' ? landed : undefined;
     return true;
   };
 
@@ -213,10 +218,10 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
    * 总览里的 `id` 那张卡长成打开的大卡。
    * `seen`：路由换过去之前那张小卡露在外面的那一段（滚动区随后会被拉回顶部）；没有就现量。
    */
-  const open = (id: string, seen: Box | null = null) => {
+  const open = (id: string, seen: Box | null = null, opened?: () => void) => {
     const el = card.value;
     if (!el) return;
-    if (turnTo(id, 'open')) return;
+    if (turnTo(id, 'open', opened)) return;
     stopCurrent();
     if (reducedMotion()) return;
     for (const animation of el.getAnimations()) animation.cancel();
@@ -306,8 +311,10 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
    *
    * `fromTop`：关卡前这张大卡顶边在屏幕上的位置。返回总览时滚动区会先被拉回顶部，
    * 给了它，第一帧就停在人刚才看到的那个位置，不会先跳一下。
+   * `layerFromTop`：同一时刻总览那一层的顶边。总览滚动过再打开的，关卡时滚动区一帧里滚回去，页头和总览
+   * 从人刚才看到的位置走回来（和打开时的 shift 对称）。
    */
-  const close = (id: string, closed: () => void, fromTop: number | null = null) => {
+  const close = (id: string, closed: () => void, fromTop: number | null = null, layerFromTop: number | null = null) => {
     const el = card.value;
     if (!el) { stopCurrent(); closed(); return; }
     if (turnTo(id, 'close', closed)) return;
@@ -335,6 +342,7 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
       box,
       radiusOf(el),
     );
+    const shift = layerFromTop === null || !overview.value ? 0 : layerFromTop - boxOf(overview.value).top;
     const { flight } = begin(id, 'close', CLOSE_MS, closed);
     flight.add(el, frames, { easing: BACK_EASE });
     for (const part of [...partsOf(el), ...(toCover || far ? headOf(el) : [])]) flight.add(part, far ? FAR_BODY_OUT : BODY_OUT);
@@ -343,6 +351,10 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
       // 源卡在大卡底下亮起来（大卡一直包着它，看不见），大卡最后整张淡掉。掉头时两段跟着原路倒回去。
       flight.add(source, far ? FAR_SOURCE_IN : SOURCE_IN);
       flight.add(el, far ? FAR_CARD_OUT : CARD_OUT);
+    }
+    if (overview.value && Math.abs(shift) > 1) {
+      flight.add(overview.value, [{ transform: `translateY(${r2(shift)}px) scale(${RECEDE_SCALE})` }, { transform: 'none' }], { easing: BACK_EASE });
+      for (const above of aboveDeck()) flight.add(above, [{ transform: `translateY(${r2(shift)}px)` }, { transform: 'none' }], { easing: BACK_EASE });
     }
   };
 

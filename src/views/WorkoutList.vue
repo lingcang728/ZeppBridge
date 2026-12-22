@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSectionTour } from '../composables/useTour';
 import { useFirstLoad } from '../composables/useFirstLoad';
+import { holdInPlace } from '../lib/motion/holdInPlace';
 import WorkoutTools from '../components/WorkoutTools.vue';
 import { armPageMorph } from '../composables/usePageMorph';
 import { canCompareWorkouts } from '../lib/workoutCompare';
@@ -166,6 +167,10 @@ const {
   failedText: () => t.value.loadFailed,
 });
 const initialLoading = useFirstLoad(loading);
+/* 骨架换成列表时交叉淡化：骨架钉在原处，列表在它底下排好。先撤骨架再淡入列表的话，中间整页是空的。
+   之后换「已隐藏」等仍是先后交替。 */
+const firstPaint = ref(true);
+const onSwapLeave = (el: Element) => { if (firstPaint.value) holdInPlace(el); };
 // Recovery must include hidden records with incomplete summaries too. Otherwise
 // CLI-hidden or partially synced records can disappear from the restore surface.
 const displayableList = computed(() => shownHidden.value ? workouts.value : displayableWorkouts(workouts.value));
@@ -364,11 +369,9 @@ useSectionTour('workouts');
     </FoldTransition>
     <FoldTransition><p v-if="hiddenView" class="footnote hidden-hint">{{ tools.localHint }}</p></FoldTransition>
 
-    <Transition name="list-swap" mode="out-in">
-    <div v-if="initialLoading" class="surface-card" aria-live="polite">
-      <SkeletonBlock height="56px" />
-      <SkeletonBlock height="56px" />
-      <SkeletonBlock height="56px" />
+    <Transition :name="firstPaint ? 'skeleton-out' : 'list-swap'" :mode="firstPaint ? undefined : 'out-in'" @before-leave="onSwapLeave" @after-leave="firstPaint = false">
+    <div v-if="initialLoading" class="surface-card list-skeleton" aria-live="polite">
+      <SkeletonBlock v-for="row in 9" :key="row" height="64px" />
     </div>
     <EmptyState v-else-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error">
       <button class="button button-secondary" type="button" @click="loadList">{{ t.retry }}</button>
@@ -440,7 +443,8 @@ useSectionTour('workouts');
 </template>
 
 <style scoped>
-.list-page { width: 100%; }
+.list-page { position: relative; width: 100%; }
+.list-skeleton { display: grid; gap: 10px; }
 /* 上面一行只在有已隐藏记录时出：「运动 / 已隐藏」分段胶囊（切过去滑块滑过去，列表交叉淡入）。选择、导入在左下托盘里。 */
 .list-bar { display: flex; align-items: center; margin-block: 14px 12px; }
 .hidden-hint { margin: 0 0 12px; }

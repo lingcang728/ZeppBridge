@@ -21,7 +21,8 @@ import { useSyncController } from './composables/useSyncController';
 import { useFeedbackToast } from './composables/useFeedbackToast';
 import { loadAuthorCompose, useAuthorCompose } from './composables/useAuthorCompose';
 import { useLetterBoxSheet } from './composables/useLetterBoxSheet';
-import { isRecordPanel, useDayJournal } from './composables/useDayJournal';
+import { useDayJournal } from './composables/useDayJournal';
+import { useRecordParam } from './composables/useRecordParam';
 import { useUiScale } from './composables/useUiScale';
 import { backend, backendLate, isDesktop, whenBackendReady } from './lib/bridge';
 import { locale, useMessages } from './i18n';
@@ -71,9 +72,7 @@ if (desktopRuntime) {
 
 const route = useRoute();
 const router = useRouter();
-watch(() => route.query.record, (value) => {
-  if (isRecordPanel(value)) openJournal(value);
-}, { immediate: true });
+useRecordParam(router, (panel) => openJournal(panel));
 const trayHint = ref(false);
 const {
   statusError,

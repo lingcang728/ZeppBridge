@@ -29,6 +29,7 @@ import { fontsReady } from '../lib/fontsReady';
 import AskAiButton from '../components/ask/AskAiButton.vue';
 import { useYearView } from '../components/journal/year/useYearView';
 import { useAnnualRings } from '../composables/useAnnualRings';
+import { holdInPlace } from '../lib/motion/holdInPlace';
 
 defineOptions({ name: 'Rings' });
 const t = useRingsText();
@@ -38,7 +39,7 @@ const route = useRoute();
 const router = useRouter();
 
 /* 和履历页的年轮区块同一份数据（composables/useAnnualRings.ts）：从卡上形变进来时已经读好了，第一帧就画得出年轮。 */
-const { data: rings, error, load } = useAnnualRings();
+const { data: rings, error, loaded, load } = useAnnualRings();
 onMounted(load);
 onActivated(load);
 
@@ -136,6 +137,10 @@ useSectionTour('journal');
     </PageHeader>
     <p v-if="error || saveError" class="rings-error" role="alert">{{ error || saveError }}</p>
     <p v-if="rings && !rings.years.length" class="rings-empty">{{ t.empty }}</p>
+    <Transition name="skeleton-out" @before-leave="holdInPlace">
+      <!-- 还没读到：先摆几圈淡淡的空年轮，读到以后原地淡成真的那棵。 -->
+      <div v-if="!year && !loaded" class="rings-skeleton" aria-hidden="true"><i v-for="ring in 5" :key="ring" :style="{ '--ring': ring }" /></div>
+    </Transition>
     <div v-if="year && rings" class="rings-experience">
       <TreeRings :years="rings.years" :selected="year.year" @pick="pick" />
     </div>
@@ -143,11 +148,15 @@ useSectionTour('journal');
 </template>
 
 <style scoped>
-.rings-page.page { display: grid; gap: var(--space-4); align-content: start; }
+.rings-page.page { position: relative; display: grid; gap: var(--space-4); align-content: start; }
 .rings-actions { display: flex; align-items: center; gap: 10px; }
 .saved { color: var(--accent); font-size: var(--fs-sm); }
 .rings-error { margin: 0; color: var(--heart); font-size: var(--fs-sm); }
 .rings-empty { margin: 0; color: var(--muted); }
 /* 只有一块年轮，尽量大，整个落在一屏里（大小在 TreeRings.vue 里）。 */
 .rings-experience { display: grid; }
+.rings-skeleton { position: relative; justify-self: center; width: min(78vh, 100%); aspect-ratio: 1; }
+.rings-skeleton i { position: absolute; inset: calc(var(--ring) * 8%); border: 2px solid color-mix(in srgb, var(--kintsugi) 34%, transparent); border-radius: 50%; animation: rings-breathe 1.8s ease-in-out infinite alternate; }
+@keyframes rings-breathe { from { opacity: .35; } to { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { .rings-skeleton i { animation: none; } }
 </style>
