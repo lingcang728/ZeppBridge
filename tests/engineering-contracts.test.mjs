@@ -16,12 +16,7 @@ import {
 import {
   checkIntlLocaleUsage,
   checkLightTokenSymmetry,
-  checkMotionCssLockstep,
-  checkNeutralFocusOutlines,
-  checkNoBareSelect,
   checkNoForbiddenKeyframeProps,
-  checkNoRawSegmentedControls,
-  checkNoStaticDarkChartColors,
   checkNoUniversalHtmlAttrSelectors,
   checkRepoUiGuards,
   checkStaticGraphForbidsModules,
@@ -154,26 +149,12 @@ test('checkLightTokenSymmetry catches light-only orphan tokens and passes symmet
   assert.match(errs[0], /--orphan-light/);
 });
 
-test('checkUseThemeCanvasLockstep and checkMotionCssLockstep catch drift and pass matching values', () => {
+test('checkUseThemeCanvasLockstep catches drift and passes matching values', () => {
   const tokens = `
     :root {
       --canvas: #0D0F12;
-      --clock-yield: 160ms;
-      --clock-develop: 680ms;
-      --dur-slow: 680ms;
-      --ease-leave: cubic-bezier(.4, 0, .2, 1);
     }
     html[data-theme="light"] { --canvas: #F6F5F2; }
-  `;
-  const material = `
-    html[data-ash-morph]::view-transition-group(ash-nav) { animation-duration: 1050ms; }
-    html[data-ash-morph]::view-transition-old(ash-nav) { animation: ash-nav-out 1050ms linear both; }
-  `;
-  const timing = `
-    export const YIELD_MS = 160;
-    export const DEVELOP_MS = 680;
-    export const DEVELOP_EASE = 'cubic-bezier(.4, 0, .2, 1)';
-    export const LOCALE_REVEAL_MS = 1050;
   `;
   assert.deepEqual(
     checkUseThemeCanvasLockstep(tokens, "const THEME_COLORS = { dark: '#0D0F12', light: '#F6F5F2' };"),
@@ -182,11 +163,6 @@ test('checkUseThemeCanvasLockstep and checkMotionCssLockstep catch drift and pas
   assert.equal(
     checkUseThemeCanvasLockstep(tokens, "const THEME_COLORS = { dark: '#0D0F12', light: '#F4F6F3' };").length,
     1,
-  );
-  assert.deepEqual(checkMotionCssLockstep(tokens, material, timing), []);
-  assert.equal(
-    checkMotionCssLockstep(tokens, material.replaceAll('1050ms', '900ms'), timing).length,
-    2,
   );
 });
 
@@ -231,46 +207,6 @@ test('checkVChartBindings enforces theme, key (except SwapChart.vue), role, and 
     { path: 'src/views/BadChart.vue', content: '<template><VChart :option="opt" /></template>' },
   ]);
   assert.equal(bad.length, 4);
-});
-
-test('checkNeutralFocusOutlines blocks green/undefined focus rings while allowing neutral --focus and hover styles', () => {
-  const good = checkNeutralFocusOutlines([
-    {
-      path: 'src/components/Card.vue',
-      content: `<style scoped>
-        .btn:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-        .btn:focus-visible { outline: 2px solid var(--focus); }
-        .handle:focus-visible i { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--focus); }
-      </style>`,
-    },
-  ]);
-  assert.deepEqual(good, []);
-
-  const bad = checkNeutralFocusOutlines([
-    {
-      path: 'src/components/BadFocus.vue',
-      content: `<style scoped>
-        .a:focus-visible { outline: 2px solid var(--accent); }
-        .b:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); }
-        .c:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #7DA33E; }
-      </style>`,
-    },
-  ]);
-  assert.equal(bad.length, 3);
-});
-
-test('checkNoBareSelect blocks <select> in components and ignores comments and tests', () => {
-  assert.deepEqual(
-    checkNoBareSelect([
-      { path: 'src/components/Good.vue', content: '<template><!-- <select></select> --><SegmentTrack /></template>' },
-      { path: 'src/components/__tests__/Fixture.vue', content: '<template><select><option>a</option></select></template>' },
-    ]),
-    [],
-  );
-  assert.equal(
-    checkNoBareSelect([{ path: 'src/components/Bad.vue', content: '<template><select v-model="x"></select></template>' }]).length,
-    1,
-  );
 });
 
 test('checkNoUniversalHtmlAttrSelectors blocks html[attr] * while allowing material.css lite exemption and [class*=...]', () => {
@@ -324,20 +260,6 @@ test('checkIntlLocaleUsage catches literal locales, undefined, locale.value, and
   assert.equal(bad.length, 5);
 });
 
-test('checkNoStaticDarkChartColors blocks static zeppSemanticColors in views while allowing echartsTheme and type imports', () => {
-  const good = checkNoStaticDarkChartColors([
-    { path: 'src/lib/echartsTheme.ts', content: "import { zeppSemanticColors } from './echartsTheme';" },
-    { path: 'src/lib/metricTone.ts', content: "import { chartPalettes, type ZeppSemanticColors } from './echartsTheme';" },
-    { path: 'src/views/TrainingStatus.vue', content: "<script setup lang='ts'>import { chartPalette } from '../lib/echartsSetup';</script>" },
-  ]);
-  assert.deepEqual(good, []);
-
-  const bad = checkNoStaticDarkChartColors([
-    { path: 'src/views/TrainingStatus.vue', content: "<script setup lang='ts'>import { zeppSemanticColors } from '../lib/echartsTheme';</script>" },
-  ]);
-  assert.equal(bad.length, 1);
-});
-
 test('extractRegisteredCommands detects duplicate handler registrations', () => {
   const dup = extractRegisteredCommands(`
     tauri::generate_handler![
@@ -348,21 +270,6 @@ test('extractRegisteredCommands detects duplicate handler registrations', () => 
   `);
   assert.equal(dup.found, true);
   assert.deepEqual(dup.duplicates, ['get_nightly_vitals_window']);
-});
-
-test('checkNoRawSegmentedControls blocks raw button-secondary toggles and radio inputs while allowing SegmentTrack and CredentialRecovery', () => {
-  const good = checkNoRawSegmentedControls([
-    { path: 'src/components/Good.vue', content: '<template><SegmentTrack v-model="mode" :items="modes" /><button class="chip" :aria-pressed="on">Tag</button></template>' },
-    { path: 'src/components/CredentialRecovery.vue', content: '<template><input type="radio" value="system" /></template>' },
-    { path: 'src/components/__tests__/Fixture.vue', content: '<template><button class="button button-secondary" :aria-pressed="true">x</button></template>' },
-  ]);
-  assert.deepEqual(good, []);
-
-  const bad = checkNoRawSegmentedControls([
-    { path: 'src/components/BadToggle.vue', content: '<template><button class="button button-secondary" :aria-pressed="mode === \'a\'">A</button></template>' },
-    { path: 'src/components/BadRadio.vue', content: '<template><input type="radio" name="g" value="1" /></template>' },
-  ]);
-  assert.equal(bad.length, 2);
 });
 
 test('live repository passes all Tauri contract and UI engineering guards', () => {

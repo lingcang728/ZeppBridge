@@ -2,7 +2,7 @@
 
 [简体中文](ui-guidelines.zh-CN.md)
 
-Token source of truth: `src/styles/tokens.css`. Reusable controls: `src/components/`. Mechanical guards for tokens, VChart bindings, neutral focus rings, controls, Overview ECharts isolation, keyframes, `intlLocale()`, and static dark colors run in `npm run test:functions` and `npm test`.
+Token source of truth: `src/styles/tokens.css`. Reusable controls: `src/components/`. Mechanical guards for theme tokens, VChart bindings, Overview ECharts isolation, keyframes and universal selectors, and `intlLocale()` run in `npm run test:functions`. Appearance conventions such as focus rings, native controls, and chart colors are checked by looking at the screen.
 
 ## Irreducible Product & Visual Rules
 

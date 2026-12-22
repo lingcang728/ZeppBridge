@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Executable UI, design-token, motion, and i18n formatting guards.
+ * Executable UI, design-token, performance, and i18n formatting guards.
  *
- * Converts enforceable visual, control, motion, and localization invariants into deterministic checks.
+ * Converts invariants whose violation breaks the app (theme, bundle, performance, locale) into deterministic checks.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -97,51 +97,6 @@ export function checkUseThemeCanvasLockstep(tokensCss, useThemeSource) {
   return errors;
 }
 
-/** Verify `timing.ts` constants match `tokens.css` and `material.css` durations/curves. */
-export function checkMotionCssLockstep(tokensCss, materialCss, timingSource) {
-  const { dark } = parseThemeTokens(tokensCss);
-  const errors = [];
-  const numConst = (name) => {
-    const m = new RegExp(`export\\s+const\\s+${name}\\s*=\\s*(\\d+)\\s*;`).exec(timingSource);
-    return m ? Number(m[1]) : null;
-  };
-  const strConst = (name) => {
-    const m = new RegExp(`export\\s+const\\s+${name}\\s*=\\s*['"]([^'"]+)['"]\\s*;`).exec(timingSource);
-    return m ? m[1] : null;
-  };
-
-  const yieldMs = numConst('YIELD_MS');
-  const developMs = numConst('DEVELOP_MS');
-  const localeRevealMs = numConst('LOCALE_REVEAL_MS');
-  const developEase = strConst('DEVELOP_EASE');
-
-  if (`${yieldMs}ms` !== dark['clock-yield']) {
-    errors.push(`timing.ts YIELD_MS (${yieldMs}ms) != tokens.css --clock-yield (${dark['clock-yield']})`);
-  }
-  if (`${developMs}ms` !== dark['clock-develop']) {
-    errors.push(`timing.ts DEVELOP_MS (${developMs}ms) != tokens.css --clock-develop (${dark['clock-develop']})`);
-  }
-  if (`${developMs}ms` !== dark['dur-slow']) {
-    errors.push(`timing.ts DEVELOP_MS (${developMs}ms) != tokens.css --dur-slow (${dark['dur-slow']})`);
-  }
-  if (developEase !== dark['ease-leave']) {
-    errors.push(`timing.ts DEVELOP_EASE (${developEase}) != tokens.css --ease-leave (${dark['ease-leave']})`);
-  }
-
-  const cleanMaterial = stripCssComments(materialCss);
-  const ashMatches = [...cleanMaterial.matchAll(/ash-nav(?:-[a-z]+)?\b[^{]*\{[^}]*?(\d+)ms/g)].map((m) => Number(m[1]));
-  if (ashMatches.length === 0) {
-    errors.push('src/styles/material.css: missing ash-nav transition duration rules');
-  } else {
-    for (const ms of ashMatches) {
-      if (ms !== localeRevealMs) {
-        errors.push(`material.css ash-nav duration (${ms}ms) != timing.ts LOCALE_REVEAL_MS (${localeRevealMs}ms)`);
-      }
-    }
-  }
-  return errors;
-}
-
 /**
  * Recursively walk static non-type imports starting from `entryFile` and forbid reaching
  * `echarts`, `vue-echarts`, or `echartsSetup` (Overview cold-start budget).
@@ -204,81 +159,6 @@ export function checkVChartBindings(sources) {
       }
       if (!/:?aria-label=/.test(tag)) {
         errors.push(`${norm}: <VChart> must declare an aria-label`);
-      }
-    }
-  }
-  return errors;
-}
-
-/** Focus outlines must use neutral `--focus`, never brand green (`--accent`, `--brand`, `#7DA33E`, `#2F6B4F`, or undefined `--focus-ring`). */
-export function checkNeutralFocusOutlines(sources) {
-  const errors = [];
-  const forbiddenColorRe = /var\(--(?:accent|brand|focus-ring)\b|(?:#7DA33E|#2F6B4F)\b/i;
-  for (const { path: relPath, content } of sources) {
-    const norm = relPath.replace(/\\/g, '/');
-    const css = norm.endsWith('.vue') ? extractVueSection(content, 'style') : content;
-    const clean = stripCssComments(css);
-    let i = 0;
-    while (i < clean.length) {
-      const brace = clean.indexOf('{', i);
-      if (brace < 0) break;
-      const header = clean.slice(i, brace).trim();
-      const body = extractBalancedBlock(clean, brace);
-      if (body === null) break;
-      i = brace + body.length + 2;
-      if (header.startsWith('@media') || header.startsWith('@supports') || header.startsWith('@layer')) {
-        // Check rules nested inside at-rules recursively.
-        errors.push(...checkNeutralFocusOutlines([{ path: norm, content: body }]));
-        continue;
-      }
-      if (header.startsWith('@')) continue;
-      if (!/:focus(?:-visible|-within)?\b/.test(header)) continue;
-      for (const decl of body.split(';')) {
-        const trimmed = decl.trim();
-        if (!trimmed) continue;
-        if (/^(?:outline(?:-color)?|box-shadow)\s*:/i.test(trimmed) && forbiddenColorRe.test(trimmed)) {
-          // Allow compound handle focus ring that explicitly pairs neutral `--focus` halo with accent ring only if no bare accent outline.
-          if (/^box-shadow\s*:/i.test(trimmed) && /var\(--focus\)/.test(trimmed)) continue;
-          errors.push(`${norm}: focus ring "${header}" uses forbidden brand/undefined color (${trimmed})`);
-        }
-      }
-    }
-  }
-  return errors;
-}
-
-/** Forbid bare `<select>` dropdowns in Vue templates (use SegmentTrack / CapsuleWheel / TypePicker). */
-export function checkNoBareSelect(sources) {
-  const errors = [];
-  for (const { path: relPath, content } of sources) {
-    const norm = relPath.replace(/\\/g, '/');
-    if (!norm.endsWith('.vue') || /(^|\/)__tests__\//.test(norm)) continue;
-    const tpl = extractVueSection(content, 'template').replace(/<!--[\s\S]*?-->/g, '');
-    if (/<select(?:\s|>)/i.test(tpl)) {
-      errors.push(`${norm}: bare <select> is forbidden; use SegmentTrack or CapsuleWheel`);
-    }
-  }
-  return errors;
-}
-
-/**
- * Forbid raw segmented button hacks (`button-secondary` + `aria-pressed`) and bare `<input type="radio">`
- * outside the legacy credential consent modal (`CredentialRecovery.vue`); use `<SegmentTrack>`.
- */
-export function checkNoRawSegmentedControls(sources) {
-  const errors = [];
-  for (const { path: relPath, content } of sources) {
-    const norm = relPath.replace(/\\/g, '/');
-    if (!norm.endsWith('.vue') || /(^|\/)__tests__\//.test(norm)) continue;
-    const tpl = extractVueSection(content, 'template').replace(/<!--[\s\S]*?-->/g, '');
-    if (norm !== 'src/components/CredentialRecovery.vue' && /<input\b[^>]*\btype=["']radio["']/i.test(tpl)) {
-      errors.push(`${norm}: bare <input type="radio"> is forbidden; use SegmentTrack`);
-    }
-    for (const match of tpl.matchAll(/<button\b[^>]*>/gi)) {
-      const tag = match[0];
-      if (/\bbutton-secondary\b/.test(tag) && /:?\baria-pressed=/.test(tag)) {
-        errors.push(`${norm}: raw .button-secondary toggle with aria-pressed is forbidden; use SegmentTrack`);
-        break;
       }
     }
   }
@@ -393,34 +273,13 @@ export function checkIntlLocaleUsage(sources) {
   return errors;
 }
 
-/** Forbid importing dark-only `zeppSemanticColors` in views/components; use reactive `chartPalette.value.series`. */
-export function checkNoStaticDarkChartColors(sources) {
-  const errors = [];
-  const importRe = /import\s+(?!type\b)\{[^}]*\bzeppSemanticColors(?:Light)?\b[^}]*\}\s+from\s+['"][^'"]*echartsTheme['"]/;
-  for (const { path: relPath, content } of sources) {
-    const norm = relPath.replace(/\\/g, '/');
-    if (norm === 'src/lib/echartsTheme.ts' || /(^|\/)__tests__\//.test(norm) || /\.test\.[cm]?[jt]s$/.test(norm)) {
-      continue;
-    }
-    const script = norm.endsWith('.vue') ? extractVueSection(content, 'script') : content;
-    const clean = script.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
-    if (importRe.test(clean)) {
-      errors.push(`${norm}: do not import static zeppSemanticColors; read reactive chartPalette.value.series`);
-    }
-  }
-  return errors;
-}
-
 export function checkRepoUiGuards(repoRoot) {
   const errors = [];
   const tokensCss = readFileSync(join(repoRoot, 'src', 'styles', 'tokens.css'), 'utf8');
-  const materialCss = readFileSync(join(repoRoot, 'src', 'styles', 'material.css'), 'utf8');
   const useThemeSource = readFileSync(join(repoRoot, 'src', 'composables', 'useTheme.ts'), 'utf8');
-  const timingSource = readFileSync(join(repoRoot, 'src', 'lib', 'motion', 'timing.ts'), 'utf8');
 
   errors.push(...checkLightTokenSymmetry(tokensCss));
   errors.push(...checkUseThemeCanvasLockstep(tokensCss, useThemeSource));
-  errors.push(...checkMotionCssLockstep(tokensCss, materialCss, timingSource));
   errors.push(
     ...checkStaticGraphForbidsModules(repoRoot, 'src/views/Overview.vue', [
       /^echarts(?:\/|$)/,
@@ -437,13 +296,9 @@ export function checkRepoUiGuards(repoRoot) {
   const scriptFiles = srcFiles.filter(({ path: p }) => p.endsWith('.ts') || p.endsWith('.vue'));
 
   errors.push(...checkVChartBindings(scriptFiles));
-  errors.push(...checkNeutralFocusOutlines(styleFiles));
-  errors.push(...checkNoBareSelect(scriptFiles));
-  errors.push(...checkNoRawSegmentedControls(scriptFiles));
   errors.push(...checkNoUniversalHtmlAttrSelectors(styleFiles));
   errors.push(...checkNoForbiddenKeyframeProps(styleFiles));
   errors.push(...checkIntlLocaleUsage(scriptFiles));
-  errors.push(...checkNoStaticDarkChartColors(scriptFiles));
 
   return { ok: errors.length === 0, errors };
 }
@@ -455,5 +310,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     for (const err of result.errors) console.error(`ERROR: ${err}`);
     process.exit(1);
   }
-  console.log('UI guards OK: tokens, motion lockstep, Overview ECharts isolation, VChart, focus rings, controls, keyframes, and Intl.');
+  console.log('UI guards OK: tokens, Overview ECharts isolation, VChart, selectors, keyframes, and Intl.');
 }

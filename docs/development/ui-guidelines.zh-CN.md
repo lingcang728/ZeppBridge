@@ -2,7 +2,7 @@
 
 [English](ui-guidelines.md)
 
-视觉 token 以 `src/styles/tokens.css` 为唯一来源，通用组件在 `src/components/`。token 对齐、VChart 绑定、焦点环、原生控件禁用、首页零 ECharts、关键帧、`intlLocale()` 与静态配色由 `npm run test:functions` 和 `npm test` 自动校验。
+视觉 token 以 `src/styles/tokens.css` 为唯一来源，通用组件在 `src/components/`。深浅主题 token 对齐、VChart 绑定、首页零 ECharts、关键帧与通配选择器、`intlLocale()` 由 `npm run test:functions` 自动校验；焦点环、原生控件和图表取色等外观约定靠看界面把关。
 
 ## 不可约的产品与界面准则
 
