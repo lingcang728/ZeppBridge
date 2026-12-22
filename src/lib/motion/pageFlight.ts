@@ -212,6 +212,12 @@ export interface Flight {
   pose: () => WindowPose;
   /** 整组掉头（合成器上原路往回走，不等主线程）。 */
   turn: () => void;
+  /**
+   * 停在起点等画面跟上，返回起飞的函数（只管用一次）。停着不是 pause：整组照样在放，只是慢到看不出来（HOLD_RATE）。
+   * 停住的动画不让元素单独分层，起飞那一刻各块才拆成新图层、整页重新光栅，之前等的都白等，身体页一帧卡 200ms。
+   * 慢放着等，图层、缩放倍数、窗口里看得到的范围都和起飞后一样，画好的接着用。
+   */
+  hold: () => () => void;
   /** 终点换成另一个位置（收回时真卡晚一点才找到）：时间轴不变。 */
   retarget: (to: WindowPose) => void;
   /** 撤掉全部动画、垫底和卡拷贝，页面回到它自己的样子。 */
@@ -265,6 +271,11 @@ const focusFramesFor = (
   };
 };
 
+/** 停在起点等的时候按这个速率放：等半秒也只走 0.5ms。 */
+const HOLD_RATE = 0.001;
+/** 拷贝底下的垫层最实也留一点透：完全不透明的话，合成器认为它盖住的页面内容看不见，等的时候就不画。 */
+const FILL_MAX = 0.999;
+
 export const fly = (o: {
   page: HTMLElement;
   backdrop: HTMLElement;
@@ -311,6 +322,9 @@ export const fly = (o: {
   const land = Math.min(1, Math.max(0.5, o.landAt ?? 1));
   const timing: KeyframeAnimationOptions = { duration: o.duration * land, endDelay: o.duration * (1 - land), easing: o.easing, fill: 'both' };
   const linear: KeyframeAnimationOptions = { duration: o.duration, easing: 'linear', fill: 'both' };
+  let holding = false;
+  /** 起飞前后新建的动画都过这一道：正停着等的话跟着慢放。 */
+  const pace = (animation: Animation) => { if (holding) animation.playbackRate = HOLD_RATE; };
   const shape = o.replica && o.scaleReplica !== false ? o.replica.rect : null;
   const poses = () => cardPoses(o.from, to, shape);
   const frames = () => poses().map((pose, index) => ({ ...cardFrame(pose, box, o.radius), offset: WINDOW_OFFSETS[index] }));
@@ -338,7 +352,7 @@ export const fly = (o: {
     Object.assign(fill.style, { position: 'absolute', left, top, width, height, zIndex: '49', pointerEvents: 'none', background: 'var(--mat-card-solid)' });
     page.append(fill, el);
     layers.push(fill, el);
-    track(fill.animate(o.fillFade ?? o.replicaFade, linear));
+    track(fill.animate((o.fillFade ?? o.replicaFade).map((frame) => ({ ...frame, opacity: Math.min(FILL_MAX, Number(frame.opacity ?? 1)) })), linear));
     // 拷贝里的 CSS 入场动画（描线、淡入）别从头再放（settle.ts）。
     settleCssAnimations(el);
     track(el.animate(o.replicaFade, linear));
@@ -351,19 +365,22 @@ export const fly = (o: {
   /* 内容各块的上浮：从淡入开始的那一刻起，按块错开（最多错开到第 6 块，后面的和第 6 块一起）。
      晚到的块（骨架换成内容）从此刻接着浮。只动独立的 translate，不碰形变用的 transform。 */
   const riseAt = o.duration * (OPEN_AT + OPEN_SPAN * IN_FROM);
-  const startedAt = performance.now();
+  const rises: Animation[] = [];
   let risen = 0;
   const risePart = (part: HTMLElement) => {
     if (!o.rise || o.early?.(part) || reducedMotion()) return;
     const { easing, duration } = springCurve(SPRINGS.rise);
-    const delay = Math.max(0, riseAt - (performance.now() - startedAt)) + Math.min(risen, 5) * 55;
+    const delay = Math.max(0, riseAt - Number(main.currentTime ?? 0)) + Math.min(risen, 5) * 55;
     risen += 1;
-    part.animate([{ translate: '0 28px' }, { translate: '0 0' }], { duration, easing, delay, fill: 'backwards' });
+    const rising = part.animate([{ translate: '0 28px' }, { translate: '0 0' }], { duration, easing, delay, fill: 'backwards' });
+    rises.push(rising);
+    pace(rising);
   };
   const fadePart = (part: HTMLElement) => {
     const animation = track(part.animate(o.early?.(part) ? o.head : o.body, linear));
     animation.currentTime = main.currentTime;
     if (main.playState === 'paused') animation.pause();
+    pace(animation);
     parts.set(part, animation);
     risePart(part);
   };
@@ -405,6 +422,7 @@ export const fly = (o: {
     const animation = track(part.animate(of(), timing));
     animation.currentTime = main.currentTime;
     if (main.playState === 'paused') animation.pause();
+    pace(animation);
     scaled.push({ animation, frames: of, place });
   };
   for (const part of [head, ...body]) if (part) scalePart(part);
@@ -462,6 +480,15 @@ export const fly = (o: {
   return {
     main,
     anims,
+    hold: () => {
+      holding = true;
+      for (const animation of [...anims, ...rises]) pace(animation);
+      return () => {
+        if (!holding) return;
+        holding = false;
+        for (const animation of [...anims, ...rises]) animation.playbackRate = 1;
+      };
+    },
     snapshot: () => {
       const box = page.getBoundingClientRect();
       const content = opacityOf(head);

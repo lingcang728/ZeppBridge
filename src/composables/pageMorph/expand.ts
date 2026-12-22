@@ -4,6 +4,7 @@ import { hurryAnimation, onMotionEscape } from '../../lib/motion/interrupt';
 import {
   backdropFor, contentIn, fly, hide, PAGE_WINDOW_EASE, PAGE_WINDOW_MS, pageVeil, plateIn, replicaOut, settleTransitions, veilIn, windowBack,
 } from '../../lib/motion/pageFlight';
+import { whenFramesSteady } from '../../lib/motion/steady';
 import { bleedRect } from '../../lib/motion/window';
 import { bigEnough, main, noop, rectOf, type Origin, type Rect } from './links';
 import type { MorphCtx } from './context';
@@ -13,6 +14,9 @@ import type { Live } from './types';
 export const HURRY_MS = 180;
 /** 图表按帧依次挂上的最长等待窗口：期间推迟数据重读（stageMotion），挂完重新锁住后半程重活。 */
 const CHARTS_DRAIN_MS = 260;
+/** 图表挂完以后再等帧节奏恢复：至少看这么久（没有图表的页也要等到 GPU 开始画），最多等这么久。 */
+const PAINT_MIN_MS = 80;
+const PAINT_WAIT_MS = 200;
 /** 半途折返时的最短时长，避免刚收拢一两帧立刻重开变成硬跳。 */
 const MIN_REVERSE_MS = 180;
 
@@ -84,8 +88,10 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
   ctx.state.live = job;
   ctx.ledger.dropIfDone();
   const all = () => [...flight.anims, ...(veilAnim ? [veilAnim] : [])];
-  // 窗口在合成器上当帧立即起飞，不再 pause 空等 380ms（避免背景先黑、窗口卡住后再突跳）；
-  // 同时短暂放开 motionBusy 让首屏图表以每帧一张挂进正在长大的窗口，用 stageMotion 拦住后台数据重读直到落地。
+  // 窗口先停在卡上（画面上就是那张卡，背后的暗层照常变暗），短暂放开 motionBusy 让首屏图表一帧一张挂上，
+  // 整页也在卡拷贝后面先画好（flight.hold）；挂完、帧节奏恢复了再起飞。stageMotion 拦住后台数据重读。
+  // 点下去就飞时，每次启动后第一次打开某页，GPU 还在编译绘制管线、光栅化新页，窗口已经按时间走掉一大截：
+  // 心率、身体页一帧跳过近四成。
   const staged = stageMotion();
   ctx.ledger.takeHold()();
   let drained = false;
@@ -97,10 +103,21 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     }
     staged();
   };
-  void whenSlotsDrained(CHARTS_DRAIN_MS).then(lockAfterDrain);
+  const drain = whenSlotsDrained(CHARTS_DRAIN_MS).then(lockAfterDrain);
+  // 掉头接着长（reversing）不等：窗口本来就在半路上，停一下反而是顿。
+  if (!reversing) {
+    const takeOff = flight.hold();
+    // 打断时账本会先调一次 go 再掉头或停住（ledger.ts 的 freeze），所以这里不看 live。
+    job.go = () => {
+      job.go = undefined;
+      takeOff();
+    };
+    void drain.then(() => whenFramesSteady(PAINT_WAIT_MS, 2, PAINT_MIN_MS)).then(() => { if (ctx.state.live === job) job.go?.(); });
+  }
   job.hurry = () => {
     if (ctx.state.live !== job || job.landed) return;
     lockAfterDrain();
+    job.go?.();
     for (const animation of all()) hurryAnimation(animation, HURRY_MS);
   };
   // 放到一半按 Esc：不进去了——路由退回来处，收回从此刻的样子接着缩（decide 把这一段停住交给收回）。
