@@ -74,10 +74,10 @@ onBeforeUnmount(up);
 canvas { display: block; width: 100%; height: 100%; }
 .shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .shade i { position: absolute; box-shadow: 0 0 0 2000px rgba(0, 0, 0, .58); }
-.box { position: absolute; cursor: move; outline: 1.5px solid #fff; outline-offset: -1.5px; }
-.box:focus-visible { outline: 2.5px solid var(--accent); }
-.grip { position: absolute; width: 28px; height: 28px; }
-.grip::after { content: ''; position: absolute; width: 16px; height: 16px; border: 0 solid #fff; }
+.box { position: absolute; cursor: move; outline: 1.5px solid #fff; outline-offset: -1.5px; box-shadow: inset 0 0 0 2.5px rgba(0, 0, 0, .35); }
+.box:focus-visible { outline: 3px solid var(--focus); }
+.grip { position: absolute; width: 32px; height: 32px; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .75)); }
+.grip::after { content: ''; position: absolute; width: 20px; height: 20px; border: 0 solid #fff; }
 .nw { top: 0; left: 0; cursor: nwse-resize; } .nw::after { top: 0; left: 0; border-width: 4px 0 0 4px; }
 .ne { top: 0; right: 0; cursor: nesw-resize; } .ne::after { top: 0; right: 0; border-width: 4px 4px 0 0; }
 .sw { bottom: 0; left: 0; cursor: nesw-resize; } .sw::after { bottom: 0; left: 0; border-width: 0 0 4px 4px; }

@@ -66,7 +66,7 @@ const messages = defineMessages(
 
     photo: '截图或照片',
     photoHint: '点这里选，或按 Ctrl+V 粘贴',
-    photoOptional: '没有图也能用，把图直接发给 AI 就行',
+    photoOptional: '这里不放图的话，自己把图发给 AI',
     usePhoto: '就用这块',
     changePhoto: '换一张',
     removePhoto: '去掉图片',
@@ -87,6 +87,7 @@ const messages = defineMessages(
 
     todayIntake: '今日摄入',
     dayIntake: '当天摄入',
+    todayTitle: '今天吃了',
     dayTitle: '这天吃了',
     dayEmpty: '这天还没有记录',
     saved: '已保存',
@@ -168,7 +169,7 @@ const messages = defineMessages(
 
     photo: 'Screenshot or photo',
     photoHint: 'Click to choose, or paste with Ctrl+V',
-    photoOptional: 'No image is fine too. Send it to the AI yourself.',
+    photoOptional: 'No image here? Send it to the AI yourself.',
     usePhoto: 'Use this part',
     changePhoto: 'Change',
     removePhoto: 'Remove image',
@@ -189,6 +190,7 @@ const messages = defineMessages(
 
     todayIntake: 'Eaten today',
     dayIntake: 'Eaten that day',
+    todayTitle: 'Eaten today',
     dayTitle: 'Eaten on this day',
     dayEmpty: 'Nothing logged on this day',
     saved: 'Saved',

@@ -48,9 +48,10 @@ const pasted = (event: ClipboardEvent) => {
 
 <template>
   <div class="meal" @paste="pasted">
+    <div>
     <header class="meal-head">
       <button type="button" class="round" :aria-label="t.back" @click="back"><Icon name="arrow-left" :size="18" /></button>
-      <h2 :id="PANEL_TITLE_ID">{{ meal.view === 'day' ? t.dayTitle : meal.editing ? t.editTitle : t.title }}</h2>
+      <h2 :id="PANEL_TITLE_ID">{{ meal.view === 'day' ? (meal.isToday ? t.todayTitle : t.dayTitle) : meal.editing ? t.editTitle : t.title }}</h2>
       <button v-if="meal.view === 'entry'" type="button" class="when" :aria-expanded="whenOpen" @click="whenOpen = !whenOpen">
         <span>{{ when }}</span><Icon name="chevron-right" :size="16" :class="{ turned: whenOpen }" />
       </button>
@@ -63,6 +64,7 @@ const pasted = (event: ClipboardEvent) => {
         <TimeRow :model-value="meal.time" :label="t.time" @update:model-value="meal.setTime($event)" />
       </div></div>
     </div>
+    </div>
 
     <SegmentTrack v-if="meal.view === 'entry' && !meal.editing" class="tabs" :items="tabs" :model-value="meal.tab" :aria-label="t.title" fill
       @update:model-value="meal.setTab($event)" />
@@ -74,7 +76,7 @@ const pasted = (event: ClipboardEvent) => {
       <button v-if="meal.notice === 'saved' && meal.lastBatch !== null" type="button" class="link" @click="meal.undo()">{{ t.undo }}</button>
     </p>
 
-    <div class="meal-body">
+    <div :class="['meal-body', { 'is-entry': meal.view === 'entry' }]">
       <Transition name="meal-swap" mode="out-in">
         <DayList v-if="meal.view === 'day'" key="day" />
         <component :is="PICKERS[meal.tab]" v-else-if="meal.picking" :key="stage" />
@@ -113,7 +115,7 @@ const pasted = (event: ClipboardEvent) => {
 .when:hover { background: var(--mat-inset); color: var(--ink); }
 .when :deep(svg) { flex: none; transition: transform var(--dur-base) var(--ease-out); }
 .when :deep(svg.turned) { transform: rotate(90deg); }
-.fold { display: grid; grid-template-rows: 0fr; margin-top: -14px; transition: grid-template-rows 300ms cubic-bezier(.2, .9, .25, 1); }
+.fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms cubic-bezier(.2, .9, .25, 1); }
 .fold.open { grid-template-rows: 1fr; }
 .fold-clip { min-width: 0; min-height: 0; overflow: hidden; }
 .when-body { display: grid; gap: 8px; padding: 14px 2px 0; }
@@ -123,7 +125,8 @@ const pasted = (event: ClipboardEvent) => {
 .link { padding: 2px 4px; border: 0; background: none; color: var(--cap-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .link:hover { text-decoration: underline; }
 /* 四个入口一样高，换来换去弹窗不跳。 */
-.meal-body { display: grid; min-height: 348px; }
+.meal-body { display: grid; }
+.meal-body.is-entry { min-height: 372px; }
 .meal-body > * { min-width: 0; }
 .intake { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 2px; border: 0; border-block: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
 .intake > span:first-child { flex: 1 1 auto; }

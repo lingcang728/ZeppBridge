@@ -65,7 +65,7 @@ onBeforeUnmount(() => { alive = false; for (const url of Object.values(thumbs.va
       <li v-for="(item, index) in items" :key="item.entry.entryKey ?? index" :class="['item', { off: item.hidden }]">
         <img v-if="thumb(item)" class="thumb" :src="thumb(item)" alt="" width="44" height="44">
         <ObjectArt v-else-if="item.local?.category" :name="`food-${item.local.category}`" :size="44" flat />
-        <span v-else class="plate" aria-hidden="true"></span>
+        <span v-else class="plate" aria-hidden="true"><Icon v-if="!item.local" name="cloud" :size="18" /></span>
         <div class="text"><b>{{ nameOf(item) }}</b><span class="tabular-nums">{{ detail(item) }}</span></div>
         <span class="energy tabular-nums">{{ kcal(item) }} <small>kcal</small></span>
         <div class="actions">
@@ -94,7 +94,7 @@ small { color: var(--muted); font-family: var(--font-sans); font-size: var(--fs-
 .item + .item { border-top: 1px solid var(--line); }
 .item.off > :not(.actions) { opacity: .5; }
 .thumb { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
-.plate { width: 38px; height: 38px; margin: auto; border-radius: 50%; background: var(--mat-inset); box-shadow: inset 0 0 0 1px var(--mat-line-hover); }
+.plate { display: grid; place-items: center; color: var(--subtle); width: 38px; height: 38px; margin: auto; border-radius: 50%; background: var(--mat-inset); box-shadow: inset 0 0 0 1px var(--mat-line-hover); }
 .text { display: grid; gap: 2px; min-width: 0; }
 .text b { font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
 .text span { color: var(--muted); font-size: var(--fs-xs); }

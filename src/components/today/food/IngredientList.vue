@@ -19,7 +19,7 @@ const nameOf = (id: string) => { const food = commonFood(id); return food ? name
 const matches = computed(() => {
   const words = query.value.trim().toLocaleLowerCase();
   const used = new Set(items.value.map((item) => item.foodId));
-  return COMMON_FOODS.filter((food) => !used.has(food.id) && (!words || names.value[food.key].toLocaleLowerCase().includes(words))).slice(0, 8);
+  return COMMON_FOODS.filter((food) => !used.has(food.id) && (!words || names.value[food.key].toLocaleLowerCase().includes(words))).slice(0, words ? 8 : 4);
 });
 const recount = () => { props.dish.profile.nutrients = recipeNutrients(items.value); };
 const add = (food: CommonFood) => { items.value.push({ foodId: food.id, grams: 100 }); query.value = ''; recount(); };

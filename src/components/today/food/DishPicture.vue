@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* 左边那盘菜：有照片放照片，没有就用这一类的实物图；还没选类别时是一只空盘子。点它换图。 */
 import { computed } from 'vue';
+import Icon from '../../Icon.vue';
 import ObjectArt from '../../art/ObjectArt.vue';
 import { CATEGORIES } from '../../../lib/food/model';
 import type { FoodCategory } from '../../../types/food';
@@ -25,7 +26,7 @@ const pick = (value: FoodCategory) => { emit('update:category', value); open.val
       <button v-else key="dish" type="button" class="dish" :title="label" :aria-label="label" @click="open = true">
         <img v-if="photo" class="photo" :src="photo" alt="" :width="size" :height="size" draggable="false">
         <ObjectArt v-else-if="category" :name="`food-${category}`" :size="size" />
-        <span v-else class="plate" aria-hidden="true"></span>
+        <span v-else class="plate" aria-hidden="true"><Icon name="plus" :size="26" /></span>
       </button>
     </Transition>
   </div>
@@ -37,7 +38,7 @@ const pick = (value: FoodCategory) => { emit('update:category', value); open.val
 .dish:hover { transform: scale(1.02); }
 .dish:active { transform: scale(.98); }
 .photo { width: 168px; height: 168px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--mat-line), 0 14px 26px -12px var(--object-shadow); }
-.plate { display: block; width: 156px; height: 156px; border-radius: 50%; background: radial-gradient(circle, var(--surface-raised) 0 56%, var(--mat-line-hover) 56.5% 57.5%, var(--surface-raised) 58%); box-shadow: 0 0 0 1px var(--mat-line-hover), 0 14px 26px -12px var(--object-shadow); }
+.plate { display: grid; place-items: center; color: var(--subtle); width: 156px; height: 156px; border-radius: 50%; background: radial-gradient(circle, var(--surface-raised) 0 56%, var(--mat-line-hover) 56.5% 57.5%, var(--surface-raised) 58%); box-shadow: 0 0 0 1px var(--mat-line-hover), 0 14px 26px -12px var(--object-shadow); }
 .grid { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; }
 .choice { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
 .choice:hover { background: var(--mat-inset); }

@@ -11,11 +11,11 @@ import type { DemoHandler } from './operations';
 
 const messages = defineMessages(
   {
-    toast: '牛油果鸡蛋吐司', latte: '燕麦拿铁', bowl: '照烧鸡肉饭', bowlSpec: '标准份 · 加溏心蛋', noodles: '番茄牛腩面',
+    toast: '牛油果鸡蛋吐司', oatmeal: '燕麦粥配水煮蛋', bowl: '照烧鸡肉饭', bowlSpec: '标准份 · 加溏心蛋', noodles: '番茄牛腩面',
     salad: '鸡胸沙拉', dumplings: '玉米猪肉水饺', soup: '味噌汤', yogurt: '希腊酸奶配莓果', bar: '海盐黑巧燕麦棒', brand: '示例食品',
   },
   {
-    toast: 'Avocado egg toast', latte: 'Oat latte', bowl: 'Teriyaki chicken rice', bowlSpec: 'Regular · soft-boiled egg', noodles: 'Tomato beef noodles',
+    toast: 'Avocado egg toast', oatmeal: 'Oatmeal with boiled eggs', bowl: 'Teriyaki chicken rice', bowlSpec: 'Regular · soft-boiled egg', noodles: 'Tomato beef noodles',
     salad: 'Chicken breast salad', dumplings: 'Pork & corn dumplings', soup: 'Miso soup', yogurt: 'Greek yogurt with berries', bar: 'Sea salt oat bar', brand: 'Example Foods',
   },
   undefined,
@@ -56,10 +56,9 @@ export const createDemoFood = (data: DemoData, copyText: (text: string) => void)
   const favorites = (): FoodFavorite[] => {
     const t = messagesOf(messages);
     const made: FoodFavorite[] = [
-      { id: 1, ...profile(t.latte, 'breakfast', [180, 6, 22, 7], 'merchant') },
+      { id: 1, ...profile(t.toast, 'breakfast', [340, 14, 30, 18], 'user') },
       { id: 2, ...profile(t.salad, 'salad', [380, 38, 18, 17], 'user') },
       { id: 3, ...profile(t.dumplings, 'dumplings', [520, 22, 62, 20], 'ai_estimate') },
-      { id: 4, ...profile(t.yogurt, 'fruit', [230, 17, 24, 8], 'user') },
     ];
     return [...added, ...made].filter((item) => !removed.has(item.id));
   };
@@ -68,7 +67,7 @@ export const createDemoFood = (data: DemoData, copyText: (text: string) => void)
     const logged = [...local].reverse().map(({ name, spec, category, portionAmount, portionUnit, nutrients, items, barcode }) =>
       ({ name, spec, category, portionAmount, portionUnit, nutrients, items, barcode }));
     const known = new Set(favorites().map((item) => item.name));
-    return [...logged, profile(t.noodles, 'noodles', [640, 31, 82, 19], 'ai_estimate'), profile(t.bowl, 'rice-bowl', [650, 42.5, 75, 20], 'merchant', t.bowlSpec), profile(t.soup, 'soup', [60, 4, 6, null], 'user')]
+    return [...logged, profile(t.noodles, 'noodles', [640, 31, 82, 19], 'ai_estimate'), profile(t.bowl, 'rice-bowl', [650, 42.5, 75, 20], 'merchant', t.bowlSpec), profile(t.yogurt, 'fruit', [230, 17, 24, 8], 'user'), profile(t.soup, 'soup', [60, 4, 6, null], 'user')]
       .filter((item) => !known.has(item.name) && known.add(item.name)).slice(0, 6);
   };
 
@@ -87,8 +86,8 @@ export const createDemoFood = (data: DemoData, copyText: (text: string) => void)
     const t = messagesOf(messages);
     const total = cloudOf(date);
     if (total.intake_calories === undefined) return [];
-    const meals = date === today ? [[t.toast, 'breakfast', '07:40', 1] as const]
-      : [[t.toast, 'breakfast', '07:40', 0.25] as const, [t.noodles, 'lunch', '12:20', 0.4] as const, [t.salad, 'dinner', '18:50', 0.35] as const];
+    const meals = date === today ? [[t.oatmeal, 'breakfast', '07:40', 1] as const]
+      : [[t.oatmeal, 'breakfast', '07:40', 0.25] as const, [t.noodles, 'lunch', '12:20', 0.4] as const, [t.salad, 'dinner', '18:50', 0.35] as const];
     return meals.map(([name, meal, clock, part], index) => {
       const entryKey = `zepp:demo-${date}-${index}`;
       return {
