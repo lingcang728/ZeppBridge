@@ -264,6 +264,8 @@ export interface WorkoutSeries {
   strength?: StrengthWorkoutDetail | null;
   /** 间歇课的快段与恢复（core::workout_intervals）；不是间歇课就缺省。 */
   intervals?: IntervalSummary | null;
+  /** 云端明细取到哪一步（core::storage::detail_queue）；导入的运动没有云端明细，缺省。 */
+  detail_status?: 'persisted' | 'empty_from_cloud' | 'pending' | 'request_failed' | 'parse_failed' | 'unavailable' | null;
 }
 
 /** 间歇课的快段与恢复。快段 = 比整场平均配速快、至少 30 秒的「训练」段；恢复 = 紧跟在后面的那一段。 */

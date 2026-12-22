@@ -208,6 +208,9 @@ const KEEP_EXACT: &[&str] = &[
     "avgpace",
     "maxpace",
     "minpace",
+    "avgslope",
+    "maxslope",
+    "minimumslope",
 ];
 
 fn rule_for(key: &str) -> Rule {
@@ -583,7 +586,7 @@ pub fn build_structure_sample(
         "appVersion": app_version,
         "workout": { "workoutType": workout_type, "zeppType": zepp_type },
         "timeBase": "2000-01-01T00:00:00Z",
-        "rules": "Field names, nesting and types are kept. Coordinates, places, weather and device or account identifiers are removed. Absolute times are shifted so the workout starts at timeBase. Sport and stroke codes, pool length, lap rows (except the heart-rate column), distances and durations are kept; every other value is replaced with a placeholder of the same type.",
+        "rules": "Field names, nesting and types are kept. Coordinates, places, weather and device or account identifiers are removed. Absolute times are shifted so the workout starts at timeBase. Sport and stroke codes, pool length, lap rows (except the heart-rate column), distances, durations and slope are kept; every other value is replaced with a placeholder of the same type.",
         "redactions": {
             "droppedFields": dropped,
             "maskedValues": sanitizer.masked,
@@ -664,6 +667,7 @@ mod tests {
             "syncedTimezone": "Europe/Berlin",
             "sportNotes": "felt tired after work",
             "heart_range": "113,141,154,162,173,190",
+            "avg_slope": 3,
             "auto_recognition": true,
         })
     }
@@ -728,6 +732,8 @@ mod tests {
         assert_eq!(summary["dis"], "1000");
         assert_eq!(summary["type"], 14);
         assert_eq!(summary["auto_recognition"], true);
+        // 跑步机填的坡度落在哪个字段，只能靠样本认。
+        assert_eq!(summary["avg_slope"], 3);
         // 健康读数换成同类型的占位值。
         assert_eq!(summary["avg_heart_rate"], "0");
         assert_eq!(summary["max_heart_rate"], 0);
