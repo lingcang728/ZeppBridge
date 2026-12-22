@@ -198,6 +198,11 @@ describe('演示数据集', () => {
     const extras = createDemoExtras(clone);
     const overlays = createDemoOverlays(clone, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]);
     expect((overlays.list_hidden_sleep({}) as unknown[]).length).toBeGreaterThan(0);
+    const revisedNight = clone.sleeps.find(s => (overlays.list_sleep_versions({ sleepId: s.sleep_id }) as unknown[]).length > 0)!;
+    const minutesBefore = revisedNight.duration_minutes;
+    overlays.choose_sleep_version({ versionId: 1 });
+    expect(revisedNight.duration_minutes).not.toBe(minutesBefore);
+    expect(overlays.list_sleep_versions({ sleepId: revisedNight.sleep_id })).toMatchObject([{ latest: true, durationMinutes: minutesBefore }]);
     expect(clone.workouts.some(w => w.local_trim != null)).toBe(true);
     const strengthWithFit = clone.workouts.find(w => w.effective_type === 'strength' && extras.get_workout_fit_override({ workoutId: w.workout_id }))!;
     expect(strengthWithFit).toBeDefined();

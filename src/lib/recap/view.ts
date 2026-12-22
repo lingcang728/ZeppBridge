@@ -4,6 +4,7 @@ import { displayDateTimeFormatter } from '../dateTime';
 import { formatDurationParts, formatNumber } from '../format';
 import { sportOf, type Sport } from '../cards/hands/sport';
 import { bigDistanceThresholdMeters, distanceUnitLabel, elevationUnitLabel, shortDistanceUnitLabel, toBigDistance, toElevation, toShortDistance } from '../units';
+import { ALLROUND_SHARE, longestStreak, recapTrait, VERDICT_MIN_WORKOUTS, type Trait } from './trait';
 import type { RecapText } from '../../components/recap/recap.i18n';
 import type { FacePart } from '../cards/faceValue';
 import type { RecapWorkout, YearRecap } from '../../types/recap';
@@ -21,8 +22,6 @@ export interface DayCell { date: string; month: number; day: number; week: numbe
 export const SPORT_COLORS: Record<Sport, string> = {
   run: '#F0564A', hike: '#F29B45', ride: '#4DB87E', strength: '#98A2B3', swim: '#9A7CF0', mobility: '#E88BB5', other: '#5AA7E6',
 };
-/** 少于这么多次就不下「你是晨行者」这种结论。 */
-const PART_MIN_WORKOUTS = 10;
 const RECORD_ROWS = 4;
 
 const partOf = (from: number): DayPart => {
@@ -37,7 +36,7 @@ const partOf = (from: number): DayPart => {
 /** 出门最集中的连续两小时；跨午夜也算。 */
 export const busiestWindow = (hours: readonly number[]) => {
   const total = hours.reduce((sum, n) => sum + n, 0);
-  if (total < PART_MIN_WORKOUTS) return null;
+  if (total < VERDICT_MIN_WORKOUTS) return null;
   let from = 0;
   let best = -1;
   hours.forEach((count, hour) => {
@@ -49,7 +48,7 @@ export const busiestWindow = (hours: readonly number[]) => {
 
 const compact = (value: number) => (value < 100_000
   ? formatNumber(Math.round(value))
-  : formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 }));
+  : formatNumber(value, { notation: 'compact', maximumSignificantDigits: 3 }));
 const distance = (meters: number) => {
   if (meters < bigDistanceThresholdMeters()) return { value: formatNumber(Math.round(toShortDistance(meters))), unit: shortDistanceUnitLabel() };
   const big = toBigDistance(meters);
@@ -60,21 +59,6 @@ const duration = (seconds: number) => (formatDurationParts(seconds / 60) ?? []).
 const parse = (date: string) => {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(year, month - 1, day);
-};
-
-/** 连着有运动的最长天数。 */
-export const longestStreak = (dates: readonly string[]) => {
-  let best = 0;
-  let run = 0;
-  let last = Number.NaN;
-  for (const date of dates) {
-    const [year, month, day] = date.split('-').map(Number);
-    const index = Date.UTC(year, month - 1, day) / 86_400_000;
-    run = index === last + 1 ? run + 1 : 1;
-    last = index;
-    best = Math.max(best, run);
-  }
-  return best;
 };
 
 export const buildRecapView = (recap: YearRecap, t: RecapText) => {
@@ -135,10 +119,22 @@ export const buildRecapView = (recap: YearRecap, t: RecapText) => {
   const window = busiestWindow(recap.start_hours);
   /* 2024-01-01 只借来写钟点。 */
   const at = (hour: number) => clock.format(new Date(2024, 0, 1, hour));
+  const percent = (share: number) => formatNumber(share, { style: 'percent', maximumFractionDigits: 0 });
+  const traitLine = ({ key, value, sport }: Trait) => {
+    switch (key) {
+      case 'streak': return t.bestStreak(value);
+      case 'weekend': return t.weekendLine(percent(value));
+      case 'climb': return t.climbLine(`${formatNumber(Math.round(toElevation(value)))} ${elevationUnitLabel()}`);
+      case 'long': return t.longLine(duration(value));
+      case 'allround': return t.allroundLine(value, percent(ALLROUND_SHARE));
+      case 'focus': return t.focusLine(t.sport[sport ?? 'other'], percent(value));
+    }
+  };
+  const trait = recapTrait(recap);
   const part = window && {
     key: window.part,
-    title: t.partTitle[window.part],
-    line: t.partLine(formatNumber(window.share, { style: 'percent', maximumFractionDigits: 0 }), at(window.from), at(window.to)),
+    title: trait ? t.bothTitle(t.partTitle[window.part], t.trait[trait.key]) : t.partTitle[window.part],
+    lines: [t.partLine(percent(window.share), at(window.from), at(window.to)), ...(trait ? [traitLine(trait)] : [])],
     from: window.from,
     hours: recap.start_hours,
   };

@@ -88,6 +88,7 @@ mod queries;
 mod replay;
 mod schema;
 mod sleep_journal;
+mod sleep_versions;
 mod strength_log;
 mod strength_progress;
 mod time_bridge;

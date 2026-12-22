@@ -87,6 +87,10 @@ use commands::{
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
+    choose_sleep_version, get_workout_fit_sets, list_hidden_sleep, list_sleep_versions,
+    remove_workout_trim, set_sleep_hidden, set_workout_fit_sets, trim_workout,
+};
+use commands::{
     cycle_day_set, cycle_log, daily_log, daily_settings_save, day_links, day_note_save,
     deviation_feedback, deviation_status, drink_delete, drink_save, effort_report,
     sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
@@ -94,10 +98,6 @@ use commands::{
 };
 use commands::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,
-};
-use commands::{
-    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
-    set_workout_fit_sets, trim_workout,
 };
 use commands::{strength_action_save, strength_overview};
 use commands::{
@@ -899,6 +899,8 @@ pub fn run() {
             remove_workout_trim,
             set_sleep_hidden,
             list_hidden_sleep,
+            list_sleep_versions,
+            choose_sleep_version,
             set_workout_type_override,
             edit_workouts,
             undo_workout_edit,

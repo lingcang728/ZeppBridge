@@ -544,3 +544,14 @@ export interface HiddenSleep {
   endTime: string;
   hiddenAt: string;
 }
+
+/** 同一晚的另一个版本：云端改掉之前的，或者换回旧版之后云端的最新版。 */
+export interface SleepVersion {
+  id: number;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  score: number | null;
+  fetchedAt: string;
+  latest: boolean;
+}

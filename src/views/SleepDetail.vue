@@ -31,6 +31,9 @@ import { formatDate, formatDateTime, formatDuration, formatTimeWithPeriod, isFin
 import { minutesToHours } from '../lib/missingValues';
 import { backend } from '../lib/bridge';
 import { groupNaps } from '../lib/sleepNaps';
+import SleepVersionsDialog from '../components/sleep/SleepVersionsDialog.vue';
+import { sleepVersionsMessages } from '../components/sleep/sleepVersions.i18n';
+import { useSleepVersions } from '../composables/useSleepVersions';
 import { hiddenNapsMessages } from '../components/sleep/hiddenNaps.i18n';
 import { useHiddenNaps } from '../composables/useHiddenNaps';
 import { shapeTrack } from '../lib/nightTracks';
@@ -144,6 +147,12 @@ const hideRecord = async () => {
   if (await hiddenNaps.set(sleepId.value, null, true)) void router.replace('/sleep');
   else leaving = false;
 };
+/* 云端把这一晚改掉之前的记录：有才出按钮，换完可能换了编号，跟过去。 */
+const v = useMessages(sleepVersionsMessages);
+const versions = reactive(useSleepVersions(sleepId, (next) => router.replace(`/sleep/${encodeURIComponent(next)}`)));
+const versionsOpen = ref(false);
+const versionsButton = ref<HTMLElement | null>(null);
+const chooseVersion = async (id: number) => { if (await versions.choose(id)) versionsOpen.value = false; };
 /* 列表缩放的第四档：Ctrl + 滚轮往外退回睡眠列表的日档、停在这一晚上（lib/album/recordZoom.ts）。 */
 useRecordZoomOut({ kind: 'sleep', listName: 'SleepList', listPath: '/sleep', id: () => sleepId.value, day: () => (session.value ? localDay(session.value.start_time) : null) });
 // 从概览的睡眠卡点进来之前，这一条多半已经预先读好了（lib/pageQueries.ts）：第一帧就是它，不放「加载中」。
@@ -396,12 +405,14 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
       </div>
       <!-- 睡眠也能单独问 AI、挑几晚交给 AI（10-07 用户反馈：点进来没有入口）。 -->
       <span class="heading-actions">
+        <button v-if="session && versions.items.length" ref="versionsButton" class="pill-button quiet" type="button" @click="versionsOpen = true">{{ versions.items.some((item) => item.latest) ? v.forward : v.back }}</button>
         <button v-if="canHide" class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hideRecord">{{ isShortSleep ? h.hide : h.hideSleep }}</button>
         <PickDaysButton category="sleep" :label="t.askLabel" tint="var(--sleep)" :format="(minutes: number) => formatDuration(minutes)" />
         <AskAiButton metric="sleep_score" :night="night" :label="t.askLabel" card=".sleep-hero" />
       </span>
     </header>
 
+    <SleepVersionsDialog v-if="versionsOpen && session && versions.items.length" :session="session" :items="versions.items" :busy="versions.busy" :error="versions.error" :origin="versionsButton" @close="versionsOpen = false" @choose="chooseVersion" />
     <p v-if="hiddenNaps.error" class="hide-error" role="alert">{{ hiddenNaps.error }}</p>
     <Transition name="skeleton-out" @before-leave="holdInPlace">
       <div v-if="shownLoading" class="detail-loading" role="status" :aria-label="t.loadingDetail"><SkeletonBlock height="132px" /><SkeletonBlock height="420px" /></div>

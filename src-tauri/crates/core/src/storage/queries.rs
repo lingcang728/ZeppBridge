@@ -190,6 +190,23 @@ impl Database {
             .max_by_key(|session| (session.duration_minutes, session.end_time)))
     }
 
+    /// 库里存的原样，不借别的通道补设备。
+    pub(super) fn sleep_session_as_stored(&self, sleep_id: &str) -> Result<Option<SleepSession>> {
+        let row = self
+            .conn
+            .query_row(
+                &format!("SELECT {SLEEP_SESSION_COLUMNS} FROM sleep_sessions WHERE sleep_id = ?1"),
+                [sleep_id],
+                SleepRow::read,
+            )
+            .optional()?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let stages = self.load_sleep_stages(sleep_id)?;
+        row.into_session(stages).map(Some)
+    }
+
     pub fn get_sleep_detail(&self, sleep_id: &str) -> Result<Option<SleepSession>> {
         let row = self
             .conn

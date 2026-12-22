@@ -230,6 +230,10 @@ pub(crate) use cloud_companion::{
     cloud_companion_state, cloud_companion_upload,
 };
 pub(crate) use data::{
+    choose_sleep_version, get_workout_fit_sets, list_hidden_sleep, list_sleep_versions,
+    remove_workout_trim, set_sleep_hidden, set_workout_fit_sets, trim_workout,
+};
+pub(crate) use data::{
     cleanup_old_data, compact_raw_payloads, copy_workout_gpx, get_capability_overview,
     get_daily_heart_rate_extremes, get_data_health, get_device_profile, get_device_profiles,
     get_health_overview, get_heart_rate_series, get_heart_rate_zones, get_hourly_steps,
@@ -244,10 +248,6 @@ pub(crate) use data::{
     save_workout_splits_csv, set_device_hidden, set_device_model_override,
     set_heart_rate_zone_preference, set_metric_excluded, set_user_prefs, set_workout_code_label,
     set_workout_type_override, submit_diagnostic_report, tour_progress, update_notice_seen,
-};
-pub(crate) use data::{
-    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
-    set_workout_fit_sets, trim_workout,
 };
 pub(crate) use data_letters::{data_letters_mail_status, data_letters_state};
 pub(crate) use imports::{

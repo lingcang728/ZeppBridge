@@ -72,6 +72,7 @@ import type {
   WorkoutFitSets,
   WorkoutTrim,
   HiddenSleep,
+  SleepVersion,
   WorkoutSeries,
   CourseSession,
   StrengthActionLocal,
@@ -524,6 +525,8 @@ export const tauriBackend: BridgeBackend = {
   removeWorkoutTrim(workoutId: string) { return call<boolean>('remove_workout_trim', { workoutId }); },
   setSleepHidden(sleepId: string, napStart: string | null, hidden: boolean) { return call<void>('set_sleep_hidden', { sleepId, napStart, hidden }); },
   listHiddenSleep() { return call<HiddenSleep[]>('list_hidden_sleep'); },
+  listSleepVersions(sleepId: string) { return call<SleepVersion[]>('list_sleep_versions', { sleepId }); },
+  chooseSleepVersion(versionId: number) { return call<string>('choose_sleep_version', { versionId }); },
 
   getWorkoutTypeOptions() {
     return call<SportOption[]>('get_workout_type_options');

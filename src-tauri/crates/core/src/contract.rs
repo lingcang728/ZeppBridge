@@ -43,6 +43,12 @@ pub const DETAIL_REFRESH_PER_SYNC: usize = 5;
 /// 同一天的小睡阶段片间隔不超过这么久算同一段。
 pub const NAP_GAP_SECONDS: i64 = 300;
 
+/// 云端改了一晚睡眠，起点、终点或时长差到这么多分钟，才留下改之前的那版。
+pub const SLEEP_VERSION_CHANGE_MINUTES: i64 = 60;
+
+/// 醒来这么多分钟之后取到的才算一晚睡完；睡到一半同步到的不留版本。
+pub const SLEEP_SETTLED_MINUTES: i64 = 60;
+
 /// 交给 AI 的范围超过这么多天：近的逐条，远的按周汇总。
 pub const AI_TASK_WEEKLY_OVER_DAYS: i64 = 120;
 /// 超过这么多天：远的改按月汇总。

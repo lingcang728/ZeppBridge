@@ -4,7 +4,7 @@ use super::*;
 use crate::official::fetch::{split_records, OfficialKind};
 use chrono::{TimeZone, Timelike};
 
-const SHANGHAI_MIDNIGHT: i64 = 1_789_920_000;
+pub(super) const SHANGHAI_MIDNIGHT: i64 = 1_789_920_000;
 
 fn official_night() -> serde_json::Value {
     serde_json::json!({
@@ -34,7 +34,7 @@ fn legacy_night(start: i64, end: i64) -> SleepSession {
     }
 }
 
-fn shown_ids(db: &Database) -> Vec<String> {
+pub(super) fn shown_ids(db: &Database) -> Vec<String> {
     let mut stmt = db
         .conn
         .prepare("SELECT sleep_id FROM sleep_sessions_shown ORDER BY start_time")
@@ -415,7 +415,7 @@ fn an_edited_band_night_replaces_the_one_it_overlaps() {
     assert!(ids.contains(&other_watch.sleep_id));
 }
 
-fn official_sleep_item(
+pub(super) fn official_sleep_item(
     date: &str,
     start: i64,
     stop: i64,
@@ -441,7 +441,7 @@ fn official_sleep_item(
     })
 }
 
-fn band_sleep_raw(
+pub(super) fn band_sleep_raw(
     source_key: &str,
     date: &str,
     start: i64,

@@ -82,7 +82,7 @@ const clock = computed(() => {
         <g v-for="bar in clock" :key="bar.hour" :transform="`rotate(${bar.turn})`"><rect x="-2.1" :y="-22 - bar.length" width="4.2" :height="bar.length" rx="2.1" :class="{ on: bar.on }" /></g>
         <text v-for="mark in [[0, 0, -13], [6, 14, 0], [12, 0, 13], [18, -14, 0]]" :key="mark[0]" :x="mark[1]" :y="mark[2]">{{ mark[0] }}</text>
       </svg>
-      <div class="foot"><h2>{{ view.part.title }}</h2><p>{{ view.part.line }}</p></div>
+      <div class="foot"><h2>{{ view.part.title }}</h2><p v-for="line in view.part.lines" :key="line">{{ line }}</p></div>
     </template>
   </div>
 </template>
@@ -97,7 +97,7 @@ ul, ol { list-style: none; }
 .foot p { color: inherit; font-size: 4.6cqi; line-height: 1.5; opacity: .78; }
 small { font-size: .42em; font-weight: 600; }
 
-.cover-year { display: grid; margin: auto 0; font-size: 47cqi; font-weight: 800; line-height: .82; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cover-year { display: grid; margin: auto 0; padding-top: 2cqi; font-size: 41cqi; font-weight: 800; line-height: .82; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cover-year span:last-child { color: var(--card-accent); }
 
 .lead { display: flex; align-items: baseline; gap: 2cqi; margin: 1.6cqi 0 2.4cqi; }
@@ -124,7 +124,7 @@ small { font-size: .42em; font-weight: 600; }
 .legend li { display: flex; align-items: center; gap: 2.4cqi; font-size: 4.2cqi; line-height: 1.4; }
 .legend i { width: 3.4cqi; height: 3.4cqi; border-radius: 1cqi; }
 .legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
-.note { margin-top: auto; font-size: 4.6cqi; font-weight: 650; }
+.note { margin-top: auto; padding-top: 3.4cqi; font-size: 4.6cqi; font-weight: 650; }
 
 .records { display: grid; flex: 1; align-content: space-evenly; }
 .records li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .4cqi 3cqi; }
@@ -132,7 +132,9 @@ small { font-size: .42em; font-weight: 600; }
 .records b { font-size: 11.5cqi; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .records small { font-size: 4cqi; opacity: .72; }
 
-.clock { width: 88%; margin: auto; }
+.clock { flex: 0 1 auto; width: 88%; min-height: 0; margin: auto; }
+.face-part .foot { padding-top: 3cqi; }
+.face-part .foot h2 { font-size: 9cqi; }
 .clock rect { fill: currentColor; opacity: .26; }
 .clock rect.on { opacity: 1; }
 .clock text { fill: currentColor; font-size: 6px; font-weight: 650; opacity: .6; text-anchor: middle; dominant-baseline: central; }
