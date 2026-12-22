@@ -157,6 +157,7 @@ pub(super) fn food_metrics(items: &[Value], out: &mut WellnessNormalizedData) {
                 measure_weight: first_number_from(meal, value_object, &["measureWeight"])
                     .filter(|weight| weight.is_finite() && *weight >= 0.0),
                 nutrients: BTreeMap::new(),
+                ..FoodEntry::default()
             };
             let mut matched: Vec<&str> = Vec::new();
             for Macro {

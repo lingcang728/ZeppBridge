@@ -16,6 +16,7 @@ pub mod export_fit;
 pub mod export_formats;
 pub mod export_unstrap;
 pub mod fetcher;
+pub mod food_lookup;
 pub mod import;
 pub mod insight;
 pub mod letters;

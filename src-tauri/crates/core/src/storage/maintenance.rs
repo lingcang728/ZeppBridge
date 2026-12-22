@@ -328,6 +328,7 @@ impl Database {
                 "DELETE FROM daily_metrics WHERE date < ?1 AND import_batch_id IS NULL",
                 [&cutoff_date],
             )?;
+            self.keep_local_intake_before(&cutoff_date)?;
             self.conn.execute(
                 "DELETE FROM sleep_sessions WHERE start_time < ?1 AND import_batch_id IS NULL",
                 [&cutoff_timestamp],

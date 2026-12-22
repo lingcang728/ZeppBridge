@@ -74,6 +74,7 @@ mod export;
 mod first_letter;
 mod fit_override;
 mod food;
+mod food_local;
 mod imports;
 mod logbook;
 mod mcp_writes;
