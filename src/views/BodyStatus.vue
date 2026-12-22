@@ -10,6 +10,7 @@ import MetricTrendCard from '../components/MetricTrendCard.vue';
 import { trendGridStyle } from '../lib/trendGrid';
 import SectionGroup from '../components/SectionGroup.vue';
 import PageHeader from '../components/PageHeader.vue';
+import DeviationCard from '../components/overview/DeviationCard.vue';
 import CoverageNotice from '../components/CoverageNotice.vue';
 import OfficialOnlyNote from '../components/OfficialOnlyNote.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
@@ -165,6 +166,7 @@ const groups = computed(() => ({
       </div>
     </Transition>
     <template v-if="!initialLoading">
+      <DeviationCard always />
       <section class="surface-card day-card" :aria-label="t.curveCardAria">
         <header class="day-head">
           <div>

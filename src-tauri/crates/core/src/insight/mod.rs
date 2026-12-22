@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 
 pub mod analysis;
 pub mod anomaly;
+pub mod day_links;
+pub mod deviation;
 pub mod letters;
 pub mod signals;
 pub mod suggest;

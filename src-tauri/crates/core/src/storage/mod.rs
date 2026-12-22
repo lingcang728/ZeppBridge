@@ -140,6 +140,7 @@ pub mod device_local_state;
 
 pub mod coverage;
 
+pub mod daily_log;
 pub mod life_events;
 pub mod logbook;
 pub mod recap;

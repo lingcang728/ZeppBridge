@@ -360,6 +360,18 @@ export interface BridgeBackend {
   workoutFeedbackSnooze(): Promise<string>;
   workoutFeedbackAdjusted(workoutId: string, adjustment: import('../../types/feedback').FeedbackAdjustment): Promise<void>;
   /** 睡前日志：首页现在该不该问「昨晚」（今天醒来的主睡眠、18 小时内、还没记）。 */
+  /** 今日日记里自己写下的：喝的（多给前一天）、心情、状态。 */
+  dailyLog(from: string, to: string): Promise<import('../../types/dailyLog').DailyLog>;
+  drinkSave(input: import('../../types/dailyLog').DrinkInput): Promise<number>;
+  drinkDelete(id: number): Promise<void>;
+  /** 心情 1–5 和一句话；两样都是 null 就是清掉。 */
+  dayNoteSave(date: string, mood: number | null, note: string | null): Promise<void>;
+  /** 只改给了的那项。 */
+  dailySettingsSave(halfLifeHours: number | null, waterGoalMl: number | null): Promise<void>;
+  stateModeSet(mode: import('../../types/dailyLog').StateModeKind | null): Promise<void>;
+  deviationStatus(): Promise<import('../../types/dailyLog').DeviationStatus>;
+  deviationFeedback(verdict: import('../../types/dailyLog').DeviationVerdict | null): Promise<void>;
+  dayLinks(): Promise<import('../../types/dailyLog').DayLinks>;
   sleepJournalPrompt(): Promise<import('../../types/sleepJournal').SleepJournalPrompt | null>;
   /** 一段日期里记过的晚上（醒来那天，含两端），新的在前。 */
   sleepJournalList(from: string, to: string): Promise<import('../../types/sleepJournal').SleepJournalEntry[]>;

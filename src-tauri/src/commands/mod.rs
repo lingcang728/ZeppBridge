@@ -300,6 +300,11 @@ pub(crate) use feedback::{
     workout_feedback_toast_due, workout_feedback_toast_show,
 };
 
+mod daily_log;
+pub(crate) use daily_log::{
+    daily_log, daily_settings_save, day_links, day_note_save, deviation_feedback, deviation_status,
+    drink_delete, drink_save, state_mode_set,
+};
 mod sleep_journal;
 pub(crate) use sleep_journal::{
     sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,

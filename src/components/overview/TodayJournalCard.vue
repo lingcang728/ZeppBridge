@@ -33,7 +33,7 @@ const t = useMessages(messages);
 const journal = useDayJournal();
 const { days, load } = useDayCategories();
 
-const TILES: { key: Exclude<RecordPanel, 'home'>; art: string; metric: string }[] = [
+const TILES: { key: 'caffeine' | 'food' | 'strength' | 'water'; art: string; metric: string }[] = [
   { key: 'caffeine', art: 'drink-americano', metric: 'intake_fat_g' },
   { key: 'food', art: 'food-rice-bowl', metric: 'intake_calories' },
   { key: 'strength', art: 'gear-dumbbell', metric: 'hrv_rmssd' },

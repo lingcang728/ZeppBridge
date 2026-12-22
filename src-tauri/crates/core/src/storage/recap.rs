@@ -294,13 +294,24 @@ impl Database {
         }
         recap.data_days = covered.len() as u32;
 
-        let steps = self.recap_daily("steps", &from, &to)?;
+        let positive = |metric: &str| -> Result<Vec<(NaiveDate, f64)>> {
+            let mut values = match (day(&from), day(&to)) {
+                (Some(from), Some(to)) => self.daily_values(metric, from, to)?,
+                _ => Vec::new(),
+            };
+            values.retain(|(_, value)| *value > 0.0);
+            Ok(values)
+        };
+        let steps = positive("steps")?;
         recap.steps_total = total(steps.iter().map(|(_, value)| *value)).map(|sum| sum as i64);
         recap.best_steps = steps
             .into_iter()
             .reduce(|best, next| if next.1 > best.1 { next } else { best })
-            .map(|(date, value)| RecapBestDay { date, value });
-        let resting = self.recap_daily("resting_hr", &from, &to)?;
+            .map(|(date, value)| RecapBestDay {
+                date: date.to_string(),
+                value,
+            });
+        let resting = positive("resting_hr")?;
         recap.resting_hr_avg =
             total(resting.iter().map(|(_, value)| *value)).map(|sum| sum / resting.len() as f64);
         // 每晚取最长一段（主睡眠），小睡不把平均拉低。
@@ -352,20 +363,6 @@ impl Database {
                     .get::<_, Option<i64>>(8)?
                     .and_then(|hour| usize::try_from(hour).ok()),
             })
-        })?;
-        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
-    }
-
-    /// 每天一个值：合并值优先，没有才取最大——和首页卡、图表同一条规则。
-    fn recap_daily(&self, metric: &str, from: &str, to: &str) -> Result<Vec<(String, f64)>> {
-        let mut statement = self.conn.prepare(
-            "SELECT date, COALESCE(MAX(CASE WHEN source_scope = 'user_fused' THEN value END), MAX(value))
-               FROM daily_metrics
-              WHERE metric = ?1 AND value > 0 AND date BETWEEN ?2 AND ?3
-              GROUP BY date ORDER BY date",
-        )?;
-        let rows = statement.query_map(params![metric, from, to], |row| {
-            Ok((row.get(0)?, row.get(1)?))
         })?;
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
     }

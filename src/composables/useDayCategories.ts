@@ -16,12 +16,26 @@ type Source = { categories: readonly DayCategory[]; load: (from: string, to: str
 
 export const CATEGORY_SOURCES: Source[] = [
   {
-    categories: ['bedtime', 'mood'],
+    categories: ['bedtime'],
     load: async (from, to) => {
       const list = await backend.sleepJournalList(from, to);
       return {
         bedtime: list.filter((entry) => entry.behaviors.length).map((entry) => entry.date),
-        mood: list.filter((entry) => entry.mood).map((entry) => entry.date),
+      };
+    },
+  },
+  {
+    categories: ['caffeine', 'food', 'strength', 'water', 'mood'],
+    load: async (from, to) => {
+      const log = await backend.dailyLog(from, to);
+      /* 喝的多带了前一天那几杯。 */
+      const drinks = log.drinks.filter((drink) => drink.date >= from);
+      return {
+        caffeine: drinks.filter((drink) => drink.caffeine_mg > 0).map((drink) => drink.date),
+        water: drinks.filter((drink) => drink.kind === 'water').map((drink) => drink.date),
+        food: log.intake_kcal.map((day) => day.date),
+        strength: log.strength_minutes.map((day) => day.date),
+        mood: log.notes.map((note) => note.date),
       };
     },
   },

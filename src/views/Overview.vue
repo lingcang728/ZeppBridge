@@ -27,6 +27,7 @@ import SuggestCards from '../components/overview/SuggestCards.vue';
 import SuggestChip from '../components/overview/SuggestChip.vue';
 import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
 import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
+import DeviationCard from '../components/overview/DeviationCard.vue';
 import RecapInvite from '../components/recap/RecapInvite.vue';
 import '../components/overview/panels.css';
 import { useDevices } from '../composables/useDevices';
@@ -505,6 +506,8 @@ useSectionTour('home');
             <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
           </template>
         </PinnedMetrics>
+        <!-- 昨晚的身体信号偏离平时才出现，回过话就收起。 -->
+        <DeviationCard />
         <!-- 早安打卡：今天醒来的那一晚睡前做了什么、醒来感觉怎么样；和 Zepp App 里那两项是同一份。记好后飞进下面的今日一问。 -->
         <SleepJournalCard />
         <TodayJournalCard />

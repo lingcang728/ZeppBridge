@@ -84,15 +84,16 @@ use commands::{
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
+    daily_log, daily_settings_save, day_links, day_note_save, deviation_feedback, deviation_status,
+    drink_delete, drink_save, sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list,
+    sleep_journal_prompt, sleep_journal_save, sleep_journal_snooze, state_mode_set,
+};
+use commands::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,
 };
 use commands::{
     get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
     set_workout_fit_sets, trim_workout,
-};
-use commands::{
-    sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
-    sleep_journal_save, sleep_journal_snooze,
 };
 use commands::{strength_action_save, strength_overview};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -913,6 +914,15 @@ pub fn run() {
             workout_feedback_toast_due,
             workout_feedback_toast_show,
             workout_feedback_adjusted,
+            daily_log,
+            drink_save,
+            drink_delete,
+            day_note_save,
+            daily_settings_save,
+            state_mode_set,
+            deviation_status,
+            deviation_feedback,
+            day_links,
             sleep_journal_prompt,
             sleep_journal_list,
             sleep_journal_save,

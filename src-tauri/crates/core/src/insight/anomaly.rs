@@ -147,20 +147,29 @@ pub fn long_term_norm(points: &[(NaiveDate, f64)], before: NaiveDate) -> Option<
 }
 
 /// 已排序数组的线性插值分位数。
-fn quantile(sorted: &[f64], q: f64) -> f64 {
+pub(super) fn quantile(sorted: &[f64], q: f64) -> f64 {
     let at = q * (sorted.len() - 1) as f64;
     let lo = at.floor() as usize;
     let hi = at.ceil() as usize;
     sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo as f64)
 }
 
-fn median(sorted: &[f64]) -> f64 {
+pub(super) fn median(sorted: &[f64]) -> f64 {
     let n = sorted.len();
     if n % 2 == 1 {
         sorted[n / 2]
     } else {
         (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
     }
+}
+
+/// 平时的波动：1.4826 × 中位绝对偏差，太小时按中位数的 2% 兜底。
+pub(super) fn robust_spread(window: &[f64], center: f64) -> f64 {
+    let mut deviations: Vec<f64> = window.iter().map(|v| (v - center).abs()).collect();
+    deviations.sort_by(|a, b| a.total_cmp(b));
+    (MAD_SCALE * median(&deviations))
+        .max(center.abs() * MIN_RELATIVE_SPREAD)
+        .max(1e-9)
 }
 
 /// 一项指标的逐日读数（任意顺序，同一天只取一个）→ 和自己比的结论。数据不够、最新读数太旧就是 `None`。
@@ -190,11 +199,7 @@ pub fn metric_baseline(
     }
     window.sort_by(|a, b| a.total_cmp(b));
     let center = median(&window);
-    let mut deviations: Vec<f64> = window.iter().map(|v| (v - center).abs()).collect();
-    deviations.sort_by(|a, b| a.total_cmp(b));
-    let spread = (MAD_SCALE * median(&deviations))
-        .max(center.abs() * MIN_RELATIVE_SPREAD)
-        .max(1e-9);
+    let spread = robust_spread(&window, center);
     let delta = latest - center;
     let usual_from = latest_date - Duration::days(USUAL_RANGE_DAYS);
     let mut usual: Vec<f64> = points

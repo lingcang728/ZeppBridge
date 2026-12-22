@@ -9,12 +9,14 @@
 import { defineAsyncComponent, type Component } from 'vue';
 import type { RecordPanel } from '../../composables/useDayJournal';
 
-export const PANEL_TITLE_ID = 'day-journal-title';
+export { PANEL_TITLE_ID } from './panelTitle';
 
 export const PANEL_VIEWS: Record<RecordPanel, { component: Component; width: number }> = {
-  home: { component: defineAsyncComponent(() => import('./JournalHome.vue')), width: 960 },
-  caffeine: { component: defineAsyncComponent(() => import('./CaffeinePanel.vue')), width: 600 },
+  home: { component: defineAsyncComponent(() => import('./JournalHome.vue')), width: 860 },
+  caffeine: { component: defineAsyncComponent(() => import('./CaffeinePanel.vue')), width: 900 },
   food: { component: defineAsyncComponent(() => import('./MealPanel.vue')), width: 780 },
   strength: { component: defineAsyncComponent(() => import('./StrengthPanel.vue')), width: 1000 },
   water: { component: defineAsyncComponent(() => import('./WaterPanel.vue')), width: 520 },
+  bedtime: { component: defineAsyncComponent(() => import('./BedtimePanel.vue')), width: 620 },
+  links: { component: defineAsyncComponent(() => import('./LinksPanel.vue')), width: 640 },
 };

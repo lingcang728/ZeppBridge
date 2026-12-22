@@ -1,0 +1,93 @@
+/* 演示里的今日日记：最近一个月零散记过的咖啡、水、心情（全部虚构），能照常增删。
+   偏离提醒和看关联给现成的结果，算法在后端 insight/{deviation,day_links}.rs。 */
+import type { DemoData } from './dataset';
+import { dayKey } from './rng';
+import { drinkCaffeine } from '../lib/caffeine';
+import type { DailyLog, DayLinks, DayNote, DeviationStatus, DeviationVerdict, Drink, DrinkInput, StateMode, StateModeKind } from '../types/dailyLog';
+
+export const createDemoDailyLog = (data: DemoData) => {
+  let nextId = 1;
+  const drinks: Drink[] = [];
+  const notes = new Map<string, DayNote>();
+  let halfLife = 5;
+  let goal: number | null = null;
+  let state: StateMode | null = null;
+  let verdict: DeviationVerdict | null = null;
+
+  const add = (at: Date, kind: DrinkInput['kind'], ml: number) => {
+    if (at > data.now) return;
+    drinks.push({ id: nextId, date: dayKey(at), drunk_at: at.toISOString(), kind, name: null, volume_ml: ml, caffeine_mg: drinkCaffeine(kind, ml) });
+    nextId += 1;
+  };
+  const lines = ['跑完很舒服', '', '有点累', '', '睡得不错', ''];
+  for (let back = 29; back >= 0; back -= 1) {
+    const at = (hour: number, minute = 0) => new Date(data.now.getFullYear(), data.now.getMonth(), data.now.getDate() - back, hour, minute);
+    if (back % 5 !== 3) add(at(8, 10), back % 3 ? 'americano' : 'latte', back % 3 ? 250 : 300);
+    if (back % 4 === 1) add(at(15, 20), back % 8 === 1 ? 'milk_tea' : 'tea', back % 8 === 1 ? 500 : 250);
+    if (back % 3 !== 2) for (const hour of [9, 12, 16, 20]) add(at(hour, 30), 'water', hour === 12 ? 500 : 330);
+    if (back % 2 && back !== 1) notes.set(dayKey(at(0)), { date: dayKey(at(0)), mood: 2 + (back % 4), note: lines[back % lines.length] || null });
+  }
+
+  const links: DayLinks = {
+    min_days: 5,
+    links: [
+      { tag: 'late_caffeine', days_with: 8, days_without: 17, outcomes: [
+        { metric: 'sleep_score', delta: -5.2, low: -8.9, high: -1.6, clear: true }, { metric: 'sleep_hrv', delta: -1.8, low: -5, high: 1.6, clear: false },
+        { metric: 'sleep_rhr', delta: 1.9, low: 0.6, high: 3.2, clear: true }, { metric: 'readiness', delta: -2.1, low: -6, high: 1.9, clear: false }] },
+      { tag: 'bedtime_2', days_with: 12, days_without: 19, outcomes: [{ metric: 'sleep_score', delta: 6.4, low: 2.8, high: 9.7, clear: true }] },
+      { tag: 'strength', days_with: 26, days_without: 118, outcomes: [{ metric: 'sleep_score', delta: 0.4, low: -1.7, high: 2.6, clear: false }] },
+      { tag: 'bedtime_1', days_with: 4, days_without: 27, outcomes: [] },
+    ],
+  };
+
+  return {
+    daily_log: (args: Record<string, unknown>): DailyLog => {
+      const from = String(args.from);
+      const to = String(args.to);
+      const [year, month, day] = from.split('-').map(Number);
+      const first = dayKey(new Date(year, month - 1, day - 1));
+      const lifted = new Map<string, number>();
+      for (const w of data.workouts) {
+        const date = dayKey(new Date(w.start_time));
+        if (w.effective_type.includes('strength') && date >= from && date <= to) lifted.set(date, (lifted.get(date) ?? 0) + (Date.parse(w.end_time) - Date.parse(w.start_time)) / 60_000);
+      }
+      return {
+        drinks: drinks.filter((d) => d.date >= first && d.date <= to).sort((a, b) => a.drunk_at.localeCompare(b.drunk_at)),
+        notes: [...notes.values()].filter((n) => n.date >= from && n.date <= to),
+        intake_kcal: (data.metrics.intake_calories ?? []).map((p) => ({ date: p.date.slice(0, 10), value: p.value })).filter((p) => p.date >= from && p.date <= to && p.value > 0),
+        strength_minutes: [...lifted].map(([date, value]) => ({ date, value })),
+        half_life_hours: halfLife, water_goal_ml: goal, usual_bedtime_minutes: 23 * 60 + 20, state,
+      };
+    },
+    drink_save: (args: Record<string, unknown>) => {
+      const input = args.input as DrinkInput;
+      drinks.push({ ...input, id: nextId, date: dayKey(new Date(input.drunk_at)) });
+      nextId += 1;
+      return nextId - 1;
+    },
+    drink_delete: (args: Record<string, unknown>) => { const at = drinks.findIndex((d) => d.id === args.id); if (at >= 0) drinks.splice(at, 1); },
+    day_note_save: (args: Record<string, unknown>) => {
+      const note = args as unknown as DayNote;
+      if (note.mood === null && !note.note) notes.delete(note.date);
+      else notes.set(note.date, { date: note.date, mood: note.mood, note: note.note });
+    },
+    daily_settings_save: (args: Record<string, unknown>) => {
+      if (typeof args.halfLifeHours === 'number') halfLife = args.halfLifeHours;
+      if (typeof args.waterGoalMl === 'number') goal = args.waterGoalMl;
+    },
+    state_mode_set: (args: Record<string, unknown>) => {
+      state = args.mode ? { mode: args.mode as StateModeKind, start_date: dayKey(data.now), end_date: null } : null;
+    },
+    deviation_status: (): DeviationStatus => ({
+      level: 'watch', date: dayKey(data.now), baseline_nights: 26, needed_nights: 14, reasons: ['training_load', 'late_night'],
+      signals: [
+        { metric: 'sleep_rhr', main: true, value: 58, usual: 52, z: 2.6, off: true, two_nights: true },
+        { metric: 'sleep_hrv', main: true, value: 55, usual: 61, z: 1.1, off: false, two_nights: false },
+        { metric: 'respiratory_rate', main: true, value: 14.4, usual: 14.1, z: 0.6, off: false, two_nights: false },
+      ],
+      quiet: state?.mode === 'sick', feedback: verdict, false_alarms_this_month: verdict === 'fine' ? 2 : 1,
+    }),
+    deviation_feedback: (args: Record<string, unknown>) => { verdict = (args.verdict as DeviationVerdict | null) ?? null; },
+    day_links: () => links,
+  };
+};
