@@ -4,7 +4,7 @@
 use super::{spawn_independent_read, with_write};
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
-use crate::storage::{HiddenSleep, HideSleepOutcome, TrimOutcome, WorkoutTrim};
+use crate::storage::{HiddenSleep, HideSleepOutcome, SleepVersion, TrimOutcome, WorkoutTrim};
 use chrono::{DateTime, Utc};
 use zeppbridge_core::contract::TRIM_MIN_SECONDS;
 use zeppbridge_core::storage::write_lock::WritePurpose;
@@ -74,4 +74,34 @@ pub async fn list_hidden_sleep(
     state: tauri::State<'_, AppState>,
 ) -> std::result::Result<Vec<HiddenSleep>, AppError> {
     spawn_independent_read(state.data_dir.clone(), |db| db.hidden_sleep()).await
+}
+
+/// 这一晚被云端改掉之前的版本。
+#[tauri::command]
+pub async fn list_sleep_versions(
+    state: tauri::State<'_, AppState>,
+    sleep_id: String,
+) -> std::result::Result<Vec<SleepVersion>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.sleep_versions(&sleep_id)
+    })
+    .await
+}
+
+/// 换成某一版。编号由起止时刻拼成，换完可能变，所以把新的编号还给界面。
+#[tauri::command]
+pub async fn choose_sleep_version(
+    state: tauri::State<'_, AppState>,
+    version_id: i64,
+) -> std::result::Result<String, AppError> {
+    with_write(&state.data_dir, &state.db, WritePurpose::Metadata, |db| {
+        db.choose_sleep_version(version_id)
+    })
+    .await?
+    .ok_or_else(|| {
+        AppError::new(
+            "err.sleep.not_found",
+            "这条睡眠记录不存在，可能已经随同步更新",
+        )
+    })
 }

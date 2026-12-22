@@ -333,6 +333,10 @@ impl Database {
                 [&cutoff_timestamp],
             )?;
             self.conn.execute(
+                "DELETE FROM sleep_versions WHERE start_time < ?1",
+                [&cutoff_timestamp],
+            )?;
+            self.conn.execute(
                 "DELETE FROM workout_hr_zones
                  WHERE workout_id IN (SELECT workout_id FROM workouts WHERE start_time < ?1) AND workout_id NOT IN (SELECT workout_id FROM workout_imports)",
                 [&cutoff_timestamp],
@@ -507,9 +511,11 @@ impl Database {
         if let Some(detail) = self.touch_unchanged_empty_raw(record, &serialized)? {
             return Err(ZeppBridgeError::DataUnavailable(detail));
         }
-        // 覆盖睡眠原始报文前，先把将被新报文顶掉的非重叠睡眠归档保留，保证整库重放不丢。
+        // 睡眠报文写进去之前：同一晚被大幅改掉的留一版，被另一段睡眠顶掉的连报文一起归档。
         if record.stream == "sleep" {
-            self.archive_displaced_sleep_raw(record, &serialized)?;
+            let incoming = self.incoming_sleep(record);
+            self.keep_sleep_versions(&incoming)?;
+            self.archive_displaced_sleep_raw(record, &serialized, &incoming)?;
         }
         let raw_id = self.insert_serialized_raw(record, &serialized, &Utc::now().to_rfc3339())?;
         let normalized = (|| {

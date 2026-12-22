@@ -48,6 +48,7 @@ import type {
   WorkoutFitSets,
   WorkoutTrim,
   HiddenSleep,
+  SleepVersion,
   WorkoutSeries,
   CourseSession,
   StrengthActionLocal,
@@ -513,6 +514,9 @@ export interface BridgeBackend {
   /** 隐藏误判的小睡。`napStart` 给了只管当晚名下那一段，null 是整条记录。 */
   setSleepHidden(sleepId: string, napStart: string | null, hidden: boolean): Promise<void>;
   listHiddenSleep(): Promise<HiddenSleep[]>;
+  listSleepVersions(sleepId: string): Promise<SleepVersion[]>;
+  /** 换成某一版，返回换完以后这条睡眠的编号。 */
+  chooseSleepVersion(versionId: number): Promise<string>;
   getWorkoutTypeOptions(): Promise<SportOption[]>;
   getUnknownWorkoutCodes(): Promise<WorkoutCodeLabel[]>;
   setWorkoutCodeLabel(zeppType: number, label: string | null): Promise<WorkoutCodeLabel[]>;

@@ -1,6 +1,6 @@
 import type { DemoData } from './dataset';
 import type { DemoHandler } from './operations';
-import type { HiddenSleep, SleepSession, SleepStageSlice, Workout, WorkoutTrim } from '../types';
+import type { HiddenSleep, SleepSession, SleepStageSlice, SleepVersion, Workout, WorkoutTrim } from '../types';
 import { groupNaps } from '../lib/sleepNaps';
 
 /** 演示里的数据清洗：隐藏小睡、裁掉运动头尾，只改这一页的示例数据，撤销后原样回来。 */
@@ -53,7 +53,27 @@ export const createDemoOverlays = (data: DemoData, napStages: (sleepId: string) 
     applyTrim(trimmedWalk, trimmedWalk.start_time, cutEnd, new Date(endMs + 20 * 60_000).toISOString());
   }
 
+  /* 预置一晚「云端改过」的睡眠：另留着一份早醒的，可以来回换。
+     演示里编号不变，换的只是内容。 */
+  type VersionFields = Pick<SleepSession, 'start_time' | 'end_time' | 'duration_minutes' | 'score' | 'deep_minutes' | 'light_minutes' | 'rem_minutes' | 'awake_minutes'>;
+  const fieldsOf = (s: SleepSession): VersionFields => ({ start_time: s.start_time, end_time: s.end_time, duration_minutes: s.duration_minutes, score: s.score, deep_minutes: s.deep_minutes, light_minutes: s.light_minutes, rem_minutes: s.rem_minutes, awake_minutes: s.awake_minutes });
+  const revised = data.sleeps[7];
+  const other = revised ? { fields: { ...fieldsOf(revised), end_time: new Date(Date.parse(revised.end_time) - 95 * 60_000).toISOString(), duration_minutes: revised.duration_minutes - 95, light_minutes: (revised.light_minutes ?? 0) - 95, score: Math.max(40, (revised.score ?? 70) - 9) }, latest: false } : null;
+  const sleepVersions = (sleepId: string): SleepVersion[] => (other && revised?.sleep_id === sleepId ? [{
+    id: 1, startTime: other.fields.start_time, endTime: other.fields.end_time, durationMinutes: other.fields.duration_minutes, score: other.fields.score ?? null,
+    fetchedAt: new Date(Date.parse(revised.end_time) + 90 * 60_000).toISOString(), latest: other.latest,
+  }] : []);
+
   return {
+    list_sleep_versions: a => sleepVersions(String(a.sleepId)),
+    choose_sleep_version: () => {
+      if (!other || !revised) throw Object.assign(new Error('Unknown sample version'), { code: 'err.sleep.not_found' });
+      const shown = fieldsOf(revised);
+      Object.assign(revised, other.fields);
+      other.fields = shown as typeof other.fields;
+      other.latest = !other.latest;
+      return revised.sleep_id;
+    },
     get_sleep_nap_stages: a => shownNaps(String(a.sleepId)),
     set_sleep_hidden: a => {
       const sleepId = String(a.sleepId), napStart = a.napStart == null ? null : String(a.napStart);

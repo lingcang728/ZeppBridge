@@ -13,6 +13,7 @@ use super::*;
 mod body_age;
 mod daily;
 mod food;
+mod sleep_versions;
 mod strength;
 
 impl Database {
@@ -1901,6 +1902,12 @@ impl Database {
         self.conn.execute_batch("PRAGMA user_version = 70;")?;
         self.conn.execute(
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(70, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        self.migrate_v71_sleep_versions()?;
+        self.conn.execute_batch("PRAGMA user_version = 71;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(71, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
         self.ensure_cloud_sync_metadata()?;

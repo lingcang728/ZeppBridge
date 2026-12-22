@@ -246,8 +246,8 @@ pub(crate) use data::{
     set_workout_type_override, submit_diagnostic_report, tour_progress, update_notice_seen,
 };
 pub(crate) use data::{
-    get_workout_fit_sets, list_hidden_sleep, remove_workout_trim, set_sleep_hidden,
-    set_workout_fit_sets, trim_workout,
+    choose_sleep_version, get_workout_fit_sets, list_hidden_sleep, list_sleep_versions,
+    remove_workout_trim, set_sleep_hidden, set_workout_fit_sets, trim_workout,
 };
 pub(crate) use data_letters::{data_letters_mail_status, data_letters_state};
 pub(crate) use imports::{

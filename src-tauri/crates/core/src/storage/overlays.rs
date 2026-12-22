@@ -12,6 +12,7 @@
 //! 重放会先删后插派生行，外键会把用户的决定一起带走。重放或重拉写进新的序列以后
 //! 重算裁剪的汇总（[`Database::refresh_workout_trim`]）。
 
+use super::sleep_versions::same_sleep_sql;
 use super::*;
 use crate::contract::{NAP_GAP_SECONDS, TRIM_MIN_SECONDS};
 use crate::decoder::{splits_from_cumulative_distance, WorkoutSample};
@@ -159,16 +160,21 @@ impl Database {
             "workout_fit_overrides",
             &[("sets_from_file", "INTEGER NOT NULL DEFAULT 0")],
         )?;
+        // 两个通道记的是同一次睡眠时只显示官方那份；只擦到一点边的是两段不同的睡眠。
         self.ensure_view(
             "sleep_sessions_shown",
-            "SELECT s.* FROM sleep_sessions s
+            &format!(
+                "SELECT s.* FROM sleep_sessions s
                 WHERE (s.provider = 'official'
                    OR NOT EXISTS (
                        SELECT 1 FROM sleep_sessions o
                        WHERE o.provider = 'official'
-                         AND o.start_time < s.end_time AND o.end_time > s.start_time))
+                         AND o.start_time < s.end_time AND o.end_time > s.start_time
+                         AND {}))
                   AND NOT EXISTS (
                        SELECT 1 FROM sleep_hidden h WHERE h.sleep_id = s.sleep_id AND h.nap_start = '')",
+                same_sleep_sql("o.start_time", "o.end_time", "s.start_time", "s.end_time")
+            ),
         )?;
         self.ensure_view(
             "sleep_nap_stages_shown",
@@ -303,6 +309,9 @@ impl Database {
                 ],
             )?;
             if removed > 0 {
+                if wanted.is_none() {
+                    self.refresh_resting_hr_of(sleep_id)?;
+                }
                 note_content_change();
                 return Ok(HideSleepOutcome::Done);
             }
@@ -334,6 +343,9 @@ impl Database {
                 Utc::now().to_rfc3339(),
             ],
         )?;
+        if wanted.is_none() {
+            self.refresh_resting_hr_of(sleep_id)?;
+        }
         note_content_change();
         Ok(HideSleepOutcome::Done)
     }

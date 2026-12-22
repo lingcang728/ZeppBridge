@@ -1,5 +1,6 @@
 //! 原始报文入库与归一化落库（从 storage/mod.rs 按领域拆出，逻辑不变）。
 
+use super::sleep_versions::{same_sleep, SleepVersionContent};
 use super::*;
 
 const BAND_SLEEP_ARCHIVED_PREFIX: &str = "band_data:sleep_archived:";
@@ -20,30 +21,6 @@ fn archived_sleep_source_key(source_key: &str, payload_hash: &str) -> String {
     } else {
         format!("{BAND_SLEEP_ARCHIVED_PREFIX}{source_key}:{short_hash}")
     }
-}
-
-fn spans_overlap(
-    left: (DateTime<Utc>, DateTime<Utc>),
-    right: (DateTime<Utc>, DateTime<Utc>),
-) -> bool {
-    left.0 < right.1 && left.1 > right.0
-}
-
-/// 这份报文里和一条日指标同一个槽位（同设备、同醒来日）的睡眠；同日几段取最长的。
-/// 条目自己没写设备时，睡眠会从摘要里补上序列号，日指标不补，所以缺设备的只比日期。
-fn slot_sleep<'a>(metric: &DailyMetric, sessions: &'a [SleepSession]) -> Option<&'a SleepSession> {
-    sessions
-        .iter()
-        .filter(|session| {
-            (metric.device_id.is_none() || session.device_id == metric.device_id)
-                && session
-                    .end_time
-                    .with_timezone(&chrono::Local)
-                    .date_naive()
-                    .to_string()
-                    == metric.date
-        })
-        .max_by_key(|session| session.duration_minutes)
 }
 
 /// 序列化好的报文和它的校验和。
@@ -104,37 +81,17 @@ impl Database {
         Ok(())
     }
 
-    /// 旧通道的静息心率写在睡眠槽位里。同一天已经留着更长的一段睡眠时，短的那段算出来的
-    /// 静息心率不作数，免得白天误判把夜里的值顶掉。
-    fn resting_hr_from_shorter_sleep(
-        &self,
-        metric: &DailyMetric,
-        sessions: &[SleepSession],
-    ) -> Result<bool> {
-        let Some(own) = slot_sleep(metric, sessions) else {
-            return Ok(false);
-        };
-        Ok(self.conn.query_row(
-            "SELECT EXISTS(
-                SELECT 1 FROM sleep_sessions
-                WHERE sleep_id LIKE 'band:%'
-                  AND COALESCE(device_id, '') = COALESCE(?1, '')
-                  AND date(end_time, 'localtime') = ?2
-                  AND duration_minutes > ?3)",
-            params![own.device_id, metric.date, own.duration_minutes],
-            |row| row.get(0),
-        )?)
-    }
-
-    /// 覆盖同一条睡眠原始报文之前，如果云端的新报文不再包含原来某段「时间完全不重叠」的
-    /// 睡眠（例如多设备或白天误判把当天主睡眠槽位顶掉），先把旧报文归档成只保留睡眠的快照，
+    /// 覆盖同一条睡眠原始报文之前，如果云端的新报文里没有哪一段和原来某段睡眠算
+    /// 同一次睡眠（多设备或白天误判把当天主睡眠槽位顶掉），先把旧报文归档成只保留睡眠的快照，
     /// 再把那些被顶替的睡眠行挂到归档报文名下。
     ///
-    /// 时间有重叠的修订（改入睡/醒来时间、续睡延长）不触发归档，不会在正常日子里多写副本。
+    /// 同一次睡眠的修订（改入睡/醒来时间、续睡延长）不触发归档，不会在正常日子里多写副本；
+    /// 改动大的由 `keep_sleep_versions` 留一版。
     pub(super) fn archive_displaced_sleep_raw(
         &self,
         record: &RawRecord,
         serialized: &SerializedPayload,
+        incoming: &[SleepVersionContent],
     ) -> Result<()> {
         if record.stream != "sleep" || is_archived_sleep_source_key(&record.source_key) {
             return Ok(());
@@ -208,25 +165,6 @@ impl Database {
         if owned.is_empty() {
             return Ok(());
         }
-        let incoming_spans: Vec<(DateTime<Utc>, DateTime<Utc>)> = if record
-            .source_key
-            .starts_with(crate::official::fetch::SOURCE_PREFIX)
-        {
-            Normalizer::normalize_official_sleep(&record.payload)
-                .into_iter()
-                .map(|night| (night.session.start_time, night.session.end_time))
-                .collect()
-        } else {
-            let zone = self.device_time_zone().ok().flatten();
-            Normalizer::normalize_band_data_in_zone(&record.payload, zone.as_deref())
-                .map(|band| {
-                    band.sleep_sessions
-                        .into_iter()
-                        .map(|session| (session.start_time, session.end_time))
-                        .collect()
-                })
-                .unwrap_or_default()
-        };
         let mut displaced_ids = Vec::new();
         for (sleep_id, start_text, end_text) in owned {
             let Ok(start) = parse_datetime(&start_text, "sleep_sessions.start_time") else {
@@ -235,9 +173,9 @@ impl Database {
             let Ok(end) = parse_datetime(&end_text, "sleep_sessions.end_time") else {
                 continue;
             };
-            if !incoming_spans
+            if !incoming
                 .iter()
-                .any(|span| spans_overlap((start, end), *span))
+                .any(|next| same_sleep((start, end), next.span()))
             {
                 displaced_ids.push(sleep_id);
             }
@@ -285,15 +223,6 @@ impl Database {
                 self.conn.execute(
                     "UPDATE sleep_sessions SET raw_record_id = ?1
                      WHERE sleep_id = ?2 AND raw_record_id = ?3",
-                    params![archive_id, sleep_id, existing.id],
-                )?;
-                // 静息心率和睡眠同在一个槽位里：主睡眠挪走时它也跟着走，否则会随旧报文
-                // 一起清掉，当天只剩白天那一小段算出来的值。
-                self.conn.execute(
-                    "UPDATE daily_metrics SET raw_record_id = ?1
-                     WHERE raw_record_id = ?3 AND metric = 'resting_hr'
-                       AND date = (SELECT date(end_time, 'localtime')
-                                   FROM sleep_sessions WHERE sleep_id = ?2)",
                     params![archive_id, sleep_id, existing.id],
                 )?;
             }
@@ -572,20 +501,9 @@ impl Database {
                 let sleep_only_archive = source_key.starts_with(BAND_SLEEP_ARCHIVED_PREFIX);
                 if sleep_only_archive {
                     counts.primary_records = band.sleep_sessions.len() as i64;
-                    let mut accepted = Vec::new();
-                    for row in band.sleep_sessions {
-                        if self.insert_sleep_session_checked(&row, Some(raw_record_id))? {
-                            accepted.push(row);
-                        }
-                    }
                     // 归档报文只带回它那晚的睡眠和同槽位的静息心率，步数等以新报文为准。
-                    for row in band.daily_metrics {
-                        if row.metric == "resting_hr"
-                            && slot_sleep(&row, &accepted).is_some()
-                            && !self.resting_hr_from_shorter_sleep(&row, &accepted)?
-                        {
-                            self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
-                        }
+                    for row in &band.sleep_sessions {
+                        let _ = self.insert_sleep_session_checked(row, Some(raw_record_id))?;
                     }
                 } else {
                     if band.sleep_sessions.is_empty()
@@ -609,16 +527,12 @@ impl Database {
                     for row in band.heart_rate_samples {
                         self.insert_metric_sample_with_raw(&row, Some(raw_record_id))?;
                     }
-                    for row in band.daily_metrics {
-                        if row.metric == "resting_hr"
-                            && self.resting_hr_from_shorter_sleep(&row, &band.sleep_sessions)?
-                        {
-                            continue;
-                        }
-                        self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
+                    for row in &band.daily_metrics {
+                        self.insert_daily_metric_with_raw(row, Some(raw_record_id))?;
                     }
                     self.harvest_device_identities(payload)?;
                 }
+                self.attach_resting_hr(raw_record_id, &band.sleep_sessions, &band.daily_metrics)?;
             }
             "workouts" => {
                 let sport = source_key
