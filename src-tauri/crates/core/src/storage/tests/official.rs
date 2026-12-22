@@ -467,6 +467,7 @@ fn band_sleep_raw(
             "wk": 0,
             "wc": 0,
             "ss": score,
+            "rhr": 130 - score,
             "stage": [{ "mode": 4, "start": 0, "stop": total.saturating_sub(1) }]
         }
     });
@@ -678,10 +679,26 @@ fn band_data_cross_window_non_overlapping_overwrite_preserves_night_and_keeps_la
     let night_id = format!("band:DEV-BAND:{night_start}:{night_stop}");
     let day_id = format!("band:DEV-BAND:{day_start_2}:{day_stop_2}");
     assert_eq!(shown_ids(&db), vec![night_id.clone(), day_id.clone()]);
+    let resting = |db: &Database| -> Vec<f64> {
+        db.conn
+            .prepare("SELECT value FROM daily_metrics WHERE date = '2026-09-22' AND metric = 'resting_hr'")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<std::result::Result<_, _>>()
+            .unwrap()
+    };
+    assert_eq!(resting(&db), vec![47.0], "静息心率仍是夜里那段算的");
+    assert_eq!(
+        db.latest_main_sleep().unwrap().unwrap().sleep_id,
+        night_id,
+        "最近一晚是主睡眠，不是下午更晚的那段"
+    );
 
     // 整库重放后两段睡眠都在，且当日步数保持下午最新值 1120。
     db.reprocess_raw_records().unwrap();
     assert_eq!(shown_ids(&db), vec![night_id, day_id]);
+    assert_eq!(resting(&db), vec![47.0], "重放之后也一样");
     let steps: f64 = db
         .conn
         .query_row(

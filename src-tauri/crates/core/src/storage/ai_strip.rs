@@ -46,7 +46,7 @@ impl Database {
             let mut ids = BTreeMap::<String, Vec<String>>::new();
             match category {
                 AiTaskCategory::Sleep => {
-                    let mut stmt = self.conn.prepare("SELECT date(end_time,'localtime'), SUM(duration_minutes) FROM sleep_sessions_shown WHERE date(end_time,'localtime') BETWEEN ?1 AND ?2 GROUP BY date(end_time,'localtime')")?;
+                    let mut stmt = self.conn.prepare("SELECT date(end_time,'localtime'), MAX(duration_minutes) FROM sleep_sessions_shown WHERE date(end_time,'localtime') BETWEEN ?1 AND ?2 GROUP BY date(end_time,'localtime')")?;
                     for row in stmt.query_map(params![first, last], |r| {
                         Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?))
                     })? {

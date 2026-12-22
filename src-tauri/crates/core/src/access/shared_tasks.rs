@@ -230,7 +230,7 @@ pub(super) fn workout_local_days(
 pub fn latest_sleep_in_windows(db: &Database, permit: &Permit) -> Result<Option<String>> {
     let mut stmt = db.conn.prepare(
         "SELECT sleep_id, date(end_time, 'localtime') FROM sleep_sessions_shown
-         ORDER BY end_time DESC",
+         ORDER BY date(end_time, 'localtime') DESC, duration_minutes DESC, end_time DESC",
     )?;
     let rows = stmt.query_map([], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))

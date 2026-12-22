@@ -29,6 +29,23 @@ fn spans_overlap(
     left.0 < right.1 && left.1 > right.0
 }
 
+/// 这份报文里和一条日指标同一个槽位（同设备、同醒来日）的睡眠；同日几段取最长的。
+/// 条目自己没写设备时，睡眠会从摘要里补上序列号，日指标不补，所以缺设备的只比日期。
+fn slot_sleep<'a>(metric: &DailyMetric, sessions: &'a [SleepSession]) -> Option<&'a SleepSession> {
+    sessions
+        .iter()
+        .filter(|session| {
+            (metric.device_id.is_none() || session.device_id == metric.device_id)
+                && session
+                    .end_time
+                    .with_timezone(&chrono::Local)
+                    .date_naive()
+                    .to_string()
+                    == metric.date
+        })
+        .max_by_key(|session| session.duration_minutes)
+}
+
 /// 序列化好的报文和它的校验和。
 ///
 /// 校验和永远针对**未压缩**的 JSON。压缩是存储细节，不该改变「这份报文是什么」
@@ -85,6 +102,28 @@ impl Database {
             }
         }
         Ok(())
+    }
+
+    /// 旧通道的静息心率写在睡眠槽位里。同一天已经留着更长的一段睡眠时，短的那段算出来的
+    /// 静息心率不作数，免得白天误判把夜里的值顶掉。
+    fn resting_hr_from_shorter_sleep(
+        &self,
+        metric: &DailyMetric,
+        sessions: &[SleepSession],
+    ) -> Result<bool> {
+        let Some(own) = slot_sleep(metric, sessions) else {
+            return Ok(false);
+        };
+        Ok(self.conn.query_row(
+            "SELECT EXISTS(
+                SELECT 1 FROM sleep_sessions
+                WHERE sleep_id LIKE 'band:%'
+                  AND COALESCE(device_id, '') = COALESCE(?1, '')
+                  AND date(end_time, 'localtime') = ?2
+                  AND duration_minutes > ?3)",
+            params![own.device_id, metric.date, own.duration_minutes],
+            |row| row.get(0),
+        )?)
     }
 
     /// 覆盖同一条睡眠原始报文之前，如果云端的新报文不再包含原来某段「时间完全不重叠」的
@@ -246,6 +285,15 @@ impl Database {
                 self.conn.execute(
                     "UPDATE sleep_sessions SET raw_record_id = ?1
                      WHERE sleep_id = ?2 AND raw_record_id = ?3",
+                    params![archive_id, sleep_id, existing.id],
+                )?;
+                // 静息心率和睡眠同在一个槽位里：主睡眠挪走时它也跟着走，否则会随旧报文
+                // 一起清掉，当天只剩白天那一小段算出来的值。
+                self.conn.execute(
+                    "UPDATE daily_metrics SET raw_record_id = ?1
+                     WHERE raw_record_id = ?3 AND metric = 'resting_hr'
+                       AND date = (SELECT date(end_time, 'localtime')
+                                   FROM sleep_sessions WHERE sleep_id = ?2)",
                     params![archive_id, sleep_id, existing.id],
                 )?;
             }
@@ -524,8 +572,20 @@ impl Database {
                 let sleep_only_archive = source_key.starts_with(BAND_SLEEP_ARCHIVED_PREFIX);
                 if sleep_only_archive {
                     counts.primary_records = band.sleep_sessions.len() as i64;
+                    let mut accepted = Vec::new();
                     for row in band.sleep_sessions {
-                        let _ = self.insert_sleep_session_checked(&row, Some(raw_record_id))?;
+                        if self.insert_sleep_session_checked(&row, Some(raw_record_id))? {
+                            accepted.push(row);
+                        }
+                    }
+                    // 归档报文只带回它那晚的睡眠和同槽位的静息心率，步数等以新报文为准。
+                    for row in band.daily_metrics {
+                        if row.metric == "resting_hr"
+                            && slot_sleep(&row, &accepted).is_some()
+                            && !self.resting_hr_from_shorter_sleep(&row, &accepted)?
+                        {
+                            self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
+                        }
                     }
                 } else {
                     if band.sleep_sessions.is_empty()
@@ -543,13 +603,18 @@ impl Database {
                     counts.band_heart_rate_records = band.heart_rate_samples.len() as i64;
                     counts.supplemental_daily_records = band.daily_metrics.len() as i64;
                     self.clear_normalized_for_raw(raw_record_id, stream)?;
-                    for row in band.sleep_sessions {
-                        let _ = self.insert_sleep_session_checked(&row, Some(raw_record_id))?;
+                    for row in &band.sleep_sessions {
+                        let _ = self.insert_sleep_session_checked(row, Some(raw_record_id))?;
                     }
                     for row in band.heart_rate_samples {
                         self.insert_metric_sample_with_raw(&row, Some(raw_record_id))?;
                     }
                     for row in band.daily_metrics {
+                        if row.metric == "resting_hr"
+                            && self.resting_hr_from_shorter_sleep(&row, &band.sleep_sessions)?
+                        {
+                            continue;
+                        }
                         self.insert_daily_metric_with_raw(&row, Some(raw_record_id))?;
                     }
                     self.harvest_device_identities(payload)?;

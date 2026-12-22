@@ -230,10 +230,8 @@ pub(super) fn run_sleep_detail(
                 }
             } else {
                 let latest = db
-                    .get_recent_sleep_sessions(1)
-                    .map_err(|error| CallFailure::plain(error.user_message()))?
-                    .into_iter()
-                    .next();
+                    .latest_main_sleep()
+                    .map_err(|error| CallFailure::plain(error.user_message()))?;
                 // The list deliberately omits stages; load the same detail
                 // as an explicit sleepId instead of returning that summary.
                 match latest {

@@ -80,6 +80,9 @@ impl SleepRow {
     }
 }
 
+/// 找主睡眠时往回看几段：一天里的小睡再多也用不到这么多。
+const RECENT_SLEEP_FOR_MAIN: usize = 8;
+
 impl Database {
     /// `pub(crate)`：ai_tasks 的 detailed 导出要附真实阶段片，同一份查询。
     pub(crate) fn load_sleep_stages(&self, sleep_id: &str) -> Result<Vec<SleepStageSlice>> {
@@ -170,6 +173,21 @@ impl Database {
             sessions.push(row?.into_session(Vec::new())?);
         }
         Ok(sessions)
+    }
+
+    /// 最近一个醒来日的主睡眠：同一天有几段时取最长的，和评分趋势、周报、概览同一条规则。
+    /// 不带阶段片。
+    pub fn latest_main_sleep(&self) -> Result<Option<SleepSession>> {
+        let wake_day =
+            |session: &SleepSession| session.end_time.with_timezone(&chrono::Local).date_naive();
+        let recent = self.get_recent_sleep_sessions(RECENT_SLEEP_FOR_MAIN)?;
+        let Some(latest) = recent.iter().map(wake_day).max() else {
+            return Ok(None);
+        };
+        Ok(recent
+            .into_iter()
+            .filter(|session| wake_day(session) == latest)
+            .max_by_key(|session| (session.duration_minutes, session.end_time)))
     }
 
     pub fn get_sleep_detail(&self, sleep_id: &str) -> Result<Option<SleepSession>> {
@@ -500,11 +518,7 @@ impl Database {
         let resting_hr = self.latest_daily_i32("resting_hr")?;
         let hrv = self.latest_metric_f64("hrv")?;
         let (last_updated, coverage, source_scope) = self.overview_metadata()?;
-        let last_sleep_score = self
-            .get_recent_sleep_sessions(1)?
-            .into_iter()
-            .next()
-            .and_then(|sleep| sleep.score);
+        let last_sleep_score = self.latest_main_sleep()?.and_then(|sleep| sleep.score);
         Ok(HealthOverview {
             current_hr,
             resting_hr,
