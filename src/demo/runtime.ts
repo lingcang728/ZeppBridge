@@ -37,6 +37,7 @@ import { createDemoExtras } from './extras';
 import { createDemoOverlays } from './overlays';
 import { createDemoHands } from './hands';
 import { createDemoStrength } from './strengthProgress';
+import { createDemoAgeCube } from './ageCube';
 import { createDemoAlbum } from './album';
 import { createDemoDailyLog } from './dailyLog';
 import { createDemoSleepJournal } from './sleepJournal';
@@ -312,7 +313,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   };
   const extras = createDemoExtras(data);
   Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), createDemoFood(data, (text) => { clipboard = text; }), extras,
-    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data), createDemoStrengthLog(data), {
+    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data), createDemoAgeCube(data), createDemoStrengthLog(data), {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,

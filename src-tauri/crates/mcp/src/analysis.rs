@@ -1,4 +1,4 @@
-//! 四个分析型工具：力量进步、同路线对比、心率区间周分布、两段时间对比。
+//! 五个分析型工具：力量进步、同路线对比、心率区间周分布、两段时间对比、年龄魔方。
 //!
 //! 算法全在 core 的 `insight::analysis`，这里只认参数。都是跨日聚合，任务授权的日期窗裁不出
 //! 诚实的子集（少几场就成了另一条曲线、另一个纪录），所以 task 范围整体拒绝。
@@ -9,11 +9,12 @@ use zeppbridge_core::insight::analysis::strength::{self, StrengthQuery};
 use zeppbridge_core::insight::analysis::{periods, route, zones, DayRange, MAX_DAYS};
 use zeppbridge_core::models::ZeppBridgeError;
 
-pub(super) const ANALYSIS_TOOLS: [&str; 4] = [
+pub(super) const ANALYSIS_TOOLS: [&str; 5] = [
     "get_strength_progress",
     "get_route_comparison",
     "get_heart_rate_zone_weeks",
     "get_period_comparison",
+    "get_body_age",
 ];
 
 macro_rules! payload {
@@ -67,6 +68,7 @@ pub(super) fn run_analysis(db: &Database, name: &str, args: &Value) -> Result<Va
             let window = DayRange::ending(today(), days(args, zones::DEFAULT_DAYS));
             payload!(db.heart_rate_zone_week_report(window).map_err(db_failure)?)
         }
+        "get_body_age" => payload!(db.body_age_answer(today()).map_err(db_failure)?),
         _ => {
             let (a, b) = period_ranges(args).map_err(CallFailure::plain)?;
             payload!(db.compare_periods(a, b).map_err(db_failure)?)
@@ -230,6 +232,17 @@ pub(super) fn analysis_tool_definitions() -> Vec<Value> {
                 },
                 "additionalProperties": false
             }
+        }),
+        json!({
+            "name": "get_body_age",
+            "description": format!(
+                "年龄魔方（Age Cube）：按公开的人群研究，把用户的习惯换算成对应的年龄。六面是睡眠、步数、有氧、力量、最大摄氧量、\
+                 静息心率，factors[].years 正数让年龄变大、负数变小，六面相加就是 differenceYears。range 只含研究本身的不确定度，\
+                 completeness 是数据完整度（0–1）。status 不是 ready 就没有总数：needs_profile 要用户在应用里填出生年月和性别，\
+                 not_enough_data 看每面的 status 和 daysNeeded。bloodTest 是另一种方法（PhenoAge，按血检算），和上面分开看，\
+                 不要相加或取平均。这是人群统计的换算，不是诊断，也不是寿命预测；不要据此给医疗建议。{missing}"
+            ),
+            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
         }),
     ]
 }

@@ -78,6 +78,7 @@ use commands::{
     workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
     workout_import_sources, workout_structure_sample, write_back_workout, year_recap,
 };
+use commands::{blood_test_delete, blood_test_save, body_age_overview, body_age_save_settings};
 use commands::{
     body_entry_add, body_entry_delete, body_weigh_in_hide, body_weigh_in_restore, body_weigh_ins,
     food_barcode_lookup, food_day, food_delete, food_favorite_delete, food_favorite_save,
@@ -1063,6 +1064,10 @@ pub fn run() {
             strength_templates,
             strength_template_save,
             strength_template_delete,
+            body_age_overview,
+            body_age_save_settings,
+            blood_test_save,
+            blood_test_delete,
             card_hand_facts,
             card_hand_lines,
             get_workout_months,

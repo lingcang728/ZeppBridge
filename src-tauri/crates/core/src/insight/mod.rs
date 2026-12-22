@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod analysis;
 pub mod anomaly;
+pub mod body_age;
 pub mod cycle;
 pub mod day_links;
 pub mod deviation;

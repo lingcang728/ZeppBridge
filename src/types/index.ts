@@ -13,3 +13,4 @@ export * from './logbook';
 export * from './rings';
 export * from './strength';
 export * from './trainingPlan';
+export * from './bodyAge';

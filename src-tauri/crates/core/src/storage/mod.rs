@@ -153,6 +153,7 @@ pub mod provenance;
 pub mod write_lock;
 
 mod ai_export;
+pub mod body_age;
 pub mod body_entries;
 mod capability;
 mod devices;

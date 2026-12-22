@@ -135,7 +135,7 @@ fn only_the_declared_writers_write_and_none_of_them_deletes() {
         .find(|tool| tool["name"] == "propose_coach_note")
         .unwrap();
     assert_eq!(propose["annotations"]["destructiveHint"], false);
-    assert_eq!(tools.len(), 34);
+    assert_eq!(tools.len(), 35);
 }
 
 #[test]
@@ -248,7 +248,7 @@ fn a_modern_tools_list_carries_the_required_envelope() {
     assert_eq!(result["resultType"], json!("complete"));
     assert!(result["ttlMs"].as_i64().unwrap() > 0);
     assert_eq!(result["cacheScope"], json!("public"));
-    assert_eq!(result["tools"].as_array().unwrap().len(), 34);
+    assert_eq!(result["tools"].as_array().unwrap().len(), 35);
 }
 
 /// 旧协议的 `prompts/list` 是裸结果，新协议带信封；两边列的是同一份。
@@ -353,7 +353,7 @@ fn argv_parsing_is_fail_closed() {
 /// 映射，这条测试就红。
 #[test]
 fn every_registered_tool_builds_a_data_request() {
-    let minimal_args: [(&str, Value); 34] = [
+    let minimal_args: [(&str, Value); 35] = [
         ("list_workouts", json!({})),
         ("get_workout_insight", json!({"workoutId": "w"})),
         ("get_metric_series", json!({"metrics": ["spo2_odi"]})),
@@ -375,6 +375,7 @@ fn every_registered_tool_builds_a_data_request() {
         ("get_route_comparison", json!({})),
         ("get_heart_rate_zone_weeks", json!({})),
         ("get_period_comparison", json!({})),
+        ("get_body_age", json!({})),
         ("get_training_context", json!({})),
         ("get_athlete_profile", json!({})),
         ("get_training_plan", json!({})),

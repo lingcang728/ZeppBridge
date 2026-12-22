@@ -2,7 +2,7 @@
 
 use super::*;
 
-const TOOLS: [&str; 4] = ANALYSIS_TOOLS;
+const TOOLS: [&str; 5] = ANALYSIS_TOOLS;
 
 fn ok(result: &Value) -> &Value {
     assert_eq!(result["isError"], false, "{}", result["content"][0]["text"]);

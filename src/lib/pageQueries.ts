@@ -6,7 +6,7 @@ import { useTrendRange } from '../composables/useTrendRange';
 import { deviceImageFor } from './deviceImages';
 import { METRICS as BODY_METRICS } from '../views/body/bodyCards';
 import type {
-  DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, NightTrack, Page, SleepSession, StrengthOverview, StressPoint, TrainingBalancePoint, Workout,
+  BodyAgeOverview, DailyHeartRateExtreme, DataHealth, DeviceProfile, HeartRateZoneOptions, HeartRatePoint, HourlySteps, MetricSeries, NightTrack, Page, SleepSession, StrengthOverview, StressPoint, TrainingBalancePoint, Workout,
   WorkoutSeries,
 } from '../types';
 
@@ -69,6 +69,8 @@ export const pageQuery = {
     fetch: () => backend.strengthOverview(days || null),
     deps: WORKOUT_STREAMS,
   }),
+  /* 年龄魔方：六面、设置和血检。改了设置或血检后用 forgetReads('body_age') 作废。 */
+  bodyAge: (): Query<BodyAgeOverview> => ({ key: 'body_age', fetch: () => backend.bodyAgeOverview() }),
   sleepDetail: (sleepId: string): Query<SleepSession | null> => ({
     key: `sleep_detail:${sleepId}`,
     fetch: () => backend.getSleepDetail(sleepId),
@@ -185,6 +187,7 @@ const ROUTES: Array<[RegExp, (match: RegExpMatchArray) => readonly Query<unknown
   [/^\/sleep\/?$/, () => [pageQuery.sleepPage(LIST_PAGE_SIZE)]],
   [/^\/workouts\/?$/, () => [pageQuery.workoutPage(LIST_PAGE_SIZE)]],
   [/^\/health-check\/?$/, healthCheckQueries],
+  [/^\/age-cube\/?$/, () => [pageQuery.bodyAge()]],
 ];
 
 /** 按路径找出那一页首屏的查询（没有登记的页返回空）。 */
