@@ -437,6 +437,28 @@ export const tauriBackend: BridgeBackend = {
     return call<void>('strength_action_save', { input });
   },
 
+  strengthPicker() {
+    return call<import('../../types/strengthLog').StrengthPicker>('strength_picker');
+  },
+  strengthLogDay(date: string) {
+    return call<import('../../types/strengthLog').StrengthLogDay>('strength_log_day', { date });
+  },
+  strengthLogSave(input: import('../../types/strengthLog').StrengthLogInput) {
+    return call<import('../../types/strengthLog').StrengthLog>('strength_log_save', { input });
+  },
+  strengthLogDelete(id: number) {
+    return call<boolean>('strength_log_delete', { id });
+  },
+  strengthTemplates() {
+    return call<import('../../types/strengthLog').StrengthTemplate[]>('strength_templates');
+  },
+  strengthTemplateSave(id: number | null, name: string, exercises: import('../../types/strengthLog').StrengthTemplateExercise[]) {
+    return call<number>('strength_template_save', { id, name, exercises });
+  },
+  strengthTemplateDelete(id: number) {
+    return call<boolean>('strength_template_delete', { id });
+  },
+
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null) {
     return call<Workout>('set_workout_type_override', {
       workoutId,

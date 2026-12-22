@@ -41,8 +41,30 @@ const lighter = (workout: Workout, kg: number): number => {
 /** 偶尔一场只有汇总、没有逐组记录（真实数据里也有）：界面如实说没有。 */
 const withoutSets = (workout: Workout): boolean => Math.floor(Date.parse(workout.start_time) / 604_800_000) % 11 === 5;
 
+/** 手工录入的组（demo/strengthLog.ts 写）：记到哪条运动上，哪条的明细就是这些组。 */
+export const loggedStrength = new Map<string, StrengthSetRow[]>();
+
+const loggedDetail = (sets: StrengthSetRow[]): StrengthWorkoutDetail => {
+  const groups: StrengthWorkoutDetail['exercise_groups'] = [];
+  for (const set of sets) {
+    const last = groups[groups.length - 1];
+    if (last?.action_code === set.action_code) { last.sets += 1; last.total_reps += set.reps; continue; }
+    groups.push({ action_code: set.action_code, exercise_key: set.exercise_key ?? null, muscle_group: set.muscle_group ?? null, sets: 1, total_reps: set.reps,
+      exercise_name: set.exercise_name ?? null, secondary_muscle_groups: set.secondary_muscle_groups ?? [] });
+  }
+  const weighted = sets.filter((set) => set.weight_kg != null);
+  return {
+    total_sets: sets.length,
+    total_reps: sets.reduce((sum, set) => sum + set.reps, 0),
+    total_volume_kg: weighted.length ? Math.round(weighted.reduce((sum, set) => sum + set.weight_kg! * set.reps, 0) * 10) / 10 : null,
+    rest_seconds: null, sets, exercise_groups: groups,
+  };
+};
+
 /** 某一场演示力量训练的逐组明细（和 WorkoutSeries.strength 同形）。 */
 export const demoStrengthDetail = (workout: Workout): StrengthWorkoutDetail => {
+  const logged = loggedStrength.get(workout.workout_id);
+  if (logged) return loggedDetail(logged);
   const detail = wholeDetail(workout);
   return withoutSets(workout) ? { ...detail, sets: [], total_volume_kg: null } : detail;
 };
