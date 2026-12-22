@@ -142,6 +142,7 @@ pub mod coverage;
 
 pub mod life_events;
 pub mod logbook;
+pub mod recap;
 pub mod rings;
 
 mod migrations;

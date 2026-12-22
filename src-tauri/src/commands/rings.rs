@@ -4,6 +4,7 @@
 use super::spawn_independent_read;
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
+use zeppbridge_core::storage::recap::YearRecap;
 use zeppbridge_core::storage::rings::AnnualRings;
 
 /// 分享图的上限（PNG）。
@@ -13,6 +14,15 @@ const PNG_MAGIC: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 #[tauri::command]
 pub async fn annual_rings(state: tauri::State<'_, AppState>) -> Result<AnnualRings, AppError> {
     spawn_independent_read(state.data_dir.clone(), |db| db.annual_rings()).await
+}
+
+/// 一年的回顾；那一年没有任何数据时是 `null`。
+#[tauri::command]
+pub async fn year_recap(
+    state: tauri::State<'_, AppState>,
+    year: i32,
+) -> Result<Option<YearRecap>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| db.year_recap(year)).await
 }
 
 /// 文件名里不能有的字符去掉；空了就用默认名。

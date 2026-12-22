@@ -313,7 +313,7 @@ pub(crate) use logbook::{
 };
 
 mod rings;
-pub(crate) use rings::{annual_rings, rings_save_image};
+pub(crate) use rings::{annual_rings, rings_save_image, year_recap};
 
 mod life_events;
 pub(crate) use life_events::{delete_life_event, list_life_events, save_life_event};

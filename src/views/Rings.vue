@@ -10,8 +10,10 @@
  */
 import { computed, onActivated, onMounted, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import PageHeader from '../components/PageHeader.vue';
+import { recapMessages } from '../components/recap/recap.i18n';
+import { useMessages } from '../i18n';
 import TreeRings from '../components/rings/TreeRings.vue';
 import { defaultRingYear } from '../lib/rings/selection';
 import { useRingsText } from '../components/rings/rings.i18n';
@@ -30,6 +32,7 @@ import { useAnnualRings } from '../composables/useAnnualRings';
 
 defineOptions({ name: 'Rings' });
 const t = useRingsText();
+const recapText = useMessages(recapMessages);
 const j = useJournalText();
 const route = useRoute();
 const router = useRouter();
@@ -125,6 +128,7 @@ useSectionTour('journal');
     <PageHeader title-id="rings-title" :title="t.title" :intro="t.intro">
       <div v-if="year" class="rings-actions">
         <AskAiButton ref="askButton" direct :label="String(year.year)" @activate="askAi" />
+        <RouterLink class="pill-button quiet" :to="{ path: '/recap', query: { year: String(year.year) } }">{{ recapText.name }}</RouterLink>
         <span v-if="savedPath" class="saved">{{ t.saved }}</span>
         <button v-if="savedPath" type="button" class="pill-button quiet" @click="reveal">{{ t.openFolder }}</button>
         <button v-else type="button" class="pill-button" :disabled="saving" @click="share">{{ saving ? t.drawing : t.share }}</button>

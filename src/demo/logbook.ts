@@ -2,6 +2,7 @@
 import type { DemoData } from './dataset';
 import type { DemoHandler } from './operations';
 import { at, dayKey, iso } from './rng';
+import { demoYearRecap } from './recap';
 import { demoAnnualRings } from './rings';
 import { demoText } from './texts';
 import type {
@@ -88,6 +89,7 @@ export const createDemoLogbook = (data: DemoData): Record<string, DemoHandler> =
     race_save: a => { const [next, id] = upsert(races, a.input as RaceInput); races = next; return id; },
     race_delete: a => { races = races.filter(r => r.id !== Number(a.id)); },
     personal_records: () => records(),
+    year_recap: (args: Record<string, unknown>) => demoYearRecap(data, Number(args.year)),
     annual_rings: () => demoAnnualRings(
       data,
       races.filter(r => r.result_seconds !== null).map(r => ({ name: r.name, date: r.race_date, seconds: r.result_seconds! })),

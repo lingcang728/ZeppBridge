@@ -50,6 +50,8 @@ const routes = [
   { path: '/journal', redirect: { path: '/workouts', query: { zoom: 'year' } } },
   // 年轮年度回顾（批次 7）：一年一圈年轮、一次运动一颗星。
   { path: '/rings', name: 'Rings', component: () => import('../views/Rings.vue') },
+  // 年度回顾：一叠牌翻完，拼成一张能分享的整图。
+  { path: '/recap', name: 'YearRecap', component: () => import('../views/YearRecap.vue') },
   {
     path: '/body',
     name: 'BodyStatus',

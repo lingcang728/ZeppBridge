@@ -27,6 +27,7 @@ import SuggestCards from '../components/overview/SuggestCards.vue';
 import SuggestChip from '../components/overview/SuggestChip.vue';
 import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
 import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
+import RecapInvite from '../components/recap/RecapInvite.vue';
 import '../components/overview/panels.css';
 import { useDevices } from '../composables/useDevices';
 import { useSyncController } from '../composables/useSyncController';
@@ -490,6 +491,8 @@ useSectionTour('home');
     <!-- 补拉入口（3.0.4）：本机不满一年时就地问一句，不只藏在设置页深处。说过「先不用」就不再出现。 -->
     <BackfillOffer place="overview" :start="addDays(dayKey(), -364)" class="overview-backfill" />
     <OfficialOnlyNote topic="overview" :empty="officialCameBackEmpty" />
+    <!-- 年度回顾只在年底年初出现，自己点开看。 -->
+    <RecapInvite />
 
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>

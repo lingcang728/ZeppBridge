@@ -398,6 +398,8 @@ export interface BridgeBackend {
   personalRecords(): Promise<import('../../types/logbook').PersonalRecords>;
   /** 年轮年度回顾：从有数据的第一年到今年，每年一圈。 */
   annualRings(): Promise<import('../../types/rings').AnnualRings>;
+  /** 年度回顾：一年的运动、地点、作息汇总；那一年没有数据是 null。 */
+  yearRecap(year: number): Promise<import('../../types/recap').YearRecap | null>;
   /** 把画好的年轮 PNG 存到「图片\ZeppBridge」，返回完整路径。 */
   ringsSaveImage(fileStem: string, png: number[]): Promise<string>;
   trainingPlanState(): Promise<TrainingPlanState>;

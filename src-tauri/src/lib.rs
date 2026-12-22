@@ -76,7 +76,7 @@ use commands::{
     workout_feedback_adjusted, workout_feedback_dismiss, workout_feedback_get,
     workout_feedback_prompt, workout_feedback_save, workout_feedback_snooze,
     workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
-    workout_import_sources, workout_structure_sample, write_back_workout,
+    workout_import_sources, workout_structure_sample, write_back_workout, year_recap,
 };
 use commands::{
     body_entry_add, body_entry_delete, body_weigh_in_hide, body_weigh_in_restore, body_weigh_ins,
@@ -938,6 +938,7 @@ pub fn run() {
             race_delete,
             personal_records,
             annual_rings,
+            year_recap,
             rings_save_image,
             ai_task_list,
             ai_task_get,

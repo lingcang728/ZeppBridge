@@ -211,6 +211,7 @@ export const tauriBackend: BridgeBackend = {
   raceDelete(id) { return call<void>('race_delete', { id }); },
   personalRecords() { return call('personal_records'); },
   annualRings() { return call('annual_rings'); },
+  yearRecap(year) { return call('year_recap', { year }); },
   ringsSaveImage(fileStem, png) { return call('rings_save_image', { fileStem, png }); },
   trainingPlanState() { return call<TrainingPlanState>('training_plan_state'); },
   trainingPlanSaveDraft(document, pasted) { return call<string>('training_plan_save_draft', { document, pasted }); },

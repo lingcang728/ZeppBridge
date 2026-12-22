@@ -1,0 +1,15 @@
+/* 年度回顾的牌：一张一个平涂底色，深浅主题下都一样——它们是牌，也是分享图。 */
+.recap-card { --card-bg: #15171c; --card-ink: #f6f4ef; --card-accent: #e9a95c; }
+.recap-card.is-cover { --card-bg: #15171c; }
+.recap-card.is-places { --card-bg: #0f2f38; --card-accent: #ffc65c; }
+.recap-card.is-numbers { --card-bg: #f1e7d3; --card-ink: #1d1a14; }
+.recap-card.is-days { --card-bg: #15171c; }
+.recap-card.is-records { --card-bg: #7a2331; }
+.recap-card.is-body { --card-bg: #26316b; }
+.recap-card.is-part { --card-bg: #f2a550; --card-ink: #24170a; }
+.recap-card.is-part.part-morning { --card-bg: #f4cf62; }
+.recap-card.is-part.part-noon { --card-bg: #8ccbe8; --card-ink: #0c2230; }
+.recap-card.is-part.part-evening { --card-bg: #cf5f43; --card-ink: #fff4ea; }
+.recap-card.is-part.part-night { --card-bg: #2c2a5e; --card-ink: #f3f0ff; }
+.recap-card.is-part.part-midnight { --card-bg: #14162e; --card-ink: #e6e9ff; }
+.recap-back { background: #15171c; color: #e9a95c; }
