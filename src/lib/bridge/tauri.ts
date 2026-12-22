@@ -77,6 +77,9 @@ import type {
   StrengthActionLocal,
   StrengthCatalogResult,
   StrengthOverview,
+  BodyAgeOverview,
+  BodyAgeSettings,
+  LabValues,
 } from '../../types';
 
 type UnknownRecord = Record<string, unknown>;
@@ -435,6 +438,22 @@ export const tauriBackend: BridgeBackend = {
 
   strengthActionSave(input: StrengthActionLocal) {
     return call<void>('strength_action_save', { input });
+  },
+
+  bodyAgeOverview() {
+    return call<BodyAgeOverview>('body_age_overview');
+  },
+
+  bodyAgeSaveSettings(settings: BodyAgeSettings) {
+    return call<void>('body_age_save_settings', { settings });
+  },
+
+  bloodTestSave(drawnOn: string, values: LabValues) {
+    return call<void>('blood_test_save', { drawnOn, values });
+  },
+
+  bloodTestDelete(id: number) {
+    return call<boolean>('blood_test_delete', { id });
   },
 
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null) {

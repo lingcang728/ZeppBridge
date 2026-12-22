@@ -53,6 +53,9 @@ import type {
   StrengthActionLocal,
   StrengthCatalogResult,
   StrengthOverview,
+  BodyAgeOverview,
+  BodyAgeSettings,
+  LabValues,
 } from '../../types';
 
 export type UnlistenFn = () => void;
@@ -488,6 +491,13 @@ export interface BridgeBackend {
   strengthOverview(days: number | null): Promise<StrengthOverview>;
   /** 存一个动作的本地名 / 归并 / 肌群修正；三项都空就是去掉。 */
   strengthActionSave(input: StrengthActionLocal): Promise<void>;
+  /** 年龄魔方：六面、设置和血检一次给齐。 */
+  bodyAgeOverview(): Promise<BodyAgeOverview>;
+  /** 存设置，并从今天起按新设置重算。 */
+  bodyAgeSaveSettings(settings: BodyAgeSettings): Promise<void>;
+  /** 记一次血检；同一天已经有就改那一次。 */
+  bloodTestSave(drawnOn: string, values: LabValues): Promise<void>;
+  bloodTestDelete(id: number): Promise<boolean>;
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null): Promise<Workout>;
   editWorkouts(workoutIds: string[], changeType: boolean, workoutType: string | null, hidden: boolean | null): Promise<{ id: string; changed: number }>;
   undoWorkoutEdit(id: string): Promise<number>;

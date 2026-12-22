@@ -50,6 +50,8 @@ const routes = [
   { path: '/journal', redirect: { path: '/workouts', query: { zoom: 'year' } } },
   // 年轮年度回顾（批次 7）：一年一圈年轮、一次运动一颗星。
   { path: '/rings', name: 'Rings', component: () => import('../views/Rings.vue') },
+  // 年龄魔方：把平时的习惯换算成对应的年龄，另有血检年龄。
+  { path: '/age-cube', name: 'AgeCube', component: () => import('../views/AgeCube.vue') },
   {
     path: '/body',
     name: 'BodyStatus',
