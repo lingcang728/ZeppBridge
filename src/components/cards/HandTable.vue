@@ -62,11 +62,22 @@ const face = (card: HandCard) => faces.value.get(card.id)!;
 /* ---------- 版式：主牌一道微拱的扇面，候补一排小牌 ---------- */
 /** 候补那一叠的牌宽：和主牌比例固定，不跟着候补张数变窄。 */
 const BENCH_W = 96;
-const mainW = computed(() => {
+/** 牌面上的字要看得清，牌不能窄过这个数：一行排不下就分成几行（概览「长期」那一栏很窄）。 */
+const READABLE_W = 98;
+const layout = computed(() => {
   const n = Math.max(1, hand.value.cards.length);
   const room = stageBox.value.width - (props.showBench ? BENCH_W + 32 : 0);
-  const fit = (room - GAP * (n - 1)) / n;
-  return Math.max(72, Math.floor(Math.min(140, fit)));
+  let perRow = n;
+  const fit = () => (room - GAP * (perRow - 1)) / perRow;
+  for (let rows = 2; fit() < READABLE_W && perRow > 2; rows += 1) perRow = Math.max(2, Math.ceil(n / rows));
+  return { perRow, width: Math.max(72, Math.floor(Math.min(140, fit()))) };
+});
+const mainW = computed(() => layout.value.width);
+/** 分行时把行宽收到正好放下 `perRow` 张，免得多挤一张上来、剩一张落单。 */
+const rowStyle = computed(() => {
+  const { perRow, width } = layout.value;
+  const wrapped = perRow < hand.value.cards.length;
+  return { '--card-w': `${width}px`, ...(wrapped ? { maxWidth: `${perRow * width + GAP * (perRow - 1) + 18}px`, marginInline: 'auto' } : {}) };
 });
 /** 候补每张往下错开多少（露出上沿的图标和名字）；张数多时压紧，整叠和主牌差不多高，
  *  不把牌桌撑高（撑高了主牌上下各空出一大截）。 */
@@ -76,11 +87,14 @@ const benchStep = computed(() => {
   const room = mainW.value * 1.4 + 24 - BENCH_W * 1.4;
   return Math.max(16, Math.min(34, room / (n - 1)));
 });
-const fanStyle = (i: number): Record<string, string> => {
-  const n = hand.value.cards.length;
+const fanStyle = (index: number): Record<string, string> => {
+  // 分行时每行各自是一道扇面。
+  const { perRow } = layout.value;
+  const total = hand.value.cards.length;
+  const n = Math.min(perRow, total - Math.floor(index / perRow) * perRow);
   if (reducedMotion() || n < 3) return {};
   const mid = (n - 1) / 2;
-  const off = (i - mid) / mid;
+  const off = (index % perRow - mid) / mid;
   const sag = Math.min(24, 6 + n * 2.5);
   return { transform: `translateY(${(off * off * sag - sag / 2).toFixed(1)}px) rotate(${(off * Math.min(5, 24 / n)).toFixed(2)}deg)` };
 };
@@ -337,7 +351,7 @@ defineExpose({ close: (_options: { quiet?: boolean } = {}) => close(false), isCl
 <template>
   <div :class="['hand-table', { closing, swapping: showBench }]" role="group" :aria-label="title">
     <div ref="stage" :class="['hand-stage', { 'drop-bench': target === 'bench' }]">
-      <div class="hand-row" :style="{ '--card-w': `${mainW}px` }">
+      <div class="hand-row" :style="rowStyle">
         <span v-for="(card, i) in hand.cards" :key="card.id" :class="['hslot', { 'is-target': target === card.id, 'is-fresh': fresh === card.id }]" :style="fanStyle(i)">
           <PlayingCard kind="day" :data-card-id="card.id" :top="face(card).top" :title="face(card).title" :value="face(card).value" :note="face(card).aside"
             :sketch="face(card).sketch" :icon="face(card).icon" :tint="face(card).tint" :corner="card.date.slice(8).replace(/^0/, '')"
