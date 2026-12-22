@@ -77,6 +77,7 @@ use commands::{
     workout_feedback_toast_due, workout_feedback_toast_show, workout_feel_get, workout_feel_save,
     workout_import_sources, workout_structure_sample, write_back_workout,
 };
+use commands::{blood_test_delete, blood_test_save, body_age_overview, body_age_save_settings};
 use commands::{
     body_entry_add, body_entry_delete, body_weigh_in_hide, body_weigh_in_restore, body_weigh_ins,
     xunji_forget_key, xunji_save_key, xunji_state,
@@ -1016,6 +1017,10 @@ pub fn run() {
             suggestion_cards,
             strength_overview,
             strength_action_save,
+            body_age_overview,
+            body_age_save_settings,
+            blood_test_save,
+            blood_test_delete,
             card_hand_facts,
             card_hand_lines,
             get_workout_months,

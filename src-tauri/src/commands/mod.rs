@@ -316,6 +316,10 @@ pub(crate) use life_events::{delete_life_event, list_life_events, save_life_even
 
 mod strength;
 pub(crate) use strength::{strength_action_save, strength_overview};
+mod body_age;
+pub(crate) use body_age::{
+    blood_test_delete, blood_test_save, body_age_overview, body_age_save_settings,
+};
 mod suggest;
 pub(crate) use suggest::{card_hand_facts, card_hand_lines, suggestion_cards};
 mod album;

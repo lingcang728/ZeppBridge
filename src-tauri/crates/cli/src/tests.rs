@@ -279,6 +279,7 @@ fn analyze_arguments_are_checked_before_any_library_is_opened() {
         (query.muscle_group.as_deref(), query.days, query.limit),
         (Some("back"), 84, Some(3))
     );
+    assert!(matches!(ask(&["age", "--json"]), Ok(Analysis::Age)));
     for wrong in [
         &[][..],
         &["nothing"],
@@ -287,6 +288,7 @@ fn analyze_arguments_are_checked_before_any_library_is_opened() {
         &["strength", "--days", "0"],
         &["route", "--limit", "40"],
         &["zones", "--workout", "1"],
+        &["age", "--days", "30"],
         &["compare", "--from", "2026-01-01"],
         &["compare", "--from", "2026-02-01", "--to", "2026-01-01"],
         &["compare", "--from", "2026-03-01", "--to", "2026-03-20"],

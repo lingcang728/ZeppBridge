@@ -1,21 +1,24 @@
-//! `analyze` 子命令：力量进步、同路线对比、心率区间周分布、两段时间对比。
-//! 和 MCP 的四个分析型工具读同一份（core 的 `insight::analysis`），只读库、不联网。
+//! `analyze` 子命令：力量进步、同路线对比、心率区间周分布、两段时间对比、年龄魔方。
+//! 和 MCP 的五个分析型工具读同一份（core 的 `insight::analysis`），只读库、不联网。
 
 use super::*;
 use chrono::NaiveDate;
 use serde_json::{json, Value};
 use zeppbridge_core::decoder::strength::STRENGTH_MUSCLE_GROUPS;
+use zeppbridge_core::insight::analysis::body_age::BodyAgeAnswer;
 use zeppbridge_core::insight::analysis::strength::{self, StrengthQuery, StrengthReport};
 use zeppbridge_core::insight::analysis::{periods, route, zones, DayRange, MAX_DAYS};
 use zeppbridge_core::storage::metric_prefs::apply_exclusions;
 
-const USAGE: &str = "Use: analyze strength | analyze route | analyze zones | analyze compare";
+const USAGE: &str =
+    "Use: analyze strength | analyze route | analyze zones | analyze compare | analyze age";
 
 pub(super) enum Analysis {
     Strength(StrengthQuery),
     Route(Option<String>, DayRange, usize),
     Zones(DayRange),
     Compare(DayRange, DayRange),
+    Age,
 }
 
 pub(super) fn cmd_analyze(args: &[String]) -> u8 {
@@ -52,6 +55,7 @@ pub(super) fn parse(args: &[String], today: NaiveDate) -> Result<Analysis, Strin
         "route" => &["workout", "days", "limit", "json"],
         "zones" => &["days", "json"],
         "compare" => &["days", "from", "to", "with-from", "with-to", "json"],
+        "age" => &["json"],
         _ => return Err(USAGE.into()),
     };
     let flags = Flags::parse(&args[1..])?;
@@ -103,6 +107,7 @@ pub(super) fn parse(args: &[String], today: NaiveDate) -> Result<Analysis, Strin
             today,
             days(zones::DEFAULT_DAYS)?,
         ))),
+        "age" => Ok(Analysis::Age),
         _ => {
             let a = range(&flags, "from", "to")?;
             let b = range(&flags, "with-from", "with-to")?;
@@ -162,6 +167,16 @@ macro_rules! to_json {
     ($report:expr) => {
         serde_json::to_value($report)
             .map_err(|error| ZeppBridgeError::ParseError(error.to_string()))
+    };
+}
+
+/// 枚举在 JSON 里的名字。
+macro_rules! json_name {
+    ($value:expr) => {
+        serde_json::to_value($value)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_string))
+            .unwrap_or_default()
     };
 }
 
@@ -240,7 +255,42 @@ fn run(db: &Database, analysis: &Analysis) -> Output {
             }));
             Ok((to_json!(&report)?, lines.join("\n")))
         }
+        Analysis::Age => {
+            let answer = db.body_age_answer(Local::now().date_naive())?;
+            let human = age_text(&answer);
+            Ok((to_json!(&answer)?, human))
+        }
     }
+}
+
+fn age_text(answer: &BodyAgeAnswer) -> String {
+    let report = &answer.report;
+    let signed = |years: Option<f64>| years.map_or("-".to_string(), |years| format!("{years:+.1}"));
+    let mut lines = vec![match (report.estimated_age, report.actual_age, report.range) {
+        (Some(age), Some(actual), Some((low, high))) => format!(
+            "Age Cube {age:.0} (actual {actual:.0}, range {low:.0}-{high:.0}, data {:.0}% complete)",
+            report.completeness * 100.0
+        ),
+        _ => format!("No estimate: {}", json_name!(&report.status)),
+    }];
+    lines.extend(report.factors.iter().map(|face| {
+        format!(
+            "{}: {} years, {} days, {}",
+            json_name!(&face.factor),
+            signed(face.years),
+            face.days_used,
+            json_name!(&face.status)
+        )
+    }));
+    if let Some(test) = &answer.blood_test {
+        lines.push(format!(
+            "Blood-test age (PhenoAge, {}): {}",
+            test.drawn_on,
+            test.blood_age
+                .map_or("-".to_string(), |age| format!("{age:.0}"))
+        ));
+    }
+    lines.join("\n")
 }
 
 fn strength_text(report: &StrengthReport) -> String {

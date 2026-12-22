@@ -150,13 +150,17 @@ zeppbridge-cli analyze strength --muscle back --days 180 --json      # 力量进
 zeppbridge-cli analyze route --workout <id> --json                   # 同一条路线的历次
 zeppbridge-cli analyze zones --days 84 --json                        # 每周在各心率区间的时间
 zeppbridge-cli analyze compare --from 2026-03-01 --to 2026-03-31 --json   # 两段时间，默认和前面同样长的一段比
+zeppbridge-cli analyze age --json                                    # 年龄魔方：六面各多少岁、缺什么
 ```
 
-只读、不联网，和 MCP 的四个分析型工具是同一份结果。`--json` 里每项指标都有来源（哪张表、官方 / 高级 /
+只读、不联网，和 MCP 的五个分析型工具是同一份结果。`--json` 里每项指标都有来源（哪张表、官方 / 高级 /
 导入各多少）、单位、时间窗和覆盖（该有几个、实际有几个）。比不出来不算失败：照常以 `0` 退出，`reason`
 写明原因，如 `no_same_route`、`zone_model_not_chosen`、`low_coverage`、`outside_library`。`--days` 最多
 3650；`compare` 的 `--days` 是到昨天为止的 N 天和它前面的 N 天，`--with-from` / `--with-to` 指定拿来比的
 那段。用户关掉「参与分析」的指标会从结果里去掉。
+
+`analyze age` 要先在应用里填出生年月和性别；没填或数据不够时，`status` 写明为什么没有数字。算法、出处和局限见
+[年龄魔方与血检年龄](body-age.zh-CN.md)。
 
 ### 心率区间
 
@@ -405,7 +409,7 @@ mcp_servers:
 - 整库视角的工具整体拒绝：`list_available_metrics`、`list_life_events`、`get_data_health`、
   `get_baselines`。
 - 分析型工具整体拒绝：`get_strength_progress`、`get_route_comparison`、
-  `get_heart_rate_zone_weeks`、`get_period_comparison`。裁到授权的那几天就是另一条曲线、另一个纪录了。
+  `get_heart_rate_zone_weeks`、`get_period_comparison`、`get_body_age`。裁到授权的那几天就是另一条曲线、另一个纪录了。
 - 教练工具、所有写工具和两个动作整体拒绝。
 
 没选运动的任务（「最近 N 天」）窗口截止到今天，和导出一致。多个任务同时开放时按并集放行。
@@ -437,6 +441,7 @@ mcp_servers:
 | `get_route_comparison` | 同一条路线的历次：用时、距离、配速、平均心率、负荷，锚点对上一次和其余几次的中位数与范围；规则在 `rule`，不返回坐标 |
 | `get_heart_rate_zone_weeks` | 每周在五个心率区间里各多少秒，用的是用户在应用里选的模型；没选就回 `reason`，不替用户挑 |
 | `get_period_comparison` | 两段时间对比：运动合计（按每周比）和睡眠、恢复、活动的按日均值；两边都给覆盖，数据不够就不给变化并写明原因 |
+| `get_body_age` | 年龄魔方：按人群研究把习惯换算成对应的年龄。六面（`factors`）的岁数相加就是 `differenceYears`，另有估算范围、数据完整度和每面缺什么；`status` 不是 `ready` 就没有数字。最近一次血检年龄（PhenoAge）在 `bloodTest`，是另一种方法。不是诊断，见[算法与出处](body-age.zh-CN.md) |
 | `get_training_context` | 近期训练与恢复一次给齐（默认 28 天，最多 90）：按本地日对齐的每日表（准备度、静息心率及基线——有准备度的日子取准备度的 `sleepRHR`（与 Zepp App、手表一致），否则取睡眠汇总的 `rhr`，都不是睡眠期间的平均心率——睡眠 HRV 及基线、压力、每日负荷、步数、睡眠与小睡）、每次运动摘要（配速 s/km、心率区间秒数、负荷、训练效果、手表 RPE 和用户自己的 `userRpe` 与酸痛部位）、距上次运动几天、已生效的计划和生活事件（`epoch: true` 是起了名的纪元，如「备战首马」） |
 | `get_athlete_profile` | 最大心率（手表自报 / 近一年实测）、静息心率（准备度的 `sleepRHR`，没有时用睡眠汇总的 `rhr`）、手表的心率区间、乳酸阈值、VO₂max（手表估算）、身高体重、近 90 天跑步、用户写给 AI 的背景、教练笔记（`coachNotes`）和用户的履历（`journal`：本机算的 5K / 10K / 半马 / 全马 PB、还没好和最近好的伤病、带 A/B/C 优先级的将来比赛与比赛成绩、还在穿的跑鞋与里程、纪元） |
 | `get_training_plan` | 训练计划账本：已生效的计划、每个 7 天窗口的送达状态、未发的草稿、是否允许 AI 直接发布 |
