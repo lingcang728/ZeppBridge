@@ -126,7 +126,7 @@ const isToday = computed(() => props.date === dayKey());
     <DrinkList :drinks="today" caffeine @remove="remove" />
 
     <footer>
-      <p>{{ isToday ? t.dayTotal : t.caffeine }} <strong>{{ formatNumber(total) }} mg</strong></p>
+      <p>{{ isToday ? t.dayTotal : t.caffeine }} <strong>{{ formatNumber(total) }} mg</strong><span class="adding"> + {{ formatNumber(mg) }} mg</span></p>
       <span v-if="error" class="bad" role="alert">{{ error }}</span>
       <button type="button" class="button primary" :disabled="saving" @click="save">{{ t.save }}</button>
     </footer>
@@ -159,5 +159,6 @@ const isToday = computed(() => props.date === dayKey());
 footer { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 footer p { margin: 0; color: var(--muted); }
 footer strong { color: var(--tone); font-variant-numeric: tabular-nums; }
+.adding { color: var(--subtle); font-variant-numeric: tabular-nums; }
 .bad { color: var(--danger); font-size: var(--fs-sm); }
 </style>

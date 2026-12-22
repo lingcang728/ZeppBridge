@@ -5,7 +5,6 @@ import { useDailyText } from '../today/daily/daily.i18n';
 import { useRevisionReload } from '../../composables/useRevisionReload';
 import { dayKey } from '../../lib/aiTask/bridgeScale';
 import { backend, isDesktop } from '../../lib/bridge';
-import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { formatDate, formatNumber } from '../../lib/format';
 import { metricColor } from '../../lib/metricTone';
 import type { EffortReport } from '../../types/dailyLog';
@@ -23,7 +22,6 @@ const ready = computed(() => Boolean(report.value?.days.some((day) => day.percen
 /* 没练过、也没有心率可算的人不占位置；练过但天数不够的说还差几天。 */
 const shown = computed(() => Boolean(report.value && !report.value.no_heart_rate_basis && report.value.training_days));
 const last = computed(() => report.value?.days[report.value.days.length - 1]);
-const weekday = computed(() => displayDateTimeFormatter({ weekday: 'narrow' }));
 </script>
 
 <template>
@@ -35,7 +33,7 @@ const weekday = computed(() => displayDateTimeFormatter({ weekday: 'narrow' }));
     <ol v-if="ready">
       <li v-for="day in report.days" :key="day.date" :class="{ now: day.date === dayKey() }" :title="`${formatDate(day.date, 'auto')} · ${formatNumber(day.percent ?? 0)}%`">
         <span aria-hidden="true"><i :style="{ height: `${day.percent}%` }" /></span>
-        <small aria-hidden="true">{{ weekday.format(parseDisplayDate(day.date)) }}</small>
+        <small aria-hidden="true">{{ Number(day.date.slice(8)) }}</small>
         <span class="sr-only">{{ formatDate(day.date, 'auto') }} {{ formatNumber(day.percent ?? 0) }}%</span>
       </li>
     </ol>

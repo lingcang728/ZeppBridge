@@ -45,7 +45,7 @@ const links = computed(() => data.value?.links ?? []);
             <span v-for="outcome in clearOnes(link)" :key="outcome.metric" :class="good(outcome) ? 'good' : 'bad-way'">
               <small>{{ t.outcomes[outcome.metric] }}</small>
               <b>{{ signed(outcome.delta) }}<em v-if="UNIT[outcome.metric]"> {{ UNIT[outcome.metric] }}</em></b>
-              <small>{{ signed(outcome.low) }} – {{ signed(outcome.high) }}</small>
+              <small>{{ t.range(signed(outcome.low), signed(outcome.high)) }}</small>
             </span>
           </div>
           <span v-else class="none">{{ link.outcomes.length ? t.noDifference : t.needDays(data.min_days) }}</span>

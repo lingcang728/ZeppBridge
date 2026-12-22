@@ -8,7 +8,7 @@ import { formatMetric } from '../../lib/format';
 import { defineMessages, useMessages } from '../../i18n';
 
 export type BodyWeekFigure = { key: string; label: string; unit?: string; values: number[]; color: string };
-defineProps<{ to: string; title: string; figures: BodyWeekFigure[]; /** 代替「近 7 天均值」的一句话（还没同步、要连高级数据）。 */ note?: string | null }>();
+defineProps<{ to: string; title: string; figures: BodyWeekFigure[]; /** 代替「近 7 天均值」的一句话（还没同步、要连高级数据）。 */ caption?: string | null }>();
 const messages = defineMessages(
   { span: '近 7 天均值' },
   { span: '7-day average' },
@@ -24,7 +24,7 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
   <RouterLink class="body-week tone-card" data-morph-card :to="to">
     <span class="bw-head">
       <GlyphTile name="recovery" :size="34" /><strong>{{ title }}</strong>
-      <small>{{ note ?? t.span }}</small><GlyphTile class="bw-go" name="chevron-right" :size="16" />
+      <small>{{ caption ?? t.span }}</small><GlyphTile class="bw-go" name="chevron-right" :size="16" />
     </span>
     <span class="bw-figures">
       <span v-for="figure in figures" :key="figure.key" class="bw-figure" :style="{ '--dot': figure.color }">
@@ -36,17 +36,19 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
 </template>
 
 <style scoped>
-.body-week { --tone: var(--sleep-rem); display: grid; align-content: space-between; gap: 16px; padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
+.body-week { container: body-week / inline-size; --tone: var(--sleep-rem); display: grid; align-content: space-between; gap: 16px; padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
 .body-week:hover { translate: 0 -2px; }
 .body-week:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .bw-head strong { flex: 1 1 auto; min-width: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
 .bw-head small { color: var(--muted); font-size: var(--fs-sm); }
 .bw-go { opacity: .7; }
-.bw-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.bw-figure { display: grid; align-content: space-between; justify-items: center; gap: 6px; min-width: 0; padding: 0 6px; text-align: center; }
+/* 列宽跟着名字走：长词（西语的 Recuperación）占宽一点，不在词中间断开。 */
+.bw-figures { display: flex; margin: 0 -6px; }
+.bw-figure { display: grid; align-content: space-between; justify-items: center; gap: 6px; flex: 1 1 auto; padding: 0 6px; text-align: center; }
 .bw-figure + .bw-figure { border-left: 1px solid var(--mat-line); }
-.bw-figure small { color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.bw-figure small { color: var(--muted); font-size: var(--fs-sm); }
+@container body-week (max-width: 330px) { .bw-figure small { font-size: var(--fs-xs); } .bw-figure i { width: 6px; height: 6px; margin-right: 4px; } }
 .bw-figure i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 1px; }
 .bw-figure b { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .bw-figure em { margin-left: 2px; color: var(--muted); font-size: var(--fs-sm); font-style: normal; font-weight: 500; }

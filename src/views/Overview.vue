@@ -290,7 +290,7 @@ const bodyWeek = computed(() => ({
     { key: 'stress', label: t.value.factStress },
     { key: 'spo2', label: t.value.factSpo2, unit: '%' },
   ].map((figure) => ({ ...figure, color: metricColor(figure.key), values: pointsOf(figure.key).map((point) => point.value) })),
-  note: hasDays('readiness', 'stress', 'spo2') ? null : bodyEntry.value.caption,
+  caption: hasDays('readiness', 'stress', 'spo2') ? null : bodyEntry.value.caption,
 }));
 
 const journal = useDayJournal();
@@ -516,7 +516,7 @@ useSectionTour('home');
       <section class="board-panel board-long" aria-labelledby="long-title">
         <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><SuggestChip kind="week" /></header>
         <SuggestCards kind="week" />
-        <BodyWeekCard :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :note="bodyWeek.note" />
+        <BodyWeekCard :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
       </section>
     </div>
     <!-- 练完推到手表的计划后问一句，最多一张、48 小时后自己消失；AI 想记住的事等人点头。 -->

@@ -27,11 +27,10 @@ const parts = computed(() => (need.value ? [
 <template>
   <section v-if="need?.total_minutes" class="tonight tone-card" aria-labelledby="tonight-title">
     <ObjectArt name="night-moon" :size="64" />
-    <div class="total"><h2 id="tonight-title">{{ t.needTitle }}</h2><strong><DurationText :minutes="need.total_minutes" /></strong></div>
+    <div class="total"><h2 id="tonight-title">{{ t.needTitle }}<small>{{ t.needRough }}</small></h2><strong><DurationText :minutes="need.total_minutes" /></strong></div>
     <dl>
       <div v-for="part in parts" :key="part.key"><dt>{{ part.label }}</dt><dd>{{ part.plus ? '+' : '' }}{{ formatDuration(part.minutes) }}</dd></div>
     </dl>
-    <small>{{ t.needRough }}</small>
   </section>
 </template>
 
@@ -43,5 +42,5 @@ dl { display: flex; flex: 1; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
 dl div { display: grid; }
 dt { color: var(--muted); font-size: var(--fs-xs); }
 dd { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 650; font-variant-numeric: tabular-nums; }
-small { color: var(--subtle); font-size: var(--fs-xs); }
+h2 small { margin-left: 8px; color: var(--subtle); font-size: var(--fs-xs); font-weight: 500; }
 </style>

@@ -76,5 +76,6 @@ li span { color: var(--muted); font-size: var(--fs-sm); }
 li strong { color: var(--ink); font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; }
 li.off strong { color: var(--warning); }
 p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+footer .quiet { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--muted); font-size: var(--fs-sm); }
 </style>
