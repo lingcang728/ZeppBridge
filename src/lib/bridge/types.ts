@@ -567,6 +567,16 @@ export interface BridgeBackend {
   dataLettersMailStatus(): Promise<import('../../types/letters').DataLetterMailStatus>;
   /** 带走我的一切：自己写下、整理的记录导出成一份 JSON，返回条数。 */
   exportMyRecords(path: string): Promise<number>;
+  /** 换机包会带走多少东西。 */
+  getTransferSummary(): Promise<import('../../types').TransferSummary>;
+  /** 写出换机包，返回字节数。`preferences` 为 null 就不带界面偏好。 */
+  exportTransfer(path: string, preferences: Record<string, string> | null): Promise<number>;
+  /** 核对一个换机包（只读）。 */
+  inspectTransfer(path: string): Promise<import('../../types').TransferPreview>;
+  /** 解包、校验并排队恢复；下次启动时替换。 */
+  stageTransfer(path: string): Promise<import('../../types').StagedTransfer>;
+  /** 有排队的恢复时重启应用。 */
+  restartForRestore(): Promise<void>;
   /** 导入一种来源的一个或多个文件，合成一批。 */
   importWorkouts(source: import('../../types/imports').ImportSourceKey, paths: string[]): Promise<import('../../types/imports').ImportReport>;
   /** 全部导入批次，新的在前。 */

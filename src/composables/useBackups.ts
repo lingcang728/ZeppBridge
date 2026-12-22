@@ -1,6 +1,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
 import { formatBytes } from '../lib/format';
+import { stashPreferences } from '../lib/transfer/preferences';
 import type { BackupManifest, BackupVerification, PendingRestore, RestorePreview } from '../types';
 import { backendText } from '../i18n/backendText';
 import { useMessages } from '../i18n';
@@ -165,6 +166,7 @@ export const useBackups = () => {
     error.value = null;
     try {
       await backend.cancelPendingRestore();
+      stashPreferences(null);
       pending.value = null;
       message.value = t.value.cancelled;
       await load();

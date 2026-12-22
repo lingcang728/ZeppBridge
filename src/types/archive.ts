@@ -60,6 +60,33 @@ export interface BackupCoverage {
   last_cloud_sync_at: string | null;
 }
 
+/** 带走之前的规模（对应 Rust `TransferSummary`）。 */
+export interface TransferSummary {
+  workouts: number;
+  nights: number;
+  photos: number;
+  bytes: number;
+}
+
+/** 替换之前的核对（对应 Rust `TransferPreview`）。 */
+export interface TransferPreview {
+  created_at: string;
+  app_version: string;
+  schema_version: number;
+  current_schema_version: number;
+  coverage: BackupCoverage;
+  table_counts: Record<string, number>;
+  current_table_counts: Record<string, number>;
+  photos: number;
+  has_preferences: boolean;
+  compatibility: RestoreCompatibility;
+}
+
+export interface StagedTransfer {
+  pending: PendingRestore;
+  preferences: Record<string, string>;
+}
+
 export interface BackupManifest {
   id: string;
   created_at: string;

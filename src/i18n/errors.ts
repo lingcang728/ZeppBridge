@@ -211,6 +211,10 @@ const messages = defineMessages(
     'err.backup.restore_busy': '恢复还没执行：另一个写入操作正在进行。当前库没改动，下次启动再试。',
     'err.backup.restore_failed': '恢复没完成，当前库保持原样，下次启动再试。',
     'err.backup.not_found': '备份记录不存在或已删除',
+    'err.transfer.export': '没能写出换机包，换个位置再试',
+    'err.transfer.not_package': '这不是 ZeppBridge 的换机包',
+    'err.transfer.damaged': '换机包不完整或已损坏，本机资料没有改动',
+    'err.transfer.newer': '换机包来自更新的 ZeppBridge，请先升级再恢复',
 
     /* —— 能力状态 —— */
     'err.capability.not_synced': '尚未同步',
@@ -548,6 +552,10 @@ const messages = defineMessages(
     'err.backup.restore_failed':
       'Restore did not finish. Current library unchanged; retried at next launch',
     'err.backup.not_found': 'Backup record does not exist or was deleted',
+    'err.transfer.export': 'Couldn’t write the transfer file. Try another location.',
+    'err.transfer.not_package': 'This is not a ZeppBridge transfer file',
+    'err.transfer.damaged': 'The transfer file is incomplete or damaged. Your data is unchanged.',
+    'err.transfer.newer': 'This transfer file comes from a newer ZeppBridge. Update first, then restore.',
 
     /* —— capabilities —— */
     'err.capability.not_synced': 'Not synced yet',
@@ -899,6 +907,10 @@ const messages = defineMessages(
     'err.backup.restore_failed':
       'Restauración incompleta. Base intacta; se reintentará al iniciar',
     'err.backup.not_found': 'La copia de seguridad no existe o fue eliminada',
+    'err.transfer.export': 'No se pudo escribir el archivo de traslado. Prueba otra ubicación.',
+    'err.transfer.not_package': 'Este no es un archivo de traslado de ZeppBridge',
+    'err.transfer.damaged': 'El archivo está incompleto o dañado. Tus datos no cambiaron.',
+    'err.transfer.newer': 'Este archivo viene de una versión más reciente de ZeppBridge. Actualiza primero.',
 
     /* —— capabilities —— */
     'err.capability.not_synced': 'Aún sin sincronizar',

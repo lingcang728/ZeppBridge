@@ -15,18 +15,7 @@ pub fn restore_preview(data_dir: &Path, id: &str) -> Result<RestorePreview> {
     } else {
         RestoreCompatibility::OlderSchemaWillMigrate
     };
-    let mut current_table_counts = BTreeMap::new();
-    if let Ok(db) = Database::open_read_only_any_version(database_path(data_dir)) {
-        for table in COUNTED_TABLES {
-            let count: i64 = db
-                .conn
-                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
-                    row.get(0)
-                })
-                .unwrap_or(0);
-            current_table_counts.insert(table.to_string(), count);
-        }
-    }
+    let current_table_counts = current_table_counts(data_dir);
     let blocker = if !verification.is_usable() {
         verification
             .problem
@@ -49,6 +38,23 @@ pub fn restore_preview(data_dir: &Path, id: &str) -> Result<RestorePreview> {
         can_restore: blocker.is_none(),
         blocker,
     })
+}
+
+/// 当前库各表的记录数，和要恢复的那份并排给用户看。
+pub(super) fn current_table_counts(data_dir: &Path) -> BTreeMap<String, i64> {
+    let mut counts = BTreeMap::new();
+    if let Ok(db) = Database::open_read_only_any_version(database_path(data_dir)) {
+        for table in COUNTED_TABLES {
+            let count: i64 = db
+                .conn
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
+                .unwrap_or(0);
+            counts.insert(table.to_string(), count);
+        }
+    }
+    counts
 }
 
 pub(super) fn current_schema_version(data_dir: &Path) -> i64 {
@@ -127,7 +133,11 @@ pub fn cancel_pending_restore_unlocked(data_dir: &Path) -> Result<()> {
             "恢复已开始，请重启以完成恢复。".into(),
         ));
     }
+    let cancelled = pending_restore(data_dir);
     remove_if_present(&data_dir.join(PENDING_RESTORE_FILE))?;
+    if let Some(pending) = cancelled {
+        discard_transfer_snapshot(data_dir, &pending.backup_id);
+    }
     Ok(())
 }
 
@@ -364,7 +374,11 @@ fn publish_restore(data_dir: &Path, pending: &PendingRestore) -> Result<()> {
 
 fn finish_restore(data_dir: &Path, displaced: &Path, publication: &Path) -> Result<()> {
     // 消费待办后，新库可以继续写；清理失败只会多留一个旧库副本。
+    let finished = pending_restore(data_dir);
     remove_if_present(&data_dir.join(PENDING_RESTORE_FILE))?;
+    if let Some(pending) = finished {
+        discard_transfer_snapshot(data_dir, &pending.backup_id);
+    }
     let _ = remove_sqlite_group(displaced);
     let _ = remove_if_present(publication);
     Ok(())

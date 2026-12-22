@@ -6,6 +6,10 @@ import { useRouter } from 'vue-router';
 import HistoryArchivePanel from '../../../components/HistoryArchivePanel.vue';
 import KintsugiCalendar from '../../../components/archive/KintsugiCalendar.vue';
 import TakeAllRow from './TakeAllRow.vue';
+import Icon from '../../../components/Icon.vue';
+import TransferChoice from '../../../components/transfer/TransferChoice.vue';
+import TransferPage from '../../../components/transfer/TransferPage.vue';
+import { transferMessages } from '../../../components/transfer/transfer.i18n';
 import CsvExportRow from './CsvExportRow.vue';
 import SegmentTrack from '../../../components/SegmentTrack.vue';
 import { useSettingsContext } from '../../../composables/settings/context';
@@ -106,10 +110,18 @@ const backupSub = computed(() => {
   const when = formatWhen(latestBackup.value);
   return when ? a.value.backupLatest(when) : a.value.backupNone;
 });
+const move = useMessages(transferMessages);
+/* 换机与重装就在这张卡里打开：先问带走还是恢复，选了才换成那一页。 */
+const choosing = ref(false);
+const transferRow = ref<HTMLElement | null>(null);
+const transferMode = ref<'take' | 'restore' | null>(null);
+const chooseTransfer = (mode: 'take' | 'restore') => { choosing.value = false; transferMode.value = mode; };
 const openBackup = () => { void router.push({ path: '/settings/advanced', hash: '#backup' }); };
 </script>
 
 <template>
+  <TransferPage v-if="transferMode" v-model:mode="transferMode" @back="transferMode = null" />
+  <template v-else>
   <section class="s-section" aria-labelledby="keep-title">
     <div class="s-section-head"><h3 id="keep-title">{{ a.secKeep }}</h3></div>
     <div class="s-list">
@@ -171,25 +183,52 @@ const openBackup = () => { void router.push({ path: '/settings/advanced', hash: 
       <div v-if="detailsOpen" id="archive-details" class="details-rows">
         <HistoryArchivePanel :state="backfill" :prefs="userPrefs" />
       </div>
-      <div class="s-row">
-        <div class="s-row-main">
+    </div>
+  </section>
+
+  <section class="s-section" aria-labelledby="move-title">
+    <div class="s-section-head"><h3 id="move-title">{{ a.secMove }}</h3></div>
+    <div class="s-list">
+      <button class="s-row nav-row" type="button" @click="openBackup">
+        <span class="nav-icon"><Icon name="clock" :size="20" /></span>
+        <span class="s-row-main">
           <span class="s-row-title">{{ a.backupTitle }}</span>
           <span class="s-row-sub">{{ backupSub }}</span>
-        </div>
-        <div class="s-row-control">
-          <button class="button secondary" type="button" @click="openBackup">{{ a.open }}</button>
-        </div>
-      </div>
+        </span>
+        <Icon name="chevron-right" :size="18" />
+      </button>
+      <button ref="transferRow" class="s-row nav-row" type="button" @click="choosing = true">
+        <span class="nav-icon"><Icon name="export" :size="20" /></span>
+        <span class="s-row-main">
+          <span class="s-row-title">{{ move.title }}</span>
+          <span class="s-row-sub">{{ move.rowSub }}</span>
+        </span>
+        <Icon name="chevron-right" :size="18" />
+      </button>
+    </div>
+  </section>
+
+  <section class="s-section" aria-labelledby="export-title">
+    <div class="s-section-head"><h3 id="export-title">{{ a.secExport }}</h3></div>
+    <div class="s-list">
       <CsvExportRow />
       <TakeAllRow />
     </div>
   </section>
+  </template>
+  <TransferChoice v-if="choosing" :origin="transferRow" @close="choosing = false" @choose="chooseTransfer" />
 </template>
 
 <style scoped src="../settings-local.css"></style>
 <style scoped>
 .s-value { color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .s-actions { flex-wrap: nowrap; }
+/* 整行可点、通往另一页的行。 */
+.nav-row { width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: background-color var(--dur-fast) ease; }
+.nav-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.nav-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.nav-row > :last-child { flex: none; color: var(--muted); }
+.nav-icon { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
 /* 明细几行缩进一点、底色淡一层，看得出它们属于上面那一行；仍是同一块列表里的细线行。 */
 .details-rows { display: grid; background: color-mix(in srgb, var(--ink) 3%, transparent); }
 .details-rows > :deep(.s-row) { padding-left: 34px; }

@@ -600,6 +600,21 @@ export const tauriBackend: BridgeBackend = {
   exportMyRecords(path: string) {
     return call<number>('export_my_records', { path });
   },
+  getTransferSummary() {
+    return call<import('../../types').TransferSummary>('get_transfer_summary');
+  },
+  exportTransfer(path: string, preferences: Record<string, string> | null) {
+    return call<number>('export_transfer', { path, preferences });
+  },
+  inspectTransfer(path: string) {
+    return call<import('../../types').TransferPreview>('inspect_transfer', { path });
+  },
+  stageTransfer(path: string) {
+    return call<import('../../types').StagedTransfer>('stage_transfer', { path });
+  },
+  restartForRestore() {
+    return call<void>('restart_for_restore');
+  },
   importWorkouts(source: import('../../types/imports').ImportSourceKey, paths: string[]) {
     return call<import('../../types/imports').ImportReport>('import_workouts', { source, paths });
   },

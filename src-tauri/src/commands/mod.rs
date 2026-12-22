@@ -21,6 +21,7 @@ mod status;
 mod sync;
 mod system;
 mod training_plan;
+mod transfer;
 
 use crate::ipc_error::AppError;
 use std::path::{Path, PathBuf};
@@ -276,6 +277,9 @@ pub(crate) use sync::{
     start_workout_detail_backfill, write_back_workout,
 };
 pub(crate) use system::system_region_locale;
+pub(crate) use transfer::{
+    export_transfer, get_transfer_summary, inspect_transfer, restart_for_restore, stage_transfer,
+};
 
 pub(crate) use training_plan::{
     training_plan_adherence, training_plan_discard, training_plan_history, training_plan_preview,

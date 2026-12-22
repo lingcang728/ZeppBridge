@@ -1,5 +1,7 @@
 // 必须第一个：路由器和落地页开关在被导入时就要知道这次是不是演示（见 demo/early.ts）。
 import "./demo/early";
+// 换机恢复带来的偏好要赶在主题、语言读本机存储之前写进去。
+import "./lib/transfer/early";
 import { createApp } from "vue";
 import App from "./App.vue";
 import router from "./router";

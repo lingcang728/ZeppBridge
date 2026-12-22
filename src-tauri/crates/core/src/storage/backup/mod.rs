@@ -15,8 +15,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 mod restore;
+mod transfer;
 
 pub use restore::*;
+pub use transfer::*;
 
 pub const BACKUP_DIR: &str = "backups";
 
