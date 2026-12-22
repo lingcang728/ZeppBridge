@@ -799,7 +799,7 @@ export type McpClientId = 'claude_desktop' | 'claude_code' | 'codex' | 'opencode
 export interface McpWrite {
   id: number;
   tool: string;
-  kind: 'injury' | 'life_event' | 'race' | 'shoe' | 'workout_feel' | 'workout_type' | 'coach_note';
+  kind: 'injury' | 'life_event' | 'race' | 'shoe' | 'workout_feel' | 'workout_type' | 'coach_note' | 'food_entry';
   target_id: string;
   /** 记录的标题 / 名字 / 那句话（用户或 AI 写的数据，原样显示）。 */
   label: string;

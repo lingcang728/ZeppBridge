@@ -87,7 +87,7 @@ fn every_tool_declares_units_and_the_missing_value_rule() {
 fn only_the_declared_writers_write_and_none_of_them_deletes() {
     // 健康数据只读是这个进程存在的前提。会写的只有用户自己的几本账（训练计划、教练档案、
     // 3.1.2 的履历与运动标注）和两个动作，而且必须在注解里如实声明；再加会写的工具要先改这张名单。
-    const WRITERS: [&str; 12] = [
+    const WRITERS: [&str; 13] = [
         "draft_training_plan",
         "publish_training_plan",
         "propose_coach_note",
@@ -97,6 +97,7 @@ fn only_the_declared_writers_write_and_none_of_them_deletes() {
         "save_shoe",
         "annotate_workout",
         "set_workout_type",
+        "save_food_entry",
         "sync_now",
         "export_data",
         "import_xunji",
@@ -134,7 +135,7 @@ fn only_the_declared_writers_write_and_none_of_them_deletes() {
         .find(|tool| tool["name"] == "propose_coach_note")
         .unwrap();
     assert_eq!(propose["annotations"]["destructiveHint"], false);
-    assert_eq!(tools.len(), 32);
+    assert_eq!(tools.len(), 34);
 }
 
 #[test]
@@ -247,7 +248,7 @@ fn a_modern_tools_list_carries_the_required_envelope() {
     assert_eq!(result["resultType"], json!("complete"));
     assert!(result["ttlMs"].as_i64().unwrap() > 0);
     assert_eq!(result["cacheScope"], json!("public"));
-    assert_eq!(result["tools"].as_array().unwrap().len(), 32);
+    assert_eq!(result["tools"].as_array().unwrap().len(), 34);
 }
 
 /// 旧协议的 `prompts/list` 是裸结果，新协议带信封；两边列的是同一份。
@@ -352,13 +353,14 @@ fn argv_parsing_is_fail_closed() {
 /// 映射，这条测试就红。
 #[test]
 fn every_registered_tool_builds_a_data_request() {
-    let minimal_args: [(&str, Value); 32] = [
+    let minimal_args: [(&str, Value); 34] = [
         ("list_workouts", json!({})),
         ("get_workout_insight", json!({"workoutId": "w"})),
         ("get_metric_series", json!({"metrics": ["spo2_odi"]})),
         ("get_sleep_detail", json!({})),
         ("get_data_health", json!({})),
         ("get_food_data", json!({})),
+        ("get_food_entry", json!({"id": 1})),
         ("list_available_metrics", json!({})),
         ("get_baselines", json!({"metrics": ["resting_hr"]})),
         (
@@ -385,6 +387,7 @@ fn every_registered_tool_builds_a_data_request() {
         ("save_shoe", json!({})),
         ("annotate_workout", json!({"workoutId": "w"})),
         ("set_workout_type", json!({"workoutId": "w", "type": null})),
+        ("save_food_entry", json!({})),
         ("sync_now", json!({})),
         (
             "export_data",

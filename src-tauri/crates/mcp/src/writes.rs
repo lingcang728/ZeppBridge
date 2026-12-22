@@ -1,4 +1,4 @@
-//! 本地 AI 的写工具（3.1.2）：履历（伤病、生活事件、比赛、跑鞋）的新增和修改、运动感受与改类型。
+//! 本地 AI 的写工具（3.1.2）：履历（伤病、生活事件、比赛、跑鞋）的新增和修改、运动感受与改类型，自己记的饮食（`food.rs`）。
 //!
 //! 规矩（`guide.md` 里也写给 AI 看）：
 //!
@@ -13,13 +13,14 @@ use zeppbridge_core::storage::mcp_writes::McpChange;
 use zeppbridge_core::training_plan::standalone;
 
 /// 写工具的名字。`build_request` 把它们都标成 `whole_library`。
-pub(super) const WRITE_TOOLS: [&str; 6] = [
+pub(super) const WRITE_TOOLS: [&str; 7] = [
     "save_injury",
     "save_life_event",
     "save_race",
     "save_shoe",
     "annotate_workout",
     "set_workout_type",
+    "save_food_entry",
 ];
 
 const UNDO_NOTE: &str = "写进了本机库，并记进了改动账本：用户可以在 ZeppBridge「设置 → 本地 AI → AI 最近的改动」里撤销这一次。你这边没有删除工具。";
@@ -260,6 +261,7 @@ pub(super) fn run_write(db: &Database, name: &str, args: &Value) -> Result<Value
                 },
             )
         }
+        "save_food_entry" => run_save_food(db, args),
         other => Err(CallFailure::plain(format!("没有名为 {other} 的工具。"))),
     }
 }
@@ -272,7 +274,11 @@ fn workout_arg(args: &Value) -> Result<String, CallFailure> {
         .ok_or_else(|| CallFailure::plain("缺少 workoutId"))
 }
 
-fn write_change(db: &Database, tool: &str, change: McpChange) -> Result<Value, CallFailure> {
+pub(super) fn write_change(
+    db: &Database,
+    tool: &str,
+    change: McpChange,
+) -> Result<Value, CallFailure> {
     let client = protocol::client_name();
     let applied = standalone::write_once(&dir(db)?, |db| {
         db.apply_mcp_change(tool, change, client.as_deref())

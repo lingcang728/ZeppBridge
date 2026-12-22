@@ -318,6 +318,12 @@ mod strength;
 pub(crate) use strength::{strength_action_save, strength_overview};
 mod suggest;
 pub(crate) use suggest::{card_hand_facts, card_hand_lines, suggestion_cards};
+mod food;
+pub(crate) use food::{
+    food_barcode_lookup, food_day, food_delete, food_favorite_delete, food_favorite_save,
+    food_handoff_copy, food_photo, food_quick_list, food_save, food_set_hidden, food_undo_batch,
+    food_update,
+};
 mod album;
 pub(crate) use album::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,

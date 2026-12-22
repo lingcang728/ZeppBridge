@@ -79,7 +79,9 @@ use commands::{
 };
 use commands::{
     body_entry_add, body_entry_delete, body_weigh_in_hide, body_weigh_in_restore, body_weigh_ins,
-    xunji_forget_key, xunji_save_key, xunji_state,
+    food_barcode_lookup, food_day, food_delete, food_favorite_delete, food_favorite_save,
+    food_handoff_copy, food_photo, food_quick_list, food_save, food_set_hidden, food_undo_batch,
+    food_update, xunji_forget_key, xunji_save_key, xunji_state,
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
@@ -860,6 +862,18 @@ pub fn run() {
             body_entry_delete,
             body_weigh_in_hide,
             body_weigh_in_restore,
+            food_barcode_lookup,
+            food_day,
+            food_delete,
+            food_favorite_delete,
+            food_favorite_save,
+            food_handoff_copy,
+            food_photo,
+            food_quick_list,
+            food_save,
+            food_set_hidden,
+            food_undo_batch,
+            food_update,
             export_for_unstrap,
             unstrap_folder::unstrap_folder,
             export_my_records,

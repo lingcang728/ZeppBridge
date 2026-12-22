@@ -43,6 +43,7 @@ const kindName = computed<Record<McpWrite['kind'], string>>(() => ({
   workout_feel: a.value.writeKindWorkoutFeel,
   workout_type: a.value.writeKindWorkoutType,
   coach_note: a.value.writeKindCoachNote,
+  food_entry: a.value.writeKindFood,
 }));
 
 const when = (iso: string) => {

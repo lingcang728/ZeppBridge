@@ -17,6 +17,14 @@ fn date(description: &str) -> Value {
     json!({ "type": ["string", "null"], "format": "date", "description": description })
 }
 
+fn food_categories() -> Value {
+    zeppbridge_core::storage::food_local::FOOD_CATEGORIES
+        .iter()
+        .map(|name| json!(name))
+        .chain([Value::Null])
+        .collect()
+}
+
 pub(super) fn write_tool_definitions() -> Vec<Value> {
     let mut tools = vec![
         json!({
@@ -144,6 +152,41 @@ pub(super) fn write_tool_definitions() -> Vec<Value> {
                     "type": { "type": ["string", "null"] }
                 },
                 "required": ["workoutId", "type"],
+                "additionalProperties": false
+            },
+            "annotations": writer()
+        }),
+        json!({
+            "name": "save_food_entry",
+            "description": format!(
+                "核对之后写回用户自己记的一条饮食，或新增一条。先把菜名、营养和**实际吃了多少**说给用户听，\
+                 用户确认后才带 confirmedByUser: true 调用。nutrients 按**一份**填，吃下的由 servings 和 eatenPercent 算；\
+                 看不清、不知道的不要填，更不要填 0。修改时只传要改的字段，改过的数会标成「AI 核对后修改」。\
+                 只存本机，不写回 Zepp；Zepp 同步来的条目不能改。{UNDO}"
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer", "minimum": 1, "description": "要改的那条（get_food_data 里 entryKey 为 local:<id>）。新增时不传。" },
+                    "name": { "type": "string", "maxLength": 120 },
+                    "spec": { "type": ["string", "null"], "maxLength": 200, "description": "规格、加料、大份小份。" },
+                    "category": { "type": ["string", "null"], "enum": food_categories(), "description": "配图用的大类。" },
+                    "mealType": { "type": "string", "enum": zeppbridge_core::storage::food_local::MEAL_TYPES },
+                    "eatenAt": { "type": "string", "description": "进食时间，RFC 3339 带时区偏移。" },
+                    "servings": { "type": "number", "minimum": 0.1, "maximum": 50, "description": "点了 / 盛了几份，默认 1。" },
+                    "eatenPercent": { "type": "number", "minimum": 1, "maximum": 100, "description": "实际吃下百分之几。新增时必填，问用户。" },
+                    "portionAmount": { "type": ["number", "null"], "description": "一份是多少，单位见 portionUnit。" },
+                    "portionUnit": { "type": ["string", "null"], "enum": ["g", "ml", null] },
+                    "nutrients": {
+                        "type": "object",
+                        "description": "一份的数：intake_calories（kcal）、intake_protein_g、intake_fat_g、intake_carbs_g、fiber_g（g）。\
+                                        写数字，或 {value, source}（source：merchant 图上印的 / ai_estimate 你估的 / database / user）；null 表示去掉。",
+                        "additionalProperties": { "type": ["number", "object", "null"] }
+                    },
+                    "confidence": { "type": ["string", "null"], "enum": ["low", "medium", "high", null] },
+                    "confirmedByUser": { "type": "boolean", "const": true }
+                },
+                "required": ["confirmedByUser"],
                 "additionalProperties": false
             },
             "annotations": writer()

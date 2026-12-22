@@ -314,6 +314,20 @@ rejected value exits `2`; deleting an id that does not exist exits `1` with
 `errorKind: "not_found"`. MCP's `save_shoe` and `save_race` write the same
 tables.
 
+### Food
+
+```bash
+zeppbridge-cli food list --days 7 --json     # synced from Zepp and logged in ZeppBridge, newest first
+zeppbridge-cli food photo --id 12            # prints the path of that meal's screenshot or photo
+```
+
+Read-only and offline. In `list`, meals logged on this machine carry an `id`, and
+`photo` holds the local path when an image was kept; `--days` is 1–1825 (default
+7). Nutrients without a reading are left out, never written as 0. An unknown id
+or a meal without an image makes `photo` exit `1` with `errorKind: "not_found"`.
+Edit meals in the desktop app or through MCP's `save_food_entry`, which goes into
+the change ledger and can be undone.
+
 ### serve and pull-token
 
 `serve` runs the read-only REST API without the desktop app, for Docker and
@@ -503,7 +517,7 @@ truncated:
 - `get_food_data` returns daily intake totals only (as body data), no entries,
   and is refused when the task leaves food out.
 - Whole-library views are refused: `list_available_metrics`,
-  `list_life_events`, `get_data_health`, `get_baselines`.
+  `list_life_events`, `get_data_health`, `get_baselines`, `get_food_entry`.
 - The analysis tools are refused: `get_strength_progress`,
   `get_route_comparison`, `get_heart_rate_zone_weeks`, `get_period_comparison`.
   Clipped to the granted days they would be a different curve and different
@@ -530,6 +544,7 @@ within) or `err.mcp.scope_no_grants` (nothing is shared).
 | `get_workout_series` | Paged workout samples, GPS route, pauses, splits and laps (pool swims: one lap per length, with `pool` holding stroke, stroke count, SWOLF, pace and the rest at the wall), plus the main climbs and descents (`section: "climbs"`, detected locally from the altitude series) and strength-training sets/volume (`section: "strength"`); precise coordinates are returned only for `section: "route"` |
 | `get_metric_series` | A per-day metric series, each carrying its `unit` |
 | `get_food_data` | Food entries plus daily intake: calories (kcal), protein, fat and carbohydrates (g); optional `days` (default 90, maximum 1825) |
+| `get_food_entry` | One meal the user logged: nutrients per serving, servings, the share actually eaten and the source of each number, together with its screenshot or photo (an MCP `image` content block; `includePhoto: false` returns numbers only) |
 | `get_baselines` | Your own norm per metric, never a population norm: `recent` compares the latest reading (within 3 days) with the previous 28-day median and gives the 90-day middle-80% band; `long_term` is the middle 80% of all local history (up to ten years) with its median, start date and a per-year breakdown (`null` under a year of history) |
 | `list_available_metrics` | Actual local metrics, with source, unit, count and date range |
 | `get_metric_records` | Paged stored daily values or individual readings for any discovered metric |
@@ -553,6 +568,7 @@ within) or `err.mcp.scope_no_grants` (nothing is shared).
 | `save_shoe` | **Writes**: adds or edits a pair of shoes (sport, start and retire km; set `retiredOn` to retire) |
 | `annotate_workout` | **Writes**: the user's own RPE (1–10) and sore body parts for one workout; the watch's RPE and the shoe choice are untouched |
 | `set_workout_type` | **Writes**: corrects a workout's sport type, the same path as the desktop's "Change type" (the cloud record is not changed) |
+| `save_food_entry` | **Writes**: corrects a meal the user logged, or adds one; requires `confirmedByUser: true`, and `eatenPercent` when adding (ask the user how much they ate). Changed numbers are labelled "corrected after AI review"; entries synced from Zepp can't be edited |
 | `sync_now` | **Action**: pulls new data from Zepp cloud by starting the `zeppbridge-cli` next to it (`sync --json --no-reprocess`); waits up to 45 s, then reports `running` and lets the CLI finish. `deferred` while a local reparse is pending, `schema_mismatch` when the CLI and library versions differ, `needs_reauth` when a channel's authorization has lapsed |
 | `import_xunji` | **Action**: imports the last `days` days (default 30, ≤ 366) of strength sessions from 训记 (Xunji) by starting the bundled `zeppbridge-cli import-xunji`; local only, never written to Zepp. `fill_watch: true` adds sets to an overlapping watch strength workout instead of skipping it. A run longer than 45 s answers `running`; the next call returns that run's final result instead of starting another. `not_configured` / `key_rejected` until the user pastes a key in the desktop app |
 | `export_data` | **Action**: writes a summary JSON for a date range (≤ 366 days, no routes) into the data folder's `exports`, returning the file name relative to that folder |
@@ -573,7 +589,10 @@ Reported weight has no verified unit. Entries are newest first, limited by
 calorie total next to the sum of its entries; `complete: false` means part of that day was
 logged without per-item detail in the cloud, and the daily total is still the one to use. Intake calories are
 separate from calories burned. Food comes in with a sync (the desktop app,
-`zeppbridge-cli sync` or `sync_now`). The four `intake_*` metrics are also
+`zeppbridge-cli sync` or `sync_now`), and meals logged in ZeppBridge are here too:
+their `entryKey` is `local:<id>`, and `nutrientSources` says whether each number came from the
+merchant, an AI estimate, an AI review, a public food database or the user. Duplicates the user hid
+are in neither the entries nor the totals. The four `intake_*` metrics are also
 available through `get_metric_series`.
 
 `get_metric_series` silently skips metric names it doesn't chart, returning no

@@ -313,6 +313,7 @@ fn food_detail_coverage_flags_days_whose_entries_fall_short_of_the_total() {
         nutrients: [("intake_calories".to_string(), kcal)]
             .into_iter()
             .collect(),
+        ..Default::default()
     };
     let entries = [
         entry("2026-11-29", 1000.0),
