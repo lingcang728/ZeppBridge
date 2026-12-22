@@ -30,9 +30,23 @@ const scrollMain = (selector: string | null): void => {
   main.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 };
 
+/** 官网的回顾页只嵌那一叠牌：收掉顶栏、底栏和页头，底色透明，牌按框的高度放大。 */
+const installEmbed = (): void => {
+  document.documentElement.classList.add('demo-embed');
+  const style = document.createElement('style');
+  style.textContent = 'html.demo-embed,html.demo-embed :is(body,#app,.app-body){background:transparent!important}html.demo-embed .app-body::before{display:none}'
+    + 'html.demo-embed :is(.shell-head,.bottom-nav,.skip-link,.recap-page>.page-header-wrap){display:none!important}'
+    + 'html.demo-embed .main-content{overflow:hidden;padding:0}'
+    + 'html.demo-embed .recap-page{--card-w:min(464px,72vw,calc((100vh - 90px)*.8));padding-top:12px}'
+    // 旁边那叠整张收在框里，不被框边切断。
+    + 'html.demo-embed .recap-page .recap-card{--reach:min(calc(var(--card-w)*.92),calc(50vw - var(--card-w)*.23 - 30px))}';
+  document.head.append(style);
+};
+
 /** 挂载以后：听外层的指令，把自己当前在哪一页告诉外层。 */
 export const startDemoHost = (router: Router): void => {
   if (window.__ZB_DEMO__?.showcase) installPresentation(router);
+  if (window.__ZB_DEMO__?.embed) installEmbed();
   listenToSite((message) => {
     if (message.type === 'go' && message.to && message.to.startsWith('/') && !message.to.startsWith('//')) {
       void router.push(message.to);

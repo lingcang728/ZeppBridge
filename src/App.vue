@@ -9,11 +9,15 @@ import { isLandingMode } from './lib/landingMode';
  */
 const LandingPage = defineAsyncComponent(() => import('./views/LandingPage.vue'));
 const AppShell = defineAsyncComponent(() => import('./AppShell.vue'));
+const YearInReviewPage = defineAsyncComponent(() => import('./views/YearInReviewPage.vue'));
 const showLanding = isLandingMode();
+/* 官网只有两个单页形态的页面；/letters、/changelog 那些是部署时生成的静态页。 */
+const showReview = showLanding && /^\/year-in-review(\.html|\/)?$/.test(window.location.pathname);
 </script>
 
 <template>
-  <LandingPage v-if="showLanding" />
+  <YearInReviewPage v-if="showReview" />
+  <LandingPage v-else-if="showLanding" />
   <AppShell v-else />
 </template>
 

@@ -6,6 +6,7 @@
  * - robots.txt：允许收录（2026-10-14 zeppbridge.com 转正，去掉预览期的 noindex）。
  * - _headers：基础安全头；不再带 X-Robots-Tag。
  * - 404.html：没有它时 Pages 会把任何未知路径回落成 index.html（200），/api/* 的拼错地址也会「看起来存在」。
+ * - year-in-review.html：年度回顾页的入口，分享卡片是它自己的（见 review.mjs）。
  * - letters/、changelog/：作者来信归档与更新日志（静态页，见 letters.mjs、changelog.mjs）。
  * - _routes.json：只有 /、/index.html、/api/* 进函数（functions/_middleware.js 的域名跳转 + 接口），
  *   静态资源直接出，不占函数调用额度。
@@ -14,11 +15,12 @@
  * 部署前先看 `npx wrangler d1 migrations list zeppbridge-feedback --remote`，有没跑的迁移先 apply。
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readReleaseNotes, renderChangelog } from './changelog.mjs';
 import { readLetters, renderLetterArchive } from './letters.mjs';
+import { renderReviewPage } from './review.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const site = join(repo, '.site-cache/site-dist');
@@ -32,6 +34,10 @@ mkdirSync(dirname(privacyTarget), { recursive: true });
 copyFileSync(privacySource, privacyTarget);
 const ogCoverSource = join(repo, 'public/og-cover.png');
 if (existsSync(ogCoverSource)) copyFileSync(ogCoverSource, join(site, 'og-cover.png'));
+
+copyFileSync(join(repo, 'public/landing/year-in-review-cover.png'), join(site, 'year-in-review-cover.png'));
+// 年度回顾页（/year-in-review）：同一个单页应用，只换分享卡片用的标题、说明和图。
+writeFileSync(join(site, 'year-in-review.html'), renderReviewPage(readFileSync(join(site, 'index.html'), 'utf8')));
 
 writeFileSync(join(site, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://zeppbridge.com/sitemap.xml\n');
 writeFileSync(join(site, '_headers'), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n');
@@ -65,6 +71,7 @@ const toUrl = (rel) => (rel.endsWith('/index.html') ? `https://zeppbridge.com/${
 const sitemapUrls = [
   'https://zeppbridge.com/',
   'https://zeppbridge.com/privacy/',
+  'https://zeppbridge.com/year-in-review',
   ...[...letters.keys(), ...changelog.keys()].sort().map(toUrl),
 ];
 writeFileSync(
