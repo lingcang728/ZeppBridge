@@ -3733,7 +3733,6 @@ export default {
       backupTitle: 'बैकअप और पुनर्स्थापना',
       backupLatest: (when: string) => `पिछला स्नैपशॉट ${when}`,
       backupNone: 'अभी कोई स्नैपशॉट नहीं',
-      open: 'खोलें',
       fill: 'भरें',
       legendLocal: 'इस कंप्यूटर पर',
       legendGold: 'प्राप्त कर भरा गया',

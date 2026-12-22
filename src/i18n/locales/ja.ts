@@ -4764,7 +4764,6 @@ export default {
       "legendGold": "補完済み",
       "legendLocal": "このパソコンにあり",
       "neverFilled": "まだ補完していません",
-      "open": "開く",
       "secHistory": "過去のデータ",
       "secKeep": "保存",
       "sizeEmpty": "データはまだありません",

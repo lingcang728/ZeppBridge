@@ -4109,7 +4109,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       backupTitle: 'Back-up en herstel',
       backupLatest: (when: string) => `Laatste momentopname ${when}`,
       backupNone: 'Nog geen momentopnamen',
-      open: 'Openen',
       fill: 'Aanvullen',
       legendLocal: 'Op deze computer',
       legendGold: 'Aangevuld',

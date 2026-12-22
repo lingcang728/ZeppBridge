@@ -4866,7 +4866,6 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     backupTitle: 'Backup e ripristino',
     backupLatest: (when: string) => `Ultimo snapshot ${when}`,
     backupNone: 'Nessuno snapshot al momento',
-    open: 'Apri',
     fill: 'Completa',
     legendLocal: 'Su questo computer',
     legendGold: 'Completato',

@@ -3719,7 +3719,6 @@ Se precisar de alguma informação minha (qual cliente uso, onde o arquivo está
       backupTitle: 'Backup e restauração',
       backupLatest: (when: string) => `Último snapshot em ${when}`,
       backupNone: 'Ainda não há snapshots',
-      open: 'Abrir',
       fill: 'Preencher',
       legendLocal: 'Neste computador',
       legendGold: 'Preenchido',

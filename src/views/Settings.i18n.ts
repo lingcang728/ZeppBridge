@@ -183,6 +183,7 @@ export const settingsMessages = defineMessages(
 
     // ── 8. 软件更新 ──
     updateChecking: '检查中…',
+    credits: '字体 MiSans（小米）、Inter；包装食品资料 Open Food Facts（ODbL）；食材营养 USDA FoodData Central',
     updateCheck: '检查更新',
     updateAuto: '自动更新',
     updateVersion: (version: string) => `版本 ${version}`,
@@ -525,6 +526,7 @@ If you need anything from me (which client I use, where the file lives), just as
 
     // ── 8. Updates ──
     updateChecking: 'Checking…',
+    credits: 'Typefaces: MiSans (Xiaomi) and Inter. Packaged foods: Open Food Facts (ODbL). Ingredient nutrition: USDA FoodData Central',
     updateCheck: 'Check for updates',
     updateAuto: 'Auto-update',
     updateVersion: (version: string) => `Version ${version}`,
@@ -867,6 +869,7 @@ Si necesitas algo de mí (qué cliente uso, dónde está el archivo), pregúntam
 
     // ── 8. Updates ──
     updateChecking: 'Revisando…',
+    credits: 'Tipografías: MiSans (Xiaomi) e Inter. Productos envasados: Open Food Facts (ODbL). Nutrición de ingredientes: USDA FoodData Central',
     updateCheck: 'Buscar actualizaciones',
     updateAuto: 'Actualización automática',
     updateVersion: (version: string) => `Versión ${version}`,

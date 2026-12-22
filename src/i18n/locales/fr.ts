@@ -3862,7 +3862,6 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       backupTitle: 'Sauvegarde et restauration',
       backupLatest: (when: string) => `Dernier instantané ${when}`,
       backupNone: 'Aucun instantané pour le moment',
-      open: 'Ouvrir',
       fill: 'Compléter',
       legendLocal: 'Sur cet ordinateur',
       legendGold: 'Complété',

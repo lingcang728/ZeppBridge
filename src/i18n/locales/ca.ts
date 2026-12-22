@@ -4792,7 +4792,6 @@ Si necessites que et digui res (quin client faig servir o on és el fitxer), pre
       "backupTitle": 'Còpia de seguretat i restauració',
       "backupLatest": (when: string) => `Darrera instantània ${when}`,
       "backupNone": 'Encara no hi ha cap instantània',
-      "open": 'Obrir',
       "takeTitle": 'Emporta’t totes les dades',
       "takeSub": 'Valoracions, notes, sabatilles, curses, plans, tasques d’IA, cartes — tot el que has escrit aquí, en un sol fitxer JSON',
       "takeButton": 'Exportar',

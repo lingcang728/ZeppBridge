@@ -3313,7 +3313,6 @@ export default {
           backupTitle: '백업 및 복원',
           backupLatest: (when: string) => '마지막 스냅샷 ' + when,
           backupNone: '스냅샷이 없습니다.',
-          open: '열기',
           takeTitle: '내 데이터를 모두 가져가기',
           takeSub: '평가, 메모, 러닝화, 대회, 계획, AI 작업, 편지 등 여기에 기록한 내용을 JSON 파일 하나에 담습니다.',
           takeButton: '내보내기',

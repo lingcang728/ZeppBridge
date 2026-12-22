@@ -5022,7 +5022,6 @@ export default {
       backupTitle: 'Резервное копирование и восстановление',
       backupLatest: (when: string) => `Последний снимок: ${when}`,
       backupNone: 'Снимков пока нет',
-      open: 'Открыть',
       fill: 'Заполнить',
       legendLocal: 'На этом компьютере',
       legendGold: 'Догружено',

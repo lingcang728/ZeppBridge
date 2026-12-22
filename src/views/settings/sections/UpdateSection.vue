@@ -108,10 +108,12 @@ const openRepo = () => openLink(REPO);
       <button class="button secondary star-open" type="button" @click="openRepo">GitHub<Icon name="external" :size="13" /></button>
     </div>
   </div>
+  <p class="credits">{{ t.credits }}</p>
 </template>
 
 <style scoped src="../settings-local.css"></style>
 <style scoped>
+.credits { margin: 0; padding: 12px 18px 14px; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 .author-new { color: var(--accent); font-weight: 600; }
 .update-state:not(.is-idle, .is-unsupported) .s-row-title::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--muted); vertical-align: middle; }
 .update-state.is-ready .s-row-title::before, .update-state.is-up_to_date .s-row-title::before { background: var(--accent); }

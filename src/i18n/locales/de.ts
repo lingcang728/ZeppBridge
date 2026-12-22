@@ -4747,7 +4747,6 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       backupTitle: 'Backup und Wiederherstellung',
       backupLatest: (when: string) => `Letzter Snapshot ${when}`,
       backupNone: 'Noch keine Snapshots',
-      open: 'Öffnen',
       fill: 'Auffüllen',
       legendLocal: 'Auf diesem Rechner',
       legendGold: 'Nachgeladen',

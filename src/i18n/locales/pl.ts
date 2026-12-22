@@ -4823,7 +4823,6 @@ Jeśli potrzebujesz ode mnie jakichkolwiek dodatkowych informacji (z jakiego kli
     backupTitle: 'Kopia zapasowa i przywracanie',
     backupLatest: (when: string) => `Ostatnia migawka: ${when}`,
     backupNone: 'Brak migawek',
-    open: 'Otwórz',
     fill: 'Uzupełnij',
     legendLocal: 'Na tym komputerze',
     legendGold: 'Uzupełniono',

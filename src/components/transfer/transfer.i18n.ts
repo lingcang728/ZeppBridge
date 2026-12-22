@@ -152,5 +152,5 @@ export const transferMessages = defineMessages(
     restart: 'Reiniciar ahora',
     cancel: 'Cancelar restauración',
   },
-  'components/transfer/TransferPage',
+  'components/transfer/transfer',
 );

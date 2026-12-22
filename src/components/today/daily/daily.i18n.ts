@@ -56,14 +56,14 @@ const messages = defineMessages(
     needDays: (count: number) => `两边各要 ${count} 天`,
     noDifference: '看不出差别',
     lateCaffeine: '下午两点后的咖啡因',
-    outcomes: { sleep_score: '睡眠评分', sleep_hrv: '夜间 HRV', sleep_rhr: '夜间静息心率', readiness: '准备度' } as Record<string, string>,
+    outcomes: { sleep_score: '睡眠评分', sleep_hrv: '夜间 HRV', sleep_rhr: '夜间静息心率', readiness: '准备度' },
 
     devWatch: '昨晚有一项和平时不一样',
     devMarked: '昨晚好几项都偏离平时',
     devUsual: '昨晚和平时差不多',
     devLearning: '还在认识你的平时',
     devLearningHint: (have: number, need: number) => `已有 ${have} 晚，够 ${need} 晚就能比`,
-    devSignals: { sleep_rhr: '夜间静息心率', sleep_hrv: '夜间 HRV', respiratory_rate: '呼吸率', skin_temp_readiness: '皮温评分', spo2_night_score: '夜间血氧评分' } as Record<string, string>,
+    devSignals: { sleep_rhr: '夜间静息心率', sleep_hrv: '夜间 HRV', respiratory_rate: '呼吸率', skin_temp_readiness: '皮温评分', spo2_night_score: '夜间血氧评分' },
     devUsualValue: (value: string) => `平时 ${value}`,
     devTwoNights: '连着两晚',
     devReasons: { training_load: '前一天练得重', late_night: '睡得晚', alcohol: '喝了酒', late_meal: '吃了宵夜', travel: '在外出行' },
@@ -292,6 +292,6 @@ const messages = defineMessages(
     nextMonth: 'Mes siguiente',
     cycleNote: 'Se queda en este ordenador y nunca va en lo que se entrega a la IA.\nEs solo una estimación: no sirve como anticonceptivo ni para saber si hay embarazo.',
   },
-  'components/today/daily',
+  'components/today/daily/daily',
 );
 export const useDailyText = () => useMessages(messages);

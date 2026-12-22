@@ -1,7 +1,4 @@
 import { defineMessages } from '../../i18n';
-import type { Sport } from '../../lib/cards/hands/sport';
-import type { DayPart } from '../../lib/recap/view';
-import type { TraitKey } from '../../lib/recap/trait';
 
 export const recapMessages = defineMessages(
   {
@@ -36,7 +33,7 @@ export const recapMessages = defineMessages(
     bestStreak: (days: number) => `最长连着动了 ${days} 天`,
 
     records: '这一年之最',
-    longestOf: { run: '最长一跑', ride: '最长一骑', swim: '最长一游', hike: '最长一走', strength: '最长一练', mobility: '最长一练', other: '最远一次' } as Record<Sport, string>,
+    longestOf: { run: '最长一跑', ride: '最长一骑', swim: '最长一游', hike: '最长一走', strength: '最长一练', mobility: '最长一练', other: '最远一次' },
     longestTime: '时间最长',
     mostAscent: '爬得最高',
     bestSteps: '步数最多的一天',
@@ -48,9 +45,9 @@ export const recapMessages = defineMessages(
     restingHr: '静息心率',
     dataDays: '天戴着表',
 
-    partTitle: { dawn: '你是晨行者', morning: '你是上午派', noon: '你是午间派', evening: '你是傍晚派', night: '你是夜行者', midnight: '你是午夜派' } as Record<DayPart, string>,
+    partTitle: { dawn: '你是晨行者', morning: '你是上午派', noon: '你是午间派', evening: '你是傍晚派', night: '你是夜行者', midnight: '你是午夜派' },
     partLine: (share: string, from: string, to: string) => `${share}的运动在 ${from} 到 ${to} 之间开始`,
-    trait: { streak: '连续型', weekend: '周末型', climb: '爬升型', long: '长时型', allround: '全能型', focus: '专一型' } as Record<TraitKey, string>,
+    trait: { streak: '连续型', weekend: '周末型', climb: '爬升型', long: '长时型', allround: '全能型', focus: '专一型' },
     bothTitle: (part: string, trait: string) => `${part}，也是${trait}`,
     weekendLine: (share: string) => `${share}的运动日在周末`,
     climbLine: (height: string) => `全年爬升 ${height}`,
@@ -58,7 +55,7 @@ export const recapMessages = defineMessages(
     allroundLine: (n: number, share: string) => `${n} 类运动，每类都占 ${share} 以上`,
     focusLine: (sport: string, share: string) => `${sport}占 ${share}`,
 
-    sport: { run: '跑步', ride: '骑行', swim: '游泳', hike: '徒步和步行', strength: '力量', mobility: '拉伸', other: '其他' } as Record<Sport, string>,
+    sport: { run: '跑步', ride: '骑行', swim: '游泳', hike: '徒步和步行', strength: '力量', mobility: '拉伸', other: '其他' },
 
     save: '存成图片',
     saving: '正在存…',

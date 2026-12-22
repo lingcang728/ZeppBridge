@@ -43,7 +43,7 @@ export type DeviationReason = 'training_load' | 'late_night' | 'alcohol' | 'late
 export type DeviationVerdict = 'unwell' | 'fine';
 
 export interface DeviationSignal {
-  metric: string;
+  metric: 'sleep_rhr' | 'sleep_hrv' | 'respiratory_rate' | 'skin_temp_readiness' | 'spo2_night_score';
   main: boolean;
   value: number;
   usual: number;
@@ -63,7 +63,7 @@ export interface DeviationStatus {
   false_alarms_this_month: number;
 }
 
-export interface LinkOutcome { metric: string; delta: number; low: number; high: number; clear: boolean }
+export interface LinkOutcome { metric: 'sleep_score' | 'sleep_hrv' | 'sleep_rhr' | 'readiness'; delta: number; low: number; high: number; clear: boolean }
 export interface DayLink { tag: string; days_with: number; days_without: number; outcomes: LinkOutcome[] }
 export interface DayLinks { min_days: number; links: DayLink[] }
 

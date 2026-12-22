@@ -4930,7 +4930,6 @@ export default {
       legendGold: '補拉填補',
       legendLocal: '本機已有',
       neverFilled: '尚未補過',
-      open: '開啟',
       secHistory: '更早的歷史',
       secKeep: '保留',
       sizeEmpty: '尚無資料',

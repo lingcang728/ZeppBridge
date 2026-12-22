@@ -3992,7 +3992,6 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       backupTitle: 'Cópia de segurança e restauro',
       backupLatest: (when: string) => `Última cópia de segurança ${when}`,
       backupNone: 'Ainda sem cópias de segurança',
-      open: 'Abrir',
       fill: 'Preencher',
       legendLocal: 'Neste computador',
       legendGold: 'Preenchido',

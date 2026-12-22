@@ -352,6 +352,9 @@ const isProseRisk = (line) => {
 };
 
 const ALLOWED_PROSE = [
+  { file: 'components/today/JournalHome.vue', text: 'saved.value?.note', why: '用户自己写的那一句话，不是后端文案。' },
+  { file: 'demo/dailyLog.ts', text: 'n.note', why: '同上，演示里的那一句话。' },
+  { file: 'demo/dailyLog.ts', text: 'note.note', why: '同上，演示里写回去的那一句话。' },
   { file: 'demo/runtime.ts', text: 'args.note', why: 'User-authored profile text, persisted by the browser demo adapter.' },
   { file: 'demo/operations.ts', text: 'a.note', why: 'User-authored profile text stays unchanged in this isolated sample session.' },
   { file: 'demo/plan.ts', text: 'input.note', why: 'AI or user-authored workout notes are part of the plan document, not interface copy.' },
