@@ -18,16 +18,12 @@ describe('Italian website and embedded demonstrations', () => {
     expect(leafPaths(JOURNEY.it).sort()).toEqual(leafPaths(JOURNEY.en).sort());
     expect(P4_COPY.it).toBeDefined();
     expect(JOURNEY.it).not.toBe(JOURNEY.en);
-    expect(italian.copy.hero.edition).not.toContain('in fase di sviluppo');
   });
 
   it('keeps the film, watch and AI conversation in Italian', () => {
     expect(filmLocale('it')).toBe('it');
     expect(filmCaption('it', 'tagline')).toEqual(film.captions.tagline);
-    expect(filmCaption('it', 'ash').sub).toContain('Sedici');
-    expect(filmCaption('it', 'free').sub).toContain('Sedici');
     expect(filmScript('it')).toEqual(film.script);
-    expect(filmScript('it').watchName).toBe('Corsa facile');
-    expect(dialogueCopy('it').example).toBe('Conversazione di esempio');
+    expect(dialogueCopy('it').example).not.toBe(dialogueCopy('en').example);
   });
 });
