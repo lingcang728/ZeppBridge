@@ -152,21 +152,12 @@ const hoverStage = (event: PointerEvent) => {
 </template>
 
 <style scoped>
-/* 睡眠卡带一层紫色的环境光，浅色里换成白卡 + 同色系淡影。 */
 .sleep-panel.metric-panel {
+  --tone: var(--sleep);
   display: flex; flex-direction: column;
   height: 100%;
   min-height: 286px;
   padding: 18px;
-  background:
-    radial-gradient(380px 240px at 90% 0, rgba(104, 87, 217, .12), transparent 70%),
-    linear-gradient(145deg, #1D1F29, #191C25);
-}
-html[data-theme="light"] .sleep-panel.metric-panel {
-  display: flex; flex-direction: column;
-  background:
-    radial-gradient(380px 240px at 90% 0, var(--sleep-wash), transparent 70%),
-    var(--panel);
 }
 .sleep-score {
   padding: 4px 10px;

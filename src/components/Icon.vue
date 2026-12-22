@@ -35,6 +35,7 @@ export type IconName =
   | 'user'
   | 'training-load'
   | 'check'
+  | 'book'
   | 'chevron-down'
   | 'circle-check'
   | 'clock'
@@ -118,6 +119,7 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
       <rect x="16" y="5" width="4" height="15" rx="1" />
       <path d="m4.6 10.8 3.5-2.7 3 1.5 5.8-5" fill="none" stroke="currentColor" :stroke-width="stroke" />
     </g>
+    <path v-else-if="name === 'book'" d="M12 6.2C10.4 4.9 7.6 4.4 4 4.6v13.2c3.6-.2 6.4.3 8 1.6 1.6-1.3 4.4-1.8 8-1.6V4.6c-3.6-.2-6.4.3-8 1.6Zm0 0v13.2" :stroke-width="stroke" />
     <path v-else-if="name === 'check'" d="m5 12 4 4L19 6" :stroke-width="stroke" />
     <path v-else-if="name === 'chevron-down'" d="m6 9 6 6 6-6" :stroke-width="stroke" />
     <g v-else-if="name === 'circle-check'">

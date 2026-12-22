@@ -137,13 +137,12 @@ withDefaults(defineProps<{
   .spark-cell, .fact-spark-empty { grid-column: 1 / -1; }
 }
 
-/* 卡片底色统一走材质；类别只在左下角留一点同色微光，和图标、曲线是同一个颜色。 */
-.entry-panel { --entry-tone: var(--accent); }
-.tone-body { --entry-tone: var(--heart); }
-.tone-training { --entry-tone: var(--training); }
-.entry-panel {
-  background:
-    radial-gradient(320px 200px at 0 100%, color-mix(in srgb, var(--entry-tone) 9%, transparent), transparent 70%),
-    var(--mat-card);
+/* 底色统一走 .metric-panel，这里只给类别色。 */
+.tone-body { --tone: var(--heart); }
+.tone-training { --tone: var(--training); }
+/* 卡很宽时（概览里占满一行的训练状态）几项并排，曲线不拉成一长条。 */
+@container (min-width: 900px) {
+  .entry-facts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 28px; }
+  .entry-fact + .entry-fact { padding-left: 28px; border-top: 0; border-left: 1px solid var(--mat-line); }
 }
 </style>

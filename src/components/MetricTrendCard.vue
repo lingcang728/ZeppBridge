@@ -293,7 +293,7 @@ const hasEventMarks = computed(() => {
        卡片是父网格的 subgrid，同一行几张卡的这四块各自对齐（见 material.css 的 .trend-grid）。
        以前标题和说明挤在左边、最新读数占着右上角：葡语这种长标题被压成一列一个词竖着排，
        右边却空着一大块。现在标题独占一行、读数在它下面；解释挪进了标题旁的「?」浮层。 -->
-  <section ref="card" class="trend-card" :aria-label="label" :data-focus-key="series?.metric">
+  <section ref="card" class="trend-card" :style="{ '--tone': color }" :aria-label="label" :data-focus-key="series?.metric">
     <header v-avoid="ACTIONS_AVOID" class="trend-head">
       <!-- 第一行锁死：标题在左、省略号截断；右边永远是三枚图标（?、挑日子、问 AI）。
            长语言的全文留在按钮自己的 title / aria-label 里。 -->
@@ -368,8 +368,8 @@ const hasEventMarks = computed(() => {
   min-width: 0;
   padding: 18px 18px 16px;
   border-radius: var(--radius-lg);
-  background: var(--mat-card);
-  box-shadow: var(--mat-rim), var(--mat-shadow);
+  background: radial-gradient(90% 110% at 100% 0, color-mix(in srgb, var(--tone, transparent) var(--tone-wash), transparent), transparent 62%), var(--mat-card);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, transparent) var(--tone-edge), transparent), var(--mat-rim), var(--mat-shadow);
   overflow: clip;
 }
 .trend-head { display: grid; align-content: start; gap: 4px; min-width: 0; }

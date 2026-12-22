@@ -24,10 +24,14 @@ import FeedbackCard from '../components/feedback/FeedbackCard.vue';
 import SleepJournalCard from '../components/sleepJournal/SleepJournalCard.vue';
 import CoachInboxCard from '../components/coachNotes/CoachInboxCard.vue';
 import SuggestCards from '../components/overview/SuggestCards.vue';
+import SuggestChip from '../components/overview/SuggestChip.vue';
+import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
+import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
 import '../components/overview/panels.css';
 import { useDevices } from '../composables/useDevices';
 import { useSyncController } from '../composables/useSyncController';
 import { useRevisionReload } from '../composables/useRevisionReload';
+import { useDayJournal } from '../composables/useDayJournal';
 import { useFocusAreas, focusChoiceItems } from '../composables/useFocusAreas';
 import { today as currentToday } from '../lib/currentDay';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
@@ -50,6 +54,9 @@ import { defineMessages, useMessages } from '../i18n';
 const messages = defineMessages(
   {
     overviewTitle: '概览',
+    todayTitle: '今天',
+    longTitle: '长期',
+    record: '记录',
     unrecognizedSuffix: ' 还没有识别出型号',
     unrecognizedCta: '点这里指认',
     unrecognizedDismiss: '不再提示这台设备',
@@ -82,6 +89,9 @@ const messages = defineMessages(
   },
   {
     overviewTitle: 'Overview',
+    todayTitle: 'Today',
+    longTitle: 'Long term',
+    record: 'Log',
     unrecognizedSuffix: ' has no model identified yet',
     unrecognizedCta: 'Pick it by hand',
     unrecognizedDismiss: "Don't remind me about this device",
@@ -114,6 +124,9 @@ const messages = defineMessages(
   },
   {
     overviewTitle: 'Resumen',
+    todayTitle: 'Hoy',
+    longTitle: 'A largo plazo',
+    record: 'Anotar',
     unrecognizedSuffix: ' aún no tiene un modelo identificado',
     unrecognizedCta: 'Toca aquí para indicarlo',
     unrecognizedDismiss: 'No volver a avisar de este dispositivo',
@@ -267,6 +280,19 @@ const bodyEntry = computed(() => {
     caption: locked ? lock.value.lock : hasDays('readiness', 'stress', 'spo2') ? t.value.entryWeek : t.value.bodyEmpty,
   };
 });
+
+/* 「长期」栏的身体状态：近 7 天有记录的那几天取平均（不放宽到 90 天，卡上写的就是 7 天）。 */
+const bodyWeek = computed(() => ({
+  figures: [
+    { key: 'readiness', label: t.value.factReadiness },
+    { key: 'stress', label: t.value.factStress },
+    { key: 'spo2', label: t.value.factSpo2, unit: '%' },
+  ].map((figure) => ({ ...figure, color: metricColor(figure.key), values: pointsOf(figure.key).map((point) => point.value) })),
+  note: hasDays('readiness', 'stress', 'spo2') ? null : bodyEntry.value.caption,
+}));
+
+const journal = useDayJournal();
+const openRecord = (event: MouseEvent) => journal.open('home', { origin: event.currentTarget as HTMLElement });
 
 const trainingEntry = computed(() => {
   const vo2 = entryFact('vo2max', 'VO₂max', '', 1);
@@ -468,20 +494,28 @@ useSectionTour('home');
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
 
-    <!-- 用户自己固定的 3–4 个指标排在最上面：顺序由用户定，概览不替所有人排（评审 U10）。 -->
-    <PinnedMetrics />
-
-    <!-- 跑后打分（批次 7）：练完推到手表的计划后问一句，最多一张、48 小时后自己消失。 -->
-    <!-- 早安打卡：今天醒来的那一晚睡前做了什么、醒来感觉怎么样；和 Zepp App 里那两项是同一份。 -->
-    <SleepJournalCard />
+    <!-- 两栏：左边「今天」——自己挑的 3–4 个指标、今天记了什么、今天该问什么；右边「长期」——上一周和近 7 天的身体状态。 -->
+    <div class="board">
+      <section class="board-panel board-today" aria-labelledby="pins-title">
+        <PinnedMetrics :title="t.todayTitle">
+          <template #actions>
+            <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
+          </template>
+        </PinnedMetrics>
+        <!-- 早安打卡：今天醒来的那一晚睡前做了什么、醒来感觉怎么样；和 Zepp App 里那两项是同一份。记好后飞进下面的今日一问。 -->
+        <SleepJournalCard />
+        <TodayJournalCard />
+        <SuggestCards kind="today" />
+      </section>
+      <section class="board-panel board-long" aria-labelledby="long-title">
+        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><SuggestChip kind="week" /></header>
+        <SuggestCards kind="week" />
+        <BodyWeekCard :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :note="bodyWeek.note" />
+      </section>
+    </div>
+    <!-- 练完推到手表的计划后问一句，最多一张、48 小时后自己消失；AI 想记住的事等人点头。 -->
     <FeedbackCard />
     <CoachInboxCard />
-    <!-- 建议卡：刚练完 / 昨晚睡得差 / 很久没动 + 「帮我排明天」，点了发好牌交给 AI。 -->
-    <!-- 每周卡和今日一问并排（各占半行，和上面四格指标的两格对齐）；只剩一张时铺满一行。 -->
-    <div class="ask-pair">
-      <SuggestCards kind="week" />
-      <SuggestCards kind="today" />
-    </div>
 
     <Transition name="skeleton-out" @before-leave="holdInPlace">
       <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria">
@@ -523,12 +557,11 @@ useSectionTour('home');
       </button>
     </div>
 
-    <!-- 四张主卡下面接着摊开这一周、身体、训练、生活事件、数据来源，不收起来；选了
-         「我关注」时身体 / 训练两张入口卡已经排进上面的格子里，这里不再摆第二份。 -->
+    <!-- 主卡下面接着摊开这一周、训练、年轮、数据来源，不收起来；身体状态在上面「长期」栏。选了
+         「我关注」时训练那张入口卡已经排进上面的格子里，这里不再摆第二份。 -->
     <OverviewMore
-      :body="bodyEntry"
       :training="trainingEntry"
-      :body-title="t.bodyTitle" :training-title="t.trainingTitle"
+      :training-title="t.trainingTitle"
       :show-entries="!focusMode"
     />
   </section>
@@ -536,11 +569,16 @@ useSectionTour('home');
 
 <style scoped>
 .overview-backfill { margin: 0; }
-.ask-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
-.ask-pair:empty { display: none; }
-.ask-pair > :only-child { grid-column: 1 / -1; }
-.ask-pair:has(> .ask.wide) { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 900px) { .ask-pair { grid-template-columns: minmax(0, 1fr); } }
+/* 两栏的外框只是一层淡底，把「今天」和「长期」各圈成一组；卡片的厚度留给里面的卡。
+   「长期」里年龄魔方那张吃掉剩下的高度，两栏底边齐平。 */
+.board { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 16px; }
+.board-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 18px 18px; border-radius: calc(var(--radius-lg) + 8px); background: color-mix(in srgb, var(--ink) 2.5%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+.board-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
+.board-long > .board-fill { flex: 1 1 auto; }
+.board-record { min-height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
+@media (max-width: 1080px) { .board { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .board-panel { padding: 14px 12px; } }
 .overview-page { display: grid; gap: 18px; align-content: start; max-width: 1540px; margin: 0 auto; }
 .overview-header { flex-wrap: wrap; min-height: 58px; align-items: center; margin-bottom: 0; }
 .overview-header h1 { margin-bottom: 0; }

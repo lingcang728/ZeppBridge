@@ -178,7 +178,7 @@ const clock = (value: number) =>
 <style scoped>
 /* 网格位置由父级的 .hr-card-slot 持有：本卡是异步 chunk，
    外壳要在它到达之前先占住同一个格子。 */
-.hr-panel { display: flex; flex-direction: column; min-height: 286px; padding: 20px 20px 16px; }
+.hr-panel { --tone: var(--heart); display: flex; flex-direction: column; height: 100%; min-height: 286px; padding: 20px 20px 16px; }
 .hr-panel .panel-figure { margin-bottom: 4px; }
 .empty-copy { display: grid; gap: 6px; max-width: 380px; }
 .empty-copy small { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }

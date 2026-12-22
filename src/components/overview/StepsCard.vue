@@ -156,7 +156,7 @@ const ringColor = computed(() => metricColor('steps'));
 </template>
 
 <style scoped>
-.steps-panel.metric-panel { display: flex; flex-direction: column; height: 100%; min-height: 286px; padding: 18px; }
+.steps-panel.metric-panel { --tone: var(--accent); display: flex; flex-direction: column; height: 100%; min-height: 286px; padding: 18px; }
 .steps-goal { margin: 12px 0 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .steps-facts { display: grid; gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
 .steps-facts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--subtle); font-size: var(--fs-sm); }

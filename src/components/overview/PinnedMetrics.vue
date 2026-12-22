@@ -32,6 +32,8 @@ import { vAvoid } from '../../lib/motion/avoid';
 
 defineOptions({ name: 'OverviewPinnedMetrics' });
 
+/** 标题写在外面那一栏的名字（概览「今天」）；不给就是「我的指标」。`actions` 插槽排在标题行最右边。 */
+defineProps<{ title?: string }>();
 const t = useMessages(pinnedMetricsMessages);
 /* 挑选面板只在点「调整」时才用：不放进概览首屏那一块（首屏 CSS 预算）。本机读 chunk 是同一帧的事。 */
 const PinPicker = defineAsyncComponent(() => import('./PinPicker.vue'));
@@ -97,7 +99,6 @@ const tileIds = computed<string[]>((previous) => {
 });
 /* 类名和样式也是 TransitionGroup 的 props：每次渲染新建一个数组 / 对象，它就以为 props 变了、跟着重渲染。 */
 const gridClass = computed(() => ['pins-grid', { 'just-pinned': justPinned.value }]);
-const gridStyle = computed(() => ({ '--count': tileIds.value.length }));
 const PIN_DURATION = { enter: 900, leave: 0 };
 const AVOID = { mode: 'repel', radius: 110, max: 7, lift: 2 } as const;
 
@@ -144,12 +145,13 @@ const apply = async (next: string[]) => {
 <template>
   <section class="pins" aria-labelledby="pins-title">
     <header class="pins-head">
-      <h2 id="pins-title">{{ t.title }}</h2>
-      <!-- 「今日一问」和每周卡缩成的小胶囊：每周那枚整周都在，排在右边；另一枚藏着时空出来的位置在左边，看不出来。 -->
-      <span class="suggest-chips"><SuggestChip /><SuggestChip kind="week" /></span>
+      <h2 id="pins-title">{{ title ?? t.title }}</h2>
+      <!-- 「今日一问」缩成的小胶囊；每周卡那枚在「长期」栏的标题行。 -->
+      <span class="suggest-chips"><SuggestChip /></span>
       <button v-if="pins.length" type="button" class="pill-button quiet pins-edit" :title="t.edit" @click="pickerOpen = true">
         <Icon name="sliders" :size="14" /><span>{{ t.edit }}</span>
       </button>
+      <slot name="actions" />
     </header>
 
     <button v-if="!pins.length" type="button" class="pins-empty" @click="pickerOpen = true">
@@ -161,7 +163,7 @@ const apply = async (next: string[]) => {
          enter-active 把它截断：时长显式给 900。离场是 display:none，不用等。 -->
     <!-- 鼠标避让：指针在哪块上，那块被托起一点，旁边的让开几像素（lib/motion/avoid.ts）。 -->
     <TransitionGroup v-else v-avoid="AVOID" tag="div" name="pin" :appear="justPinned" :duration="PIN_DURATION"
-      :class="gridClass" :style="gridStyle">
+      :class="gridClass">
       <PinTile v-for="id in tileIds" :key="id" :id="id" />
     </TransitionGroup>
 
@@ -170,10 +172,10 @@ const apply = async (next: string[]) => {
 </template>
 
 <style scoped>
-.pins { display: grid; gap: 10px; }
-.pins-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.pins { display: grid; gap: 14px; container-type: inline-size; }
+.pins-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; min-height: 34px; }
 .suggest-chips { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
-.pins-head h2 { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 650; }
+.pins-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
 /* 「调整」：和「查看全部」同一族的 quiet 胶囊按钮，只是比标准的小一号。真玻璃
    （backdrop-filter）只给浮层，标题行是内容层，不该自己磨砂。 */
 .pins-edit { min-height: 30px; padding: 0 12px; font-size: var(--fs-xs); }
@@ -192,17 +194,14 @@ const apply = async (next: string[]) => {
 .pins-empty-copy strong { color: var(--ink); font-size: var(--fs-md); font-weight: 650; }
 .pins-empty-copy small { font-size: var(--fs-xs); }
 
-.pins-grid { position: relative; display: grid; grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr)); gap: 12px; }
+.pins-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* 两两一行；挑了单数个时最后一块铺满，不留空格。 */
+.pins-grid > :deep(:last-child:nth-child(odd)) { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: no-preference) {
   .pin-move { transition: transform 420ms cubic-bezier(.2, .8, .2, 1); }
 }
 /* 去掉的磁贴直接让位（它在挑选面板里已经退过场），剩下的滑到新位置。磁贴自己的样式在 PinTile.vue。 */
 .pin-leave-active { display: none; }
 
-@container (max-width: 760px) {
-  .pins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
-  .pins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+@container (max-width: 380px) { .pins-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

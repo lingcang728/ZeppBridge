@@ -55,9 +55,10 @@ const hint = computed(() => {
 </template>
 
 <style scoped>
-.usual-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
+.usual-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; min-width: 0; font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
 .usual-row.range-only { display: inline-flex; }
-.usual-word { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+/* 一行放不下（德语、俄语）时范围换到下一行，不截字。 */
+.usual-word { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 /* 偏离平时只加重字，不换颜色：全局颜色只表达「是哪项指标」。 */
 .usual-word.above, .usual-word.below { color: var(--ink); font-weight: 600; }
 .usual-range { flex: none; color: var(--subtle); white-space: nowrap; }
