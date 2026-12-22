@@ -1,31 +1,21 @@
 <script setup lang="ts">
-/* 概览上的年度回顾请柬：一叠背面朝上的牌。12 月 15 日到第二年 1 月底出现，关掉之后这一年不再问。 */
-import { computed, ref } from 'vue';
+/* 概览上的年度回顾请柬：一叠背面朝上的牌。关掉收成标题旁的小胶囊（RecapChip），点胶囊再长回来。 */
+import { ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import Icon from '../Icon.vue';
 import { useMessages } from '../../i18n';
-import { dayKey } from '../../lib/aiTask/bridgeScale';
-import { today } from '../../lib/currentDay';
-import { recapSeason, recapYear } from '../../lib/recap/season';
+import { useRecapInvite } from '../../composables/useRecapInvite';
 import { recapMessages } from './recap.i18n';
 import './recap.css';
 
-const STORAGE_KEY = 'zeppbridge.recap.dismissed';
-const read = () => { try { return Number(window.localStorage.getItem(STORAGE_KEY)); } catch { return 0; } };
-
 const t = useMessages(recapMessages);
-const dismissed = ref(read());
-const day = computed(() => dayKey(today()));
-const year = computed(() => recapYear(day.value));
-const shown = computed(() => recapSeason(day.value) && dismissed.value < year.value);
-const dismiss = () => {
-  dismissed.value = year.value;
-  try { window.localStorage.setItem(STORAGE_KEY, String(year.value)); } catch { /* 本机存储不可用：这次先收起。 */ }
-};
+const { year, inSeason, folded, card: holder, dismiss } = useRecapInvite();
+const card = ref<HTMLElement | null>(null);
+watch(card, (el) => { holder.value = el; }, { flush: 'post' });
 </script>
 
 <template>
-  <div v-if="shown" class="recap-invite">
+  <div v-if="inSeason && !folded" ref="card" class="recap-invite">
     <RouterLink class="invite-card" data-morph-card :to="{ path: '/recap', query: { year: String(year) } }">
       <span class="invite-deck" aria-hidden="true"><i v-for="n in 3" :key="n" class="recap-back" :data-stacked="n < 3 ? '' : undefined">{{ String(year).slice(2) }}</i></span>
       <span class="invite-copy"><strong>{{ t.invite(year) }}</strong><small>{{ t.inviteSub }}</small></span>
@@ -36,7 +26,7 @@ const dismiss = () => {
 </template>
 
 <style scoped>
-.recap-invite { position: relative; }
+.recap-invite { position: relative; border-radius: var(--radius-lg); }
 .invite-card { display: flex; align-items: center; gap: 22px; min-height: 96px; padding: 14px 60px 14px 24px; overflow: hidden; border-radius: var(--radius-lg); background: #f1e7d3; color: #1d1a14; text-decoration: none; box-shadow: var(--mat-shadow); }
 .invite-card:focus-visible, .invite-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .invite-deck { position: relative; width: 104px; height: 84px; flex: none; }

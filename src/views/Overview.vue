@@ -30,11 +30,13 @@ import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
 import AgeCubeCard from '../components/overview/AgeCubeCard.vue';
 import DeviationCard from '../components/overview/DeviationCard.vue';
 import RecapInvite from '../components/recap/RecapInvite.vue';
+import RecapChip from '../components/recap/RecapChip.vue';
 import '../components/overview/panels.css';
 import { useDevices } from '../composables/useDevices';
 import { useSyncController } from '../composables/useSyncController';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { useDayJournal } from '../composables/useDayJournal';
+import { useBoardBalance } from '../composables/useBoardBalance';
 import { useFocusAreas, focusChoiceItems } from '../composables/useFocusAreas';
 import { today as currentToday } from '../lib/currentDay';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
@@ -294,6 +296,10 @@ const bodyWeek = computed(() => ({
   caption: hasDays('readiness', 'stress', 'spo2') ? null : bodyEntry.value.caption,
 }));
 
+const todayColumn = ref<HTMLElement | null>(null);
+const longColumn = ref<HTMLElement | null>(null);
+useBoardBalance(todayColumn, longColumn);
+
 const journal = useDayJournal();
 const openRecord = (event: MouseEvent) => journal.open('home', { origin: event.currentTarget as HTMLElement });
 
@@ -453,6 +459,7 @@ useSectionTour('home');
     <header class="page-header overview-header">
       <div class="overview-title">
         <h1 id="overview-title">{{ t.overviewTitle }}</h1>
+        <RecapChip class="overview-recap" />
         <p class="overview-date">{{ todayLabel }}</p>
       </div>
       <!-- 「我关注」随时在这里改：以前只在首次提问里问一次，答过以后只能去设置里找。 -->
@@ -499,26 +506,30 @@ useSectionTour('home');
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
 
-    <!-- 两栏：左边「今天」——自己挑的 3–4 个指标、今天记了什么、今天该问什么；右边「长期」——上一周和近 7 天的身体状态。 -->
+    <PinnedMetrics />
+
+    <!-- 两栏：左边「今天」——昨晚怎么样、今天记了什么、该问什么；右边「长期」——身体年龄、身体和训练状态。 -->
     <div class="board">
-      <section class="board-panel board-today" aria-labelledby="pins-title">
-        <PinnedMetrics :title="t.todayTitle">
-          <template #actions>
-            <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
-          </template>
-        </PinnedMetrics>
+      <section ref="todayColumn" class="board-column" aria-labelledby="today-title">
+        <header class="board-head">
+          <h2 id="today-title">{{ t.todayTitle }}</h2>
+          <span class="board-chips"><SuggestChip /><SuggestChip kind="week" /></span>
+          <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
+        </header>
         <!-- 昨晚的身体信号偏离平时才出现，回过话就收起。 -->
         <DeviationCard />
         <!-- 早安打卡：今天醒来的那一晚睡前做了什么、醒来感觉怎么样；和 Zepp App 里那两项是同一份。记好后飞进下面的今日一问。 -->
         <SleepJournalCard />
         <TodayJournalCard />
         <SuggestCards kind="today" />
-      </section>
-      <section class="board-panel board-long" aria-labelledby="long-title">
-        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><SuggestChip kind="week" /></header>
-        <AgeCubeCard class="board-fill" />
         <SuggestCards kind="week" />
-        <BodyWeekCard :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
+      </section>
+      <section ref="longColumn" class="board-column board-long" aria-labelledby="long-title">
+        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2></header>
+        <AgeCubeCard class="long-age" />
+        <BodyWeekCard class="long-body" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
+        <StatusEntryCard class="long-training" stretch :to="trainingEntry.to" tone="training" icon="training-load" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
+          :facts="trainingEntry.facts" :caption="trainingEntry.caption" />
       </section>
     </div>
     <!-- 练完推到手表的计划后问一句，最多一张、48 小时后自己消失；AI 想记住的事等人点头。 -->
@@ -565,33 +576,35 @@ useSectionTour('home');
       </button>
     </div>
 
-    <!-- 主卡下面接着摊开这一周、训练、年轮、数据来源，不收起来；身体状态在上面「长期」栏。选了
-         「我关注」时训练那张入口卡已经排进上面的格子里，这里不再摆第二份。 -->
-    <OverviewMore
-      :training="trainingEntry"
-      :training-title="t.trainingTitle"
-      :show-entries="!focusMode"
-    />
+    <OverviewMore />
   </section>
 </template>
 
 <style scoped>
 .overview-backfill { margin: 0; }
-/* 两栏的外框只是一层淡底，把「今天」和「长期」各圈成一组；卡片的厚度留给里面的卡。
-   「长期」里年龄魔方那张吃掉剩下的高度，有上限：左栏很长时不把它拉成一大片空底。 */
-.board { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 16px; }
-.board-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 18px 18px; border-radius: calc(var(--radius-lg) + 8px); background: color-mix(in srgb, var(--ink) 2.5%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
-.board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+/* 两栏不套外框，卡片直接落在页面上。高低由 useBoardBalance 对齐：右栏的余量交给年龄和训练两张。 */
+.board { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+.board-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.board-column > * { flex: none; }
+.board-head { display: flex; align-items: center; gap: 8px 12px; min-height: 34px; }
 .board-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
-.board-long > .board-fill { flex: 1 1 auto; }
+.board-chips { display: inline-flex; flex: 1 1 auto; flex-wrap: wrap; gap: 8px; }
 .board-record { min-height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
-@media (max-width: 1080px) { .board { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .board-panel { padding: 14px 12px; } }
+.board-column > .long-age { flex: 1 1 auto; }
+.board-column > .long-training { flex: 3 1 auto; height: auto; min-height: 0; }
+/* 左边东西太少：上下排，右边三张横着放。 */
+.board.slim { grid-template-columns: minmax(0, 1fr); }
+.board.slim .board-long { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.board.slim .board-long > .board-head { grid-column: 1 / -1; }
+@media (max-width: 1080px) {
+  .board, .board.slim .board-long { grid-template-columns: minmax(0, 1fr); }
+  .board .board-long { min-height: 0 !important; }
+}
 .overview-page { display: grid; gap: 18px; align-content: start; max-width: 1540px; margin: 0 auto; }
 .overview-header { flex-wrap: wrap; min-height: 58px; align-items: center; margin-bottom: 0; }
 .overview-header h1 { margin-bottom: 0; }
-.overview-title { display: grid; gap: 2px; }
-.overview-date { margin: 0; color: var(--subtle); font-size: var(--fs-sm); white-space: nowrap; }
+.overview-title { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 2px 14px; }
+.overview-date { grid-column: 1 / -1; margin: 0; color: var(--subtle); font-size: var(--fs-sm); white-space: nowrap; }
 
 /* 页面级的提示条：细线描边、无底无投影。卡片材质只给主信息区，一条提示
    抬着一块卡板的厚度，会把视线从上面的卡上抢走。 */

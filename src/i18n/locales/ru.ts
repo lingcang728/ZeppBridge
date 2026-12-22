@@ -5527,7 +5527,6 @@ export default {
       },
       fileStem: (year: number) => `ZeppBridge Годичные кольца ${year}`,
       ready: (year: number) => `Ваше кольцо за ${year} год выросло`,
-      readyHint: 'Один круг в год, одна засечка за тренировку.',
     },
     'views/ai/AiPlanHistory': {
       title: 'Архив планов',

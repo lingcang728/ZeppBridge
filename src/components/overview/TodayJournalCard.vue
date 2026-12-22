@@ -70,17 +70,16 @@ const openPanel = (panel: RecordPanel, event: MouseEvent) => journal.open(panel,
 
 <style scoped>
 .today-journal { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; }
-.tj-main { display: flex; flex: 1 1 180px; align-items: center; gap: 13px; min-width: 0; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tj-main { display: flex; flex: 1 1 180px; align-items: center; gap: 13px; min-width: 0; min-height: calc(64px + var(--lift, 0px)); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tj-icon { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 .tj-copy { display: grid; gap: 3px; min-width: 0; }
 .tj-copy strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
 .tj-copy small { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .tj-tiles { display: flex; gap: 10px; }
 .tj-tile { position: relative; display: grid; place-items: center; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 18px;
-  background: linear-gradient(155deg, color-mix(in srgb, var(--tone) 20%, transparent), color-mix(in srgb, var(--tone) 7%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 18%, transparent); cursor: pointer; transition: translate var(--dur-base) var(--ease-out); }
+  background: color-mix(in srgb, var(--tone) 13%, transparent); cursor: pointer; transition: translate var(--dur-base) var(--ease-out); }
 .tj-tile :deep(.object-art) { rotate: -6deg; opacity: .55; transition: opacity var(--dur-base) ease, rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
-.tj-tile.done { background: linear-gradient(155deg, color-mix(in srgb, var(--tone) 52%, transparent), color-mix(in srgb, var(--tone) 22%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 46%, transparent); }
+.tj-tile.done { background: color-mix(in srgb, var(--tone) 38%, var(--mat-card-solid)); }
 .tj-tile.done :deep(.object-art), .tj-tile:hover :deep(.object-art), .tj-tile:focus-visible :deep(.object-art) { opacity: 1; }
 .tj-tile:hover { translate: 0 -2px; }
 .tj-tile:hover :deep(.object-art) { rotate: -11deg; scale: 1.06; }

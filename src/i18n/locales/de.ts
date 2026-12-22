@@ -5218,7 +5218,6 @@ Regeln:
       },
       fileStem: (year: number) => `ZeppBridge Jahresringe ${year}`,
       ready: (year: number) => `Dein Jahresring für ${year} ist gewachsen`,
-      readyHint: 'Ein Ring pro Jahr, ein Strich pro Training.',
     },
     'components/MetricInfo': {
       about: (label: string) => `Über „${label}“`,

@@ -47,12 +47,14 @@ withDefaults(defineProps<{
   /** 小线下面的一句说明（画的是哪段时间），或者没有数据时的一句话。 */
   caption?: string | null;
   tone: 'body' | 'training';
+  /** 高度由外面撑：几项并排成列，曲线占满每列剩下的高度。 */
+  stretch?: boolean;
 }>(), { caption: null });
 </script>
 
 <template>
   <!-- 调用方传的 :aria-label 作为透传属性落在这张卡的根 <a> 上。 -->
-  <RouterLink :class="['metric-panel', 'entry-panel', `tone-${tone}`]" data-morph-card :to="to">
+  <RouterLink :class="['metric-panel', 'entry-panel', `tone-${tone}`, { stretch }]" data-morph-card :to="to">
     <div class="entry-head">
       <GlyphTile :name="icon" :size="38" />
       <p class="entry-label">{{ title }}</p>
@@ -74,7 +76,7 @@ withDefaults(defineProps<{
           <UsualRange v-if="fact.format" class="fact-usual" :metric="fact.key" :format="fact.format" />
         </span>
         <span v-if="(fact.spark?.length ?? 0) > 1 && fact.color" class="spark-cell">
-          <Sparkline class="fact-spark" :values="fact.spark!" :color="fact.color" :label="`${fact.label} · ${fact.span ?? caption ?? ''}`" />
+          <Sparkline class="fact-spark" :fill="stretch" :values="fact.spark!" :color="fact.color" :label="`${fact.label} · ${fact.span ?? caption ?? ''}`" />
           <em v-if="fact.span" class="fact-span">{{ fact.span }}</em>
         </span>
         <span v-else class="fact-spark fact-spark-empty" aria-hidden="true"></span>
@@ -130,6 +132,16 @@ withDefaults(defineProps<{
 .entry-solo .fact-value small { font-size: var(--fs-md); }
 .entry-solo .fact-value em { font-size: var(--fs-sm); }
 .solo-spark { min-height: 96px; margin-top: 10px; }
+/* 并排成列：名字、数字、常态各占一行，曲线吃掉余下的高度。 */
+.stretch .entry-facts { grid-auto-flow: column; grid-auto-rows: auto; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
+.stretch .entry-fact { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; }
+.stretch .entry-fact + .entry-fact { padding-left: 18px; border-top: 0; border-left: 1px solid var(--mat-line); }
+.stretch .fact-value strong { font-size: 28px; line-height: 1.1; }
+.stretch .spark-cell { display: flex; flex-direction: column; flex: 1 1 52px; min-height: 52px; }
+.stretch .fact-spark-empty { flex: 1 1 52px; }
+.stretch .fact-spark, .stretch .fact-spark :deep(svg) { height: auto; }
+.stretch .fact-spark :deep(svg) { height: 100%; }
+.stretch .fact-span { position: static; align-self: flex-end; }
 .entry-note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }
 
 @container (max-width: 420px) {

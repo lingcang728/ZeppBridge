@@ -4721,7 +4721,6 @@ export default {
       },
       fileStem: (year: number) => `ZeppBridge वलय ${year}`,
       ready: (year: number) => `${year} का आपका वलय तैयार हो गया है`,
-      readyHint: 'प्रति वर्ष एक वलय, प्रति वर्कआउट एक निशान।',
       starOpen: 'यह वर्कआउट देखें',
       avgSpeed: 'औसत गति',
       starHint: 'पिछला या अगला वर्कआउट देखने के लिए स्क्रॉल करें या ट्रैकपैड पर स्वाइप करें',

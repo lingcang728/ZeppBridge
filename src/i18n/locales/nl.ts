@@ -5188,7 +5188,6 @@ Regels:
       },
       fileStem: (year: number) => `ZeppBridge Jaarringen ${year}`,
       ready: (year: number) => `Je jaarring voor ${year} is aangegroeid`,
-      readyHint: 'Een ring per jaar, één streepje per training.',
     },
     'components/ai/hub/promptLibrary': {
       all: 'Alles',

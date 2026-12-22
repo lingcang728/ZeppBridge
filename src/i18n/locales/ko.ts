@@ -1109,7 +1109,6 @@ export default {
           },
           fileStem: (year: number) => 'ZeppBridge 연륜 ' + year,
           ready: (year: number) => year + '년 연륜이 완성됐습니다.',
-          readyHint: '한 해에 한 겹, 운동 한 번에 눈금 하나.',
         },
     'components/workout/feel': {
           title: '운동 느낌',

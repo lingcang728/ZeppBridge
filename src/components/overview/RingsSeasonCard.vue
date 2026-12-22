@@ -24,24 +24,18 @@ const season = computed(() => {
     <svg class="mini-ring" viewBox="-20 -20 40 40" aria-hidden="true" data-morph-focus>
       <circle r="17" /><circle r="11.5" /><circle r="6" /><circle class="core" r="1.6" />
     </svg>
-    <span class="rs-main">
-      <span class="rs-title">{{ t.ready(season) }}</span>
-      <span class="rs-hint">{{ t.readyHint }}</span>
-    </span>
+    <span class="rs-title">{{ t.ready(season) }}</span>
     <GlyphTile class="rs-go" name="chevron-right" :size="18" />
   </RouterLink>
 </template>
 
 <style scoped>
-.rings-season { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: inherit; text-decoration: none;
-  background: radial-gradient(320px 160px at 0 100%, color-mix(in srgb, var(--kintsugi) 10%, transparent), transparent 70%), var(--mat-card); }
-.mini-ring { flex: none; width: 38px; height: 38px; }
+.rings-season { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 16px; color: inherit; text-decoration: none; }
+.mini-ring { flex: none; width: 26px; height: 26px; }
 .mini-ring circle { fill: none; stroke: color-mix(in srgb, var(--kintsugi) 55%, transparent); stroke-width: 1.6; }
 .mini-ring circle:first-child { stroke: var(--kintsugi); stroke-width: 2.2; }
 .mini-ring .core { fill: var(--kintsugi); stroke: none; }
-.rs-main { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
-.rs-title { color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
-.rs-hint { color: var(--muted); font-size: var(--fs-sm); }
+.rs-title { flex: 1 1 auto; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
 .rs-go { opacity: .7; transition: translate var(--dur-base) var(--ease-out), opacity var(--dur-fast) ease; }
 .rings-season:hover .rs-go { opacity: 1; translate: 2px 0; }
 </style>

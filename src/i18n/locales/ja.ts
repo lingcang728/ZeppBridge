@@ -1884,7 +1884,6 @@ export default {
       "openFolder": "フォルダーを開く",
       "races": "完走したレース数",
       "ready": (year: number) => `${year}年の年輪ができました`,
-      "readyHint": "1年に1つのリング、ワークアウトごとに1つの目盛り。",
       "records": "自己ベスト更新",
       "replay": "再生",
       "runValue": (runs: number, km: string) => `${runs}回 · ${km} km`,

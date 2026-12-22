@@ -62,7 +62,6 @@ const messages = defineMessages(
     },
     fileStem: (year: number) => `ZeppBridge 年轮 ${year}`,
     ready: (year: number) => `${year} 年的年轮长好了`,
-    readyHint: '一年一圈，一次运动一道刻线。',
   },
   {
     title: 'Rings',
@@ -127,7 +126,6 @@ const messages = defineMessages(
     },
     fileStem: (year: number) => `ZeppBridge Rings ${year}`,
     ready: (year: number) => `Your ${year} ring has grown`,
-    readyHint: 'One ring a year, one tick per workout.',
   },
   {
     title: 'Anillos',
@@ -192,7 +190,6 @@ const messages = defineMessages(
     },
     fileStem: (year: number) => `ZeppBridge Anillos ${year}`,
     ready: (year: number) => `Tu anillo de ${year} ya creció`,
-    readyHint: 'Un anillo por año, una marca por entrenamiento.',
   },
   'components/rings/rings',
 );

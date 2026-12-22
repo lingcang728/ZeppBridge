@@ -36,7 +36,7 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
 </template>
 
 <style scoped>
-.body-week { container: body-week / inline-size; --tone: var(--sleep-rem); display: grid; align-content: space-between; gap: 16px; padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
+.body-week { container: body-week / inline-size; --tone: var(--sleep-rem); display: grid; grid-template-rows: auto 1fr; gap: 16px; padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
 .body-week:hover { translate: 0 -2px; }
 .body-week:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
@@ -44,7 +44,7 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
 .bw-head small { color: var(--muted); font-size: var(--fs-sm); }
 .bw-go { opacity: .7; }
 /* 列宽跟着名字走：长词（西语的 Recuperación）占宽一点，不在词中间断开。 */
-.bw-figures { display: flex; margin: 0 -6px; }
+.bw-figures { display: flex; align-self: center; margin: 0 -6px; }
 .bw-figure { display: grid; align-content: space-between; justify-items: center; gap: 6px; flex: 1 1 auto; padding: 0 6px; text-align: center; }
 .bw-figure + .bw-figure { border-left: 1px solid var(--mat-line); }
 .bw-figure small { color: var(--muted); font-size: var(--fs-sm); }

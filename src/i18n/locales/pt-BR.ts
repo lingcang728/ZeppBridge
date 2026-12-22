@@ -4823,7 +4823,6 @@ Regras:
       },
       fileStem: (year: number) => `ZeppBridge Anéis ${year}`,
       ready: (year: number) => `Seu anel de ${year} já cresceu`,
-      readyHint: 'Um anel por ano, um traço por treino.',
     },
 
     'components/sleep/sleepSignals': {

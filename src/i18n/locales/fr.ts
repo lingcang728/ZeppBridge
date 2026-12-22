@@ -4855,7 +4855,6 @@ Règles :
       },
       fileStem: (year: number) => `ZeppBridge Anneaux ${year}`,
       ready: (year: number) => `Votre anneau pour ${year} est prêt`,
-      readyHint: 'Un anneau par an, un trait par entraînement.',
     },
 
     'components/ai/hub/promptLibrary': {

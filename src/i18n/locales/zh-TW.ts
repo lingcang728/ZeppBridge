@@ -2143,7 +2143,6 @@ export default {
       openFolder: '開啟資料夾',
       races: '完成的比賽',
       ready: (year: number) => `${year} 年的年輪已形成`,
-      readyHint: '一年一圈，每一次運動都是一道刻線。',
       records: '打破的 PB',
       replay: '重播',
       runValue: (runs: number, km: string) => `${runs} 次 · ${km} km`,

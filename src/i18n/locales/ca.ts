@@ -1829,7 +1829,6 @@ export default {
       },
       "fileStem": (year: number) => `ZeppBridge Anells ${year}`,
       "ready": (year: number) => `El teu anell de ${year} ha crescut`,
-      "readyHint": 'Un anell per any, una marca per entrenament.',
     },
     "components/shell/AppTopBar": {
       "mainNav": 'Navegació principal',

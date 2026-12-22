@@ -6028,7 +6028,6 @@ Zasady:
     },
     fileStem: (year: number) => `ZeppBridge Sloje ${year}`,
     ready: (year: number) => `Twój słój za rok ${year} już urósł`,
-    readyHint: 'Jeden słój na rok, jedna kreska na trening.',
   },
 
   // Source: src/views/settings/sections/labs.i18n.ts

@@ -5094,7 +5094,6 @@ Regras:
       },
       fileStem: (year: number) => `ZeppBridge Anéis ${year}`,
       ready: (year: number) => `O seu anel de ${year} já cresceu`,
-      readyHint: 'Um anel por ano, um traço por treino.',
     },
     'components/ai/hub/promptLibrary': {
       all: 'Todas',

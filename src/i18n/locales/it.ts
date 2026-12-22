@@ -5538,7 +5538,6 @@ Regole:
     },
     fileStem: (year: number) => `ZeppBridge Anelli ${year}`,
     ready: (year: number) => `Il tuo anello del ${year} è cresciuto`,
-    readyHint: 'Un anello all’anno, un segno per ogni allenamento.',
   },
 
   // Source: src/views/settings/sections/labs.i18n.ts

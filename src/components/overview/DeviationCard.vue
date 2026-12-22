@@ -44,7 +44,7 @@ const answer = async (verdict: DeviationVerdict) => {
 </script>
 
 <template>
-  <section v-if="shown && status" :class="['deviation tone-card', status.level]" aria-labelledby="deviation-title">
+  <section v-if="shown && status" :class="['deviation tone-card', status.level, { brief: !always }]" aria-labelledby="deviation-title">
     <header><h2 id="deviation-title">{{ title }}</h2><small v-if="status.level === 'learning'">{{ t.devLearningHint(status.baseline_nights, status.needed_nights) }}</small></header>
     <ul v-if="signals.length">
       <li v-for="signal in signals" :key="signal.metric" :class="{ off: signal.off }">
@@ -53,7 +53,7 @@ const answer = async (verdict: DeviationVerdict) => {
         <small>{{ t.devUsualValue(reading(signal.metric, signal.usual)) }}<template v-if="signal.two_nights"> · {{ t.devTwoNights }}</template></small>
       </li>
     </ul>
-    <p v-if="reasons">{{ t.devMaybe(reasons) }}</p>
+    <p v-if="reasons" class="reasons">{{ t.devMaybe(reasons) }}</p>
     <footer v-if="notable">
       <button type="button" :class="['pill-button', { quiet: status.feedback !== 'unwell' }]" :aria-pressed="status.feedback === 'unwell'" @click="answer('unwell')">{{ t.devUnwell }}</button>
       <button type="button" :class="['pill-button', { quiet: status.feedback !== 'fine' }]" :aria-pressed="status.feedback === 'fine'" @click="answer('fine')">{{ t.devFine }}</button>
@@ -78,4 +78,12 @@ li.off strong { color: var(--warning); }
 p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 footer .quiet { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--muted); font-size: var(--fs-sm); }
+/* 概览上：左边是哪一项、多少，右边是可能的原因和两枚回话，两列上下对齐。 */
+@media (min-width: 720px) {
+  .brief { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 28px; }
+  .brief > ul { grid-row: 2 / span 2; }
+  .brief > header { grid-column: 1 / -1; }
+  .brief > .reasons, .brief > footer { justify-self: end; max-width: 380px; text-align: right; }
+  .brief > footer { justify-content: flex-end; }
+}
 </style>
