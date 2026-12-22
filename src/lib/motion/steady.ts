@@ -21,7 +21,8 @@ export const goodFrameMs = (period: number): number => {
   return Math.min(GOOD_MS, Math.max(p * 1.5, p + 2));
 };
 
-export const whenFramesSteady = (maxMs = 260, minFrames = 2): Promise<void> =>
+/** `minMs`：至少看这么久才下结论。刚挂上的页面要过几帧才轮到 GPU 去画，头两帧总是稳的，那时放行正好撞上。 */
+export const whenFramesSteady = (maxMs = 260, minFrames = 2, minMs = 0): Promise<void> =>
   new Promise((resolve) => {
     const started = performance.now();
     let last = 0;
@@ -40,7 +41,7 @@ export const whenFramesSteady = (maxMs = 260, minFrames = 2): Promise<void> =>
         good = gap < goodFrameMs(Math.min(lastPeriod, shortest)) ? good + 1 : 0;
       }
       last = now;
-      if ((frames >= minFrames && good >= 2) || now - started > maxMs) {
+      if ((frames >= minFrames && good >= 2 && now - started >= minMs) || now - started > maxMs) {
         finish();
         return;
       }
