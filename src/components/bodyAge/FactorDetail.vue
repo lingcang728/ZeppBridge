@@ -8,7 +8,7 @@ import FactorCurve from './FactorCurve.vue';
 import FactorIcon from './FactorIcon.vue';
 import { signedYears } from './ageNumbers';
 import { partValue } from './partValue';
-import { useAgeCubeText } from './ageCube.i18n';
+import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{
   one: AgeFactorReport; report: BodyAgeReport;
@@ -19,7 +19,7 @@ const props = defineProps<{
   busy: boolean;
 }>();
 const emit = defineEmits<{ strength: [always: boolean] }>();
-const t = useAgeCubeText();
+const t = useBodyAgeText();
 
 const share = computed(() => formatNumber(props.one.coverage, { style: 'percent' }));
 const missing = computed(() => {

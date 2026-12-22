@@ -1,4 +1,4 @@
-//! 年龄魔方的取数、设置，和血检的存取。算法在 [`crate::insight::body_age`]。
+//! 身体年龄的取数、设置，和血检的存取。算法在 [`crate::insight::body_age`]。
 //!
 //! 设置和血检是用户自己填的，只存在本机，随「带走我的一切」导出。
 
@@ -147,7 +147,7 @@ impl Database {
         Ok(Ok(()))
     }
 
-    /// 今天看到的年龄魔方。数字每周一更新，或从最近一次重算那天起。
+    /// 今天看到的身体年龄。数字每周一更新，或从最近一次重算那天起。
     pub fn body_age_report(&self, today: NaiveDate) -> Result<BodyAgeReport> {
         let (mut settings, recalculated_on) = self.body_age_settings_row()?;
         // 用户在「参与分析」里关掉的指标，这里同样不用。

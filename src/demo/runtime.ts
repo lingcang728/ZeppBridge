@@ -37,7 +37,7 @@ import { createDemoExtras } from './extras';
 import { createDemoOverlays } from './overlays';
 import { createDemoHands } from './hands';
 import { createDemoStrength } from './strengthProgress';
-import { createDemoAgeCube } from './ageCube';
+import { createDemoBodyAge } from './bodyAge';
 import { createDemoAlbum } from './album';
 import { createDemoDailyLog } from './dailyLog';
 import { createDemoSleepJournal } from './sleepJournal';
@@ -313,7 +313,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   };
   const extras = createDemoExtras(data);
   Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), createDemoFood(data, (text) => { clipboard = text; }), extras,
-    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data), createDemoAgeCube(data), createDemoStrengthLog(data), {
+    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data), createDemoBodyAge(data), createDemoStrengthLog(data), {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,
@@ -369,6 +369,8 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     if (!window.localStorage.getItem('zeppbridge-overview-pins')) {
       window.localStorage.setItem('zeppbridge-overview-pins', JSON.stringify(['resting_hr', 'hrv_rmssd', 'sleep_score', 'steps']));
     }
+    /* 身体年龄当作以前拉过：概览直接有数字，进去提示能再拉一次。 */
+    if (!window.localStorage.getItem('zeppbridge-body-age-played')) window.localStorage.setItem('zeppbridge-body-age-played', 'demo');
   } catch { /* 存不了就让访客自己固定 */ }
 
   /* 演示里不往访客的剪贴板写东西，也不让浏览器弹「是否允许访问剪贴板」。 */

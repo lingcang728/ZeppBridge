@@ -1,5 +1,5 @@
 /**
- * 演示里的年龄魔方（`body_age_*`、`blood_test_*`）：读数从演示数据推出来，换算口径和 core 的 `insight::body_age`
+ * 演示里的身体年龄（`body_age_*`、`blood_test_*`）：读数从演示数据推出来，换算口径和 core 的 `insight::body_age`
  * 一致，曲线只留演示用得到的那几张。设置和血检存在内存里，刷新就没了。体检数值全是虚构的。
  */
 import type { DemoData } from './dataset';
@@ -140,7 +140,7 @@ const bloodAge = (v: LabValues, age: number): number => {
   return 141.50225 + Math.log(0.00553 * hazard) / 0.090165;
 };
 
-export const createDemoAgeCube = (data: DemoData): Record<string, DemoHandler> => {
+export const createDemoBodyAge = (data: DemoData): Record<string, DemoHandler> => {
   let settings: BodyAgeSettings = {
     birthMonth: dayKey(at(data.now, -Math.round(35.4 * 365.25))).slice(0, 7), sex: 'male', windowDays: 180, excluded: [], strengthConfirmed: null,
   };

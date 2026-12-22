@@ -127,7 +127,7 @@ Commands:
   workout-details     Show coverage or fetch a bounded batch of historical workout details
   probe               Check candidate health endpoints without importing data
   reprocess           Replay stored payloads with the current parser (no network)
-  analyze             Strength, same-route, zone-week and period comparisons, Age Cube (no network)
+  analyze             Strength, same-route, zone-week and period comparisons, Body Age (no network)
   zones               Heart-rate zone models and their measured bases; choose one (no network)
   export              Export local data as JSON / CSV / GPX / FIT
   fit-override        Replace a workout with a corrected .fit on this machine, undo, or list
@@ -214,7 +214,7 @@ analyze options (read-only; the same analysis as the MCP tools):
   analyze compare           --days <N> (default 28: that many days up to yesterday against
                             the days before them), or --from/--to with optional
                             --with-from/--with-to
-  analyze age               Age Cube: the six faces, their years and what is missing; uses
+  analyze age               Body Age: the six factors, their years and what is missing; uses
                             the birth month and sex entered in the app
   --days goes up to 3650. Every metric in --json has source, unit, window and coverage.
 

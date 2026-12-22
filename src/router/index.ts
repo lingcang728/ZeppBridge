@@ -52,8 +52,9 @@ const routes = [
   { path: '/rings', name: 'Rings', component: () => import('../views/Rings.vue') },
   // 年度回顾：一叠牌翻完，拼成一张能分享的整图。
   { path: '/recap', name: 'YearRecap', component: () => import('../views/YearRecap.vue') },
-  // 年龄魔方：把平时的习惯换算成对应的年龄，另有血检年龄。
-  { path: '/age-cube', name: 'AgeCube', component: () => import('../views/AgeCube.vue') },
+  // 身体年龄：把平时的习惯换算成对应的年龄，另有血检年龄。
+  { path: '/body-age', name: 'BodyAge', component: () => import('../views/BodyAge.vue') },
+  { path: '/age-cube', redirect: '/body-age' },
   {
     path: '/body',
     name: 'BodyStatus',

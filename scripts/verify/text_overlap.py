@@ -25,8 +25,8 @@ PATHS = ['/', '/body', '/training', '/heart', '/activity', '/ai', '/ai/exchanges
          f'/ai/plan/{(date.today() + timedelta(days=1)).isoformat()}', '/settings',
          # 记录列表：日档、运动年档（整页履历）。
          '/sleep', '/workouts', '/workouts?zoom=year',
-         # 年龄魔方、年度回顾，和今日日记弹层的每个面板。
-         '/age-cube', '/recap', '/?record=home', '/?record=caffeine', '/?record=water', '/?record=food', '/?record=strength',
+         # 身体年龄、年度回顾，和今日日记弹层的每个面板。
+         '/body-age', '/recap', '/?record=home', '/?record=caffeine', '/?record=water', '/?record=food', '/?record=strength',
          '/?record=bedtime', '/?record=links', '/?record=cycle']
 # 点开以后才出现的整屏层（第三轮 A8：牌桌展开后头部、范围胶囊、提示条不能和牌压在一起）。
 OVERLAYS = {'/body': ('.pick-days', '牌桌'), '/ai': ('.face-switch .segment-item >> nth=1', '计划面'),

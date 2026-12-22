@@ -1,4 +1,4 @@
-/** 年龄魔方页的数据：读一次给齐，改设置 / 记血检以后重读。 */
+/** 身体年龄页的数据：读一次给齐，改设置 / 记血检以后重读。 */
 import { computed, onMounted, ref, watch } from 'vue';
 import type { BloodTest, BodyAgeOverview, BodyAgeSettings, LabValues } from '../../types/bodyAge';
 import { useSyncController } from '../../composables/useSyncController';
@@ -7,10 +7,10 @@ import { createLoadSeq } from '../../lib/loadSeq';
 import { afterMotion } from '../../lib/motion/budget';
 import { pageQuery } from '../../lib/pageQueries';
 import { cached, forgetReads, peek } from '../../lib/readCache';
-import { useAgeCubeText } from './ageCube.i18n';
+import { useBodyAgeText } from './bodyAge.i18n';
 
 export const useBodyAge = () => {
-  const t = useAgeCubeText();
+  const t = useBodyAgeText();
   const { dataRevision } = useSyncController();
   // 从概览点进来之前多半已经预先读好了：第一帧就用它。
   const overview = ref<BodyAgeOverview | null>(isDesktop() ? peek(pageQuery.bodyAge())?.value ?? null : null);

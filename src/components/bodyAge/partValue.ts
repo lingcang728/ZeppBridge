@@ -2,11 +2,11 @@
 import { formatDuration, formatMetric } from '../../lib/format';
 import { messagesOf } from '../../i18n';
 import type { AgePartKey } from '../../types/bodyAge';
-import { ageCubeMessages } from './ageCube.i18n';
+import { bodyAgeMessages } from './bodyAge.i18n';
 
 export const partValue = (part: AgePartKey, value: number | null | undefined): string => {
   if (value === null || value === undefined) return '—';
-  const units = messagesOf(ageCubeMessages).units;
+  const units = messagesOf(bodyAgeMessages).units;
   switch (part) {
     case 'sleep_duration': return formatDuration(value * 60);
     case 'daily_steps': return `${formatMetric(Math.round(value))} ${units.steps}`;

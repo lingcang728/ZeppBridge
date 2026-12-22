@@ -9,7 +9,7 @@ import DateRows from '../DateRows.vue';
 import ModalDialog from '../ModalDialog.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import { LAB_FIELDS, parseLab, shownLab, storedLab, type LabKey, type LabUnits } from './bloodUnits';
-import { useAgeCubeText } from './ageCube.i18n';
+import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{
   test: BloodTest | null; origin?: HTMLElement | null;
@@ -17,7 +17,7 @@ const props = defineProps<{
   remove: (id: number) => Promise<void>;
 }>();
 const emit = defineEmits<{ close: [] }>();
-const t = useAgeCubeText();
+const t = useBodyAgeText();
 const confirm = useConfirm();
 const today = localDateString(new Date());
 const drawnOn = ref(props.test?.drawnOn ?? today);

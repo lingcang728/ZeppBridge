@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* 六面各自的图标：魔方面心、六个格子、说明卡用同一份。力量没有现成的线条图标，这里画一枚哑铃。 */
+/* 六项各自的图标：机器上的六盏灯、六个格子、说明卡用同一份。力量没有现成的线条图标，这里画一枚哑铃。 */
 import Icon, { type IconName } from '../Icon.vue';
 import type { AgeFactor } from '../../types/bodyAge';
 

@@ -8,7 +8,7 @@ export const PORTABLE_KEYS = [
   'zb.focusAreas',
   'zb.focusAsked',
   'zb.sleep.factorsOpen',
-  'zeppbridge-age-cube-played',
+  'zeppbridge-body-age-played',
   'zeppbridge-album-workouts',
   'zeppbridge-auto-sync-enabled',
   'zeppbridge-auto-sync-interval-minutes',

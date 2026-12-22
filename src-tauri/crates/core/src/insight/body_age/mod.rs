@@ -1,13 +1,13 @@
-//! 年龄魔方：按公开研究，把平时的习惯换算成「对应的年龄」。
+//! 身体年龄：按公开研究，把平时的习惯换算成「对应的年龄」。
 //!
-//! 六面 = 睡眠、步数、有氧、力量、最大摄氧量、静息心率。每面先和**同龄人的典型值**比出 lnHR 的差 ℓ，
+//! 六项 = 睡眠、步数、有氧、力量、最大摄氧量、静息心率。每项先和**同龄人的典型值**比出 lnHR 的差 ℓ，
 //! 乘上重叠系数 k 和数据覆盖率 c 相加，再按 Gompertz 斜率换成岁数：
 //!
 //! ```text
 //! L = clip(Σ k·c·ℓ, ln 0.4, ln 2.5)      估算年龄 = 实际年龄 + L / b
 //! ```
 //!
-//! 所以六面的岁数加起来正好等于总差（截断时按同一比例缩）。这是对人群研究的换算，不是诊断，
+//! 所以六项的岁数加起来正好等于总差（截断时按同一比例缩）。这是对人群研究的换算，不是诊断，
 //! 也不是「身体的真实年龄」。没有的数据就是没有：不用 0，也不用平均值冒充。
 //!
 //! 数字全在 [`contract`]，按天整理在 [`series`]，取数在 `storage::body_age`。
@@ -166,7 +166,7 @@ pub struct BodyAgeReport {
     pub difference_years: Option<f64>,
     /// 95% 估算范围。只含研究本身的不确定度，所以偏窄。
     pub range: Option<(f64, f64)>,
-    /// 六面之和超过上下限，被截断并按比例缩过。
+    /// 六项之和超过上下限，被截断并按比例缩过。
     pub capped: bool,
     pub completeness: f64,
     pub completeness_level: &'static str,
@@ -284,7 +284,7 @@ pub(crate) fn median(values: &[f64]) -> Option<f64> {
     }
 }
 
-/// 六面在 `[start, end)` 里的读数。
+/// 六项在 `[start, end)` 里的读数。
 fn read_factors(
     observations: &Observations,
     settings: &BodyAgeSettings,

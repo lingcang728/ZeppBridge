@@ -1,15 +1,15 @@
 <script setup lang="ts">
-/* 六面各一格：岁数、要不要紧一眼看得到；点哪格，说明卡就换成哪一面，魔方也转过去。 */
+/* 六项各一格：岁数、要不要紧一眼看得到；点哪格，下面的说明卡就换成哪一项。 */
 import { computed } from 'vue';
 import type { AgeFactor, BodyAgeReport } from '../../types/bodyAge';
 import FactorIcon from './FactorIcon.vue';
-import { FACTORS, faceVars } from './cubeColors';
+import { FACTORS, faceVars } from './factorColors';
 import { signedYears } from './ageNumbers';
-import { useAgeCubeText } from './ageCube.i18n';
+import { useBodyAgeText } from './bodyAge.i18n';
 
-const props = defineProps<{ report: BodyAgeReport; years: Map<AgeFactor, number>; selected: AgeFactor; /** 动画放到哪一面。 */ lit: AgeFactor | null }>();
+const props = defineProps<{ report: BodyAgeReport; years: Map<AgeFactor, number>; selected: AgeFactor; /** 灯亮到哪一项。 */ lit: AgeFactor | null }>();
 const emit = defineEmits<{ pick: [factor: AgeFactor] }>();
-const t = useAgeCubeText();
+const t = useBodyAgeText();
 const tiles = computed(() => FACTORS.map((factor) => {
   const status = props.report.factors.find((one) => one.factor === factor)?.status ?? 'no_data';
   const years = props.years.get(factor);

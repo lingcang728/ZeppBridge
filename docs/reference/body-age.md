@@ -1,24 +1,24 @@
-# Age Cube and blood-test age: method, sources and limits
+# Body Age and blood-test age: method, sources and limits
 
 [中文](body-age.zh-CN.md)
 
-The Age Cube takes six habits (sleep, steps, aerobic activity, strength training, VO₂max and resting heart rate) and converts them to a matching age using published population studies. It answers one question: according to those studies, do your habits look younger or older than is typical for your age? It is not a diagnosis, it does not predict lifespan, and it does not replace a check-up.
+The Body Age takes six habits (sleep, steps, aerobic activity, strength training, VO₂max and resting heart rate) and converts them to a matching age using published population studies. It answers one question: according to those studies, do your habits look younger or older than is typical for your age? It is not a diagnosis, it does not predict lifespan, and it does not replace a check-up.
 
 The code is in `src-tauri/crates/core/src/insight/body_age/`; every number lives in `contract.rs`.
 
 ## How it is calculated
 
 1. Each item is compared with the **typical value for people your age**: ℓ = ln HR(you) − ln HR(typical). A typical person scores 0 everywhere, so their estimated age equals their actual age.
-2. ℓ is multiplied by an overlap factor k (so the same thing is not counted twice) and by data coverage c (less data pulls the result towards 0). The six faces are added up and limited to ln 0.4 … ln 2.5.
+2. ℓ is multiplied by an overlap factor k (so the same thing is not counted twice) and by data coverage c (less data pulls the result towards 0). The six factors are added up and limited to ln 0.4 … ln 2.5.
 3. The sum is divided by the Gompertz slope b = 0.090165 to give years: estimated age = actual age + L / b.
 
-The years on the six faces add up to the total difference exactly. When the limit applies, every face shrinks by the same proportion.
+The years on the six factors add up to the total difference exactly. When the limit applies, every factor shrinks by the same proportion.
 
 - **Window**: 180 days by default, or 30 or 90. The number moves once a week, on Monday; recalculating by hand counts from that day until the next Monday. Today is not included because it is not over.
 - **Valid day**: at least 10 hours of the day have heart-rate samples. Days with the watch on and few steps count like any other.
 - **Coverage**: valid days ÷ half the window, at most 1. Fewer than 14 days and the item is not counted. VO₂max goes by age of the reading instead: full weight for 90 days, then falling linearly to 0 at day 180.
 - **Completeness**: average coverage, weighted by how much each face could move the result. 85% and above is high, 60–85% medium, lower is low.
-- **No number is given** when completeness is under 40%, fewer than 3 faces can be counted, the age is outside 20–79, or birth month and sex are not filled in. The report then lists what each face is missing and how many days it still needs.
+- **No number is given** when completeness is under 40%, fewer than 3 factors can be counted, the age is outside 20–79, or birth month and sex are not filled in. The report then lists what each factor is missing and how many days it still needs.
 - **Missing stays missing**: never replaced by 0 or by an average. Strength training counts only after the user confirms that all of it gets recorded; otherwise no record does not mean no training.
 
 ## The study behind each face
@@ -60,7 +60,7 @@ The **estimated range** is converted from the 95% confidence intervals of those 
 
 ## Blood-test age (PhenoAge)
 
-This is a different method from the Age Cube. The two are calculated and shown separately; do not add or average them. Formula and coefficients are from table 1 and supplement 1 of Levine 2018 (NHANES III, ages 20–84, fasting), cross-checked against the BioAge implementation. Two coefficients are misprinted in the body of Liu 2018 (glucose 0.0195, RDW 0.3356); the corrected 0.1953 and 0.3306 are used here.
+This is a different method from the Body Age. The two are calculated and shown separately; do not add or average them. Formula and coefficients are from table 1 and supplement 1 of Levine 2018 (NHANES III, ages 20–84, fasting), cross-checked against the BioAge implementation. Two coefficients are misprinted in the body of Liu 2018 (glucose 0.0195, RDW 0.3356); the corrected 0.1953 and 0.3306 are used here.
 
 | Item | Unit | Coefficient |
 |---|---|---|
@@ -80,7 +80,7 @@ C-reactive protein below 0.1 mg/L counts as 0.1. It rises for weeks after an inf
 
 ## Where the data is kept
 
-Birth month, sex, window, excluded faces and blood tests are stored only on this computer, in the tables `body_age_settings` and `body_age_labs`. They are part of "Take everything of mine" and are never uploaded. `get_body_age` and `analyze age` return the age but not the birth month.
+Birth month, sex, window, excluded factors and blood tests are stored only on this computer, in the tables `body_age_settings` and `body_age_labs`. They are part of "Take everything of mine" and are never uploaded. `get_body_age` and `analyze age` return the age but not the birth month.
 
 ## References
 

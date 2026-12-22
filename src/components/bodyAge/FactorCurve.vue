@@ -4,10 +4,10 @@ import { computed } from 'vue';
 import type { AgeFactorReport } from '../../types/bodyAge';
 import { ageFaceColor } from '../../lib/metricTone';
 import { partValue } from './partValue';
-import { useAgeCubeText } from './ageCube.i18n';
+import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{ report: AgeFactorReport }>();
-const t = useAgeCubeText();
+const t = useBodyAgeText();
 const W = 320;
 const H = 92;
 const PAD = 12;

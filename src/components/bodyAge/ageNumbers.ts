@@ -1,4 +1,4 @@
-/** 岁数怎么写。六面取一位小数以后加起来仍然等于总差，不会出现「各项相加差 0.1」。 */
+/** 岁数怎么写。六项取一位小数以后加起来仍然等于总差，不会出现「各项相加差 0.1」。 */
 import { formatNumber } from '../../lib/format';
 import type { AgeFactor, BodyAgeReport } from '../../types/bodyAge';
 

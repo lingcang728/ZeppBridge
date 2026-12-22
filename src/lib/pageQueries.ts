@@ -69,7 +69,7 @@ export const pageQuery = {
     fetch: () => backend.strengthOverview(days || null),
     deps: WORKOUT_STREAMS,
   }),
-  /* 年龄魔方：六面、设置和血检。改了设置或血检后用 forgetReads('body_age') 作废。 */
+  /* 身体年龄：六项、设置和血检。改了设置或血检后用 forgetReads('body_age') 作废。 */
   bodyAge: (): Query<BodyAgeOverview> => ({ key: 'body_age', fetch: () => backend.bodyAgeOverview() }),
   sleepDetail: (sleepId: string): Query<SleepSession | null> => ({
     key: `sleep_detail:${sleepId}`,
@@ -187,7 +187,7 @@ const ROUTES: Array<[RegExp, (match: RegExpMatchArray) => readonly Query<unknown
   [/^\/sleep\/?$/, () => [pageQuery.sleepPage(LIST_PAGE_SIZE)]],
   [/^\/workouts\/?$/, () => [pageQuery.workoutPage(LIST_PAGE_SIZE)]],
   [/^\/health-check\/?$/, healthCheckQueries],
-  [/^\/age-cube\/?$/, () => [pageQuery.bodyAge()]],
+  [/^\/body-age\/?$/, () => [pageQuery.bodyAge()]],
 ];
 
 /** 按路径找出那一页首屏的查询（没有登记的页返回空）。 */

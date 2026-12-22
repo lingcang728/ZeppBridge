@@ -188,7 +188,7 @@ zeppbridge-cli analyze strength --muscle back --days 180 --json      # by exerci
 zeppbridge-cli analyze route --workout <id> --json                   # the same route over time
 zeppbridge-cli analyze zones --days 84 --json                        # weekly time per heart-rate zone
 zeppbridge-cli analyze compare --from 2026-03-01 --to 2026-03-31 --json   # against the same length right before it
-zeppbridge-cli analyze age --json                                    # Age Cube: six faces, their years, what is missing
+zeppbridge-cli analyze age --json                                    # Body Age: six factors, their years, what is missing
 ```
 
 Read-only and offline, with the same results as the five MCP analysis tools.
@@ -203,7 +203,7 @@ Metrics the user took out of analysis are left out.
 
 `analyze age` needs the birth month and sex entered in the app; without them, or
 with too little data, `status` says why there is no number. Method, sources and
-limits: [Age Cube and blood-test age](body-age.md).
+limits: [Body Age and blood-test age](body-age.md).
 
 ### Heart-rate zones
 
@@ -572,7 +572,7 @@ within) or `err.mcp.scope_no_grants` (nothing is shared).
 | `get_route_comparison` | The same route over time: duration, distance, pace, average heart rate and load, with the anchor against the previous attempt and the median and range of the others; the matching rule is in `rule`; no coordinates |
 | `get_heart_rate_zone_weeks` | Seconds per week in each of the five heart-rate zones, under the model the user chose in the app; without a choice it returns a `reason` and picks nothing |
 | `get_period_comparison` | Two date ranges compared: workout totals (per week) and daily means for sleep, recovery and activity; both sides state their coverage, and when there is not enough data the change is left out with a reason |
-| `get_body_age` | Age Cube: habits converted to an age from population studies. Six faces (`factors`) with years that add up to `differenceYears`, the estimated range, data completeness, and what each face is missing; no number unless `status` is `ready`. The latest blood-test age (PhenoAge) is in `bloodTest`, a separate method. Not a diagnosis; see [method and sources](body-age.md) |
+| `get_body_age` | Body Age: habits converted to an age from population studies. Six factors (`factors`) with years that add up to `differenceYears`, the estimated range, data completeness, and what each factor is missing; no number unless `status` is `ready`. The latest blood-test age (PhenoAge) is in `bloodTest`, a separate method. Not a diagnosis; see [method and sources](body-age.md) |
 | `get_training_context` | Recent training and recovery in one call (default 28 days, maximum 90): a day-by-day table aligned to local dates (readiness, resting heart rate and baseline — readiness `sleepRHR` (the value the Zepp app and watch show) where present, otherwise the sleep summary's `rhr`; neither is the average heart rate during sleep — sleep HRV and baseline, stress, daily load, steps, sleep and naps), a summary of every workout (pace in s/km, seconds per heart-rate zone, load, training effect, the watch's RPE plus the user's own `userRpe` and sore spots), days since the last workout, the active plan and life events (`epoch: true` marks a named era such as a marathon build) |
 | `get_athlete_profile` | Maximum heart rate (watch-reported and observed over a year), resting heart rate (readiness `sleepRHR`, falling back to the sleep summary's `rhr`), the watch's heart-rate zones, lactate threshold, VO₂max (a watch estimate), height and weight, runs from the last 90 days, the background the user wrote for AI, coach notes (`coachNotes`), and the user's journal (`journal`: 5K / 10K / half / marathon PBs computed locally, ongoing and recently healed injuries, upcoming races with A/B/C priority and race results, shoes in use with mileage, named eras) |
 | `get_training_plan` | The training-plan ledger: the active plan, delivery state per 7-day window, unsent drafts, and whether AI may publish directly |

@@ -1,4 +1,4 @@
-//! 年龄魔方和血检年龄：看结果、改设置并重算、记和删一次血检。算法在 core（`insight::body_age`）。只改本机。
+//! 身体年龄和血检年龄：看结果、改设置并重算、记和删一次血检。算法在 core（`insight::body_age`）。只改本机。
 
 use crate::app_state::AppState;
 use crate::commands::{spawn_independent_read, spawn_independent_write};

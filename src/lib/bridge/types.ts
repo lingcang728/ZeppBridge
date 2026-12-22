@@ -520,7 +520,7 @@ export interface BridgeBackend {
   /** 返回模板编号；`id` 为 null = 新建。 */
   strengthTemplateSave(id: number | null, name: string, exercises: import('../../types/strengthLog').StrengthTemplateExercise[]): Promise<number>;
   strengthTemplateDelete(id: number): Promise<boolean>;
-  /** 年龄魔方：六面、设置和血检一次给齐。 */
+  /** 身体年龄：六项、设置和血检一次给齐。 */
   bodyAgeOverview(): Promise<BodyAgeOverview>;
   /** 存设置，并从今天起按新设置重算。 */
   bodyAgeSaveSettings(settings: BodyAgeSettings): Promise<void>;

@@ -27,7 +27,7 @@ import SuggestCards from '../components/overview/SuggestCards.vue';
 import SuggestChip from '../components/overview/SuggestChip.vue';
 import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
 import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
-import AgeCubeCard from '../components/overview/AgeCubeCard.vue';
+import BodyAgeCard from '../components/overview/BodyAgeCard.vue';
 import DeviationCard from '../components/overview/DeviationCard.vue';
 import RecapInvite from '../components/recap/RecapInvite.vue';
 import RecapChip from '../components/recap/RecapChip.vue';
@@ -526,7 +526,7 @@ useSectionTour('home');
       </section>
       <section ref="longColumn" class="board-column board-long" aria-labelledby="long-title">
         <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2></header>
-        <AgeCubeCard class="long-age" />
+        <BodyAgeCard class="long-age" />
         <BodyWeekCard class="long-body" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
         <StatusEntryCard class="long-training" stretch :to="trainingEntry.to" tone="training" icon="training-load" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
           :facts="trainingEntry.facts" :caption="trainingEntry.caption" />

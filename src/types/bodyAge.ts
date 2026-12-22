@@ -1,4 +1,4 @@
-/* 年龄魔方与血检年龄（core 的 insight::body_age、storage::body_age）。 */
+/* 身体年龄与血检年龄（core 的 insight::body_age、storage::body_age）。 */
 
 export type AgeFactor = 'sleep' | 'steps' | 'aerobic' | 'strength' | 'vo2max' | 'resting_hr';
 export type BodyAgeSex = 'male' | 'female' | 'unspecified';

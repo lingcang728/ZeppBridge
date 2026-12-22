@@ -8,12 +8,12 @@ import ModalDialog from '../ModalDialog.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import WheelColumn from '../WheelColumn.vue';
 import FactorIcon from './FactorIcon.vue';
-import { FACTORS } from './cubeColors';
-import { useAgeCubeText } from './ageCube.i18n';
+import { FACTORS } from './factorColors';
+import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{ settings: BodyAgeSettings; birthYearHint: number | null; canSync: boolean; origin?: HTMLElement | null }>();
 const emit = defineEmits<{ close: []; save: [settings: BodyAgeSettings, syncFirst: boolean] }>();
-const t = useAgeCubeText();
+const t = useBodyAgeText();
 const now = new Date();
 const [year, month] = (props.settings.birthMonth ?? '').split('-').map(Number);
 const draft = reactive({
@@ -46,9 +46,9 @@ const save = () => {
 </script>
 
 <template>
-  <ModalDialog labelledby="age-cube-form" :max-width="590" :origin="origin" @close="emit('close')">
+  <ModalDialog labelledby="body-age-form" :max-width="590" :origin="origin" @close="emit('close')">
     <form class="form" novalidate @submit.prevent="save">
-      <h2 id="age-cube-form">{{ t.form.title }}</h2>
+      <h2 id="body-age-form">{{ t.form.title }}</h2>
       <div class="profile">
         <fieldset>
           <legend>{{ t.form.profile }}</legend>

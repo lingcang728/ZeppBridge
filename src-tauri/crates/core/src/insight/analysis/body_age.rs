@@ -1,4 +1,4 @@
-//! 年龄魔方的分析出口：六面、缺什么、每项读数的来源和覆盖，血检年龄单独一项。算法在 [`crate::insight::body_age`]。
+//! 身体年龄的分析出口：六项、缺什么、每项读数的来源和覆盖，血检年龄单独一项。算法在 [`crate::insight::body_age`]。
 
 use super::*;
 use crate::insight::body_age::{BodyAgeReport, Factor};

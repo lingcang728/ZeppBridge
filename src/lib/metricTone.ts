@@ -100,7 +100,7 @@ export const muscleColor = (group: string): string => {
   return toneColor(MUSCLE_TONES[group] ?? 'brand', colors);
 };
 
-/** 年龄魔方的六面。六种颜色拼在一起，要一眼分得开：步数和最大摄氧量平时都是绿，这里最大摄氧量用蓝；
+/** 身体年龄的六项。六种颜色拼在一起，要一眼分得开：步数和最大摄氧量平时都是绿，这里最大摄氧量用蓝；
  *  睡眠的蓝紫往紫里偏一点，和它隔开。 */
 export const ageFaceColor = (factor: string): string => {
   const colors = chartPalettes[resolvedTheme.value].series;

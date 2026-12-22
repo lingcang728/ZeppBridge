@@ -1,14 +1,14 @@
 <script setup lang="ts">
-/* 血检年龄：和魔方分开的一张卡。最近一次写大，以前的列在下面，点哪一次就改哪一次。 */
+/* 血检年龄：和身体年龄分开的一张卡。最近一次写大，以前的列在下面，点哪一次就改哪一次。 */
 import { computed, ref } from 'vue';
 import type { BloodTest, LabValues } from '../../types/bodyAge';
 import { formatDate } from '../../lib/format';
 import BloodDialog from './BloodDialog.vue';
 import { wholeAge } from './ageNumbers';
-import { useAgeCubeText } from './ageCube.i18n';
+import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{ tests: BloodTest[]; save: (drawnOn: string, values: LabValues, previous: BloodTest | null) => Promise<void>; remove: (id: number) => Promise<void> }>();
-const t = useAgeCubeText();
+const t = useBodyAgeText();
 const latest = computed(() => props.tests[0] ?? null);
 const day = (test: BloodTest) => formatDate(test.drawnOn, 'dated');
 const verdict = (test: BloodTest) => (test.bloodAge !== null ? t.value.ageValue(String(wholeAge(test.bloodAge))) : test.actualAge === null ? t.value.blood.noAge : t.value.blood.outOfRange);

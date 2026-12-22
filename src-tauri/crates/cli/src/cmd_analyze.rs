@@ -1,4 +1,4 @@
-//! `analyze` 子命令：力量进步、同路线对比、心率区间周分布、两段时间对比、年龄魔方。
+//! `analyze` 子命令：力量进步、同路线对比、心率区间周分布、两段时间对比、身体年龄。
 //! 和 MCP 的五个分析型工具读同一份（core 的 `insight::analysis`），只读库、不联网。
 
 use super::*;
@@ -268,7 +268,7 @@ fn age_text(answer: &BodyAgeAnswer) -> String {
     let signed = |years: Option<f64>| years.map_or("-".to_string(), |years| format!("{years:+.1}"));
     let mut lines = vec![match (report.estimated_age, report.actual_age, report.range) {
         (Some(age), Some(actual), Some((low, high))) => format!(
-            "Age Cube {age:.0} (actual {actual:.0}, range {low:.0}-{high:.0}, data {:.0}% complete)",
+            "Body Age {age:.0} (actual {actual:.0}, range {low:.0}-{high:.0}, data {:.0}% complete)",
             report.completeness * 100.0
         ),
         _ => format!("No estimate: {}", json_name!(&report.status)),
