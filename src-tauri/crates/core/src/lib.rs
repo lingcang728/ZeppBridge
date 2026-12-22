@@ -29,6 +29,7 @@ pub mod push;
 pub mod records;
 pub mod redact;
 pub mod sport_catalog;
+pub mod strength_pose;
 pub mod strength_progress;
 pub mod sync;
 pub mod training_plan;

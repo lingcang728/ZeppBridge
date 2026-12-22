@@ -506,6 +506,16 @@ export interface BridgeBackend {
   strengthOverview(days: number | null): Promise<StrengthOverview>;
   /** 存一个动作的本地名 / 归并 / 肌群修正；三项都空就是去掉。 */
   strengthActionSave(input: StrengthActionLocal): Promise<void>;
+  /** 手工录入力量训练：能选的动作和最近练过的。 */
+  strengthPicker(): Promise<import('../../types/strengthLog').StrengthPicker>;
+  /** 那一天录过的训练，和手表、导入来的力量训练。 */
+  strengthLogDay(date: string): Promise<import('../../types/strengthLog').StrengthLogDay>;
+  strengthLogSave(input: import('../../types/strengthLog').StrengthLogInput): Promise<import('../../types/strengthLog').StrengthLog>;
+  strengthLogDelete(id: number): Promise<boolean>;
+  strengthTemplates(): Promise<import('../../types/strengthLog').StrengthTemplate[]>;
+  /** 返回模板编号；`id` 为 null = 新建。 */
+  strengthTemplateSave(id: number | null, name: string, exercises: import('../../types/strengthLog').StrengthTemplateExercise[]): Promise<number>;
+  strengthTemplateDelete(id: number): Promise<boolean>;
   setWorkoutTypeOverride(workoutId: string, userOverride?: string | null): Promise<Workout>;
   editWorkouts(workoutIds: string[], changeType: boolean, workoutType: string | null, hidden: boolean | null): Promise<{ id: string; changed: number }>;
   undoWorkoutEdit(id: string): Promise<number>;

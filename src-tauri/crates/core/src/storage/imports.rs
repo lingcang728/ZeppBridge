@@ -27,7 +27,7 @@ use crate::models::{SourceScope, Workout};
 pub const DUPLICATE_WINDOW_SECONDS: i64 = 120;
 
 /// 补组时，两次运动重叠的时长至少占较短那次的这么多，才算同一次训练（训记和手表常常不是同一刻按开始）。
-const FILL_MIN_OVERLAP_RATIO: f64 = 0.5;
+pub(super) const SAME_SESSION_MIN_OVERLAP: f64 = 0.5;
 
 /// 和本机已有运动重叠时怎么办。默认（文件导入）一律当重复跳过。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -207,6 +207,7 @@ impl Database {
                     .unwrap_or_default();
                 self.put_strength_overlay(workout_id, batch_id, source.as_str(), sets, now)?;
             }
+            self.settle_strength_logs()?;
             let health = self.insert_imported_health(batch_id, &health, now)?;
             self.conn.execute(
                 "UPDATE import_batches SET health_added = ?2 WHERE id = ?1",
@@ -301,7 +302,7 @@ impl Database {
                      WHERE shorter > 0 AND overlap >= shorter * ?3
                      ORDER BY overlap DESC LIMIT 1"
                     ),
-                    params![start.to_rfc3339(), end.to_rfc3339(), FILL_MIN_OVERLAP_RATIO],
+                    params![start.to_rfc3339(), end.to_rfc3339(), SAME_SESSION_MIN_OVERLAP],
                     |row| row.get(0),
                 )
                 .optional()?;
@@ -329,12 +330,15 @@ impl Database {
             String::new()
         };
         // start_time 存的是 RFC 3339；按 julianday 比，时区写法不同也能比。
+        // 手工录入自己建的那条不挡导入：导进来以后录入的组会归到它上面（`strength_log`）。
         Ok(self.conn.query_row(
             &format!(
                 "SELECT EXISTS(SELECT 1 FROM workouts w
                 WHERE ABS(julianday(w.start_time) - julianday(?1)) * 86400 <= ?2
                 AND julianday(w.end_time) > julianday(?1)
-                AND julianday(w.start_time) < julianday(?3) {kind})"
+                AND julianday(w.start_time) < julianday(?3) {kind}
+                AND NOT EXISTS(SELECT 1 FROM workout_imports i
+                                WHERE i.workout_id = w.workout_id AND i.source = 'manual'))"
             ),
             params![
                 start.to_rfc3339(),
@@ -358,34 +362,11 @@ impl Database {
                 rows.collect::<std::result::Result<_, _>>()?
             };
             for id in &ids {
-                for table in [
-                    "workout_samples",
-                    "route_points",
-                    "workout_pauses",
-                    "workout_splits",
-                    "workout_laps",
-                    "workout_strength_sets",
-                    "workout_hr_zones",
-                    "workout_local_state",
-                    "workout_trims",
-                    "workout_trim_splits",
-                    "workout_annotations",
-                    "workout_feedback",
-                    "workout_fit_overrides",
-                    "workout_detail_requests",
-                    "workout_detail_fetch_attempts",
-                    "workouts",
-                ] {
-                    self.conn
-                        .execute(&format!("DELETE FROM {table} WHERE workout_id = ?1"), [id])?;
-                }
+                self.delete_local_workout(id)?;
             }
-            self.conn.execute(
-                "DELETE FROM workout_imports WHERE batch_id = ?1",
-                [batch_id],
-            )?;
             self.delete_imported_health(batch_id)?;
             self.drop_strength_overlays_for_batch(batch_id)?;
+            self.settle_strength_logs()?;
             self.pause_unstrap_folder_for(batch_id)?;
             let photos = self.drop_food_batch(batch_id)?.unwrap_or_default();
             self.conn.execute(
@@ -409,6 +390,33 @@ impl Database {
         }
     }
 
+    /// 整条删掉一条只在本机有的运动（导入的，或手工录入建的）和挂在它上面的一切。
+    pub(super) fn delete_local_workout(&self, id: &str) -> Result<()> {
+        for table in [
+            "workout_samples",
+            "route_points",
+            "workout_pauses",
+            "workout_splits",
+            "workout_laps",
+            "workout_strength_sets",
+            "workout_hr_zones",
+            "workout_local_state",
+            "workout_trims",
+            "workout_trim_splits",
+            "workout_annotations",
+            "workout_feedback",
+            "workout_fit_overrides",
+            "workout_detail_requests",
+            "workout_detail_fetch_attempts",
+            "workout_imports",
+            "workouts",
+        ] {
+            self.conn
+                .execute(&format!("DELETE FROM {table} WHERE workout_id = ?1"), [id])?;
+        }
+        Ok(())
+    }
+
     /// 全部导入批次，新的在前。
     pub fn import_batches(&self) -> Result<Vec<ImportBatch>> {
         let mut stmt = self.conn.prepare(
@@ -417,7 +425,7 @@ impl Database {
              FROM import_batches b
              LEFT JOIN workout_imports i ON i.batch_id = b.id
              LEFT JOIN workouts w ON w.workout_id = i.workout_id
-             -- 手动录入的体重一条一批，在身体页里管，不进导入记录。
+             -- 手动录入的体重、力量训练一次一批，各自在录入的地方管，不进导入记录。
              WHERE b.source <> 'manual'
              GROUP BY b.id ORDER BY b.id DESC",
         )?;
@@ -449,7 +457,11 @@ impl Database {
     }
 }
 
-fn imported_workout(workout_id: &str, activity: &ParsedActivity, now: DateTime<Utc>) -> Workout {
+pub(super) fn imported_workout(
+    workout_id: &str,
+    activity: &ParsedActivity,
+    now: DateTime<Utc>,
+) -> Workout {
     let route = activity
         .decoded
         .as_ref()

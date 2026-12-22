@@ -116,6 +116,20 @@ pub(crate) fn enrich(set: &mut StrengthSetRow) {
         .map(str::to_owned);
 }
 
+/// 动作表里 Zepp 没有对应编号的动作：（名字, 主练, 辅助）。
+pub(crate) fn own_exercises(
+) -> impl Iterator<Item = (&'static str, &'static str, Vec<&'static str>)> {
+    include_str!("muscles.txt").lines().flat_map(|line| {
+        let mut words = line.split_whitespace();
+        let mut groups = words.next().unwrap_or_default().split('+');
+        let primary = groups.next().unwrap_or_default();
+        let secondary: Vec<&'static str> = groups.collect();
+        words
+            .filter(|name| standard_code(name).is_none())
+            .map(move |name| (name, primary, secondary.clone()))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -292,6 +292,16 @@ exercises keep their names. Use Strength Progress to rename an exercise, correct
 its primary group or merge it with another exercise. Timed sets can have duration
 alone. Supersets and drop sets count each completed component once.
 
+### Strength sessions logged by hand
+
+Sessions logged by hand in the desktop app need no extra command: `workouts`,
+`analyze strength` and the MCP workout and strength tools include them. When one
+overlaps a watch or imported strength workout by at least half of the shorter
+session, its sets show on that workout, which keeps its ID, heart rate and
+duration. Otherwise it is a workout of its own with the ID `strength-log-<n>`;
+heart rate, calories and load stay empty. Logging and editing happen only in the
+desktop app; the CLI and MCP read.
+
 ### Shoes and races
 
 ```bash

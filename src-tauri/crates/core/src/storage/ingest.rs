@@ -646,6 +646,7 @@ impl Database {
                         history_extras.get(&row.workout_id),
                     )?;
                 }
+                self.settle_strength_logs()?;
                 self.harvest_device_identities(payload)?;
             }
             "workout_detail" => {
