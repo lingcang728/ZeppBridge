@@ -10,6 +10,11 @@
 
 use super::*;
 
+mod body_age;
+mod daily;
+mod food;
+mod strength;
+
 impl Database {
     pub(super) fn reject_newer_schema(conn: &Connection) -> Result<()> {
         let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -1872,6 +1877,30 @@ impl Database {
         self.conn.execute_batch("PRAGMA user_version = 66;")?;
         self.conn.execute(
             "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(66, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        self.migrate_v67_food()?;
+        self.conn.execute_batch("PRAGMA user_version = 67;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(67, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        self.migrate_v68_daily()?;
+        self.conn.execute_batch("PRAGMA user_version = 68;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(68, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        self.migrate_v69_strength()?;
+        self.conn.execute_batch("PRAGMA user_version = 69;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(69, ?1)",
+            [Utc::now().to_rfc3339()],
+        )?;
+        self.migrate_v70_body_age()?;
+        self.conn.execute_batch("PRAGMA user_version = 70;")?;
+        self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES(70, ?1)",
             [Utc::now().to_rfc3339()],
         )?;
         self.ensure_cloud_sync_metadata()?;

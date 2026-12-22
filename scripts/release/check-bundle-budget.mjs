@@ -14,7 +14,7 @@
  *   node scripts/release/check-bundle-budget.mjs           检查
  *   node scripts/release/check-bundle-budget.mjs --update  把当前值写回基线
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -156,6 +156,22 @@ if (chartsChunk) {
 }
 
 let failed = false;
+
+/* 实物图和动作剪影不在首屏，单独封顶：图是一张张加的，每张都不大，合起来才看得出在变重。 */
+const sizeOf = (folder) => (existsSync(folder) ? readdirSync(folder).reduce((total, name) => total + statSync(join(folder, name)).size, 0) : 0);
+const posesPath = join(repoRoot, 'src/lib/strength/poses.ts');
+for (const [label, value, limit] of [
+  ['实物图合计', sizeOf(join(repoRoot, 'src/assets/objects')), budget.assetLimits?.objects],
+  ['动作剪影（gzip）', existsSync(posesPath) ? gzipSync(readFileSync(posesPath)).length : 0, budget.assetLimits?.posesGzip],
+]) {
+  if (!limit) continue;
+  if (value > limit) {
+    console.error(`超出预算 ${label}: ${kb(value)} / 上限 ${kb(limit)}`);
+    failed = true;
+  } else {
+    console.log(`OK ${label}: ${kb(value)} / 上限 ${kb(limit)}`);
+  }
+}
 for (const [key, limit] of Object.entries(budget.limits ?? {})) {
   const value = actual[key];
   const baseline = budget.baseline?.[key];

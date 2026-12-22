@@ -18,6 +18,21 @@
   box-shadow: var(--mat-rim), var(--mat-shadow);
 }
 
+/* ── 类别色卡 ──
+   一眼认出这张卡说的是哪一类：右上角按类别色淡淡染开，描边带一点同色。颜色由使用处给
+   `--tone`（取 lib/metricTone.ts 或 token），浓淡走 token，深浅主题各一份。 */
+.tone-card {
+  --tone: var(--accent);
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 130% at 100% 0, color-mix(in srgb, var(--tone) var(--tone-wash), transparent), transparent 64%),
+    var(--mat-card);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) var(--tone-edge), transparent), var(--mat-shadow);
+}
+
 /* ── 趋势卡网格（MetricTrendCard 及同款卡）──
    列数由 `--cols` 给（lib/trendGrid.ts 按张数挑，让最后一行尽量是满的）；窗口窄到每列
    不足 280px 时自动少排。卡片用 subgrid 共用这几行：同一行里标题、说明、曲线、统计

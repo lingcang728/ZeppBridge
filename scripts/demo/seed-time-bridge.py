@@ -15,7 +15,7 @@ root = args.directory.resolve()
 assert (root / '.demo-library').is_file(), 'Not an explicitly isolated demo library'
 db = sqlite3.connect(root / 'zepp.db')
 schema = db.execute('PRAGMA user_version').fetchone()[0]
-assert schema == 66, 'Expected demo schema 66; check migrations and fixture compatibility'
+assert schema == 70, 'Expected demo schema 70; check migrations and fixture compatibility'
 assert db.execute('SELECT count(*) FROM metric_samples').fetchone()[0] == 0, 'Library already populated'
 assert db.execute('SELECT count(*) FROM raw_records').fetchone()[0] == 0, 'Library already populated'
 today = date.fromisoformat(args.today)

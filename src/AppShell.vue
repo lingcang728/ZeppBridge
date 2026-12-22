@@ -21,6 +21,7 @@ import { useSyncController } from './composables/useSyncController';
 import { useFeedbackToast } from './composables/useFeedbackToast';
 import { loadAuthorCompose, useAuthorCompose } from './composables/useAuthorCompose';
 import { useLetterBoxSheet } from './composables/useLetterBoxSheet';
+import { isRecordPanel, useDayJournal } from './composables/useDayJournal';
 import { useUiScale } from './composables/useUiScale';
 import { backend, backendLate, isDesktop, whenBackendReady } from './lib/bridge';
 import { locale, useMessages } from './i18n';
@@ -42,6 +43,9 @@ const { writing: authorWriting } = useAuthorCompose();
 /* 信匣浮层（顶栏长按信件）：背后的页面不卸载，返回时不重画（composables/useLetterBoxSheet.ts）。 */
 const LetterBoxLayer = defineAsyncComponent(() => import('./components/letters/LetterBoxLayer.vue'));
 const { box: letterBoxOpen } = useLetterBoxSheet();
+/* 今日日记（咖啡因、饮食、力量、饮水、睡前、心情）：第一次打开才加载。 */
+const DayJournalDialog = defineAsyncComponent(() => import('./components/today/DayJournalDialog.vue'));
+const { request: journalRequest, open: openJournal } = useDayJournal();
 
 const t = useMessages(messages);
 
@@ -67,6 +71,9 @@ if (desktopRuntime) {
 
 const route = useRoute();
 const router = useRouter();
+watch(() => route.query.record, (value) => {
+  if (isRecordPanel(value)) openJournal(value);
+}, { immediate: true });
 const trayHint = ref(false);
 const {
   statusError,
@@ -358,6 +365,7 @@ onUnmounted(() => {
   <ConfirmHost />
   <AuthorComposeLayer v-if="authorWriting" />
   <LetterBoxLayer v-if="letterBoxOpen" />
+  <DayJournalDialog v-if="journalRequest" />
   <a class="skip-link" href="#page-content">{{ t.skipToContent }}</a>
 
   <div class="app-body">

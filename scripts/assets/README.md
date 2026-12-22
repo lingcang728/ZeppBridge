@@ -21,3 +21,7 @@ python3 scripts/assets/verify-device-assets.py
 ## 重建图片
 
 完整重建依赖仓库外的原始官网截图；`--extras-only` / `--refresh-official` 等模式见 `build-device-catalog.py --help`。手工处理过的 Amazfit Smart Scale 图直接沿用仓库内素材；`device-catalog-audit.json` / `.csv` 记录最初 48 张官网卡片的映射审计。
+
+# 实物图与动作剪影
+
+[`build-object-art.py`](build-object-art.py) 把统一风格的原图做成 `src/assets/objects/*.webp`（透明、320px、单张不超过 20 KB）和 `src/lib/strength/poses.ts`（动作剪影的单色路径）。需要 Pillow、NumPy、vtracer；原图不进仓库，用 `--objects` / `--poses` 指给它。界面里分别用 `ObjectArt.vue` 和 `PoseIcon.vue`，总量上限在 `bundle-budget.json` 的 `assetLimits`。
