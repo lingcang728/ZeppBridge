@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import Icon from '../../Icon.vue';
 import TimeRow from '../../TimeRow.vue';
 import WheelColumn from '../../WheelColumn.vue';
+import { dayKey } from '../../../lib/aiTask/bridgeScale';
 import { formatNumber, formatTime } from '../../../lib/format';
 import { toBodyMass, bodyMassUnitLabel } from '../../../lib/units';
 import { guessMinutes, minuteSteps, sameSession, volumeKg } from '../../../lib/strength/logDraft';
@@ -31,9 +32,12 @@ const initial = (): { start: string; minutes: number } => {
   if (one.startedAt && elapsed * 60 >= totalSets.value * 40 && elapsed <= 360) return { start: clock(new Date(one.startedAt)), minutes: elapsed };
   const match = watches.value.length === 1 ? watches.value[0]! : null;
   if (match) return { start: clock(new Date(match.start_time)), minutes: between(match.start_time, match.end_time) };
+  // 那天忘了收尾、隔天才来存：开始时间还在，只有时长要估。
+  if (one.startedAt && day.value !== dayKey()) return { start: clock(new Date(one.startedAt)), minutes: guess };
   if (one.startedAt) {
     const midnight = new Date(`${day.value}T00:00:00`).getTime();
-    return { start: clock(new Date(Math.max(midnight, Date.now() - guess * MINUTE))), minutes: guess };
+    const from = Math.max(midnight, Date.now() - guess * MINUTE);
+    return { start: clock(new Date(from)), minutes: between(new Date(from).toISOString(), Date.now()) };
   }
   return { start: '18:00', minutes: guess };
 };

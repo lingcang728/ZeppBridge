@@ -36,6 +36,8 @@ const savedId = ref<number | null>(null);
 watch(() => props.date, (next) => { store.openDay(next); view.value = 'main'; muscle.value = null; savedId.value = null; void store.loadDay(); }, { immediate: true });
 onMounted(() => { void store.loadPicker(); void store.loadTemplates(); });
 
+/** 练的时候按计划标部位；到核对时间那一步，没做的动作不算练到。 */
+const shown = computed(() => (view.value === 'finish' ? draft.value.exercises.filter((item) => item.sets.length > 0) : draft.value.exercises));
 const started = computed(() => draft.value.exercises.length > 0);
 const others = computed(() => draft.value.exercises.filter((one) => one.uid !== active.value?.uid));
 /** 右边此刻是哪一块：换块时淡入淡出，也让滚动位置各归各的。 */
@@ -142,7 +144,7 @@ const setMuscle = (next: string | null) => { muscle.value = next; if (view.value
     </FoldTransition>
 
     <div class="columns">
-      <MuscleFigure :exercises="draft.exercises" :model-value="muscle" @update:model-value="setMuscle" />
+      <MuscleFigure :exercises="shown" :model-value="muscle" @update:model-value="setMuscle" />
       <Transition name="face" mode="out-in">
         <div :key="face" :class="['side', `is-${face}`]">
           <ExercisePicker v-if="face === 'pick'" :muscle="muscle" @pick="pick" />
