@@ -300,7 +300,7 @@ export const ageCubeMessages = defineMessages(
     peers: 'Tu grupo de edad',
     why: {
       sleep: 'Con algo más de siete horas ya puntúa al máximo. Dormir más no suma.',
-      steps: 'Más pasos, menos edad, hasta unos 9.000 al día.',
+      steps: 'Más pasos, menos edad, hasta unos 9,000 al día.',
       aerobic: 'Se cuenta por minutos en zonas de frecuencia cardíaca; la parte intensa suma más.',
       strength: 'De treinta a sesenta minutos por semana es lo que más rinde. Más no suma.',
       vo2max: 'Cuanto mayor es tu VO₂máx, menor es la edad que le corresponde.',

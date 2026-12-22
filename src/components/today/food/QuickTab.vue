@@ -59,7 +59,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .pick:hover { background: var(--glass-press); }
 .text { display: grid; gap: 3px; min-width: 0; }
 b { font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
-.text b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.text b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .text span, .row > span { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
 .unstar { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--warning); cursor: pointer; }
 .unstar :deep(path), .unstar :deep(polygon) { fill: currentColor; }

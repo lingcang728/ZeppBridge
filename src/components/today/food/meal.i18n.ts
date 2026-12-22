@@ -66,7 +66,7 @@ const messages = defineMessages(
 
     photo: '截图或照片',
     photoHint: '点这里选，或按 Ctrl+V 粘贴',
-    photoOptional: '这里不放图的话，自己把图发给 AI',
+    photoOptional: '没放图？自己把图发给 AI',
     usePhoto: '就用这块',
     changePhoto: '换一张',
     removePhoto: '去掉图片',

@@ -17,7 +17,7 @@ const clock = computed(() => {
   if (!part) return [];
   const most = Math.max(1, ...part.hours);
   return part.hours.map((count, hour) => ({
-    hour, turn: hour * 15, length: 4 + (count / most) * 26, on: hour === part.from || hour === (part.from + 1) % 24,
+    hour, turn: hour * 15, length: 4 + Math.sqrt(count / most) * 20, on: hour === part.from || hour === (part.from + 1) % 24,
   }));
 });
 </script>
@@ -112,7 +112,7 @@ small { font-size: .42em; font-weight: 600; }
 .strip small { font-size: .56em; }
 
 .numbers { display: grid; flex: 1; align-content: space-evenly; }
-.numbers li { display: grid; gap: 1.4cqi; }
+.numbers li { display: grid; gap: .2cqi; }
 .numbers b { font-size: 17cqi; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .numbers small { margin: 0 .2em 0 .12em; }
 .numbers span { font-size: 4.8cqi; font-weight: 600; opacity: .74; }
