@@ -81,7 +81,7 @@ onBeforeUnmount(() => revision++);
 .date-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 9px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
 .date-heading:disabled { cursor: default; color: var(--subtle); }
 .date-value { border-radius: 99px; padding: 7px 12px; background: var(--cap-track); font-variant-numeric: tabular-nums; }
-.date-expansion { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms cubic-bezier(.2,.9,.25,1); }
+.date-expansion { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms cubic-bezier(.4, .6, .2, 1); }
 .date-expansion.expanded { grid-template-rows: 1fr; }
 .date-clip { overflow: hidden; min-height: 0; min-width: 0; }
 .date-content { display: grid; gap: 8px; padding: 6px 0 12px; }

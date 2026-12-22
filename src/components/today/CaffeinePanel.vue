@@ -2,6 +2,7 @@
 /* 记一杯咖啡因：点饮品 → 转时间和量 → 马上看到睡前还剩多少（正在选的这杯也算进去）。 */
 import { computed, ref, watch } from 'vue';
 import ObjectArt from '../art/ObjectArt.vue';
+import FoldTransition from '../FoldTransition.vue';
 import Icon from '../Icon.vue';
 import WheelColumn from '../WheelColumn.vue';
 import CaffeineCurve from './daily/CaffeineCurve.vue';
@@ -67,7 +68,12 @@ const doses = computed(() => [
   ...(log.value?.drinks ?? []).filter((drink) => drink.caffeine_mg > 0).map((drink) => ({ at: Date.parse(drink.drunk_at), mg: drink.caffeine_mg })),
   { at: at.value, mg: mg.value },
 ]);
-const left = computed(() => Math.round(caffeineLeft(doses.value, bedtime.value, halfLife.value)));
+/** 拖着看的那个时刻；没拖就是入睡那一刻。换一天就放回去。 */
+const looking = ref<number | null>(null);
+watch(() => props.date, () => { looking.value = null; });
+const lookAt = computed(() => looking.value ?? bedtime.value);
+const left = computed(() => Math.round(caffeineLeft(doses.value, lookAt.value, halfLife.value)));
+const leftLabel = computed(() => (looking.value === null ? t.value.left : t.value.leftThen)(formatTime(new Date(lookAt.value).toISOString())));
 const from = computed(() => Math.min(
   bedtime.value - 6 * 3_600_000,
   ...[at.value, ...today.value.map((drink) => Date.parse(drink.drunk_at))].map((time) => time - 30 * 60_000),
@@ -102,7 +108,7 @@ const isToday = computed(() => props.date === dayKey());
         <span class="pencil"><Icon name="edit" :size="22" /></span><span>{{ t.drinks.custom }}</span>
       </button>
     </div>
-    <input v-if="custom" v-model="customName" class="name-field" type="text" maxlength="40" :placeholder="t.customName" :aria-label="t.customName">
+    <FoldTransition><div v-if="custom" class="name-fold"><input v-model="customName" class="name-field" type="text" maxlength="40" :placeholder="t.customName" :aria-label="t.customName"></div></FoldTransition>
 
     <div class="wheels">
       <div class="wheel-group">
@@ -119,10 +125,10 @@ const isToday = computed(() => props.date === dayKey());
     </div>
     <div class="side">
     <div class="left-row">
-      <p><span>{{ t.left(formatTime(new Date(bedtime).toISOString())) }}</span><strong>{{ formatNumber(left) }} <small>mg</small></strong></p>
+      <p><span>{{ leftLabel }}</span><strong>{{ formatNumber(left) }} <small>mg</small></strong></p>
       <Stepper :model-value="halfLife" :min="2" :max="10" :step="0.5" :text="t.hours(formatNumber(halfLife))" :label="t.halfLife" :less="t.less" :more="t.more" @update:model-value="setHalfLife" />
     </div>
-    <CaffeineCurve :doses="doses" :from="from" :to="bedtime" :half-life="halfLife" />
+    <CaffeineCurve v-model:at="looking" :doses="doses" :from="from" :bedtime="bedtime" :half-life="halfLife" :label="t.scrub" :value-text="`${leftLabel} ${formatNumber(left)} mg`" />
     <DrinkList :drinks="today" caffeine @remove="remove" />
 
     <footer>
@@ -139,13 +145,15 @@ const isToday = computed(() => props.date === dayKey());
 .caffeine-panel > :first-child { grid-column: 1 / -1; }
 .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cups { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
-.cups button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 8px 4px 9px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); font: 600 var(--fs-sm) var(--font-sans); cursor: pointer; transition: background var(--dur-fast) ease; }
+.cups button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 8px 4px 9px; border: 0; border-radius: 18px; background: none; color: var(--muted); font: 600 var(--fs-sm) var(--font-sans); cursor: pointer; transition: background var(--dur-fast) ease; }
 .cups button > span:last-child { overflow-wrap: anywhere; }
-.cups button.on { background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 44%, transparent), color-mix(in srgb, var(--tone) 18%, transparent)); color: var(--ink); }
+.cups button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.cups button.on { background: color-mix(in srgb, var(--tone) 34%, var(--mat-card-solid)); color: var(--ink); }
 .cups button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pencil { display: grid; width: 52px; height: 52px; place-items: center; }
-.name-field { min-height: 44px; padding: 0 14px; border: 1px solid var(--mat-line); border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); font: inherit; }
-.wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 12px 14px 4px; border-radius: 22px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.name-fold { flex: none; }
+.name-field { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--mat-line); border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); font: inherit; }
+.wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 4px 0 0; }
 .wheel-group { display: grid; gap: 2px; align-content: start; min-width: 0; }
 .wheel-group > span { color: var(--ink); font-size: var(--fs-sm); font-weight: 650; text-align: center; }
 @media (max-width: 860px) { .caffeine-panel { grid-template-columns: minmax(0, 1fr); } }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* 力量训练录入：左边人体图，右边依次是开头（模板、最近做过）、正在记的动作、选动作、核对时间。
+/* 力量训练录入：左边人体图，右边依次是开头（模板、最近做过）、正在记的动作、核对时间；加动作开查找窗。
  * 草稿按天留着（strength/useStrengthDraft.ts），关掉弹层再打开接着记。 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Icon from '../Icon.vue';
@@ -10,8 +10,8 @@ import { keyDone } from '../../lib/ime';
 import { forgetReads } from '../../lib/readCache';
 import { MUSCLE_GROUPS, muscleRoles, toLogSets, toTemplate, type DraftExercise } from '../../lib/strength/logDraft';
 import type { StrengthExercise } from '../../types/strengthLog';
-import { PANEL_TITLE_ID } from './panels';
-import ExercisePicker from './strength/ExercisePicker.vue';
+import { PANEL_TITLE_ID } from './panelTitle';
+import ExerciseFinder from './strength/ExerciseFinder.vue';
 import ExerciseRow from './strength/ExerciseRow.vue';
 import FinishView from './strength/FinishView.vue';
 import MuscleFigure from './strength/MuscleFigure.vue';
@@ -28,9 +28,11 @@ const { markDataChanged } = useSyncController();
 const store = useStrengthDraft();
 const { draft, active, totalSets, templates } = store;
 
-type View = 'main' | 'pick' | 'finish';
+type View = 'main' | 'finish';
 const view = ref<View>('main');
 const muscle = ref<string | null>(null);
+/** 查找动作的窗开着。 */
+const finding = ref(false);
 const savedId = ref<number | null>(null);
 
 watch(() => props.date, (next) => { store.openDay(next); view.value = 'main'; muscle.value = null; savedId.value = null; void store.loadDay(); }, { immediate: true });
@@ -47,7 +49,7 @@ const face = computed(() => {
   return started.value ? 'session' : 'start';
 });
 
-const pick = (exercise: StrengthExercise) => { store.addExercise(exercise); muscle.value = null; view.value = 'main'; };
+const pick = (exercise: StrengthExercise) => { store.addExercise(exercise); muscle.value = null; view.value = 'main'; finding.value = false; };
 const open = (item: DraftExercise) => { draft.value.activeUid = item.uid; muscle.value = null; };
 const tailOf = (item: DraftExercise) => {
   if (item.planned && item.sets.length < item.plan.length) return t.value.setsOf(item.sets.length, item.plan.length);
@@ -147,10 +149,9 @@ const setMuscle = (next: string | null) => { muscle.value = next; if (view.value
       <MuscleFigure :exercises="shown" :model-value="muscle" @update:model-value="setMuscle" />
       <Transition name="face" mode="out-in">
         <div :key="face" :class="['side', `is-${face}`]">
-          <ExercisePicker v-if="face === 'pick'" :muscle="muscle" @pick="pick" />
-          <FinishView v-else-if="face === 'finish'" :busy="busy" :error="error" @save="save" @cancel="view = 'main'" />
-          <MuscleView v-else-if="face === 'muscle' && muscle" :muscle="muscle" @pick="pick" @open="open" @all="view = 'pick'" @clear="muscle = null" />
-          <StartView v-else-if="face === 'start'" :saved-id="savedId" @pick="pick" @add="view = 'pick'" @changed="changed" />
+          <FinishView v-if="face === 'finish'" :busy="busy" :error="error" @save="save" @cancel="view = 'main'" />
+          <MuscleView v-else-if="face === 'muscle' && muscle" :muscle="muscle" @pick="pick" @open="open" @all="finding = true" @clear="muscle = null" />
+          <StartView v-else-if="face === 'start'" :saved-id="savedId" @pick="pick" @add="finding = true" @changed="changed" />
           <template v-else>
             <SetCard v-if="active" :key="active.uid" :item="active" @remove="store.removeExercise(active)" />
             <ExerciseRow v-for="item in others" :key="item.uid" :exercise="item.exercise" :name="nameOf(item.exercise)" marked @press="open(item)">
@@ -161,9 +162,10 @@ const setMuscle = (next: string | null) => { muscle.value = next; if (view.value
       </Transition>
     </div>
     <footer v-if="view === 'main'" class="bottom">
-      <button type="button" class="pill-button add-exercise" @click="view = 'pick'"><Icon name="plus" :size="16" />{{ t.add }}</button>
+      <button type="button" class="pill-button add-exercise" @click="finding = true"><Icon name="plus" :size="16" />{{ t.add }}</button>
       <button v-if="started" type="button" class="button button-primary" :disabled="!totalSets" @click="finish">{{ draft.logId === null ? t.finish : t.review }}</button>
     </footer>
+    <ExerciseFinder v-if="finding" :muscle="muscle" @pick="pick" @close="finding = false" />
   </div>
 </template>
 
@@ -184,7 +186,6 @@ const setMuscle = (next: string | null) => { muscle.value = next; if (view.value
 /* 两栏一样高，右边自己滚：人体图一直看得见。 */
 .columns { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); grid-template-rows: minmax(0, 1fr); flex: 1; gap: 28px; min-height: 0; }
 .side { display: grid; grid-auto-rows: max-content; align-content: start; gap: 8px; min-width: 0; min-height: 0; margin: -4px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
-.side.is-pick { align-content: stretch; grid-template-rows: minmax(0, 1fr); overflow: visible; }
 .bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px solid var(--mat-line); }
 .add-exercise { min-height: 40px; padding-inline: 18px; font-size: var(--fs-sm); }
 .bottom .button { min-height: 40px; padding-inline: 22px; border-radius: 999px; }

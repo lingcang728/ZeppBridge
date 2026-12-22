@@ -13,7 +13,7 @@ import DishEditor from './food/DishEditor.vue';
 import QuickTab from './food/QuickTab.vue';
 import { useMealText } from './food/meal.i18n';
 import { provideMeal, type MealTab } from './food/useMeal';
-import { PANEL_TITLE_ID } from './panels';
+import { PANEL_TITLE_ID } from './panelTitle';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { formatNumber, localDateString } from '../../lib/format';
 import { MEALS } from '../../lib/food/model';
@@ -115,7 +115,7 @@ const pasted = (event: ClipboardEvent) => {
 .when:hover { background: var(--mat-inset); color: var(--ink); }
 .when :deep(svg) { flex: none; transition: transform var(--dur-base) var(--ease-out); }
 .when :deep(svg.turned) { transform: rotate(90deg); }
-.fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms cubic-bezier(.2, .9, .25, 1); }
+.fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms cubic-bezier(.4, .6, .2, 1); }
 .fold.open { grid-template-rows: 1fr; }
 .fold-clip { min-width: 0; min-height: 0; overflow: hidden; }
 .when-body { display: grid; gap: 8px; padding: 14px 2px 0; }

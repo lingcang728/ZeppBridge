@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* 日记首页：挑一天，看这天记了什么、再记一样。每张卡是一类：记过写数，没记是一个加号。
- * 日期下面的彩点就是那天记过的类别，颜色和卡一致。 */
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+ * 日期下面的彩点就是那天记过的类别，颜色和卡一致。最后一格是经期；没开就放「看关联」。 */
+import { computed, nextTick, onActivated, onMounted, ref, shallowRef, watch } from 'vue';
 import ObjectArt from '../art/ObjectArt.vue';
 import Icon from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
@@ -17,7 +17,7 @@ import { backend } from '../../lib/bridge';
 import { parseDisplayDate, displayDateTimeFormatter } from '../../lib/dateTime';
 import { formatDuration, formatNumber } from '../../lib/format';
 import { metricColor } from '../../lib/metricTone';
-import type { StateModeKind } from '../../types/dailyLog';
+import type { CycleLog, StateModeKind } from '../../types/dailyLog';
 
 const props = defineProps<{ date: string }>();
 const emit = defineEmits<{ open: [RecordPanel]; 'update:date': [string]; back: []; saved: [] }>();
@@ -46,6 +46,9 @@ const weekday = computed(() => displayDateTimeFormatter({ weekday: 'short' }));
 const strip = ref<HTMLElement | null>(null);
 const showToday = async () => { await nextTick(); if (strip.value) strip.value.scrollLeft = strip.value.scrollWidth; };
 onMounted(showToday);
+/* 去别的面板时这一页留着（写了一半的那句话也在），回来时日期条滚回原处。 */
+const stripAt = ref(0);
+onActivated(() => { if (strip.value && stripAt.value) strip.value.scrollLeft = stripAt.value; });
 watch(span, showToday);
 
 const valueOn = (list: { date: string; value: number }[] | undefined) => list?.find((each) => each.date === props.date)?.value;
@@ -64,6 +67,12 @@ const cards = computed(() => {
     { key: 'bedtime', name: t.value.bedtime, art: 'night-moon', value: tags ? t.value.tagCount(tags) : '', unit: '' },
   ] as const;
 });
+
+/* 经期那一格：今天是第几天。只在开着时读。 */
+const cycle = shallowRef<CycleLog | null>(null);
+watch([() => log.value?.show_cycle, journal.revision], ([shown]) => {
+  if (shown) backend.cycleLog().then((next) => { cycle.value = next; }, () => undefined);
+}, { immediate: true });
 
 const mood = ref<number | null>(null);
 const note = ref('');
@@ -94,10 +103,10 @@ const setState = async (value: 'usual' | StateModeKind) => {
       <SegmentTrack v-model="span" :items="[{ value: '7', label: t.week }, { value: '30', label: t.month }]" :aria-label="t.span" compact no-wrap />
     </header>
 
-    <div ref="strip" :class="['dates', { long: span === '30' }]">
+    <div ref="strip" :class="['dates', { long: span === '30' }]" @scrollend="stripAt = strip?.scrollLeft ?? 0">
       <button v-for="day in dates" :key="day" type="button" :class="{ on: day === date }" :aria-pressed="day === date" @click="emit('update:date', day)">
-        <strong>{{ Number(day.slice(8)) }}</strong>
         <span>{{ day === today ? t.today : weekday.format(parseDisplayDate(day)) }}</span>
+        <strong>{{ Number(day.slice(8)) }}</strong>
         <i><b v-for="category in DAY_CATEGORIES.filter((each) => days?.get(day)?.has(each))" :key="category" :style="{ background: TONES[category] }" /></i>
       </button>
     </div>
@@ -106,9 +115,20 @@ const setState = async (value: 'usual' | StateModeKind) => {
       <button v-for="card in cards" :key="card.key" type="button" :class="['kind', { done: card.value }]" :style="{ '--tone': TONES[card.key] }"
         :aria-label="t.cardAria(card.name, card.value ? `${card.value} ${card.unit}`.trim() : '')" @click="emit('open', card.key)">
         <strong>{{ card.name }}</strong>
-        <ObjectArt :name="card.art" :size="96" />
         <span v-if="card.value" class="value">{{ card.value }}<small v-if="card.unit">{{ card.unit }}</small></span>
-        <Icon v-else name="plus" :size="22" />
+        <span v-else class="add"><Icon name="plus" :size="20" /></span>
+        <ObjectArt :name="card.art" :size="104" />
+      </button>
+      <button v-if="log?.show_cycle" type="button" :class="['kind', { done: cycle?.cycle_day }]" style="--tone: #e8647c" :aria-label="t.cycle" @click="emit('open', 'cycle')">
+        <strong>{{ t.cycle }}</strong>
+        <span v-if="cycle?.cycle_day" class="value">{{ t.cycleDayNo(cycle.cycle_day) }}</span>
+        <span v-else class="add"><Icon name="plus" :size="20" /></span>
+        <svg class="drawn" viewBox="0 0 104 104" aria-hidden="true"><path class="petal" d="M52 12c17 19 29 34 29 50a29 29 0 0 1-58 0c0-16 12-31 29-50Z" /><path class="shine" d="M36 62a16 16 0 0 0 13 16" /></svg>
+      </button>
+      <button v-else type="button" class="kind" :aria-label="t.links" @click="emit('open', 'links')">
+        <strong>{{ t.links }}</strong>
+        <span class="add"><Icon name="chevron-right" :size="20" /></span>
+        <svg class="drawn" viewBox="0 0 104 104" aria-hidden="true"><path class="tie" d="M28 70C40 30 62 84 78 34" /><circle cx="28" cy="70" r="13" /><circle cx="78" cy="34" r="17" /></svg>
       </button>
     </div>
 
@@ -124,8 +144,7 @@ const setState = async (value: 'usual' | StateModeKind) => {
     <footer>
       <span class="state"><span>{{ t.state }}</span><SegmentTrack :model-value="state" :items="states" :aria-label="t.state" compact @update:model-value="setState" /></span>
       <span class="more">
-        <button v-if="log?.show_cycle" type="button" class="pill-button quiet" @click="emit('open', 'cycle')">{{ t.cycle }}<Icon name="chevron-right" :size="14" /></button>
-        <button type="button" class="pill-button quiet" @click="emit('open', 'links')">{{ t.links }}<Icon name="chevron-right" :size="14" /></button>
+        <button v-if="log?.show_cycle" type="button" class="pill-button quiet" @click="emit('open', 'links')">{{ t.links }}<Icon name="chevron-right" :size="14" /></button>
       </span>
     </footer>
   </div>
@@ -136,31 +155,35 @@ const setState = async (value: 'usual' | StateModeKind) => {
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; color: var(--ink); }
 h2 { flex: 1; margin: 0; font-size: var(--fs-xl); font-weight: 750; }
 
-.dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: -3px; padding: 3px; }
-.dates.long { grid-auto-columns: 74px; grid-auto-flow: column; grid-template-columns: none; overflow-x: auto; scrollbar-width: thin; }
-.dates button { display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 9px 2px 8px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--muted); font: inherit; cursor: pointer; }
-.dates strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: -3px; padding: 3px; }
+.dates.long { grid-auto-columns: 66px; grid-auto-flow: column; grid-template-columns: none; overflow-x: auto; scrollbar-width: thin; }
+.dates button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 8px 2px; border: 0; border-radius: 18px; background: none; color: var(--muted); font: inherit; cursor: pointer; transition: background var(--dur-fast) ease; }
+.dates strong { color: var(--ink); font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .dates span { max-width: 100%; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
-.dates i { display: flex; justify-content: center; gap: 4px; height: 8px; margin-top: 5px; }
-.dates b { width: 7px; height: 7px; border-radius: 50%; }
-.dates button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.dates .on { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.dates i { display: flex; justify-content: center; gap: 3px; height: 6px; margin-top: 3px; }
+.dates b { width: 6px; height: 6px; border-radius: 50%; }
+.dates button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.dates .on, .dates .on:hover { background: color-mix(in srgb, var(--ink) 15%, transparent); color: var(--ink); }
 .dates button:focus-visible, .kind:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.kind { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 8px; min-width: 0; min-height: 196px; padding: 14px 10px 13px; border: 0; border-radius: 22px; color: var(--ink); font: inherit; cursor: pointer;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--tone) 24%, transparent), color-mix(in srgb, var(--tone) 9%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 24%, transparent); transition: translate var(--dur-base) var(--ease-out); }
-.kind.done { background: linear-gradient(165deg, color-mix(in srgb, var(--tone) 58%, transparent), color-mix(in srgb, var(--tone) 24%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 55%, transparent); }
-.kind:hover { translate: 0 -3px; }
+/* 三列两行：左边字、右边东西，东西探出一点下沿。记过的铺满这一类的颜色，没记的只是一块素底。 */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.kind { position: relative; display: grid; grid-template-rows: auto 1fr; align-items: end; justify-items: start; min-width: 0; min-height: 124px; padding: 14px 96px 13px 17px; overflow: hidden; border: 0; border-radius: 24px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: background var(--dur-base) ease; }
+.kind.done { background: color-mix(in srgb, var(--tone) 34%, var(--mat-card-solid)); }
+.kind:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.kind.done:hover { background: color-mix(in srgb, var(--tone) 42%, var(--mat-card-solid)); }
 .kind strong { font-size: var(--fs-md); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
-.kind :deep(.object-art) { align-self: center; rotate: -7deg; transition: rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
-.kind:not(.done) :deep(.object-art) { opacity: .72; }
-.kind:hover :deep(.object-art) { rotate: -11deg; scale: 1.05; }
-.kind > svg { min-height: 26px; opacity: .8; }
-.value { min-height: 26px; font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 26px; }
-.value small { margin-left: 4px; font-size: .66em; font-weight: 600; }
+.kind :deep(.object-art), .drawn { position: absolute; right: -8px; bottom: -12px; width: 104px; height: 104px; rotate: -7deg; transition: rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
+.kind:not(.done) :deep(.object-art) { opacity: .8; }
+.kind:hover :deep(.object-art), .kind:hover .drawn { rotate: -11deg; scale: 1.05; }
+.drawn { fill: var(--tone, var(--accent)); }
+.drawn .shine { fill: none; stroke: #fff; stroke-linecap: round; stroke-opacity: .5; stroke-width: 6; }
+.drawn .tie { fill: none; stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 7; stroke-linecap: round; }
+.add { display: grid; min-height: 30px; place-items: center; color: var(--muted); }
+.value { max-width: 100%; font-size: 25px; font-weight: 780; font-variant-numeric: tabular-nums; line-height: 30px; white-space: nowrap; }
+.value small { margin-left: 4px; font-size: .56em; font-weight: 600; }
 
-.feel { display: grid; gap: 14px; padding: 16px 18px; border-radius: 22px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.feel { display: grid; gap: 12px; }
 .feel-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
 .feel-ask strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
 form { display: flex; gap: 10px; }
@@ -170,9 +193,8 @@ input::placeholder { color: var(--subtle); }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); font-size: var(--fs-sm); }
 @media (max-width: 720px) {
-  .cards { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); }
-  .kind { min-height: 160px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dates { gap: 5px; }
 }
-@media (prefers-reduced-motion: reduce) { .kind, .kind :deep(.object-art) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .kind, .drawn, .kind :deep(.object-art) { transition: none; } }
 </style>

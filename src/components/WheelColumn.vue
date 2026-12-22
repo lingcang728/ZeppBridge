@@ -10,6 +10,7 @@
  * 停手后 300–500ms 才变——转动中关对话框就丢了这次选择，快速选完立刻点保存存的是上一个值。
  * 转动中外部改了值（日期选择器按月末 / 上下限钳位）就改道去那里，不再用旧目标覆盖回去。 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { createGlide } from '../lib/wheel/glide';
 import { newWheelAccel, wheelSteps } from '../lib/wheel/momentum';
 import { useGlassLens } from '../composables/useGlassLens';
 import { lessMotion } from '../lib/motion/lessMotion';
@@ -32,78 +33,49 @@ const refractEl = ref<HTMLElement | null>(null);
 const refract = useGlassLens(refractEl, 'thumb');
 const indexOf = (value: number) => Math.max(0, props.items.findIndex((item) => item.value === value));
 const pos = ref(indexOf(props.modelValue));
-let target = pos.value;
-let velocity = 0;
-let raf = 0;
-let lastTs = 0;
 const moving = ref(false);
 const last = () => props.items.length - 1;
 const clamp = (value: number) => Math.min(last(), Math.max(0, value));
-const reducedMotion = () => lessMotion();
 
-const commit = () => {
-  const item = props.items[Math.round(clamp(target))];
+const commit = (index: number) => {
+  const item = props.items[Math.round(clamp(index))];
   if (item && item.value !== props.modelValue) emit('update:modelValue', item.value);
 };
-
-/* 临界阻尼弹簧：快速连拨时目标不断前移，弹簧一路追着走，看起来就是带惯性的加速。 */
-const tick = (ts: number) => {
-  const dt = Math.min(34, lastTs ? ts - lastTs : 16.7) / 1000;
-  lastTs = ts;
-  const omega = 18;
-  const accel = -omega * omega * (pos.value - target) - 2 * omega * velocity;
-  velocity += accel * dt;
-  pos.value += velocity * dt;
-  if (Math.abs(pos.value - target) < 0.002 && Math.abs(velocity) < 0.01) {
-    pos.value = target;
-    velocity = 0;
-    raf = 0;
-    lastTs = 0;
-    moving.value = false;
-    commit();
-    return;
-  }
-  raf = requestAnimationFrame(tick);
-};
-const animateTo = (index: number) => {
-  target = clamp(Math.round(index));
-  commit();
-  if (reducedMotion()) { pos.value = target; return; }
-  if (!raf) { moving.value = true; raf = requestAnimationFrame(tick); }
-};
+const glide = createGlide({
+  read: () => pos.value, write: (value) => { pos.value = value; }, last, settle: commit,
+  moving: (is) => { moving.value = is; }, reduced: () => lessMotion(),
+});
 
 /* —— 滚轮 —— */
 const accel = newWheelAccel();
 const onWheel = (event: WheelEvent) => {
   event.preventDefault();
   const steps = wheelSteps(accel, event.deltaY || event.deltaX, event.deltaMode, event.timeStamp);
-  if (steps) animateTo(target + steps);
+  if (steps) glide.to(glide.target + steps);
 };
 
 /* —— 拖动 —— */
-let gesture: { id: number; y: number; start: number; lastY: number; time: number; v: number; moved: boolean } | null = null;
+let gesture: { id: number; y: number; start: number; moved: boolean; caught: boolean } | null = null;
 const onDown = (event: PointerEvent) => {
   if (event.button !== 0 || !root.value) return;
-  cancelAnimationFrame(raf);
-  raf = 0;
-  lastTs = 0;
-  velocity = 0;
-  gesture = { id: event.pointerId, y: event.clientY, start: pos.value, lastY: event.clientY, time: event.timeStamp, v: 0, moved: false };
+  const caught = glide.running;
+  glide.grab();
+  gesture = { id: event.pointerId, y: event.clientY, start: pos.value, moved: false, caught };
   root.value.setPointerCapture(event.pointerId);
 };
 const onMove = (event: PointerEvent) => {
   const g = gesture;
   if (!g || g.id !== event.pointerId) return;
-  const dy = event.clientY - g.y;
-  if (!g.moved && Math.abs(dy) < 4) return;
-  g.moved = true;
-  moving.value = true;
-  g.v = (event.clientY - g.lastY) / Math.max(1, event.timeStamp - g.time);
-  g.lastY = event.clientY;
-  g.time = event.timeStamp;
-  const raw = g.start - dy / ROW;
+  if (!g.moved) {
+    if (Math.abs(event.clientY - g.y) < 4) return;
+    // 从过了门槛的这一点算起，数字不会先跳 4px。
+    g.moved = true;
+    g.y = event.clientY;
+    moving.value = true;
+  }
+  const raw = g.start - (event.clientY - g.y) / ROW;
   // 拖过两端时只走三分之一，像橡皮筋。
-  pos.value = raw < 0 ? raw / 3 : raw > last() ? last() + (raw - last()) / 3 : raw;
+  glide.drag(raw < 0 ? raw / 3 : raw > last() ? last() + (raw - last()) / 3 : raw, event.timeStamp);
 };
 const onUp = (event: PointerEvent) => {
   const g = gesture;
@@ -111,47 +83,36 @@ const onUp = (event: PointerEvent) => {
   gesture = null;
   if (root.value?.hasPointerCapture(event.pointerId)) root.value.releasePointerCapture(event.pointerId);
   // pointercancel（Alt+Tab 丢了捕获、系统手势抢走）不是点击：它的坐标不可信，回到最近的一项。
-  if (event.type !== 'pointerup') {
-    animateTo(pos.value);
-    return;
-  }
-  if (!g.moved) {
-    // 点上下的项：直接转过去。
-    const rect = root.value!.getBoundingClientRect();
-    const offset = Math.round((event.clientY - (rect.top + rect.height / 2)) / ROW);
-    animateTo(pos.value + offset);
-    return;
-  }
-  const flick = event.timeStamp - g.time < 90 ? g.v : 0;
-  // 甩一下相当于再往前滑 ~180ms 的距离。
-  animateTo(pos.value - (flick * 180) / ROW);
+  if (event.type !== 'pointerup') { glide.to(pos.value); return; }
+  if (g.moved) { glide.release(event.timeStamp); return; }
+  // 转着的时候按一下是叫停，停在手下这一项；停着时点上下的项才是转过去。
+  if (g.caught) { glide.to(pos.value); return; }
+  const rect = root.value!.getBoundingClientRect();
+  glide.to(pos.value + Math.round((event.clientY - (rect.top + rect.height / 2)) / ROW));
 };
 
 const onKey = (event: KeyboardEvent) => {
   const step = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 }[event.key];
-  if (step !== undefined) { event.preventDefault(); animateTo(target + step); }
-  else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); animateTo(event.key === 'Home' ? 0 : last()); }
+  if (step !== undefined) { event.preventDefault(); glide.to(glide.target + step); }
+  else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); glide.to(event.key === 'Home' ? 0 : last()); }
 };
 
 watch(() => props.modelValue, (value) => {
   if (gesture) return;
   const index = indexOf(value);
-  if (index !== Math.round(target)) animateTo(index);
+  if (index !== glide.target) glide.to(index);
 });
 // 项数变了（换月份后日子变少）：目标和位置都钳回范围内，不让弹簧停在一个不存在的空槽上。
 watch(() => props.items.length, () => {
-  if (target > last()) animateTo(last());
+  if (glide.target > last()) glide.to(last());
   if (pos.value > last()) pos.value = last();
 });
 
 onMounted(() => root.value?.addEventListener('wheel', onWheel, { passive: false }));
 onBeforeUnmount(() => {
   // 拖到一半关掉：按此刻停在正中的那一项提交。
-  if (gesture?.moved) {
-    target = clamp(Math.round(pos.value));
-    commit();
-  }
-  cancelAnimationFrame(raf);
+  if (gesture?.moved) commit(pos.value);
+  glide.stop();
   root.value?.removeEventListener('wheel', onWheel);
 });
 
