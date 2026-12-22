@@ -842,3 +842,53 @@ fn heart_rate_recovery_pairs_the_last_workout_beat_with_all_day_minutes_after() 
     // 第 1 分钟两条取平均 151；第 2 分钟 125 秒那条；第 3 分钟没有 45 秒内的点。
     assert_eq!(after, vec![(1, 151, 27), (2, 131, 47)]);
 }
+
+/// 跑步机上的海拔只是气压漂移：不拿它算爬升，免得给出一个「坡度 0」。
+#[test]
+fn a_treadmill_run_gets_no_climbs_from_barometer_drift() {
+    let db = Database::in_memory().unwrap();
+    let start = DateTime::parse_from_rfc3339("2026-12-01T10:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let samples: Vec<_> = (0..1200)
+        .map(|second| crate::decoder::WorkoutSample {
+            timestamp: start + chrono::Duration::seconds(second),
+            heart_rate: Some(140),
+            speed: Some(3.0),
+            pace: None,
+            cadence: None,
+            stride_cm: None,
+            altitude_m: Some(50.0),
+            power_watts: None,
+            ground_contact_ms: None,
+            vertical_oscillation_mm: None,
+            vertical_ratio_pct: None,
+            equivalent_pace_s_per_km: None,
+            distance_m: None,
+        })
+        .collect();
+    for kind in ["run", "treadmill"] {
+        db.insert_workout(&Workout {
+            workout_id: kind.into(),
+            workout_type: kind.into(),
+            normalized_type: kind.into(),
+            start_time: start,
+            end_time: start + chrono::Duration::seconds(1200),
+            distance_meters: Some(3600.0),
+            ..Default::default()
+        })
+        .unwrap();
+        db.replace_workout_series(
+            kind,
+            &crate::decoder::DecodedWorkout {
+                start_time: start,
+                end_time: start + chrono::Duration::seconds(1200),
+                samples: samples.clone(),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    }
+    assert!(db.get_workout_series("run").unwrap().climbs.is_some());
+    assert!(db.get_workout_series("treadmill").unwrap().climbs.is_none());
+}

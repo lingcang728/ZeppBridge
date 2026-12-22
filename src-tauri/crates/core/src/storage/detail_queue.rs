@@ -119,6 +119,24 @@ mod tests {
         assert!(db.pending_history_details(40, false).unwrap().is_empty());
     }
 
+    /// 没有轨迹时界面要说清是哪一种：云端就是空的，还是明细没取到。
+    #[test]
+    fn one_workout_tells_an_empty_cloud_from_a_detail_that_never_arrived() {
+        let db = Database::in_memory().unwrap();
+        for id in ["new", "failed", "empty"] {
+            workout(&db, id, false);
+        }
+        db.record_detail_request("failed", "request_failed", Some("network"))
+            .unwrap();
+        db.record_detail_request("empty", "empty_from_cloud", None)
+            .unwrap();
+        let status = |id: &str| db.get_workout_series(id).unwrap().detail_status;
+        assert_eq!(status("new").as_deref(), Some("pending"));
+        assert_eq!(status("failed").as_deref(), Some("request_failed"));
+        assert_eq!(status("empty").as_deref(), Some("empty_from_cloud"));
+        assert_eq!(status("missing"), None);
+    }
+
     #[test]
     fn detail_queue_failures_back_off_and_retry_is_scoped_to_one_channel() {
         let db = Database::in_memory().unwrap();
@@ -309,6 +327,21 @@ impl Database {
             }
         }
         Ok(result)
+    }
+
+    /// 这一场的云端明细取到哪一步（和 [`DetailCoverage`] 同一套口径）；导入的运动是 `None`。
+    pub fn workout_detail_status(&self, id: &str) -> Result<Option<String>> {
+        Ok(self
+            .detail_queue_rows_for_id(Some(id))?
+            .into_iter()
+            .next()
+            .map(|item| {
+                if item.source.is_empty() && item.status == "pending" {
+                    "unavailable".to_owned()
+                } else {
+                    item.status
+                }
+            }))
     }
 
     /// Shared with normal sync: explicit terminal outcomes do not depend on samples.

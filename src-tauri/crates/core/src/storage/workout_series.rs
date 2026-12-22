@@ -739,7 +739,12 @@ impl Database {
             )
             .optional()?
             .unwrap_or((None, None));
-        let climbs = crate::workout_climbs::detect_climbs(&samples, recorded_distance_m);
+        // 跑步机上的海拔只是气压计的漂移：人没有升降，跑带的坡度也不在逐点数据里。照着算只会得出一个 0。
+        let climbs = if self.is_treadmill(workout_id)? {
+            None
+        } else {
+            crate::workout_climbs::detect_climbs(&samples, recorded_distance_m)
+        };
 
         let mut splits = self.load_workout_splits(workout_id)?;
         let mut laps = self.load_workout_laps(workout_id)?;
@@ -776,7 +781,21 @@ impl Database {
             climbs,
             strength,
             intervals,
+            detail_status: self.workout_detail_status(workout_id)?,
         })
+    }
+
+    fn is_treadmill(&self, workout_id: &str) -> Result<bool> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT COALESCE(workout_type_override, workout_type) = 'treadmill'
+                   FROM workouts_visible WHERE workout_id = ?1 LIMIT 1",
+                [workout_id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or(false))
     }
 
     /// 和这条运动同一课程（课程名一样）的各次，按时间先后；每次只取快段与恢复的汇总。
