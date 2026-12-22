@@ -27,6 +27,7 @@ import SuggestCards from '../components/overview/SuggestCards.vue';
 import SuggestChip from '../components/overview/SuggestChip.vue';
 import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
 import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
+import AgeCubeCard from '../components/overview/AgeCubeCard.vue';
 import DeviationCard from '../components/overview/DeviationCard.vue';
 import RecapInvite from '../components/recap/RecapInvite.vue';
 import '../components/overview/panels.css';
@@ -515,6 +516,7 @@ useSectionTour('home');
       </section>
       <section class="board-panel board-long" aria-labelledby="long-title">
         <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><SuggestChip kind="week" /></header>
+        <AgeCubeCard class="board-fill" />
         <SuggestCards kind="week" />
         <BodyWeekCard :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
       </section>
@@ -576,7 +578,7 @@ useSectionTour('home');
 <style scoped>
 .overview-backfill { margin: 0; }
 /* 两栏的外框只是一层淡底，把「今天」和「长期」各圈成一组；卡片的厚度留给里面的卡。
-   「长期」里年龄魔方那张吃掉剩下的高度，两栏底边齐平。 */
+   「长期」里年龄魔方那张吃掉剩下的高度，有上限：左栏很长时不把它拉成一大片空底。 */
 .board { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: 16px; }
 .board-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 18px 18px; border-radius: calc(var(--radius-lg) + 8px); background: color-mix(in srgb, var(--ink) 2.5%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }

@@ -50,6 +50,8 @@ export const PORTABLE_KEYS = [
 
 /** 留在原机。 */
 export const LOCAL_KEYS = [
+  /* 没录完的力量训练草稿：当天就用掉了。 */
+  'zeppbridge.strength-draft.v1',
   /* 地图要连外网，换一台电脑重新问一次。 */
   'zeppbridge-route-map-consent',
   /* 替用户按键：默认关，每台电脑自己开。 */

@@ -24,6 +24,7 @@ export const ageCubeMessages = defineMessages(
     toNumber: '看数字',
     retry: '重试',
     loadFailed: '没能读出年龄魔方',
+    paused: { sick: '生病中，先不更新', rest: '休养中，先不更新' },
     desktopOnly: '年龄魔方要在桌面应用里看',
     miniStatus: {
       needs_profile: '填一下出生年月就能算',
@@ -146,6 +147,7 @@ export const ageCubeMessages = defineMessages(
     toNumber: 'Show the number',
     retry: 'Try again',
     loadFailed: 'Couldn’t load Age Cube',
+    paused: { sick: 'Paused while you are sick', rest: 'Paused while you recover' },
     desktopOnly: 'Age Cube is available in the desktop app',
     miniStatus: {
       needs_profile: 'Add your birth month to see it',

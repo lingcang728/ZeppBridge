@@ -100,4 +100,6 @@ export interface BodyAgeOverview {
   /** 还没填出生年月时的建议年份，要用户确认。 */
   birthYearHint: number | null;
   bloodTests: BloodTest[];
+  /** 生病或休养期间，数字先不跟着每周更新。 */
+  paused: 'sick' | 'rest' | null;
 }

@@ -18,6 +18,8 @@ pub struct BodyAgeOverview {
     /// 还没填出生年月时的建议年份，要用户确认。
     pub birth_year_hint: Option<i32>,
     pub blood_tests: Vec<BloodTest>,
+    /// 开着「生病」（`sick`）或「休养」（`rest`）：数字先不跟着每周更新。
+    pub paused: Option<String>,
 }
 
 fn today() -> chrono::NaiveDate {
@@ -48,6 +50,7 @@ pub async fn body_age_overview(
             },
             settings,
             blood_tests: db.blood_tests()?,
+            paused: db.state_mode_on(today())?.map(|state| state.mode),
         })
     })
     .await

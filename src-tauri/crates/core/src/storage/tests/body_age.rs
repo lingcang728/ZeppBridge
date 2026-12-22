@@ -234,3 +234,29 @@ fn the_birth_year_hint_comes_from_the_latest_pai_payload() {
     }
     assert_eq!(db.body_age_birth_year_hint().unwrap(), Some(1996));
 }
+
+#[test]
+fn being_sick_or_resting_holds_the_weekly_update_until_the_next_monday() {
+    let db = Database::in_memory().unwrap();
+    let day = |text: &str| NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
+    let as_of = |on: &str| db.body_age_report(day(on)).unwrap().as_of;
+    // 2026-03-02、03-09、03-16 都是周一。
+    db.set_state_mode(Some("sick"), day("2026-03-05")).unwrap();
+    assert_eq!(as_of("2026-03-06"), day("2026-03-02"));
+    assert_eq!(as_of("2026-03-11"), day("2026-03-02"));
+    db.set_state_mode(None, day("2026-03-12")).unwrap();
+    assert_eq!(as_of("2026-03-13"), day("2026-03-02"));
+    assert_eq!(as_of("2026-03-16"), day("2026-03-16"));
+}
+
+#[test]
+fn recalculating_while_sick_is_respected() {
+    let db = Database::in_memory().unwrap();
+    let day = |text: &str| NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
+    db.set_state_mode(Some("rest"), day("2026-03-05")).unwrap();
+    db.save_body_age_settings(&settings(), day("2026-03-06"))
+        .unwrap()
+        .unwrap();
+    let report = db.body_age_report(day("2026-03-07")).unwrap();
+    assert_eq!(report.as_of, day("2026-03-06"));
+}

@@ -164,9 +164,27 @@ impl Database {
                 settings.excluded.push(factor);
             }
         }
-        let end = as_of(today, recalculated_on);
+        let end = self.outside_state_mode(as_of(today, recalculated_on), recalculated_on)?;
         let observations = self.body_age_observations(&settings, end)?;
         Ok(evaluate(&observations, &settings, end))
+    }
+
+    /// 生病、休养期间不跟着每周更新：退回到那段开始之前的那一次。期间自己点了重算的，照重算那天算。
+    fn outside_state_mode(
+        &self,
+        mut end: NaiveDate,
+        recalculated_on: Option<NaiveDate>,
+    ) -> Result<NaiveDate> {
+        while recalculated_on != Some(end) {
+            let Some(start) = self
+                .state_mode_on(end)?
+                .and_then(|mode| parse_day(&mode.start_date))
+            else {
+                break;
+            };
+            end = as_of(start - Duration::days(1), recalculated_on);
+        }
+        Ok(end)
     }
 
     fn body_age_observations(

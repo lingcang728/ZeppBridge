@@ -12,7 +12,6 @@ import { dayKey } from '../../lib/aiTask/bridgeScale';
 import { backend } from '../../lib/bridge';
 import { formatNumber } from '../../lib/format';
 import { metricColor } from '../../lib/metricTone';
-import { DEFAULT_WATER_GOAL_ML } from '../../lib/water';
 import type { Drink } from '../../types/dailyLog';
 
 const props = defineProps<{ date: string }>();
@@ -32,8 +31,8 @@ const total = computed(() => sum(drinks.value));
 const others = computed(() => sum(drinks.value.filter((drink) => drink.kind !== 'water')));
 const liters = (ml: number) => formatNumber(ml / 1000, { maximumFractionDigits: 2 });
 
-const goal = ref(DEFAULT_WATER_GOAL_ML);
-watch(log, (value) => { if (value) goal.value = value.water_goal_ml ?? DEFAULT_WATER_GOAL_ML; });
+const goal = ref(2000);
+watch(log, (value) => { if (value) goal.value = value.water_goal_ml ?? value.water_goal_default_ml; });
 let goalTimer = 0;
 const setGoal = (value: number) => {
   goal.value = value;

@@ -110,6 +110,7 @@ const openForm = (event: MouseEvent) => { form.value = event.currentTarget as HT
   <section class="page age-cube-page" aria-labelledby="age-cube-title">
     <PageHeader title-id="age-cube-title" :title="t.title">
       <div v-if="report" class="actions">
+        <span v-if="overview?.paused" class="paused">{{ t.paused[overview.paused] }}</span>
         <AboutButton />
         <button type="button" class="pill-button" :disabled="busy" @click="openForm"><Icon name="refresh" :size="15" />{{ t.recalculate }}</button>
       </div>
@@ -165,6 +166,7 @@ const openForm = (event: MouseEvent) => { form.value = event.currentTarget as HT
 
 <style scoped>
 .age-cube-page.page { display: grid; gap: var(--space-4); align-content: start; }
+.paused { color: var(--muted); font-size: var(--fs-sm); }
 .actions { display: flex; align-items: center; gap: 10px; }
 .alert { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding: 9px 13px; border: 1px solid var(--mat-line); border-radius: var(--radius-md); color: var(--muted); font-size: var(--fs-sm); }
 .alert .button { margin-left: auto; }

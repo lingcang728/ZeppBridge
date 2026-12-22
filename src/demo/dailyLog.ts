@@ -88,7 +88,7 @@ export const createDemoDailyLog = (data: DemoData) => {
         notes: [...notes.values()].filter((n) => n.date >= from && n.date <= to).map((n) => ({ ...n, note: n.note ?? (seeded.has(n.date) ? demoText()[seeded.get(n.date)!] : null) })),
         intake_kcal: (data.metrics.intake_calories ?? []).map((p) => ({ date: p.date.slice(0, 10), value: p.value })).filter((p) => p.date >= from && p.date <= to && p.value > 0),
         strength_minutes: [...lifted].map(([date, value]) => ({ date, value })),
-        half_life_hours: halfLife, water_goal_ml: goal, usual_bedtime_minutes: 23 * 60 + 20, state,
+        half_life_hours: halfLife, water_goal_ml: goal, water_goal_default_ml: 2000, show_cycle: true, usual_bedtime_minutes: 23 * 60 + 20, state,
       };
     },
     drink_save: (args: Record<string, unknown>) => {

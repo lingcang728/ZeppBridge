@@ -157,7 +157,7 @@ export const createDemoAgeCube = (data: DemoData): Record<string, DemoHandler> =
   return {
     body_age_overview: (): BodyAgeOverview => ({
       report: buildReport(data, settings, asOf), settings, birthYearHint: settings.birthMonth ? null : data.now.getFullYear() - 35,
-      bloodTests: [...tests].sort((a, b) => b.drawnOn.localeCompare(a.drawnOn)).map(withAges),
+      bloodTests: [...tests].sort((a, b) => b.drawnOn.localeCompare(a.drawnOn)).map(withAges), paused: null,
     }),
     body_age_save_settings: (args) => {
       settings = { ...(args.settings as BodyAgeSettings) };

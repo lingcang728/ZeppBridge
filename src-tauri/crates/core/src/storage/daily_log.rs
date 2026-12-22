@@ -9,6 +9,7 @@
 //! - 平时几点睡着没有足够的晚上就是 `None`，不猜。
 
 use super::Database;
+use crate::insight::body_age::Sex;
 use crate::models::{error::Result, ZeppBridgeError};
 use chrono::{DateTime, Duration, Local, NaiveDate, Timelike, Utc};
 use rusqlite::{params, OptionalExtension};
@@ -94,6 +95,10 @@ pub struct DailyLog {
     pub half_life_hours: f64,
     /// 用户自己定的饮水目标；没定过是 `None`。
     pub water_goal_ml: Option<f64>,
+    /// 没定过目标时用多少：EFSA 2010 成年人从饮品摄入的量，女性 1.6 L，其余 2.0 L。
+    pub water_goal_default_ml: f64,
+    /// 资料里填了男性就不显示经期入口。
+    pub show_cycle: bool,
     /// 平时几点睡着：本地零点起的分钟数。
     pub usual_bedtime_minutes: Option<u32>,
     /// 现在开着的状态。
@@ -122,6 +127,7 @@ impl Database {
     pub fn daily_log(&self, from: &str, to: &str, today: NaiveDate) -> Result<DailyLog> {
         let start = valid_date(from)?;
         let first = start - Duration::days(1);
+        let sex = self.body_age_settings()?.sex;
         let end = valid_date(to)?;
         let mut statement = self.conn.prepare(
             "SELECT id, date, drunk_at, kind, name, volume_ml, caffeine_mg FROM drinks
@@ -171,6 +177,12 @@ impl Database {
                 .meta_number(HALF_LIFE_KEY)?
                 .unwrap_or(DEFAULT_HALF_LIFE_HOURS),
             water_goal_ml: self.meta_number(WATER_GOAL_KEY)?,
+            water_goal_default_ml: if sex == Some(Sex::Female) {
+                1600.0
+            } else {
+                2000.0
+            },
+            show_cycle: sex != Some(Sex::Male),
             usual_bedtime_minutes: self.usual_bedtime_minutes(today)?,
             state: self.state_mode_on(today)?,
         })
