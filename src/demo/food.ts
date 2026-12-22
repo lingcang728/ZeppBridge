@@ -18,7 +18,10 @@ const messages = defineMessages(
     toast: 'Avocado egg toast', oatmeal: 'Oatmeal with boiled eggs', bowl: 'Teriyaki chicken rice', bowlSpec: 'Regular · soft-boiled egg', noodles: 'Tomato beef noodles',
     salad: 'Chicken breast salad', dumplings: 'Pork & corn dumplings', soup: 'Miso soup', yogurt: 'Greek yogurt with berries', bar: 'Sea salt oat bar', brand: 'Example Foods',
   },
-  undefined,
+  {
+    toast: 'Tostada de aguacate y huevo', oatmeal: 'Avena con huevos cocidos', bowl: 'Arroz con pollo teriyaki', bowlSpec: 'Normal · huevo poco hecho', noodles: 'Fideos con ternera y tomate',
+    salad: 'Ensalada de pechuga de pollo', dumplings: 'Empanadillas de cerdo y maíz', soup: 'Sopa de miso', yogurt: 'Yogur griego con frutos rojos', bar: 'Barrita de avena con sal marina', brand: 'Alimentos de ejemplo',
+  },
   'demo/food',
 );
 

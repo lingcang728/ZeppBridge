@@ -15,7 +15,7 @@ type DemoHandler = (args: Record<string, unknown>) => unknown;
 const messages = defineMessages(
   { push: '推：胸和肩', legs: '腿和背' },
   { push: 'Push: chest and shoulders', legs: 'Legs and back' },
-  undefined,
+  { push: 'Empuje: pecho y hombros', legs: 'Piernas y espalda' },
   'demo/strengthLog',
 );
 

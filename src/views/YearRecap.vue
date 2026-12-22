@@ -140,14 +140,14 @@ const still = lessMotion();
 
     <template v-if="view">
       <div :class="['stage', { still }]">
-        <div v-for="(id, at) in cards" :key="id" :class="['recap-card', `is-${id}`, id === 'part' && view.part && `part-${view.part.key}`, { current: at === index, far: Math.abs(at - index) > LAYERS + 1 }]"
+        <div v-for="(id, at) in cards" :key="id" :data-stacked="at === index ? undefined : ''" :class="['recap-card', `is-${id}`, id === 'part' && view.part && `part-${view.part.key}`, { current: at === index, far: Math.abs(at - index) > LAYERS + 1 }]"
           :style="poseOf(at)" :aria-hidden="at !== index" @click="press(at)">
           <div class="turner">
             <div class="side front">
               <canvas v-if="id === 'poster'" ref="poster" :width="POSTER_WIDTH" :height="POSTER_HEIGHT" :aria-label="t.name" role="img" />
               <RecapFace v-else :id="id" :view="view" :t="t" />
             </div>
-            <div class="side back recap-back" aria-hidden="true"><b>{{ String(view.year).slice(2) }}</b></div>
+            <div class="side back recap-back" aria-hidden="true" data-stacked><b>{{ String(view.year).slice(2) }}</b></div>
           </div>
         </div>
       </div>

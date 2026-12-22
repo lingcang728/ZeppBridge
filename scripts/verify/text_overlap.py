@@ -5,11 +5,11 @@
 
 做法：演示模式（?demo=1，不需要真实库）打开页面，等动画放完，用 Range 量每一段可见文字的每一行的矩形；
 两段不同元素的文字矩形相交超过较小那块的 25% 就算重叠（祖孙关系、同一个元素的多行不算）。
-浮层、提示气泡这类本来就盖在上面的（role=tooltip、[data-ash-skip]、不可见的）跳过。
+浮层、提示气泡这类本来就盖在上面的（role=tooltip、[data-ash-skip]、不可见的）和压在牌堆下面的（[data-stacked]）跳过。
 
 需要先起不带夹具的开发服务器（.claude/launch.json 的 landing-dev，端口 5190）：
-    python scripts/verify/text_overlap.py [--url http://127.0.0.1:5190] [--locales fr,de] [--width 1440] [--theme light]
-退出码 0 = 全部通过。全量十六种语言 × 十一页约八分钟，单线程、不会满载。
+    python scripts/verify/text_overlap.py [--url http://127.0.0.1:5190] [--locales fr,de] [--width 1440] [--theme light] [--paths /,/body]
+退出码 0 = 全部通过。全量十六种语言约二十分钟，改动时用 --locales / --paths 只查相关的，单线程、不会满载。
 """
 import argparse
 import asyncio
@@ -24,7 +24,10 @@ LOCALES = ['zh', 'zh-TW', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN
 PATHS = ['/', '/body', '/training', '/heart', '/activity', '/ai', '/ai/exchanges', '/ai/check', '/ai/plan',
          f'/ai/plan/{(date.today() + timedelta(days=1)).isoformat()}', '/settings',
          # 记录列表：日档、运动年档（整页履历）。
-         '/sleep', '/workouts', '/workouts?zoom=year']
+         '/sleep', '/workouts', '/workouts?zoom=year',
+         # 年龄魔方、年度回顾，和今日日记弹层的每个面板。
+         '/age-cube', '/recap', '/?record=home', '/?record=caffeine', '/?record=water', '/?record=food', '/?record=strength',
+         '/?record=bedtime', '/?record=links', '/?record=cycle']
 # 点开以后才出现的整屏层（第三轮 A8：牌桌展开后头部、范围胶囊、提示条不能和牌压在一起）。
 OVERLAYS = {'/body': ('.pick-days', '牌桌'), '/ai': ('.face-switch .segment-item >> nth=1', '计划面'),
             # 首页「今日一问」展开、列表左下托盘点开。
@@ -39,7 +42,7 @@ PROBE = """() => {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       const s = getComputedStyle(n);
       if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false;
-      if (n.matches('[role=tooltip], [data-ash-skip], .sr-only, .visually-hidden')) return false;
+      if (n.matches('[role=tooltip], [data-ash-skip], [data-stacked], .sr-only, .visually-hidden')) return false;
       // 收起的 <details>：里面的内容不画，但 Range 仍量得到矩形。
       if (n.parentElement?.matches('details:not([open])') && n.tagName !== 'SUMMARY') return false;
     }
@@ -98,13 +101,15 @@ async def main():
     ap.add_argument('--locales', default=','.join(LOCALES))
     ap.add_argument('--width', type=int, default=1440)
     ap.add_argument('--theme', choices=('dark', 'light'), default='dark')
+    ap.add_argument('--paths', help='只查这几页，逗号分隔；不给就全查')
     args = ap.parse_args()
+    paths = args.paths.split(',') if args.paths else PATHS
     failures = 0
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel='chrome', headless=True)
         for loc in args.locales.split(','):
             page = await browser.new_page(viewport={'width': args.width, 'height': 900})
-            for path in PATHS:
+            for path in paths:
                 await page.goto(f'{args.url}/?demo=1&theme={args.theme}&lang={loc}&route={path}')
                 await page.wait_for_timeout(2600)
                 found = await page.evaluate(PROBE)

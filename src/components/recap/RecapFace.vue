@@ -26,7 +26,7 @@ const clock = computed(() => {
   <div :class="['face', `face-${id}`, id === 'part' && view.part && `part-${view.part.key}`]">
     <template v-if="id === 'cover'">
       <p class="eyebrow">ZeppBridge</p>
-      <p class="cover-year"><span>{{ String(view.year).slice(0, 2) }}</span><span>{{ String(view.year).slice(2) }}</span></p>
+      <p class="cover-year" data-stacked><span>{{ String(view.year).slice(0, 2) }}</span><span>{{ String(view.year).slice(2) }}</span></p>
       <div class="foot"><h2>{{ view.title }}</h2><p>{{ view.range }}</p></div>
     </template>
 

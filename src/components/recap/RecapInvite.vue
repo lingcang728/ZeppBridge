@@ -27,7 +27,7 @@ const dismiss = () => {
 <template>
   <div v-if="shown" class="recap-invite">
     <RouterLink class="invite-card" data-morph-card :to="{ path: '/recap', query: { year: String(year) } }">
-      <span class="invite-deck" aria-hidden="true"><i v-for="n in 3" :key="n" class="recap-back">{{ String(year).slice(2) }}</i></span>
+      <span class="invite-deck" aria-hidden="true"><i v-for="n in 3" :key="n" class="recap-back" :data-stacked="n < 3 ? '' : undefined">{{ String(year).slice(2) }}</i></span>
       <span class="invite-copy"><strong>{{ t.invite(year) }}</strong><small>{{ t.inviteSub }}</small></span>
       <Icon name="chevron-right" :size="20" />
     </RouterLink>
