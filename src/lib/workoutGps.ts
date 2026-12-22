@@ -7,6 +7,10 @@
  */
 const NO_GPS = /indoor|treadmill|pool|elliptical|rowing_machine|spinning|stair/;
 
+/** 明细还没取到（没轮到、没请求成、没解开）：这时没有轨迹不能说成云端没有。 */
+export const detailNotFetched = (status: string | null | undefined): boolean =>
+  status === 'pending' || status === 'request_failed' || status === 'parse_failed';
+
 export function expectsRoute(type: string | null | undefined, distanceMeters: number | null | undefined): boolean {
   if (distanceMeters == null || !Number.isFinite(distanceMeters) || distanceMeters <= 0) return false;
   return !NO_GPS.test((type ?? '').toLowerCase());

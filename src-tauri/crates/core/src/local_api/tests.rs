@@ -91,6 +91,7 @@ fn empty_series(id: &str) -> WorkoutSeries {
         climbs: None,
         strength: None,
         intervals: None,
+        detail_status: None,
     }
 }
 

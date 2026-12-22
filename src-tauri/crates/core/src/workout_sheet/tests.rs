@@ -20,6 +20,7 @@ fn series(splits: Vec<WorkoutSplitRow>, laps: Vec<WorkoutLapRow>) -> WorkoutSeri
         climbs: None,
         strength: None,
         intervals: None,
+        detail_status: None,
     }
 }
 

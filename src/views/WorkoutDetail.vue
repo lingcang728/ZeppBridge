@@ -45,7 +45,7 @@ import { stageMessages } from '../components/workout/stage/stage.i18n';
 import { workoutLabel } from '../lib/labels';
 import { workoutTitle } from '../lib/workouts';
 import { formatDate, formatTime } from '../lib/format';
-import { expectsRoute } from '../lib/workoutGps';
+import { detailNotFetched, expectsRoute } from '../lib/workoutGps';
 import { sportClass } from '../lib/stage/prefs';
 import { useWorkoutDetail } from '../composables/useWorkoutDetail';
 import { useWorkoutFitCorrection } from '../composables/useWorkoutFitCorrection';
@@ -53,6 +53,7 @@ import { useWorkoutTrim } from '../composables/useWorkoutTrim';
 import { useWorkoutPresentation } from '../composables/useWorkoutPresentation';
 import { useStrengthDetail } from '../composables/useStrengthDetail';
 import type { StrengthWorkoutDetail } from '../types';
+import { isTauri } from '../composables/useTauriApi';
 import { useMessages } from '../i18n';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { useRecordZoomOut } from '../composables/useRecordFocus';
@@ -110,6 +111,7 @@ const relief = computed(() => {
 const routeExpected = computed(() => !!routeCanvas.value || expectsRoute(displayType.value, workout.value?.distance_meters));
 /** 云端来的运动（有 Zepp 来源、不是导入的）才能把 RPE、备注写回 Zepp。 */
 const zeppWritable = computed(() => !!workout.value?.zepp_source && workout.value?.type_source !== 'imported');
+const desktop = isTauri();
 const sportName = computed(() => (workout.value ? workoutTitle(workout.value) || workoutLabel(displayType.value) : ''));
 
 /* 力量训练：逐组明细和肌肉人形两张卡共用一份联动状态。 */
@@ -224,7 +226,7 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
         <template #segments><WorkoutSegmentsCard :splits="series?.splits ?? []" :laps="series?.laps ?? []" :intervals="series?.intervals ?? null" /></template>
         <template #course><WorkoutCourseCard :sessions="courseSessions" :workout-id="workoutId" @compare="openCompare" /></template>
         <template #swim><WorkoutSwimCard :swim="workout.swim ?? null" :laps="series?.laps ?? []" /></template>
-        <template #route><WorkoutRouteCard :canvas="routeCanvas" /></template>
+        <template #route><WorkoutRouteCard :canvas="routeCanvas" :not-fetched="detailNotFetched(series?.detail_status)" :refetchable="desktop && zeppWritable" :fit="fit" @refetch="fit.refetch" /></template>
         <template #climbs><WorkoutClimbsCard v-if="series?.climbs" :climbs="series.climbs" :cycling="workoutArt === 'outdoor-cycling'" :relief="relief" :slope="slope" /></template>
         <template v-for="[id, card] in charts" #[id]>
           <WorkoutChartCard

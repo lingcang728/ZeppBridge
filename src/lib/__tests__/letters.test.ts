@@ -31,9 +31,13 @@ describe('letters', () => {
     expect(echoTitle(echo.items[2]!)).toBe('Which watch faces?');
   });
 
-  it('bundles every letter written since the previous install, oldest first', () => {
+  it('bundles at most two letters written since the previous install, oldest first', () => {
     const all = ['3.0.7', '3.1.0', '3.0.9', '3.2.0'];
-    expect(lettersBetween(all, '3.0.6', '3.1.0')).toEqual(['3.0.7', '3.0.9', '3.1.0']);
+    // 从没收过信：最早那封 + 最新一封。
+    expect(lettersBetween(all, '3.0.6', '3.1.0')).toEqual(['3.0.7', '3.1.0']);
+    expect(lettersBetween(all, '3.0.6', '3.2.0')).toEqual(['3.0.7', '3.2.0']);
+    // 最早那封早就收过：最近两封。
+    expect(lettersBetween([...all, '3.3.0'], '3.0.7', '3.3.0')).toEqual(['3.2.0', '3.3.0']);
     expect(lettersBetween(all, '3.1.0', '3.2.0')).toEqual(['3.2.0']);
     // 版本不明（老安装）：只给这一版。
     expect(lettersBetween(all, '', '3.1.0')).toEqual(['3.1.0']);

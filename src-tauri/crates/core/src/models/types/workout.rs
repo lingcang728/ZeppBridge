@@ -423,6 +423,11 @@ pub struct WorkoutSeries {
     /// 间歇课的快段与恢复（见 [`crate::workout_intervals`]）；不是间歇课就是 `None`。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intervals: Option<crate::workout_intervals::IntervalSummary>,
+    /// 云端明细取到哪一步：`persisted` / `empty_from_cloud` / `pending` / `request_failed` /
+    /// `parse_failed` / `unavailable`（没有来源，没法取）。没有轨迹和曲线时靠它分清是云端
+    /// 没有，还是明细还没取到。导入的运动没有云端明细，是 `None`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail_status: Option<String>,
 }
 
 #[derive(Debug, Clone)]

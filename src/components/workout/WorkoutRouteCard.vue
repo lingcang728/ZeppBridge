@@ -19,7 +19,16 @@ import { allowMapAlways, initialRouteMode, mapAlwaysAllowed, rememberRouteMode, 
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
 
-const props = defineProps<{ canvas: RouteCanvas | null }>();
+const props = defineProps<{
+  canvas: RouteCanvas | null;
+  /** 明细还没取到：没有轨迹的原因是这个，不是云端没有。 */
+  notFetched?: boolean;
+  /** 能不能当场从云端重取这一场。 */
+  refetchable?: boolean;
+  /** 「从云端重取」的状态，和来源信息卡共用一份。 */
+  fit?: { busy: boolean; error: string | null };
+}>();
+const emit = defineEmits<{ refetch: [] }>();
 const t = useMessages(workoutDetailMessages);
 
 const mode = ref<RouteViewMode>(initialRouteMode());
@@ -118,7 +127,11 @@ const onConsentKey = (event: KeyboardEvent) => {
 
 <template>
   <!-- 没有 GPS 时不再占一整块空画布（U09）：收成一行状态。 -->
-  <p v-if="!canvas" class="surface-card route-missing" role="status"><GlyphTile name="outdoor-run" tone="activity" :size="28" />{{ t.routeMissing }}</p>
+  <div v-if="!canvas" class="surface-card route-missing" role="status">
+    <GlyphTile name="outdoor-run" tone="activity" :size="28" />
+    <span class="route-missing-text">{{ notFetched ? fit?.error || t.routeNotFetched : t.routeMissing }}</span>
+    <button v-if="notFetched && refetchable" class="button secondary" type="button" :disabled="fit?.busy" :title="t.refetchHint" @click="emit('refetch')">{{ t.refetch }}</button>
+  </div>
   <section v-else class="surface-card series-card" :aria-label="t.routeAria">
     <div class="section-head">
       <GlyphTile name="outdoor-run" tone="activity" :size="42" />
@@ -231,7 +244,8 @@ const onConsentKey = (event: KeyboardEvent) => {
 .route-legend .steady-dot { background: var(--route-cyan); }
 .route-legend .warm-dot { background: var(--route-amber); }
 .route-legend .slow-dot { background: var(--route-coral); }
-.route-missing { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: var(--radius-lg); color: var(--muted); font-size: var(--fs-sm); }
+.route-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 22px 14px 14px; border-radius: var(--radius-lg); color: var(--muted); font-size: var(--fs-sm); }
+.route-missing-text { flex: 1 1 220px; min-width: 0; }
 /* 卡窄（舞台上和别的卡并排）：「本地画布 · 不联网」那句让位，标题不被挤成两行（2026-11-14 截图）。 */
 @container (max-width: 560px) { .route-note { display: none; } .route-note + .route-mode { margin-left: auto; } }
 @media (max-width: 760px) { .route-wrap { flex-basis: max(160px, calc(240px + var(--fill-extra, 0px))); } .route-note { display: none; } .route-note + .route-mode { margin-left: auto; } }

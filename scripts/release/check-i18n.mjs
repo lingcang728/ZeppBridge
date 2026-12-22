@@ -381,6 +381,7 @@ const ALLOWED_PROSE = [
   { file: 'components/BackfillOffer.vue', text: 'offer.error', why: '补拉循环里已经过 toUserMessage（先查码）的错误句。' },
   { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'fit.note', why: '#140 前端自己的提示（workoutDetailMessages），不是后端散文。' },
   { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'fit.error', why: '#140 已经过 toUserMessage（先查 err.workout_fit.* 码）的错误句。' },
+  { file: 'components/workout/WorkoutRouteCard.vue', text: 'fit?.error', why: '同上：和来源信息卡共用的「从云端重取」状态，已经过 toUserMessage。' },
   { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'trim.note', why: '前端自己的提示（trimMessages），不是后端散文。' },
   { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'trim.error', why: '已经过 toUserMessage（先查 err.trim.* 码）的错误句。' },
   { file: 'views/WorkoutDetail.vue', text: 'trim.error', why: '同上，传给裁剪弹窗。' },

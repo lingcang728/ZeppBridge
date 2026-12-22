@@ -188,7 +188,8 @@ export const useWorkoutPresentation = (
   };
 
   /** 坡度分布（爬升卡和大档海拔卡共用）。 */
-  const slope = computed(() => slopeShare(series.value?.samples));
+  // 跑步机上的海拔是气压漂移，按它算坡度只会得出「全是平地」。
+  const slope = computed(() => (displayType.value === 'treadmill' ? null : slopeShare(series.value?.samples)));
 
   /* 图上画的两条要跟着单位换算，采样本身不动：配速的三个统计值走 paceClock，
      它自己会换算——两边都换就成了一次英里、再一次英里。 */
