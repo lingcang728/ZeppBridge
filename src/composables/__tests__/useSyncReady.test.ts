@@ -34,6 +34,7 @@ vi.mock('../../lib/bridge', () => ({
     },
   },
 }));
+import { applyOfficialStatus } from '../sync/run';
 import { useSyncController } from '../useSyncController';
 
 beforeEach(() => {
@@ -83,4 +84,15 @@ it('never says ready when the awaited sync failed or was cancelled', async () =>
   mocks.outcome = 'cancelled';
   await controller.runSync('incremental');
   expect(controller.dataReady.value.phase).toBe('idle');
+});
+
+it('shows a pending save globally and clears it when authorization is discarded', () => {
+  const controller = useSyncController();
+  const idle = { state: 'idle', message: null, message_code: null, connected_at: null, user_id_masked: null };
+  applyOfficialStatus({ ...idle, state: 'failed' });
+  expect(controller.officialRecoveryPending.value).toBe(false);
+  applyOfficialStatus({ ...idle, state: 'failed', credential_recovery: { platform: 'linux', can_save_file: true } });
+  expect(controller.officialRecoveryPending.value).toBe(true);
+  applyOfficialStatus(idle);
+  expect(controller.officialRecoveryPending.value).toBe(false);
 });

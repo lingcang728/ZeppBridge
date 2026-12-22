@@ -33,7 +33,7 @@ pub trait CredentialBackend: Send + Sync {
 /// 以前每一处都是 `map_err(|_| "无法写入 Windows 凭据管理器")`：底层错误被整个
 /// 丢掉，包括 Win32 错误码，以及「某个字段超长」这种已经说得很清楚的原因。
 /// 用户报上来一句「无法写入」，我们和他都无从下手。
-#[cfg(any(windows, unix))]
+#[cfg(any(windows, target_os = "macos"))]
 pub(super) fn describe_keyring_error(action: &str, error: &keyring::Error) -> String {
     match error {
         keyring::Error::TooLong(attribute, limit) => {
@@ -134,65 +134,10 @@ pub const APP_TOKEN_ENV: &str = "ZEPPBRIDGE_APP_TOKEN";
 #[cfg(unix)]
 pub const CREDENTIAL_FILE: &str = "credentials.json";
 
-/// Secret Service（GNOME Keyring / KWallet）。Linux 桌面上的默认选择。
-///
-/// 走的是 D-Bus 上的 `org.freedesktop.secrets`。Flatpak 沙箱里需要
-/// `--talk-name=org.freedesktop.secrets`，manifest 里已经给了。
 #[cfg(all(unix, not(target_os = "macos")))]
-#[derive(Debug, Default)]
-pub struct SecretServiceCredentialBackend;
-
+mod secret_service;
 #[cfg(all(unix, not(target_os = "macos")))]
-impl CredentialBackend for SecretServiceCredentialBackend {
-    fn set(&self, user_id: &str, token: &str) -> std::result::Result<(), String> {
-        let entry = keyring::Entry::new(CREDENTIAL_SERVICE, user_id)
-            .map_err(|error| describe_secret_service_error("无法打开系统密钥环条目", &error))?;
-        entry
-            .set_password(token)
-            .map_err(|error| describe_secret_service_error("无法写入系统密钥环", &error))
-    }
-
-    fn get(&self, user_id: &str) -> std::result::Result<Option<String>, String> {
-        let entry = keyring::Entry::new(CREDENTIAL_SERVICE, user_id)
-            .map_err(|error| describe_secret_service_error("无法打开系统密钥环条目", &error))?;
-        match entry.get_password() {
-            Ok(value) => Ok(Some(value)),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(error) => Err(describe_secret_service_error("无法读取系统密钥环", &error)),
-        }
-    }
-
-    fn delete(&self, user_id: &str) -> std::result::Result<(), String> {
-        let entry = keyring::Entry::new(CREDENTIAL_SERVICE, user_id)
-            .map_err(|error| describe_secret_service_error("无法打开系统密钥环条目", &error))?;
-        match entry.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(error) => Err(describe_secret_service_error(
-                "无法删除系统密钥环条目",
-                &error,
-            )),
-        }
-    }
-}
-
-/// 在 keyring 的原文后面补一句「这台机器上大概是怎么回事」。
-///
-/// 没有 Secret Service 的报错原文是一句 D-Bus 层的话（连不上会话总线、
-/// 没有实现该接口）。对着无头服务器或容器读到它的人，从那句话里推不出
-/// 「这台机器本来就不该用密钥环」——所以这里直接把另外两个选项写出来。
-#[cfg(all(unix, not(target_os = "macos")))]
-pub(super) fn describe_secret_service_error(action: &str, error: &keyring::Error) -> String {
-    let base = describe_keyring_error(action, error);
-    match error {
-        // 走 `HeadlessProblem`，这样它有自己的错误码。命令行没有 i18n 层，
-        // 只能按码取英文——issue #40 那位 Linux 用户就是在英文命令行上收到了
-        // 这一句的中文原文。
-        keyring::Error::NoStorageAccess(_) | keyring::Error::PlatformFailure(_) => {
-            format!("{HEADLESS_NO_STORE_MARKER}{base}")
-        }
-        _ => base,
-    }
-}
+pub use secret_service::SecretServiceCredentialBackend;
 
 /// 令牌由环境变量给出，只读。
 ///

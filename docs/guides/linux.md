@@ -101,6 +101,18 @@ The App Token goes into the **Secret Service** — GNOME Keyring or KWallet, ove
 D-Bus. `auth.json` next to the database keeps only non-secret metadata (user ID,
 region host). This matches Windows Credential Manager and the macOS Keychain.
 
+When the browser says **Authorized**, the desktop app still needs to collect,
+save and read back the tokens. If a keyring unlock prompt goes unanswered, the
+app stops waiting for that prompt after about 15 seconds. Open the account card
+in Settings to retry saving or choose file storage. Starting another login
+discards the pending tokens.
+
+After restoring a cloud desktop snapshot, check that the keyring service is
+running and the default keyring is unlocked. For an existing connection,
+reopen Settings after unlocking to check access. If the session cannot run a
+keyring, you can choose file storage. Restrict access to snapshots as they may
+also contain the plaintext credentials.
+
 On a machine with no Secret Service — a headless server, a container, a minimal
 window manager with no keyring daemon — the default store cannot save tokens.
 If credential storage fails after official authorization, Advanced data's

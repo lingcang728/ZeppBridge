@@ -27,6 +27,8 @@ import { syncControllerMessages } from '../../composables/useSyncController.i18n
 import { openAuthorCompose, prefetchAuthorCompose } from '../../composables/useAuthorCompose';
 import { openLetterBoxSheet } from '../../composables/useLetterBoxSheet';
 import { lessMotion } from '../../lib/motion/lessMotion';
+import { credentialRecoveryMessages } from '../CredentialRecovery.i18n';
+import { errorTextFor } from '../../i18n/errors';
 import { useLetterText } from '../letters/letters.i18n';
 const demoLibrary = ref(false), bridgeText = useBridgeText(), letterText = useLetterText();
 
@@ -257,10 +259,22 @@ const onEscapeBack = (event: KeyboardEvent) => {
 };
 
 const {
-  appStatus, statusError, syncState, syncProgress, syncMessage,
+  appStatus, statusError, syncState, syncProgress, syncMessage, officialRecoveryPending,
   isSyncing, canIncrementalSync, runSync, dataReady, pickUpReady, cloudStaleText, dismissCloudStale,
 } = useSyncController();
 const syncCopy = useMessages(syncControllerMessages);
+const recoveryCopy = useMessages(credentialRecoveryMessages);
+// The full choice panel is already visible on the account and advanced cards.
+const showRecoveryTip = ref(false);
+watch(officialRecoveryPending, (pending, _, onCleanup) => {
+  showRecoveryTip.value = pending && !['/settings/account', '/settings/advanced'].includes(route.path);
+  if (!showRecoveryTip.value) return;
+  const timer = window.setTimeout(() => { showRecoveryTip.value = false; }, 60_000);
+  onCleanup(() => window.clearTimeout(timer));
+}, { immediate: true });
+watch(() => route.path, (path) => {
+  if (path === '/settings/account' || path === '/settings/advanced') showRecoveryTip.value = false;
+});
 
 /* 用户在等的那次同步落地了：同步胶囊变成发光的「数据已备好 · 交给 AI」，
    点一下去取。又开始同步时让位给进度；进了交给 AI 就恢复成上次同步时间。 */
@@ -329,6 +343,7 @@ const syncText = computed(() => {
 });
 
 const syncTitle = computed(() => {
+  if (officialRecoveryPending.value && needsConnection.value) return recoveryCopy.value.title;
   if (readyToHand.value) return readyFirst.value ? t.value.readyFirstTitle : t.value.readyTitle;
   if (isSyncing.value) return `${syncMessage.value} · ${t.value.syncWait}`;
   return `${t.value.connectionTitle} · ${t.value.lastSyncPrefix}${lastSyncClock.value}`
@@ -621,7 +636,14 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
       </button>
       <!-- 手动同步时云端还没有新数据（1E）：教人去手机上下拉一下，带「再试」。下一次同步开始就收起。 -->
       <Transition name="stale-tip">
-        <div v-if="cloudStaleText && !isSyncing" class="cloud-stale-tip glass-control" role="status">
+        <div v-if="showRecoveryTip" key="credential" class="cloud-stale-tip recovery-tip glass-control" role="alert">
+          <p>{{ errorTextFor('err.official.store') }}</p>
+          <div class="stale-actions">
+            <button type="button" class="pill-button quiet" @click="showRecoveryTip = false">{{ syncCopy.cloudStaleDismiss }}</button>
+            <button type="button" class="pill-button" @click="router.push('/settings/account')">{{ recoveryCopy.title }}</button>
+          </div>
+        </div>
+        <div v-else-if="cloudStaleText && !isSyncing" class="cloud-stale-tip glass-control" role="status">
           <p>{{ cloudStaleText }}</p>
           <p class="stale-edited">{{ syncCopy.cloudStaleEdited }}</p>
           <div class="stale-actions">
@@ -804,6 +826,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
 .cloud-stale-tip p { margin: 0; }
 .cloud-stale-tip .stale-edited { margin-top: 4px; color: var(--muted); }
 .stale-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.recovery-tip .pill-button { white-space: normal; overflow-wrap: anywhere; padding-block: 6px; }
 .stale-tip-enter-active { transition: opacity 260ms ease, translate 360ms cubic-bezier(.2, .8, .2, 1); }
 .stale-tip-leave-active { transition: opacity 180ms ease, translate 200ms ease-in; }
 .stale-tip-enter-from, .stale-tip-leave-to { opacity: 0; translate: 0 -6px; }

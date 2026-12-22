@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import { computed, onActivated, onMounted, ref, useId, watch } from 'vue';
 import { useMessages } from '../i18n';
 import { credentialRecoveryMessages } from './CredentialRecovery.i18n';
 
@@ -14,6 +14,12 @@ const emit = defineEmits<{
 }>();
 const t = useMessages(credentialRecoveryMessages);
 const id = useId();
+const panel = ref<HTMLFormElement>();
+const reveal = () => {
+  if (panel.value?.isConnected) panel.value.scrollIntoView({ block: 'nearest' });
+};
+onMounted(reveal);
+onActivated(reveal);
 const choice = ref<'system' | 'file'>('system');
 const consent = ref(false);
 watch(choice, () => { consent.value = false; });
@@ -29,7 +35,7 @@ const submit = () => {
 </script>
 
 <template>
-  <form class="credential-recovery" :aria-labelledby="`${id}-title`" @submit.prevent="submit">
+  <form ref="panel" class="credential-recovery" :aria-labelledby="`${id}-title`" @submit.prevent="submit">
     <h4 :id="`${id}-title`">{{ t.title }}</h4>
     <p>{{ kind === 'advanced' ? t.advancedDescription : t.description }}</p>
     <fieldset :disabled="busy">

@@ -38,6 +38,9 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
       failureConflict.value = null;
     }
   });
+  watch(() => errorTextFor(failureCode.value), (text, previous) => {
+    if (text && previous && failureText.value === previous) failureText.value = text;
+  });
   const accountConflict = computed(() => (
     failureCode.value === 'err.official.other_account' || failureCode.value === 'err.core.account_mismatch'
   ));
@@ -72,7 +75,9 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
   const connected = computed(() => status.value.state === 'connected');
   const needsReauth = computed(() => status.value.state === 'needs_reauth');
 
+  let statusRevision = 0;
   const apply = (next: OfficialStatus) => {
+    statusRevision += 1;
     status.value = next;
     known.value = true;
     trackWaiting(next.state === 'waiting');
@@ -80,7 +85,7 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
     applyOfficialStatus(next);
     waitingText.value = next.state === 'waiting' && next.message_code ? errorTextFor(next.message_code) ?? null : null;
     if (next.state !== 'waiting' || next.message_code) checking.value = false;
-    if (next.state === 'failed') {
+    if (next.state === 'failed' || (next.state === 'needs_reauth' && next.message_code)) {
       // 后端的中文原文只兜底；先按码取当前语言的说法。
       failureText.value = errorTextFor(next.message_code ?? undefined)
         ?? backendText(next.message ?? '', t.value.officialFailed);
@@ -106,8 +111,8 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
   const cancel = async () => {
     busy.value = true;
     try {
-      apply(await backend.cancelOfficialLogin());
       failureText.value = null;
+      apply(await backend.cancelOfficialLogin());
     } catch (cause) {
       failureText.value = toUserMessage(cause, t.value.officialFailed);
     } finally {
@@ -180,8 +185,10 @@ export const createOfficialAuth = (feedback: SettingsFeedback) => {
       const off = await backend.listen<OfficialStatus>('official://status', apply);
       if (gen !== attachGen) { off(); return; }
       unlisten = off;
+      // A slow keyring read must not replace a newer login/recovery event.
+      const revision = statusRevision;
       const current = await backend.getOfficialStatus();
-      if (gen === attachGen) apply(current);
+      if (gen === attachGen && revision === statusRevision) apply(current);
     } catch {
       // 浏览器预览没有桌面端命令。
       if (gen === attachGen) known.value = true;

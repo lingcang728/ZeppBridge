@@ -13,7 +13,29 @@ use chrono::Local;
 /// snapshot owns all values, so no state lock remains held while it is
 /// assembled or returned to Tauri.
 pub(crate) async fn build_app_status(state: &AppState) -> std::result::Result<AppStatus, AppError> {
-    let auth_status = state.auth.status()?;
+    // A system unlock prompt can take seconds. Keep it off the async workers
+    // that deliver login status and handle recovery commands.
+    let auth = state.auth.clone();
+    let dir = state.data_dir.clone();
+    let (auth_status, official_present, official_ok, store_error) = super::join_blocking(
+        tokio::task::spawn_blocking(move || {
+            let advanced = auth.status();
+            let store = zeppbridge_core::official::OfficialStore::new(&dir);
+            let meta = store.meta().ok().flatten();
+            let tokens = store.load();
+            let available = official_channel_available(
+                meta.as_ref(),
+                tokens.as_ref().ok().and_then(Option::as_ref),
+            );
+            let unreadable = matches!(
+                tokens,
+                Err(zeppbridge_core::models::ZeppBridgeError::CredentialStore(_))
+            );
+            (advanced, meta.is_some(), available, unreadable)
+        })
+        .await,
+    )?;
+    let auth_status = auth_status?;
 
     let data_dir = state.data_dir.clone();
     let storage_dir = data_dir.clone();
@@ -54,18 +76,14 @@ pub(crate) async fn build_app_status(state: &AppState) -> std::result::Result<Ap
         state.auth_state.read().await.clone()
     };
     let startup_warning = state.startup_warning.read().await.clone();
-    let auth_warning = auth_status.credential_error.clone().or(state
-        .auth_warning
-        .read()
-        .await
-        .clone());
+    let auth_warning = auth_status
+        .credential_error
+        .clone()
+        .or_else(|| store_error.then(|| "无法读取官方授权凭据，请检查系统凭据存储".to_string()))
+        .or(state.auth_warning.read().await.clone());
     let region_confidence = state.region_confidence.read().await.clone();
 
     // 官方授权可以单独撑起一个「已连接」：只连官方的账号同步照跑、首页照样有数。
-    let official_store = zeppbridge_core::official::OfficialStore::new(&state.data_dir);
-    let official = official_store.meta().ok().flatten();
-    let official_tokens = official_store.load().ok().flatten();
-    let official_ok = official_channel_available(official.as_ref(), official_tokens.as_ref());
     let data_source = match (auth_status.configured, official_ok) {
         (true, true) => "both",
         (true, false) => "legacy",
@@ -77,7 +95,7 @@ pub(crate) async fn build_app_status(state: &AppState) -> std::result::Result<Ap
         auth_status.configuration_present,
         auth_status.configured,
         &auth_state,
-        official.is_some(),
+        official_present,
         official_ok,
     )
     .to_string();

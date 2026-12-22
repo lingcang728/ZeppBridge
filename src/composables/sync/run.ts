@@ -4,7 +4,7 @@ import { readyOnReport, readyOnStart } from '../../lib/dataReady';
 import { failedStreamKeys, isCancelledSyncError, isDeferredSyncError } from '../../lib/syncDeferred';
 import { noticeForReport } from './notice';
 import {
-  appStatus, cloudStaleTip, copy, dataReady, dataRevision, notice, refreshStatus, statusError, statusErrorFromSync, streamUpdate,
+  appStatus, cloudStaleTip, copy, dataReady, dataRevision, notice, officialRecoveryPending, refreshStatus, statusError, statusErrorFromSync, streamUpdate,
   syncProgress, syncReport, syncState,
 } from './state';
 
@@ -248,9 +248,11 @@ let officialState = '';
  * 事件和命令返回值都走这里，所以同一个结果送两次也只处理一次。
  */
 export const applyOfficialStatus = (next: OfficialStatus) => {
+  officialRecoveryPending.value = Boolean(next.credential_recovery);
   const previous = officialState;
   officialState = next.state;
-  if (previous === next.state || next.state === 'waiting') return;
+  // A fresh read while the user is choosing a store can trigger another unlock prompt.
+  if (previous === next.state || next.state === 'waiting' || next.credential_recovery) return;
   void refreshStatus().then((status) => {
     // previous 为空是启动 / 进设置页时补读的当前状态，不是「刚连上」。
     if (
