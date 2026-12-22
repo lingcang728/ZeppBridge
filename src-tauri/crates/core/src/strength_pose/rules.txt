@@ -1,0 +1,56 @@
+# 动作名 → 剪影。从上往下，第一条对上的算数；同一行的几种写法用空格隔开。
+# 写法：`a+b` 两个词都要有，`a-c` 有 a 而没有 c。名字先去掉空白和标点、转成小写再比。
+
+# ── 名字里带着别的动作的词，先认掉 ──
+squat 弯举深蹲
+overhead-press 土耳其 火箭推 挺举 抓举 倒立撑 turkishgetup thruster snatch squattopress dumbbellsquatanddrive
+burpee 波比 burpee squatthrust inchwormtotuckjump jumpingjack rapidjumps singleleghop highknees buttkicks runninginplace
+push-up 俯卧撑 pushup alternatingpunch
+overhead-press bodyweightpress
+lunge 箭步 弓步 弓箭步 分腿-硬拉-吊环分臂 保加利亚 台阶 登阶 上凳 上步 滑冰式 lunge splitsquat stepup skater reversestep hipraise+stepup lateralslide farmerswalklunge
+plank 登山 熊爬 mountainclimber bearcrawl gorillacrawl leopardcrawl alligatorcrawl catcrawl crabwalk+high crabwalk+low
+calf-raise 提踵 踮脚-蹲 短足 calfraise calfmuscles anklecircles
+
+# ── 拉 ──
+rear-fly 后束 开肘 半俯身+侧平举 俯身+侧平举 俯身+提拉 俯卧+提拉 平板+提拉 反向飞鸟 俯身+飞鸟 俯卧+飞鸟 分臂飞鸟 面拉 t字 w字 y字-侧平举 反向上举 reversefly reverseflys reversepecdeck bentover+lateralraise bentover+armlateralraise reverseelbowraise bentover+fly
+upright-row 直立划船 站姿哑铃划船 提拉 uprightrow
+pull-up 引体 反身划船 反向划船 水平划船 反握划船+悬带 吊环+划船 pullup chinup
+straight-arm-pulldown 直臂下 straightarmpulldown
+back-extension 挺身 背屈伸 超人-划船 超伸 俯卧地板 backextension superman breaststroke swan proneliftback lowerbackmuscles
+deadlift 硬拉 早安 拉穿 髋部拉动 高翻 deadlift goodmorning
+kettlebell-swing 壶铃甩 哑铃甩 摆荡 壶铃摆动 战绳 kettlebellswing battlerope skiswing swingdumbbell
+one-arm-row 单手+划船-坐姿-器械-悍马 单臂+划船-坐姿 哑铃划船-俯 singlearm+row left+row-cable-narrow right+row-cable-narrow
+seated-row 坐姿+划船 坐姿毛巾 器械+划船 悍马+划船 分动式 轨道划船 挂片器划船 大剪刀划船 绳索+划船-俯身 vbar划船 seated+row-narrow machinerow rowmachine cablerow standingresistancebandrow highrow
+bent-row 划船 bentover+row pendlay tbarrow row-narrow-throw-woodchop
+lat-pulldown 下拉 pulldown neckpulldown highpull lateralbackmuscles upperbackmuscles ropeclimb
+shrug 耸肩 肩胛 农夫 头后仰 颈弯举 颈部 shrug scapular neckmuscles
+
+# ── 臀腿 ──
+leg-press 腿举 倒蹬 腿推 斜蹬 legpress
+squat 蹲 椅式起身 鸭式 squat wallsit duckwalk chairpose quadriceps
+leg-machine 腿弯举 腘绳肌弯举 腿屈伸 单腿屈伸 毛巾弯举+腿 内收 膝盖伸展 器械+外展 悍马机外展 坐姿+外展 legcurl legextension-cable-supine hamstrings hipabduction frontcalfmuscles
+hip-thrust 臀冲 臀推 臀桥 髋推 桥式-登山-卷腹 臀腿弯举 后踢 驴踢 后蹬 外展 侧踢 蟹行 螃蟹 螃式 蚌式 上踢 后摆腿 髋伸展 泳式踢腿 hipthrust glutebridge supinebridge bridge kickback-tricep donkeykick bearkick clamshell crabwalk hipmuscles
+
+# ── 推 ──
+dip 双杠臂屈伸 椅子双臂 凳上臂屈伸 tricepsdip dip-dipper
+triceps-extension 窄距卧推+臂屈伸
+bench-press 卧推 上斜+推举 benchpress floorpress diamondpress hipbridgepress threepointchest
+machine-press 推胸 胸推 胸部推举 前推-健腹轮-轮前推 chestpress 
+chest-fly 飞鸟 夹胸 下夹 屈臂上拉 过头拉 fly flys flyes cablecrossover pecdeck pullover pectoralmuscles chestexpansion armopenings armcrossover
+triceps-pushdown 直臂下压 下压 压拉 绳索臂屈伸 单手绳索臂屈伸 pushdown pressdown
+triceps-extension 臂屈伸 三头 碎颅 颅骨 tricep skullcrusher upperarmbackmuscles
+overhead-press 推举 推肩 肩推 上推 shoulderpress pushpress overheadpress militarypress arnoldpress cubanpress scottpress neckpress behindtheneckpress dumbbellpress barbellpress grippress compoundpress shouldermuscles combopress alternatingpress resistancebandpress curltopress steeringwheel
+
+# ── 肩 ──
+front-raise 前平举 杠铃片旋转 frontraise straightarmraise
+lateral-raise 侧平举 侧拉-弓 外旋 lateralraise externalrotation armraise-lunge-plank barbellplatesideraise comboraise compoundraise shoulderactivation
+
+# ── 核心 ──
+leg-raise 举腿-卷腹 抬腿-卷腹-平板-支撑 髋上抬 髋部上 仰卧单腿上举 悬垂 悬挂抬腿 剪刀 腿行进 死虫 提髋 举髋 legraise legliftsupine supine+legraise supine+leglift sidelying+leglift sidelying+legraise deadbug kneetuck legcircle scissorkick windshieldwiper straightleghold hangingleg leglift-plank kneeraise-crunch-squat kneelift-crunch kneehug-crunch kneedrive supine+legextension openclose
+russian-twist 转体-卷腹-抬腿 转腰 扭转-卷腹-平板支撑 风车 侧屈-卷腹 侧弯 双侧屈 pallo russiantwist woodchop windmill trunkrotation sidebend externaloblique vsupporttwist crabtwist crawlingtwist torsotwist 
+crunch 卷腹 仰卧起 起坐 收腹 单车 触脚跟 摸脚踝 腹部摆动 腹肌前倒 屈体 抬腿 起身 仰卧扭转 crunch situp vup vsit vsupport rectusabdominis bicycle abactivation toetouch pelvictilt
+plank 支撑 侧桥 手肘撑 鸟狗 猎鸟狗 健腹轮 腹肌轮 腹肌滚轮 平板+交替 扭转前平板 侧平板 plank abwheel birddog quadruped staticsupport ballcrawl
+
+# ── 手臂 ──
+biceps-curl 弯举 curl bicep upperarmfrontmuscles forearmmuscles frontforearm backforearm
+russian-twist twist-lunge-squat
