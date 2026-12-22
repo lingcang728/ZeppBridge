@@ -1,7 +1,7 @@
 /* 年度回顾的分享图（1080×1350，竖图在 Reddit 和手机上都不被裁）。在本机画布上画，
  * 字和牌面是同一份（view.ts）。版式：标题和日期 → 数字和地图 → 四个总数 → 全年格子 → 最远的几次 → 作息 → 品牌。
  * 只用平涂色、细线和三种字重；放不下先缩字号，不截断数字。 */
-import { LAND_COLUMNS, LAND_FIRST_ROW, LAND_ROWS, landDots } from './landDots';
+import { drawBadge, drawMap } from './pixel';
 import type { RecapView, Stat } from './view';
 
 export const POSTER_WIDTH = 1080;
@@ -27,21 +27,6 @@ const text = (ctx: Ctx, value: string, x: number, y: number, size: number, optio
   return ctx.measureText(value).width;
 };
 const rule = (ctx: Ctx, y: number) => { ctx.fillStyle = RULE; ctx.fillRect(PAD, y, INNER, 2); };
-const dot = (ctx: Ctx, x: number, y: number, r: number) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
-
-const drawMap = (ctx: Ctx, view: RecapView, x: number, y: number, width: number) => {
-  const step = width / LAND_COLUMNS;
-  ctx.fillStyle = 'rgba(255, 255, 255, .27)';
-  for (const [column, row] of landDots()) dot(ctx, x + (column + 0.5) * step, y + (row + 0.5) * step, step * 0.32);
-  for (const cell of view.places.cells) {
-    const cx = x + (cell.column + 0.5) * step;
-    const cy = y + (cell.row - LAND_FIRST_ROW + 0.5) * step;
-    const r = step * Math.min(1.7, 0.8 + Math.log10(cell.count + 1) * 0.5);
-    ctx.fillStyle = 'rgba(233, 169, 92, .3)'; dot(ctx, cx, cy, r * 2.1);
-    ctx.fillStyle = ACCENT; dot(ctx, cx, cy, r);
-  }
-  return LAND_ROWS * step;
-};
 
 const drawStats = (ctx: Ctx, stats: Stat[], top: number, size: number) => {
   const width = INNER / Math.max(1, stats.length);
@@ -113,7 +98,7 @@ export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTM
         text(ctx, stat.label, PAD, y + 74, 22, { color: MUTED, max: INNER - mapWidth - 30 });
       });
       const x = POSTER_WIDTH - PAD - mapWidth;
-      const height = drawMap(ctx, view, x, top + 4, mapWidth);
+      const height = drawMap(ctx, view.places.cells, x, top + 4, mapWidth, { land: 'rgba(255, 255, 255, .26)', spot: ACCENT });
       const line = `${view.places.count.big} ${view.places.count.small} · ${view.places.tracksText}`;
       text(ctx, line, POSTER_WIDTH - PAD, top + height + 40, 26, { weight: 700, color: ACCENT, max: mapWidth, align: 'right' });
     } });
@@ -135,9 +120,12 @@ export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTM
   if (view.body.length) blocks.push({ height: 84, draw: (top) => drawStats(ctx, view.body, top, 46) });
   if (view.part) {
     const { part } = view;
-    blocks.push({ height: 86, draw: (top) => {
-      text(ctx, part.title, PAD, top + 40, 44, { weight: 800, color: ACCENT });
-      text(ctx, part.lines.join(' · '), PAD, top + 80, 26, { color: MUTED });
+    const side = 138;
+    blocks.push({ height: side, draw: (top) => {
+      drawBadge(ctx, part.key, part.trait, PAD, top, side);
+      const x = PAD + side + 28;
+      text(ctx, part.title, x, top + 66, 46, { weight: 800, color: ACCENT, max: INNER - side - 28 });
+      text(ctx, part.why, x, top + 108, 26, { color: MUTED, max: INNER - side - 28 });
     } });
   }
   const from = 158;

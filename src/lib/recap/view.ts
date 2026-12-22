@@ -10,7 +10,7 @@ import type { FacePart } from '../cards/faceValue';
 import type { RecapWorkout, YearRecap } from '../../types/recap';
 
 export type DayPart = 'dawn' | 'morning' | 'noon' | 'evening' | 'night' | 'midnight';
-export type RecapCardId = 'cover' | 'places' | 'numbers' | 'days' | 'records' | 'body' | 'part' | 'poster';
+export type RecapCardId = 'cover' | 'places' | 'numbers' | 'records' | 'body' | 'part' | 'poster';
 
 /** `parts`：时长拆成数字和单位，牌面上单位小一号。 */
 export interface Stat { key: string; value: string; unit: string; label: string; parts?: FacePart[] }
@@ -134,7 +134,9 @@ export const buildRecapView = (recap: YearRecap, t: RecapText) => {
   const part = window && {
     key: window.part,
     title: trait ? t.bothTitle(t.partTitle[window.part], t.trait[trait.key]) : t.partTitle[window.part],
-    lines: [t.partLine(percent(window.share), at(window.from), at(window.to)), ...(trait ? [traitLine(trait)] : [])],
+    trait: trait?.key ?? null,
+    /** 为什么是你：有特点就说那个特点，没有就说出门时间（牌上那条 24 小时也在说它）。 */
+    why: trait ? traitLine(trait) : t.partLine(percent(window.share), at(window.from), at(window.to)),
     from: window.from,
     hours: recap.start_hours,
   };
@@ -144,7 +146,7 @@ export const buildRecapView = (recap: YearRecap, t: RecapText) => {
   const cards: RecapCardId[] = [
     'cover',
     ...(places.tracks ? ['places' as const] : []),
-    ...(totals.length ? ['numbers' as const, 'days' as const] : []),
+    ...(totals.length ? ['numbers' as const] : []),
     ...(records.length ? ['records' as const] : []),
     ...(body.length ? ['body' as const] : []),
     ...(part ? ['part' as const] : []),
@@ -152,10 +154,10 @@ export const buildRecapView = (recap: YearRecap, t: RecapText) => {
   ];
   return {
     year: recap.year,
-    title: t.title(recap.year + 1),
+    title: t.title(recap.year),
     range: t.range(monthDay.format(parse(recap.from)), monthDay.format(parse(recap.to))),
     cards,
-    places: { ...places, count: { big: count(places.places), small: t.placeUnit(places.places === 1) }, tracksText: t.tracks(count(places.tracks)) },
+    places: { cells: places.cells, tracks: places.tracks, count: { big: count(places.places), small: t.placeUnit(places.places === 1) }, tracksText: t.tracks(count(places.tracks)) },
     travelled, totals, body, records, legend, cells, part,
     streak: streak >= 2 ? t.bestStreak(streak) : '',
     months: Array.from({ length: 12 }, (_, month) => displayDateTimeFormatter({ month: 'short' }).format(new Date(recap.year, month, 1))),

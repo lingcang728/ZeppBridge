@@ -46,10 +46,21 @@ const props = defineProps<{
   modelValue: string | null;
   /** 卡组的宽度（px）。第一帧就按它摆，卡组从平铺形变回来时终点才准。 */
   initialWidth?: number;
+  /** 舞台叫什么（读屏）；默认是设置卡组。 */
+  label?: string;
+  /** 不首尾相接：第一张左边、最后一张右边是空的。 */
+  finite?: boolean;
+  /** 卡面完全由插槽画：不铺卡底、不留内边距、不蒙外侧的渐隐。要一起给卡宽。 */
+  bare?: boolean;
+  width?: number;
 }>();
 const emit = defineEmits<{
   'update:modelValue': [id: string];
   open: [id: string];
+  /** 手势、滚轮、方向键定下要去哪一张的那一刻（还没转到）。 */
+  turn: [id: string];
+  /** 点在卡外面。 */
+  blank: [];
 }>();
 defineSlots<{
   face(props: { card: C & { title: string }; centered: boolean }): unknown;
@@ -60,26 +71,33 @@ defineSlots<{
 const stage = ref<HTMLElement | null>(null);
 const dragging = ref(false);
 const widthFor = (stageWidth: number) => Math.round(Math.min(500, Math.max(260, stageWidth * 0.44)));
-const cardWidth = ref(props.initialWidth ? widthFor(props.initialWidth) : 420);
+const cardWidth = ref(props.width ?? (props.initialWidth ? widthFor(props.initialWidth) : 420));
+watch(() => props.width, (width) => { if (width) cardWidth.value = width; });
 const indexOf = (id: string | null) => Math.max(0, props.cards.findIndex((card) => card.id === id));
 
 const n = () => Math.max(1, props.cards.length);
-const wrap = (index: number) => ((index % n()) + n()) % n();
+const wrap = (index: number) => (props.finite ? Math.min(n() - 1, Math.max(0, index)) : ((index % n()) + n()) % n());
 /** 第 index 张离当前位置差几格，取首尾相接后最近的那条路。 */
 const offsetOf = (index: number) => {
   const d = index - pos.value;
-  return d - n() * Math.round(d / n());
+  return props.finite ? d : d - n() * Math.round(d / n());
 };
 
-const { pos, animateTo, place, stop, target } = useSpringIndex({
+const { pos, animateTo: springTo, place, stop, target } = useSpringIndex({
   count: () => props.cards.length,
-  wrap: true,
+  wrap: !props.finite,
   initial: indexOf(props.modelValue),
   onSettle: (index) => {
     const card = props.cards[index];
     if (card && card.id !== props.modelValue) emit('update:modelValue', card.id);
   },
 });
+
+const animateTo = (index: number, fling = 0) => {
+  springTo(index, fling);
+  const card = props.cards[wrap(target())];
+  if (card) emit('turn', card.id);
+};
 
 const centered = computed(() => wrap(Math.round(pos.value)));
 /** 拖动或吸附途中：只有这时才给每张卡开合成层（常驻 will-change 会一直占着显存）。 */
@@ -161,7 +179,7 @@ const onUp = (event: PointerEvent) => {
     return;
   }
   if (!g.moved) {
-    if (g.hit < 0) { animateTo(pos.value); return; }
+    if (g.hit < 0) { animateTo(pos.value); emit('blank'); return; }
     if (g.hit === centered.value && Math.abs(offsetOf(g.hit)) < 0.3) {
       const card = props.cards[g.hit];
       if (card) emit('open', card.id);
@@ -220,6 +238,7 @@ watch(() => props.modelValue, (id) => {
 
 let observer: ResizeObserver | null = null;
 const measure = () => {
+  if (props.width) return;
   cardWidth.value = widthFor(stage.value?.clientWidth ?? 900);
 };
 onMounted(() => {
@@ -243,10 +262,10 @@ onBeforeUnmount(() => {
   <div class="coverflow">
     <div
       ref="stage"
-      :class="['cover-stage', { 'is-dragging': dragging, 'is-moving': moving }]"
+      :class="['cover-stage', { bare, 'is-dragging': dragging, 'is-moving': moving }]"
       role="listbox"
       tabindex="0"
-      :aria-label="t.label"
+      :aria-label="label ?? t.label"
       :aria-activedescendant="centerCard ? `cover-${centerCard.id}` : undefined"
       :style="{ '--cover-w': `${cardWidth}px` }"
       @pointerdown="onDown"
@@ -272,7 +291,7 @@ onBeforeUnmount(() => {
           <slot name="face" :card="card" :centered="index === centered" />
         </div>
         <div v-if="$slots.quick" class="cover-quick"><slot name="quick" :card="card" /></div>
-        <span class="cover-fade" aria-hidden="true"></span>
+        <span v-if="!bare" class="cover-fade" aria-hidden="true"></span>
       </article>
     </div>
 
@@ -380,8 +399,15 @@ onBeforeUnmount(() => {
 .cover-caption strong { color: var(--ink); font-size: var(--fs-md); font-weight: 650; }
 .cover-caption span { color: var(--subtle); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 
+/* 卡面自己画：舞台多高、卡什么比例都由外面给。 */
+.bare { height: var(--stage-height); min-height: 0; -webkit-mask-image: none; mask-image: none; }
+.bare .cover-card { aspect-ratio: var(--card-ratio); overflow: visible; background: none; box-shadow: none; backface-visibility: visible; }
+.bare .cover-card::after { display: none; }
+.bare .cover-face { padding: 0; pointer-events: auto; }
+.cover-stage.bare:focus-visible .cover-card.centered { box-shadow: none; }
+
 @media (max-width: 720px) {
-  .cover-face { padding: 18px 20px; }
+  .cover-stage:not(.bare) .cover-face { padding: 18px 20px; }
   .cover-caption { min-width: 160px; }
 }
 </style>

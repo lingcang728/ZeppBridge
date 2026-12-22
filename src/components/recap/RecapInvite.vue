@@ -6,10 +6,12 @@ import Icon from '../Icon.vue';
 import { useMessages } from '../../i18n';
 import { useRecapInvite } from '../../composables/useRecapInvite';
 import { recapMessages } from './recap.i18n';
-import './recap.css';
+import RecapBack from './RecapBack.vue';
+import { lookOf } from '../../lib/recap/palette';
 
 const t = useMessages(recapMessages);
 const { year, inSeason, folded, card: holder, dismiss } = useRecapInvite();
+const STACK = [lookOf('places'), lookOf('records'), lookOf('cover')];
 const card = ref<HTMLElement | null>(null);
 watch(card, (el) => { holder.value = el; }, { flush: 'post' });
 </script>
@@ -17,7 +19,7 @@ watch(card, (el) => { holder.value = el; }, { flush: 'post' });
 <template>
   <div v-if="inSeason && !folded" ref="card" class="recap-invite">
     <RouterLink class="invite-card" data-morph-card :to="{ path: '/recap', query: { year: String(year) } }">
-      <span class="invite-deck" aria-hidden="true"><i v-for="n in 3" :key="n" class="recap-back" :data-stacked="n < 3 ? '' : undefined">{{ String(year).slice(2) }}</i></span>
+      <span class="invite-deck" aria-hidden="true"><i v-for="(look, n) in STACK" :key="look.art" :data-stacked="n < 2 ? '' : undefined"><RecapBack :look="look" /></i></span>
       <span class="invite-copy"><strong>{{ t.invite(year) }}</strong><small>{{ t.inviteSub }}</small></span>
       <Icon name="chevron-right" :size="20" />
     </RouterLink>
@@ -30,7 +32,7 @@ watch(card, (el) => { holder.value = el; }, { flush: 'post' });
 .invite-card { display: flex; align-items: center; gap: 22px; min-height: 96px; padding: 14px 60px 14px 24px; overflow: hidden; border-radius: var(--radius-lg); background: #f1e7d3; color: #1d1a14; text-decoration: none; box-shadow: var(--mat-shadow); }
 .invite-card:focus-visible, .invite-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .invite-deck { position: relative; width: 104px; height: 84px; flex: none; }
-.invite-deck i { position: absolute; display: grid; place-items: center; font-size: 26px; font-style: normal; font-weight: 800; letter-spacing: -.03em; top: 4px; left: 22px; width: 58px; height: 78px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(241, 231, 211, .5), 0 5px 12px rgba(29, 26, 20, .28); transition: transform var(--dur-base) var(--ease-out); }
+.invite-deck i { position: absolute; overflow: hidden; top: 4px; left: 22px; width: 58px; height: 78px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(241, 231, 211, .5), 0 5px 12px rgba(29, 26, 20, .28); transition: transform var(--dur-base) var(--ease-out); }
 .invite-deck i:nth-child(1) { transform: translateX(-16px) rotate(-9deg); }
 .invite-deck i:nth-child(3) { transform: translateX(16px) rotate(9deg); }
 .invite-card:hover .invite-deck i:nth-child(1) { transform: translateX(-22px) rotate(-13deg); }

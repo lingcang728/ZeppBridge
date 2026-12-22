@@ -1,8 +1,12 @@
-/* 点阵世界地图：3° 一格，北纬 80° 到南纬 58°，每行 120 格写成 30 位十六进制（最左一位是 180°W）。
+/* 点阵世界地图：底稿 3° 一格，北纬 80° 到南纬 58°，每行 120 格写成 30 位十六进制（最左一位是 180°W）；
+ * 画的时候按邻格把海岸线的台阶削平，放细一倍（约 1.5°）。
  * 大陆轮廓是手写的粗略多边形栅格化来的，只为认得出形状，不是地图数据。 */
-export const LAND_COLUMNS = 120;
+import type { RecapCell } from '../../types/recap';
+
+const COARSE_COLUMNS = 120;
+export const LAND_COLUMNS = COARSE_COLUMNS * 2;
 /** 第一行对应后端粗格的第几行（后端从 90°N 数，见 storage/recap.rs 的 MAP_CELL_DEGREES）。 */
-export const LAND_FIRST_ROW = 3;
+const FIRST_ROW = 3;
 
 const ROWS = [
   '000001fffffffc0000000000000000',
@@ -52,12 +56,31 @@ const ROWS = [
   '000000000c00000000000000000000',
   '000000000000000000000000000000',
 ];
-export const LAND_ROWS = ROWS.length;
+export const LAND_ROWS = ROWS.length * 2;
 
-/** 陆地格子的 `[列, 行]`（行从这张图的第一行数）。 */
-export const landDots = (): [number, number][] => ROWS.flatMap((row, y) => (
-  [...row].flatMap((digit, index) => {
-    const bits = Number.parseInt(digit, 16);
-    return [0, 1, 2, 3].filter((bit) => bits & (8 >> bit)).map((bit): [number, number] => [index * 4 + bit, y]);
-  })
-));
+const coarse = ROWS.map((row) => [...row].flatMap((digit) => { const bits = Number.parseInt(digit, 16); return [8, 4, 2, 1].map((bit) => (bits & bit ? 1 : 0)); }));
+const at = (y: number, x: number) => coarse[y]?.[(x + COARSE_COLUMNS) % COARSE_COLUMNS] ?? 0;
+/** 一格分成四格：两条邻边一样、对边不一样的角跟着邻边走（Scale2x）。 */
+const fine = Array.from({ length: LAND_ROWS }, () => new Uint8Array(LAND_COLUMNS));
+coarse.forEach((row, y) => row.forEach((self, x) => {
+  const [up, right, left, down] = [at(y - 1, x), at(y, x + 1), at(y, x - 1), at(y + 1, x)];
+  fine[y * 2]![x * 2] = left === up && left !== down && up !== right ? up : self;
+  fine[y * 2]![x * 2 + 1] = up === right && up !== left && right !== down ? right : self;
+  fine[y * 2 + 1]![x * 2] = down === left && down !== right && left !== up ? left : self;
+  fine[y * 2 + 1]![x * 2 + 1] = right === down && right !== up && down !== left ? right : self;
+}));
+const dots = fine.flatMap((row, y) => [...row].flatMap((land, x): [number, number][] => (land ? [[x, y]] : [])));
+/** 陆地格子的 `[列, 行]`。 */
+export const landDots = (): readonly [number, number][] => dots;
+
+/** 去过的粗格摊到细格上：只亮落在陆地上的那几个，小岛一个陆地格都没有就四个全亮。`heat` 是去得多不多，`order` 是点亮的先后。 */
+export const litCells = (cells: readonly RecapCell[]) => {
+  const most = Math.max(1, ...cells.map((cell) => cell.count));
+  const ranked = [...cells].sort((a, b) => a.column - b.column);
+  return ranked.flatMap((cell, index) => {
+    const row = (cell.row - FIRST_ROW) * 2;
+    const four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => ({ column: cell.column * 2 + dx!, row: row + dy! }));
+    const onLand = four.filter((spot) => fine[spot.row]?.[spot.column]);
+    return (onLand.length ? onLand : four).map((spot) => ({ ...spot, heat: Math.log1p(cell.count) / Math.log1p(most), order: index / ranked.length }));
+  });
+};

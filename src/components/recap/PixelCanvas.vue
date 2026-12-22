@@ -1,0 +1,59 @@
+<script setup lang="ts">
+/* 一块像素画布：尺寸跟着外面的盒子走。`play` 第一次变成 true 时从头点亮一遍，之后一直亮着。 */
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { lessMotion } from '../../lib/motion/lessMotion';
+import { paced } from '../../lib/motion/timing';
+
+const props = withDefaults(defineProps<{
+  draw: (ctx: CanvasRenderingContext2D, width: number, height: number, lit: number) => void;
+  /** null = 不放点亮；false = 还没点亮（留着淡底）；true = 点亮。 */
+  play?: boolean | null;
+  ms?: number;
+}>(), { play: null, ms: 1000 });
+const canvas = ref<HTMLCanvasElement | null>(null);
+let lit = props.play === null || lessMotion() ? 1 : 0;
+let raf = 0;
+let observer: ResizeObserver | null = null;
+
+const paint = () => {
+  const el = canvas.value;
+  const width = el?.offsetWidth ?? 0;
+  const height = el?.offsetHeight ?? 0;
+  const ctx = el?.getContext('2d');
+  if (!el || !ctx || !width || !height) return;
+  const density = Math.min(2, window.devicePixelRatio || 1);
+  if (el.width !== Math.round(width * density) || el.height !== Math.round(height * density)) {
+    el.width = Math.round(width * density);
+    el.height = Math.round(height * density);
+  }
+  ctx.setTransform(density, 0, 0, density, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  props.draw(ctx, width, height, lit);
+};
+const light = () => {
+  if (lit >= 1) return;
+  const from = performance.now();
+  const span = paced(props.ms);
+  const step = (now: number) => {
+    lit = Math.min(1, Math.max(0, (now - from) / span));
+    paint();
+    if (lit < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+};
+watch(() => props.play, (play) => { if (play) light(); });
+watch(() => props.draw, () => { void nextTick(paint); });
+onMounted(() => {
+  paint();
+  observer = new ResizeObserver(paint);
+  if (canvas.value) observer.observe(canvas.value);
+  if (props.play) light();
+});
+onBeforeUnmount(() => { cancelAnimationFrame(raf); observer?.disconnect(); });
+</script>
+
+<template><canvas ref="canvas" class="pixel-canvas" aria-hidden="true" /></template>
+
+<style scoped>
+.pixel-canvas { display: block; width: 100%; height: 100%; }
+</style>

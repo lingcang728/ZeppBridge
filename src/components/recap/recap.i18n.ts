@@ -3,18 +3,12 @@ import { defineMessages } from '../../i18n';
 export const recapMessages = defineMessages(
   {
     name: '年度回顾',
-    title: (next: number) => `${next} 见`,
+    title: (year: number) => `${year} 年度回顾`,
     range: (from: string, to: string) => `${from} – ${to}`,
     invite: (year: number) => `你的 ${year} 年`,
     inviteSub: '做成了一叠牌，一张张翻开看',
     dismiss: '收成标题旁的小胶囊',
-    open: '翻开第一张',
-    next: '下一张',
-    previous: '上一张',
-    again: '从头再看',
-    cardOf: (index: number, total: number) => `第 ${index} 张，共 ${total} 张`,
     empty: (year: number) => `${year} 年没有数据`,
-    drawing: '正在发牌…',
 
     places: '去过的地方',
     placeUnit: (_one: boolean) => '个地方',
@@ -29,7 +23,6 @@ export const recapMessages = defineMessages(
     activeDays: '天有运动',
     sports: '种运动',
 
-    everyDay: '每一天',
     bestStreak: (days: number) => `最长连着动了 ${days} 天`,
 
     records: '这一年之最',
@@ -44,6 +37,10 @@ export const recapMessages = defineMessages(
     avgNight: '平均每晚',
     restingHr: '静息心率',
     dataDays: '天戴着表',
+
+    badge: '你的称号',
+    poster: '整张海报',
+    deck: '年度回顾，左右滑动挑一张，点一下翻开',
 
     partTitle: { dawn: '你是晨行者', morning: '你是上午派', noon: '你是午间派', evening: '你是傍晚派', night: '你是夜行者', midnight: '你是午夜派' },
     partLine: (share: string, from: string, to: string) => `${share}的运动在 ${from} 到 ${to} 之间开始`,
@@ -68,18 +65,12 @@ export const recapMessages = defineMessages(
   },
   {
     name: 'Year in review',
-    title: (next: number) => `See you in ${next}`,
+    title: (year: number) => `${year} in review`,
     range: (from: string, to: string) => `${from} – ${to}`,
     invite: (year: number) => `Your ${year}`,
     inviteSub: 'A deck of cards, one for each part of your year',
     dismiss: 'Tuck away beside the title',
-    open: 'Deal the first card',
-    next: 'Next card',
-    previous: 'Previous card',
-    again: 'Start over',
-    cardOf: (index: number, total: number) => `Card ${index} of ${total}`,
     empty: (year: number) => `No data for ${year}`,
-    drawing: 'Dealing…',
 
     places: 'Where you went',
     placeUnit: (one: boolean) => (one ? 'place' : 'places'),
@@ -94,7 +85,6 @@ export const recapMessages = defineMessages(
     activeDays: 'active days',
     sports: 'sports',
 
-    everyDay: 'Every day',
     bestStreak: (days: number) => `${days} days in a row at best`,
 
     records: 'Your biggest days',
@@ -109,6 +99,10 @@ export const recapMessages = defineMessages(
     avgNight: 'average night',
     restingHr: 'resting heart rate',
     dataDays: 'days tracked',
+
+    badge: 'Your title',
+    poster: 'The poster',
+    deck: 'Year in review. Swipe sideways to pick a card, click to turn it over',
 
     partTitle: { dawn: 'You are a dawn mover', morning: 'You are a morning mover', noon: 'You are a midday mover', evening: 'You are an evening mover', night: 'You are a night mover', midnight: 'You are a midnight mover' },
     partLine: (share: string, from: string, to: string) => `${share} of workouts started between ${from} and ${to}`,
@@ -133,18 +127,12 @@ export const recapMessages = defineMessages(
   },
   {
     name: 'Resumen del año',
-    title: (next: number) => `Nos vemos en ${next}`,
+    title: (year: number) => `Resumen de ${year}`,
     range: (from: string, to: string) => `${from} – ${to}`,
     invite: (year: number) => `Tu ${year}`,
     inviteSub: 'Una baraja, una carta por cada parte de tu año',
     dismiss: 'Minimizar junto al título',
-    open: 'Repartir la primera carta',
-    next: 'Carta siguiente',
-    previous: 'Carta anterior',
-    again: 'Empezar de nuevo',
-    cardOf: (index: number, total: number) => `Carta ${index} de ${total}`,
     empty: (year: number) => `Sin datos de ${year}`,
-    drawing: 'Repartiendo…',
 
     places: 'Dónde estuviste',
     placeUnit: (one: boolean) => (one ? 'lugar' : 'lugares'),
@@ -159,7 +147,6 @@ export const recapMessages = defineMessages(
     activeDays: 'días activos',
     sports: 'deportes',
 
-    everyDay: 'Cada día',
     bestStreak: (days: number) => `${days} días seguidos como máximo`,
 
     records: 'Tus mejores días',
@@ -174,6 +161,10 @@ export const recapMessages = defineMessages(
     avgNight: 'noche media',
     restingHr: 'pulso en reposo',
     dataDays: 'días registrados',
+
+    badge: 'Tu título',
+    poster: 'El póster',
+    deck: 'Resumen del año. Desliza para elegir una carta y púlsala para darle la vuelta',
 
     partTitle: { dawn: 'Te mueves al amanecer', morning: 'Te mueves por la mañana', noon: 'Te mueves al mediodía', evening: 'Te mueves por la tarde', night: 'Te mueves de noche', midnight: 'Te mueves de madrugada' },
     partLine: (share: string, from: string, to: string) => `${share} de los entrenamientos empezaron entre ${from} y ${to}`,
