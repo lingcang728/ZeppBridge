@@ -255,7 +255,7 @@ pub struct DailyHeartRateExtreme {
 }
 
 /// Allowlisted food-log details, never the raw account response.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FoodEntry {
     pub date: String,
@@ -266,5 +266,15 @@ pub struct FoodEntry {
     pub mealtime: Option<String>,
     /// Original reported weight; the source does not establish a unit.
     pub measure_weight: Option<f64>,
+    /// 实际吃下的量。没有读数的营养素不出现，不写 0。
     pub nutrients: std::collections::BTreeMap<String, f64>,
+    /// `local:<id>` 是在 ZeppBridge 里自己记的，`zepp:<摘要>` 是 Zepp 同步来的。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_key: Option<String>,
+    /// 自己记的那些，每个数的来源（商家标注、AI 估算、改过……）。Zepp 的条目没有这一项。
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub nutrient_sources: std::collections::BTreeMap<String, String>,
+    /// 自己记的那些：一共实际吃了多少（百分比）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eaten_percent: Option<f64>,
 }

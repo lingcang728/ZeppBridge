@@ -1,6 +1,6 @@
 //! 本地 AI 的改动账本（v49，3.1.2）。
 //!
-//! MCP 的写工具（伤病、生活事件、比赛、跑鞋、运动感受、改类型、教练档案）每写一次记一行：
+//! MCP 的写工具（伤病、生活事件、比赛、跑鞋、运动感受、改类型、教练档案、饮食）每写一次记一行：
 //! 改之前和改之后的快照。桌面端「本地 AI」卡里逐条撤销：
 //!
 //! - 新增的撤销 = 删掉（教练档案改成「拒绝」，免得 AI 把同一句话再写回来）；
@@ -13,6 +13,7 @@
 //! 同步和导出不进这张表——它们是动作，不改记录。写入照规矩由调用方拿跨进程写锁。
 
 use super::coach_notes::Remembered;
+use super::food_local::{FoodEntryInput, FoodLocalEntry};
 use super::life_events::LifeEventInput;
 use super::logbook::annotations::AnnotationInput;
 use super::logbook::injuries::InjuryInput;
@@ -45,6 +46,11 @@ pub enum McpChange {
         workout_type: Option<String>,
     },
     CoachNote(String),
+    /// 自己记的一样饮食：`id` 为空是新增（自成一批），否则改那一条。
+    Food {
+        id: Option<i64>,
+        entry: Box<FoodEntryInput>,
+    },
 }
 
 /// 写入的结果。`write_id` 为空表示什么都没写（教练档案已经记着 / 被拒绝过）。
@@ -162,6 +168,10 @@ impl Database {
             "coach_note" => self
                 .coach_note_state(id())?
                 .map(|(state, text)| json!({ "state": state, "text": text })),
+            "food_entry" => self
+                .food_local_entry(id())?
+                .map(|entry| encode(&entry))
+                .transpose()?,
             _ => None,
         })
     }
@@ -200,6 +210,14 @@ impl Database {
                     .unwrap_or("proposed"),
             ),
             ("coach_note", None) => self.set_coach_note_state(id, "rejected"),
+            ("food_entry", Some(value)) => {
+                let before: FoodLocalEntry = decode(value)?;
+                self.update_food_entry(id, &before.input, Utc::now())??;
+                Ok(())
+            }
+            // 新增的撤销：整批删掉。AI 新增的那批没有图；用户后来补过东西的话，快照对不上，
+            // 走不到这里。
+            ("food_entry", None) => self.delete_food_entry(id, Utc::now()).map(drop),
             _ => Err(ZeppBridgeError::ConfigError("未知的改动类型".into())),
         }
     }
@@ -243,18 +261,19 @@ impl Database {
         source_name: Option<&str>,
     ) -> Result<McpApplied> {
         let tx = self.conn.unchecked_transaction()?;
-        let (applied, changed_workout) = match &change {
+        let is_food = matches!(change, McpChange::Food { .. });
+        let (applied, changed_content) = match &change {
             McpChange::WorkoutType {
                 workout_id,
                 workout_type,
             } => self.apply_mcp_type(tool, workout_id, workout_type.as_deref(), source_name)?,
             _ => (
                 self.apply_mcp_change_in_transaction(tool, change, source_name)?,
-                false,
+                is_food,
             ),
         };
         tx.commit()?;
-        if changed_workout {
+        if changed_content {
             super::note_content_change();
         }
         Ok(applied)
@@ -271,6 +290,7 @@ impl Database {
             McpChange::LifeEvent(input) => ("life_event", input.id, input.title.clone(), None),
             McpChange::Race(input) => ("race", input.id, input.name.clone(), None),
             McpChange::Shoe(input) => return self.apply_mcp_shoe(tool, input, source_name),
+            McpChange::Food { id, entry } => ("food_entry", *id, entry.profile.name.clone(), None),
             McpChange::WorkoutFeel { workout_id, .. } => (
                 "workout_feel",
                 None,
@@ -301,6 +321,17 @@ impl Database {
             McpChange::Injury(input) => self.save_injury(&input)?.to_string(),
             McpChange::LifeEvent(input) => self.save_life_event(&input)?.to_string(),
             McpChange::Race(input) => self.save_race(&input)?.to_string(),
+            McpChange::Food {
+                id: Some(id),
+                entry,
+            } => {
+                self.update_food_entry(id, &entry, Utc::now())??;
+                id.to_string()
+            }
+            McpChange::Food { id: None, entry } => {
+                let saved = self.save_food_entries(&[*entry], None, Utc::now())??;
+                saved.ids[0].to_string()
+            }
             McpChange::WorkoutFeel {
                 workout_id,
                 rpe,
@@ -548,9 +579,9 @@ impl Database {
     /// 撤销一条。见模块说明。
     pub fn undo_mcp_write(&self, id: i64) -> Result<UndoOutcome> {
         let tx = self.conn.unchecked_transaction()?;
-        let (outcome, changed_workout) = self.undo_mcp_write_in_transaction(id)?;
+        let (outcome, changed_content) = self.undo_mcp_write_in_transaction(id)?;
         tx.commit()?;
-        if changed_workout {
+        if changed_content {
             super::note_content_change();
         }
         Ok(outcome)
@@ -616,7 +647,10 @@ impl Database {
             "UPDATE mcp_writes SET undone_at = ?2 WHERE id = ?1",
             params![id, Utc::now().to_rfc3339()],
         )?;
-        Ok((UndoOutcome::Undone, kind == "workout_type"))
+        Ok((
+            UndoOutcome::Undone,
+            matches!(kind.as_str(), "workout_type" | "food_entry"),
+        ))
     }
 
     fn undo_mcp_shoe(&self, target: &str, before: Option<Value>, mut after: Value) -> Result<bool> {

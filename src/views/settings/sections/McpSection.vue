@@ -32,6 +32,7 @@ const MCP_TOOLS = computed(() => [
   { name: 'get_workout_series', detail: t.value.mcpToolWorkoutSeries },
   { name: 'get_metric_series', detail: t.value.mcpToolMetricSeries },
   { name: 'get_food_data', detail: t.value.mcpToolFoodData },
+  { name: 'get_food_entry', detail: a.value.toolFoodEntry },
   { name: 'list_available_metrics', detail: t.value.mcpToolAvailableMetrics },
   { name: 'get_metric_records', detail: t.value.mcpToolMetricRecords },
   { name: 'list_sleep_sessions', detail: t.value.mcpToolSleepSessions },
@@ -50,6 +51,7 @@ const MCP_TOOLS = computed(() => [
   { name: 'save_shoe', detail: a.value.toolSaveShoe },
   { name: 'annotate_workout', detail: a.value.toolAnnotate },
   { name: 'set_workout_type', detail: a.value.toolSetType },
+  { name: 'save_food_entry', detail: a.value.toolSaveFood },
   { name: 'sync_now', detail: a.value.toolSync },
   { name: 'export_data', detail: a.value.toolExport },
 ]);

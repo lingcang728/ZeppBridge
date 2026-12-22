@@ -43,6 +43,7 @@ mod cmd_analyze;
 mod cmd_details;
 mod cmd_export;
 mod cmd_fit;
+mod cmd_food;
 mod cmd_logbook;
 mod cmd_probe;
 mod cmd_reprocess;
@@ -137,6 +138,7 @@ Commands:
                        Each edit returns an ID; --undo EDIT_ID reverses the whole edit
   shoes               Running shoes: list | save --file <path|-> | delete --id N
   races               Races: list | save --file <path|-> | delete --id N
+  food                Logged meals: list [--days N] | photo --id N (prints the image path)
   serve               Run the read-only REST API until stopped (for self-hosted pull)
   pull-token          Pull token for serve: status | show | rotate | revoke
   contract            Print the read contract (units, time zone, source, missing values)
@@ -247,6 +249,13 @@ shoes / races options:
   MCP get_athlete_profile and can add or update them with save_shoe / save_race;
   those writes show up under Recent AI changes and can be undone.
 
+food options (read-only, no network):
+  list                      Meals synced from Zepp and logged on this machine, newest first;
+                            --days <N> (default 7, up to 1825). Meals logged here have an id,
+                            and a path in \"photo\" when a screenshot or photo was kept
+  photo --id <N>            Print the path of that meal's image; exits 1 (not_found) without one
+  Missing nutrients are left out, never 0. AI tools correct meals through MCP save_food_entry.
+
 serve (environment, no options):
   ZEPPBRIDGE_LISTEN         Listen address; default 127.0.0.1:43921 (this machine only)
   ZEPPBRIDGE_PULL_TOKEN     Pull token (32+ characters); otherwise the stored one
@@ -317,6 +326,7 @@ fn run(args: &[String]) -> u8 {
         "fit-override" => cmd_fit_override(rest),
         "import-xunji" => cmd_xunji::cmd_import_xunji(rest),
         "set-type" | "hide" | "restore" => cmd_workout_edit::cmd_workout_edit(command, rest),
+        "food" => cmd_food::cmd_food(rest),
         "shoes" | "races" => cmd_logbook::cmd_logbook(command, rest),
         "serve" => cmd_serve::cmd_serve(rest),
         "pull-token" => cmd_serve::cmd_pull_token(rest),

@@ -349,7 +349,7 @@ impl Database {
     /// 返回删了几条运动。
     pub fn undo_import_batch(&self, batch_id: i64, now: DateTime<Utc>) -> Result<usize> {
         self.conn.execute_batch("BEGIN IMMEDIATE;")?;
-        let done = (|| -> Result<usize> {
+        let done = (|| -> Result<(usize, Vec<String>)> {
             let ids: Vec<String> = {
                 let mut stmt = self
                     .conn
@@ -387,15 +387,19 @@ impl Database {
             self.delete_imported_health(batch_id)?;
             self.drop_strength_overlays_for_batch(batch_id)?;
             self.pause_unstrap_folder_for(batch_id)?;
+            let photos = self.drop_food_batch(batch_id)?.unwrap_or_default();
             self.conn.execute(
                 "UPDATE import_batches SET undone_at = ?2 WHERE id = ?1 AND undone_at IS NULL",
                 params![batch_id, now.to_rfc3339()],
             )?;
-            Ok(ids.len())
+            Ok((ids.len(), photos))
         })();
         match done {
-            Ok(count) => {
+            Ok((count, photos)) => {
                 self.conn.execute_batch("COMMIT;")?;
+                if let Some(dir) = self.data_dir() {
+                    super::food_photos::remove_photo_files(&dir, &photos);
+                }
                 Ok(count)
             }
             Err(error) => {

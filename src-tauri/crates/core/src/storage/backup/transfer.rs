@@ -23,7 +23,7 @@ const HEADER_ENTRY: &str = "transfer.json";
 const DATABASE_ENTRY: &str = "zepp.db";
 const PREFERENCES_ENTRY: &str = "preferences.json";
 /// 数据目录里跟着库走的文件夹。库里只存编号，不带上它们图就没了。
-const CARRIED_DIRS: [&str; 1] = ["food-photos"];
+const CARRIED_DIRS: [&str; 1] = [crate::storage::food_photos::FOOD_PHOTO_DIR];
 /// 从换机包里解出来的快照用这个前缀，换入或取消后由它认出来删掉。
 const TRANSFER_PREFIX: &str = "transfer-";
 /// 说明和偏好都是几 KB 的小 JSON；再大就不是我们写的。

@@ -30,6 +30,7 @@ import { demoBaselines, demoHeartExtremes, demoHourlySteps, demoInsight, demoTra
 import { createDemoOperations } from './operations';
 import { createDemoWorkoutEdits } from './workoutEdits';
 import { createDemoImports } from './imports';
+import { createDemoFood, demoClipboardReply } from './food';
 import { createDemoLogbook } from './logbook';
 import { createDemoDataLetters } from './dataLetters';
 import { createDemoExtras } from './extras';
@@ -286,7 +287,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     coach_note_edit: a => { const note = coachNotes.find(n => n.id === Number(a.id)); if (note) note.text = String(a.text).trim(); },
     coach_note_delete: a => { const at = coachNotes.findIndex(n => n.id === Number(a.id)); if (at >= 0) coachNotes.splice(at, 1); },
     coach_notes_export: a => `C:/Users/demo/Desktop/ZeppBridge AI/${String(a.fileStem)}.md`,
-    'plugin:clipboard-manager|read_text': () => clipboard,
+    'plugin:clipboard-manager|read_text': () => demoClipboardReply(clipboard),
     'plugin:clipboard-manager|write_text': a => { clipboard = String(a.text ?? ''); },
     ai_template_list: () => demoTemplates(),
     ai_task_save: (args) => ({ ...(args.task as AiTask), id: (args.task as AiTask)?.id || 'demo-task-1', updated_at: new Date().toISOString() }),
@@ -309,7 +310,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     training_plan_publish: (args) => plan.publish(args.action as PlanPublishAction, Boolean(args.confirmClear)),
   };
   const extras = createDemoExtras(data);
-  Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), extras,
+  Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), createDemoFood(data, (text) => { clipboard = text; }), extras,
     createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data), {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,

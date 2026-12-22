@@ -246,6 +246,17 @@ zeppbridge-cli races delete --id 2 --json
 `workout_id`、`notes` 可选。文件格式不对或值被拒收以 `2` 退出；删不存在的编号以 `1` 退出，
 `errorKind: "not_found"`。MCP 的 `save_shoe` 和 `save_race` 写的是同一张表。
 
+### 饮食
+
+```bash
+zeppbridge-cli food list --days 7 --json     # Zepp 同步来的和自己在 ZeppBridge 里记的，最新在前
+zeppbridge-cli food photo --id 12            # 打印这一条的截图或照片在哪个文件
+```
+
+只读、不联网。`list` 里自己记的条目带 `id`，留了图的在 `photo` 给出本机路径；`--days` 取 1–1825（默认 7）。
+没有读数的营养素不出现，不写 0。没有这个编号或没有图时 `photo` 以 `1` 退出，`errorKind: "not_found"`。
+改饮食记录用桌面应用，或者 MCP 的 `save_food_entry`（进改动账本，可以撤销）。
+
 ### serve 和 pull-token
 
 `serve` 不开桌面应用、单独跑只读 REST API，给 Docker 和服务器用：`/health`、
@@ -403,7 +414,7 @@ mcp_servers:
   去掉步幅）。`get_workout_series` 从不返回精确轨迹；任务排除了任一字段的运动，逐点各段一律拒绝。
 - `get_food_data` 只回按天的摄入合计（归身体类），不给逐条记录；任务里关掉饮食时拒绝。
 - 整库视角的工具整体拒绝：`list_available_metrics`、`list_life_events`、`get_data_health`、
-  `get_baselines`。
+  `get_baselines`、`get_food_entry`。
 - 分析型工具整体拒绝：`get_strength_progress`、`get_route_comparison`、
   `get_heart_rate_zone_weeks`、`get_period_comparison`。裁到授权的那几天就是另一条曲线、另一个纪录了。
 - 教练工具、所有写工具和两个动作整体拒绝。
@@ -426,6 +437,7 @@ mcp_servers:
 | `get_workout_series` | 分页运动采样、GPS 轨迹、暂停、分段和记圈（泳池场次一趟一圈，`pool` 里有泳姿、划水次数、SWOLF、配速和趟后的池边休息），以及主要爬升 / 下降段（`section: "climbs"`，本机从逐点海拔识别）与力量训练逐组 / 容量（`section: "strength"`）；仅 `section: "route"` 返回精确坐标 |
 | `get_metric_series` | 按天的指标序列，每条带 `unit` |
 | `get_food_data` | 饮食记录和每日摄入：热量（kcal）、蛋白质、脂肪和碳水（g）；可选 `days`（默认 90，最多 1825） |
+| `get_food_entry` | 自己记的一条饮食：一份的营养、份数、实际吃下的比例、每个数的来源，连同它的截图或照片（MCP 的 `image` 内容块；`includePhoto: false` 只回数字） |
 | `get_baselines` | 每项指标「你的常态」，只和自己比、不用人群常模：`recent` 是最新读数（3 天内）与之前 28 天中位数的比较和 90 天中间八成的常态带；`long_term` 是本机全部历史（最多十年）的中间八成、中位数、起始日期和逐年拆分（不满一年为 `null`） |
 | `list_available_metrics` | 本机实际入库的指标，带来源、单位、记录数和日期范围 |
 | `get_metric_records` | 分页读取任一已发现指标的每日值或逐次测量值 |
@@ -449,6 +461,7 @@ mcp_servers:
 | `save_shoe` | **写**：新增或修改一双鞋（用途、起始与退役里程 km；退役就填 `retiredOn`） |
 | `annotate_workout` | **写**：一次运动里用户自己的 RPE（1–10）和酸痛部位；手表的 RPE 和选鞋不动 |
 | `set_workout_type` | **写**：纠正运动类型，和桌面「改类型」同一条路径（云端原始记录不变） |
+| `save_food_entry` | **写**：核对后修改自己记的一条饮食，或新增一条；必须带 `confirmedByUser: true`，新增时必填 `eatenPercent`（实际吃了多少，先问用户）。改过的数标成「AI 核对后修改」；Zepp 同步来的条目不能改 |
 | `sync_now` | **动作**：启动旁边那份 `zeppbridge-cli`（`sync --json --no-reprocess`）从云端拉一次新数据；最多等 45 秒，没完就回 `running`、由 CLI 自己跑完。本机欠着重解析时回 `deferred`，命令行和库版本不一致时回 `schema_mismatch`，渠道授权失效时回 `needs_reauth` |
 | `import_xunji` | **动作**：启动随附的 `zeppbridge-cli import-xunji`，从训记导入最近 `days` 天（默认 30，最多 366）的力量训练；只进本机，不写回 Zepp。`fill_watch: true` 时和手表力量训练重叠的把组补进手表那条。超过 45 秒回 `running`，下一次调用交出那一次的最终结果、不另起导入。用户在桌面应用里填 Key 之前回 `not_configured` / `key_rejected` |
 | `export_data` | **动作**：把一段日子（最多 366 天，不含轨迹）的摘要写成 JSON，放进数据目录的 `exports`，只回相对这个目录的文件名 |
@@ -461,7 +474,9 @@ mcp_servers:
 `get_food_data` 返回每日合计和已存的饮食明细（名称、描述、餐次、时间、上报重量、含纤维的营养
 成分）。上报重量的单位未经验证。明细按时间倒序，`limit` 默认 200、最多 1000，带 `totalEntries`
 和 `truncated`；`mealDetailsAvailable` 表示是否有明细。`detailCoverage` 逐天列出热量合计和明细之和，`complete: false` 表示那天有一部分记录云端没给逐条明细，摄入仍以合计为准。摄入热量和消耗热量是两回事。饮食随同步
-进来（桌面应用、`zeppbridge-cli sync` 或 `sync_now`）。四个 `intake_*` 指标也能用
+进来（桌面应用、`zeppbridge-cli sync` 或 `sync_now`），在 ZeppBridge 里自己记的也在这里：`entryKey` 是
+`local:<id>`，`nutrientSources` 写明每个数是商家标注、AI 估算、AI 核对后修改、公开资料还是用户自己填的。
+用户隐藏的重复条目不在明细和合计里。四个 `intake_*` 指标也能用
 `get_metric_series` 读。
 
 `get_metric_series` 对它不画的指标名静默跳过、不回序列；先调 `list_available_metrics`，

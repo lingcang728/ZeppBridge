@@ -162,6 +162,9 @@ mod event_windows;
 pub mod feedback_toast;
 pub mod fit_override;
 mod food;
+pub mod food_local;
+pub mod food_photos;
+pub mod food_products;
 mod freshness;
 mod guards;
 mod hourly_steps;
@@ -213,6 +216,7 @@ pub use devices::*;
 pub use fit_override::{
     FitOverrideOutcome, WorkoutFitOverride, WorkoutFitSets, FIT_START_TOLERANCE_SECONDS,
 };
+pub use food::{FoodDay, FoodDayItem};
 pub use freshness::*;
 pub use guards::*;
 use ingest::SerializedPayload;

@@ -227,6 +227,11 @@ pub(super) fn build_request(name: &str, args: &Value) -> Result<DataRequest, Str
             request.metrics = FOOD_METRICS.map(str::to_string).to_vec();
             request.date_range = Some(days_back(args));
         }
+        // 单条饮食带着食物名和图，不在任何任务授权里。
+        "get_food_entry" => {
+            request.tool = "get_food_entry";
+            request.whole_library = true;
+        }
         "get_metric_records" => {
             request.tool = "get_metric_records";
             let (metric, source) = metric_record_args(args)?;
@@ -450,6 +455,9 @@ pub(super) fn execute_tool_with_db(
         },
     };
 
+    // 图单独走 image 内容块，不进给模型读的 JSON 文本。
+    let image = take_image(&mut payload);
+
     // 用户排除的指标（metric_prefs）：从返回里去掉并写明是用户的选择。读不出名单就照常给——
     // 排除是用户的偏好，不是授权边界。
     if let Ok(excluded) = db.excluded_metrics() {
@@ -469,8 +477,11 @@ pub(super) fn execute_tool_with_db(
     // 让能用结构的客户端不必再解析一遍字符串。文本用紧凑序列化——同一份
     // JSON，客户端 parse 后等价，省去 pretty 的空白开销。
     let text = payload.to_string();
+    let content: Vec<Value> = std::iter::once(json!({ "type": "text", "text": text }))
+        .chain(image)
+        .collect();
     json!({
-        "content": [{ "type": "text", "text": text }],
+        "content": content,
         "structuredContent": payload,
         "isError": false,
         "scope": scope_json(scope, grants.len()),
@@ -492,6 +503,7 @@ pub(super) fn run_tool(
         "get_sleep_detail" => run_sleep_detail(db, args, scope, permit),
         "get_data_health" => run_data_health(db, args, database_bytes),
         "get_food_data" => run_food_data(db, args, scope, permit),
+        "get_food_entry" => run_food_entry(db, args),
         "list_available_metrics" => run_available_metrics(db),
         "get_baselines" => run_baselines(db, args),
         "get_metric_records" => run_metric_records(db, args, scope, permit),

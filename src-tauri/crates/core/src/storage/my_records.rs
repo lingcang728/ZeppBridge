@@ -1,6 +1,6 @@
 //! 「带走我的一切」：用户自己在 ZeppBridge 里写下、判断、整理的东西，
 //! 一份 JSON 全部带走——打分、批注、跑鞋、比赛、伤病、纪元、教练档案、AI 任务与提示词历史、
-//! 交给 AI 的记录、训练计划草稿与发布账本、信匣里的信、手动指认、裁剪与隐藏、导入批次。
+//! 交给 AI 的记录、训练计划草稿与发布账本、信匣里的信、手动指认、裁剪与隐藏、导入批次、自己记的饮食（饮食配图只有编号和尺寸，图片本体不进 JSON）。
 //!
 //! 健康数据本身不在这里：那些在云端有、在「导出」里另有 JSON / CSV / FIT / GPX。这一份是
 //! 「理解」的那一半，用户知道随时能带走，才敢往里存。
@@ -15,7 +15,7 @@ use super::Database;
 use crate::models::error::Result;
 
 /// 导出哪些表。只放用户自己产生的东西；同步来的健康数据、报文和内部账本不在这里。
-pub const MY_RECORD_TABLES: [&str; 31] = [
+pub const MY_RECORD_TABLES: [&str; 35] = [
     "workout_feedback",
     "sleep_journal",
     "drinks",
@@ -47,6 +47,10 @@ pub const MY_RECORD_TABLES: [&str; 31] = [
     "import_batches",
     "workout_imports",
     "workout_fit_overrides",
+    "food_local_entries",
+    "food_favorites",
+    "food_hidden",
+    "food_photos",
 ];
 
 pub const MY_RECORDS_FORMAT: &str = "zeppbridge-my-records";

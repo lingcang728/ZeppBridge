@@ -668,6 +668,42 @@ export const tauriBackend: BridgeBackend = {
   bodyWeighInRestore(timestamp: string) {
     return call<number>('body_weigh_in_restore', { timestamp });
   },
+  foodDay(date: string) {
+    return call<import('../../types/food').FoodDay>('food_day', { date });
+  },
+  foodSave(entries: import('../../types/food').FoodEntryInput[], photo: import('../../types/food').FoodPhotoInput | null) {
+    return call<import('../../types/food').FoodSaved>('food_save', { entries, photo });
+  },
+  foodUpdate(id: number, entry: import('../../types/food').FoodEntryInput) {
+    return call<boolean>('food_update', { id, entry });
+  },
+  foodDelete(id: number) {
+    return call<boolean>('food_delete', { id });
+  },
+  foodUndoBatch(batchId: number) {
+    return call<boolean>('food_undo_batch', { batchId });
+  },
+  foodSetHidden(date: string, key: string, hidden: boolean) {
+    return call<boolean>('food_set_hidden', { date, key, hidden });
+  },
+  foodQuickList() {
+    return call<import('../../types/food').FoodQuickList>('food_quick_list');
+  },
+  foodFavoriteSave(profile: import('../../types/food').FoodProfile) {
+    return call<number>('food_favorite_save', { profile });
+  },
+  foodFavoriteDelete(id: number) {
+    return call<boolean>('food_favorite_delete', { id });
+  },
+  foodPhoto(id: string, review = false) {
+    return call<import('../../types/food').FoodPhotoData | null>('food_photo', { id, review });
+  },
+  foodBarcodeLookup(barcode: string) {
+    return call<import('../../types/food').FoodProduct>('food_barcode_lookup', { barcode });
+  },
+  foodHandoffCopy(prompt: string, image: { review?: string; photoId?: string }) {
+    return call<void>('food_handoff_copy', { prompt, review: image.review ?? null, photoId: image.photoId ?? null });
+  },
 
   getWorkoutMonths() {
     return call<import('../../types/album').WorkoutMonth[]>('get_workout_months');
