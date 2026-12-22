@@ -2,8 +2,9 @@
    偏离提醒和看关联给现成的结果，算法在后端 insight/{deviation,day_links}.rs。 */
 import type { DemoData } from './dataset';
 import { dayKey } from './rng';
+import { demoText } from './texts';
 import { drinkCaffeine } from '../lib/caffeine';
-import type { DailyLog, DayLinks, DayNote, DeviationStatus, DeviationVerdict, Drink, DrinkInput, StateMode, StateModeKind } from '../types/dailyLog';
+import type { CycleLog, DailyLog, DayLinks, DayNote, DeviationStatus, DeviationVerdict, Drink, DrinkInput, EffortReport, SleepNeed, StateMode, StateModeKind } from '../types/dailyLog';
 
 export const createDemoDailyLog = (data: DemoData) => {
   let nextId = 1;
@@ -19,13 +20,20 @@ export const createDemoDailyLog = (data: DemoData) => {
     drinks.push({ id: nextId, date: dayKey(at), drunk_at: at.toISOString(), kind, name: null, volume_ml: ml, caffeine_mg: drinkCaffeine(kind, ml) });
     nextId += 1;
   };
-  const lines = ['跑完很舒服', '', '有点累', '', '睡得不错', ''];
+  /* 演示自带的那几句跟着界面语言走，读的时候才取。 */
+  const seeded = new Map<string, 'noteRun' | 'noteTired' | 'noteSlept'>();
+  const lines = ['noteRun', null, 'noteTired', null, 'noteSlept', null] as const;
   for (let back = 29; back >= 0; back -= 1) {
     const at = (hour: number, minute = 0) => new Date(data.now.getFullYear(), data.now.getMonth(), data.now.getDate() - back, hour, minute);
     if (back % 5 !== 3) add(at(8, 10), back % 3 ? 'americano' : 'latte', back % 3 ? 250 : 300);
     if (back % 4 === 1) add(at(15, 20), back % 8 === 1 ? 'milk_tea' : 'tea', back % 8 === 1 ? 500 : 250);
     if (back % 3 !== 2) for (const hour of [9, 12, 16, 20]) add(at(hour, 30), 'water', hour === 12 ? 500 : 330);
-    if (back % 2 && back !== 1) notes.set(dayKey(at(0)), { date: dayKey(at(0)), mood: 2 + (back % 4), note: lines[back % lines.length] || null });
+    if (back % 2 && back !== 1) {
+      const date = dayKey(at(0));
+      const line = lines[(back >> 1) % lines.length];
+      notes.set(date, { date, mood: 2 + (back % 4), note: null });
+      if (line) seeded.set(date, line);
+    }
   }
 
   const links: DayLinks = {
@@ -40,7 +48,31 @@ export const createDemoDailyLog = (data: DemoData) => {
     ],
   };
 
+  /* 每 28 天一次、每次五天；下一次照后端的口径：最近一次开始 + 28 天，前后各两天。 */
+  const cycleDays = new Set<string>();
+  const daysAgo = (back: number) => dayKey(new Date(data.now.getFullYear(), data.now.getMonth(), data.now.getDate() - back));
+  for (const start of [95, 67, 39, 11]) for (let step = 0; step < 5; step += 1) cycleDays.add(daysAgo(start - step));
+
   return {
+    effort_report: (): EffortReport => {
+      const byDay = new Map<string, number>();
+      for (const w of data.workouts) byDay.set(dayKey(new Date(w.start_time)), (byDay.get(dayKey(new Date(w.start_time))) ?? 0) + (w.training_load ?? 0));
+      const recent = Array.from({ length: 90 }, (_, back) => byDay.get(daysAgo(back)) ?? 0).filter((load) => load > 0).sort((a, b) => a - b);
+      const top = recent[Math.floor((recent.length - 1) * 0.95)] ?? 1;
+      return {
+        days: Array.from({ length: 14 }, (_, i) => {
+          const date = daysAgo(13 - i);
+          const trimp = Math.round(byDay.get(date) ?? 0);
+          return { date, trimp, percent: Math.min(100, Math.round((100 * Math.log1p(trimp)) / Math.log1p(top))) };
+        }),
+        training_days: recent.length, needed_days: 10, no_heart_rate_basis: false,
+      };
+    },
+    sleep_need: (): SleepNeed => ({ nights: 28, needed_nights: 7, baseline_minutes: 445, debt_minutes: 25, load_minutes: 0, total_minutes: 470 }),
+    cycle_log: (): CycleLog => ({
+      days: [...cycleDays].sort(), periods: 4, needed_periods: 3, usual_cycle_days: 28, usual_period_days: 5, cycle_day: 12, next: { from: daysAgo(-15), to: daysAgo(-19) },
+    }),
+    cycle_day_set: (args: Record<string, unknown>) => { if (args.on) cycleDays.add(String(args.date)); else cycleDays.delete(String(args.date)); },
     daily_log: (args: Record<string, unknown>): DailyLog => {
       const from = String(args.from);
       const to = String(args.to);
@@ -53,7 +85,7 @@ export const createDemoDailyLog = (data: DemoData) => {
       }
       return {
         drinks: drinks.filter((d) => d.date >= first && d.date <= to).sort((a, b) => a.drunk_at.localeCompare(b.drunk_at)),
-        notes: [...notes.values()].filter((n) => n.date >= from && n.date <= to),
+        notes: [...notes.values()].filter((n) => n.date >= from && n.date <= to).map((n) => ({ ...n, note: n.note ?? (seeded.has(n.date) ? demoText()[seeded.get(n.date)!] : null) })),
         intake_kcal: (data.metrics.intake_calories ?? []).map((p) => ({ date: p.date.slice(0, 10), value: p.value })).filter((p) => p.date >= from && p.date <= to && p.value > 0),
         strength_minutes: [...lifted].map(([date, value]) => ({ date, value })),
         half_life_hours: halfLife, water_goal_ml: goal, usual_bedtime_minutes: 23 * 60 + 20, state,
@@ -68,6 +100,7 @@ export const createDemoDailyLog = (data: DemoData) => {
     drink_delete: (args: Record<string, unknown>) => { const at = drinks.findIndex((d) => d.id === args.id); if (at >= 0) drinks.splice(at, 1); },
     day_note_save: (args: Record<string, unknown>) => {
       const note = args as unknown as DayNote;
+      seeded.delete(note.date);
       if (note.mood === null && !note.note) notes.delete(note.date);
       else notes.set(note.date, { date: note.date, mood: note.mood, note: note.note });
     },

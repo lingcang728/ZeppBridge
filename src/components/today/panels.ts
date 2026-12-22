@@ -19,4 +19,5 @@ export const PANEL_VIEWS: Record<RecordPanel, { component: Component; width: num
   water: { component: defineAsyncComponent(() => import('./WaterPanel.vue')), width: 520 },
   bedtime: { component: defineAsyncComponent(() => import('./BedtimePanel.vue')), width: 620 },
   links: { component: defineAsyncComponent(() => import('./LinksPanel.vue')), width: 640 },
+  cycle: { component: defineAsyncComponent(() => import('./CyclePanel.vue')), width: 480 },
 };

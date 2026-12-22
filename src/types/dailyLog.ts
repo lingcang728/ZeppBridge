@@ -63,3 +63,23 @@ export interface DeviationStatus {
 export interface LinkOutcome { metric: string; delta: number; low: number; high: number; clear: boolean }
 export interface DayLink { tag: string; days_with: number; days_without: number; outcomes: LinkOutcome[] }
 export interface DayLinks { min_days: number; links: DayLink[] }
+
+export interface EffortDay { date: string; trimp: number; percent: number | null }
+export interface EffortReport { days: EffortDay[]; training_days: number; needed_days: number; no_heart_rate_basis: boolean }
+export interface SleepNeed {
+  nights: number;
+  needed_nights: number;
+  baseline_minutes: number | null;
+  debt_minutes: number | null;
+  load_minutes: number | null;
+  total_minutes: number | null;
+}
+export interface CycleLog {
+  days: string[];
+  periods: number;
+  needed_periods: number;
+  usual_cycle_days: number | null;
+  usual_period_days: number | null;
+  cycle_day: number | null;
+  next: { from: string; to: string } | null;
+}

@@ -4,6 +4,8 @@ use super::{spawn_independent_read, with_write};
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
 use chrono::{Local, Utc};
+use zeppbridge_core::insight::cycle::CycleLog;
+use zeppbridge_core::insight::effort::{EffortReport, SleepNeed};
 use zeppbridge_core::insight::{day_links::DayLinks, deviation::DeviationStatus};
 use zeppbridge_core::storage::daily_log::{DailyLog, DrinkInput};
 use zeppbridge_core::storage::write_lock::WritePurpose;
@@ -102,6 +104,43 @@ pub async fn deviation_feedback(
 pub async fn day_links(state: tauri::State<'_, AppState>) -> Result<DayLinks, AppError> {
     spawn_independent_read(state.data_dir.clone(), |db| {
         db.day_links(Local::now().date_naive())
+    })
+    .await
+}
+
+/// 最近两周每天的运动负荷，和自己近 90 天比。
+#[tauri::command]
+pub async fn effort_report(state: tauri::State<'_, AppState>) -> Result<EffortReport, AppError> {
+    spawn_independent_read(state.data_dir.clone(), |db| {
+        db.effort_report(Local::now().date_naive())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn sleep_need(state: tauri::State<'_, AppState>) -> Result<SleepNeed, AppError> {
+    spawn_independent_read(state.data_dir.clone(), |db| {
+        db.sleep_need(Local::now().date_naive())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cycle_log(state: tauri::State<'_, AppState>) -> Result<CycleLog, AppError> {
+    spawn_independent_read(state.data_dir.clone(), |db| {
+        db.cycle_log(Local::now().date_naive())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cycle_day_set(
+    state: tauri::State<'_, AppState>,
+    date: String,
+    on: bool,
+) -> Result<(), AppError> {
+    with_write(&state.data_dir, &state.db, WritePurpose::Metadata, |db| {
+        db.set_cycle_day(&date, on, Local::now().date_naive(), Utc::now())
     })
     .await
 }

@@ -371,6 +371,10 @@ export interface BridgeBackend {
   stateModeSet(mode: import('../../types/dailyLog').StateModeKind | null): Promise<void>;
   deviationStatus(): Promise<import('../../types/dailyLog').DeviationStatus>;
   deviationFeedback(verdict: import('../../types/dailyLog').DeviationVerdict | null): Promise<void>;
+  effortReport(): Promise<import('../../types/dailyLog').EffortReport>;
+  sleepNeed(): Promise<import('../../types/dailyLog').SleepNeed>;
+  cycleLog(): Promise<import('../../types/dailyLog').CycleLog>;
+  cycleDaySet(date: string, on: boolean): Promise<void>;
   dayLinks(): Promise<import('../../types/dailyLog').DayLinks>;
   sleepJournalPrompt(): Promise<import('../../types/sleepJournal').SleepJournalPrompt | null>;
   /** 一段日期里记过的晚上（醒来那天，含两端），新的在前。 */

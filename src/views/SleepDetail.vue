@@ -15,6 +15,7 @@ import { useMessages } from '../i18n';
 
 const t = useMessages(messages);
 import EmptyState from '../components/EmptyState.vue';
+import TonightNeed from '../components/sleep/TonightNeed.vue';
 import AskAiButton from '../components/ask/AskAiButton.vue';
 import { dayKey } from '../lib/aiTask/bridgeScale';
 import PickDaysButton from '../components/cards/PickDaysButton.vue';
@@ -435,6 +436,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
           </div>
         </div>
       </article>
+      <TonightNeed v-if="heroNight?.date === dayKey()" />
 
       <!-- 睡眠阶段 -->
       <section class="surface-card stage-card" :aria-label="t.stagesAria">

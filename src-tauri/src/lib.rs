@@ -84,9 +84,10 @@ use commands::{
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
-    daily_log, daily_settings_save, day_links, day_note_save, deviation_feedback, deviation_status,
-    drink_delete, drink_save, sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list,
-    sleep_journal_prompt, sleep_journal_save, sleep_journal_snooze, state_mode_set,
+    cycle_day_set, cycle_log, daily_log, daily_settings_save, day_links, day_note_save,
+    deviation_feedback, deviation_status, drink_delete, drink_save, effort_report,
+    sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
+    sleep_journal_save, sleep_journal_snooze, sleep_need, state_mode_set,
 };
 use commands::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,
@@ -922,7 +923,11 @@ pub fn run() {
             state_mode_set,
             deviation_status,
             deviation_feedback,
+            cycle_day_set,
+            cycle_log,
             day_links,
+            effort_report,
+            sleep_need,
             sleep_journal_prompt,
             sleep_journal_list,
             sleep_journal_save,

@@ -123,7 +123,10 @@ const setState = async (value: 'usual' | StateModeKind) => {
 
     <footer>
       <span class="state"><span>{{ t.state }}</span><SegmentTrack :model-value="state" :items="states" :aria-label="t.state" compact @update:model-value="setState" /></span>
-      <button type="button" class="pill-button quiet" @click="emit('open', 'links')">{{ t.links }}<Icon name="chevron-right" :size="14" /></button>
+      <span class="more">
+        <button type="button" class="pill-button quiet" @click="emit('open', 'cycle')">{{ t.cycle }}<Icon name="chevron-right" :size="14" /></button>
+        <button type="button" class="pill-button quiet" @click="emit('open', 'links')">{{ t.links }}<Icon name="chevron-right" :size="14" /></button>
+      </span>
     </footer>
   </div>
 </template>

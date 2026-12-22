@@ -297,12 +297,13 @@ impl Database {
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
                     row.get::<_, Option<f64>>(2)?,
+                    row.get::<_, f64>(3)?,
                 ))
             },
         )?;
         let mut nights = Vec::new();
         for row in rows {
-            let (date, start, score) = row?;
+            let (date, start, score, minutes) = row?;
             let (Ok(date), Ok(start)) = (valid_date(&date), DateTime::parse_from_rfc3339(&start))
             else {
                 continue;
@@ -312,6 +313,7 @@ impl Database {
                 date,
                 onset_minutes: start.hour() * 60 + start.minute(),
                 score: score.filter(|score| *score > 0.0),
+                minutes,
             });
         }
         Ok(nights)
@@ -384,6 +386,32 @@ impl Database {
         Ok(())
     }
 
+    /// 每次运动的本地日期、分钟数和平均心率；没有平均心率的不在里面。
+    pub(crate) fn workout_heart_rate_averages(
+        &self,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<(NaiveDate, f64, f64)>> {
+        let mut statement = self.conn.prepare(
+            "SELECT date(start_time, 'localtime') AS day,
+                    (julianday(end_time) - julianday(start_time)) * 1440, avg_hr
+               FROM workouts_visible
+              WHERE avg_hr > 0 AND end_time > start_time
+                AND date(start_time, 'localtime') BETWEEN ?1 AND ?2",
+        )?;
+        let rows = statement
+            .query_map([from.to_string(), to.to_string()], |row| {
+                Ok((row.get::<_, String>(0)?, row.get(1)?, row.get(2)?))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(date, minutes, average)| {
+                Some((valid_date(&date).ok()?, minutes, average))
+            })
+            .collect())
+    }
+
     /// 一项每日指标，每天一个值：合并值优先，没有才取最大——和首页卡、图表同一条规则。按日期从早到晚。
     pub(crate) fn daily_values(
         &self,
@@ -420,6 +448,8 @@ pub(crate) struct MainNight {
     pub date: NaiveDate,
     /// 睡着的本地时刻，零点起的分钟数。
     pub onset_minutes: u32,
+    /// 睡了多久（分钟）。
+    pub minutes: f64,
     pub score: Option<f64>,
 }
 

@@ -302,8 +302,9 @@ pub(crate) use feedback::{
 
 mod daily_log;
 pub(crate) use daily_log::{
-    daily_log, daily_settings_save, day_links, day_note_save, deviation_feedback, deviation_status,
-    drink_delete, drink_save, state_mode_set,
+    cycle_day_set, cycle_log, daily_log, daily_settings_save, day_links, day_note_save,
+    deviation_feedback, deviation_status, drink_delete, drink_save, effort_report, sleep_need,
+    state_mode_set,
 };
 mod sleep_journal;
 pub(crate) use sleep_journal::{

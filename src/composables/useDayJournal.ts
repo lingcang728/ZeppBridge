@@ -6,8 +6,8 @@
  */
 import { readonly, ref, shallowRef } from 'vue';
 
-export type RecordPanel = 'home' | 'caffeine' | 'food' | 'strength' | 'water' | 'bedtime' | 'links';
-const RECORD_PANELS: readonly RecordPanel[] = ['home', 'caffeine', 'food', 'strength', 'water', 'bedtime', 'links'];
+export type RecordPanel = 'home' | 'caffeine' | 'food' | 'strength' | 'water' | 'bedtime' | 'links' | 'cycle';
+const RECORD_PANELS: readonly RecordPanel[] = ['home', 'caffeine', 'food', 'strength', 'water', 'bedtime', 'links', 'cycle'];
 export const isRecordPanel = (value: unknown): value is RecordPanel => RECORD_PANELS.includes(value as RecordPanel);
 
 interface OpenRequest { panel: RecordPanel; date?: string }

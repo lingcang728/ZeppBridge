@@ -14,6 +14,7 @@ import SwapChart from '../components/SwapChart.vue';
 import { trendGridStyle } from '../lib/trendGrid';
 import { useQueuedOption } from '../composables/useQueuedOption';
 import { useLaunchAsk } from '../composables/useLaunchAsk';
+import EffortCard from '../components/training/EffortCard.vue';
 import PageHeader from '../components/PageHeader.vue';
 import CoverageNotice from '../components/CoverageNotice.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
@@ -527,6 +528,8 @@ useRevisionReload(() => { void load(); });
       </div>
 
       <MissingMetricsRow :items="missing" />
+
+      <EffortCard />
 
       <AerobicEfficiencyCard v-if="aerobicEfficiency.points.length >= 3" :efficiency="aerobicEfficiency" />
 
