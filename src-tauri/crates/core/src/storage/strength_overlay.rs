@@ -19,7 +19,7 @@ use crate::models::error::Result;
 use crate::models::StrengthSetRow;
 
 impl Database {
-    /// 这条运动有补进来的组就盖上。`replace_workout_series` 写完云端的组后调。
+    /// 这条运动有补进来的组就盖上，手工录入的再盖在最上面。`replace_workout_series` 写完云端的组后调。
     pub(super) fn reapply_strength_overlay(&self, workout_id: &str) -> Result<()> {
         let sets: Option<String> = self
             .conn
@@ -29,15 +29,15 @@ impl Database {
                 |row| row.get(0),
             )
             .optional()?;
-        let Some(sets) = sets else {
-            return Ok(());
-        };
-        let sets: Vec<StrengthSetRow> = serde_json::from_str(&sets)?;
-        self.conn.execute(
-            "DELETE FROM workout_strength_sets WHERE workout_id = ?1",
-            [workout_id],
-        )?;
-        self.insert_strength_sets(workout_id, &sets)
+        if let Some(sets) = sets {
+            let sets: Vec<StrengthSetRow> = serde_json::from_str(&sets)?;
+            self.conn.execute(
+                "DELETE FROM workout_strength_sets WHERE workout_id = ?1",
+                [workout_id],
+            )?;
+            self.insert_strength_sets(workout_id, &sets)?;
+        }
+        self.reapply_strength_log(workout_id)
     }
 
     /// 把这批的组补进 `workout_id`。同一条运动之前补过（上一批训记），换成这一批的，
@@ -60,12 +60,13 @@ impl Database {
             .optional()?
         {
             Some(original) => original,
-            None => serde_json::to_string(
-                &self
+            None => serde_json::to_string(&match self.sets_under_strength_log(workout_id)? {
+                Some(sets) => sets,
+                None => self
                     .load_workout_strength(workout_id)?
                     .map(|detail| detail.sets)
                     .unwrap_or_default(),
-            )?,
+            })?,
         };
         self.conn.execute(
             "INSERT INTO workout_strength_overlays(workout_id, batch_id, source, sets_json, original_json, created_at)
@@ -110,6 +111,7 @@ impl Database {
                         [workout_id],
                     )?;
                     self.insert_strength_sets(workout_id, &sets)?;
+                    self.reapply_strength_log(workout_id)?;
                 }
             }
         }

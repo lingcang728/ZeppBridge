@@ -316,6 +316,11 @@ pub(crate) use life_events::{delete_life_event, list_life_events, save_life_even
 
 mod strength;
 pub(crate) use strength::{strength_action_save, strength_overview};
+mod strength_log;
+pub(crate) use strength_log::{
+    strength_log_day, strength_log_delete, strength_log_save, strength_picker,
+    strength_template_delete, strength_template_save, strength_templates,
+};
 mod suggest;
 pub(crate) use suggest::{card_hand_facts, card_hand_lines, suggestion_cards};
 mod album;

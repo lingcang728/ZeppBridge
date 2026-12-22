@@ -94,6 +94,10 @@ use commands::{
     sleep_journal_save, sleep_journal_snooze,
 };
 use commands::{strength_action_save, strength_overview};
+use commands::{
+    strength_log_day, strength_log_delete, strength_log_save, strength_picker,
+    strength_template_delete, strength_template_save, strength_templates,
+};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
@@ -1016,6 +1020,13 @@ pub fn run() {
             suggestion_cards,
             strength_overview,
             strength_action_save,
+            strength_picker,
+            strength_log_day,
+            strength_log_save,
+            strength_log_delete,
+            strength_templates,
+            strength_template_save,
+            strength_template_delete,
             card_hand_facts,
             card_hand_lines,
             get_workout_months,

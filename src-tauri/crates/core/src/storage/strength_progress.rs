@@ -49,7 +49,9 @@ impl Database {
                     w.strength_total_sets, w.strength_total_reps, w.strength_rest_seconds,
                     w.strength_groups_json,
                     COALESCE((SELECT o.sets_from_file FROM workout_fit_overrides o
-                               WHERE o.workout_id = w.workout_id), 0)
+                               WHERE o.workout_id = w.workout_id), 0),
+                    EXISTS(SELECT 1 FROM strength_logs l WHERE l.attached_to = w.workout_id)
+                      OR EXISTS(SELECT 1 FROM workout_strength_overlays v WHERE v.workout_id = w.workout_id)
                FROM workouts_visible w
               WHERE {IS_STRENGTH} AND date(w.start_time, 'localtime') <= ?1
               ORDER BY w.start_time, w.workout_id"
@@ -63,6 +65,7 @@ impl Database {
             };
             // 逐组用修正 .fit 里的那几场，不按云端的汇总对齐（和详情页同一个口径）。
             let from_file: bool = row.get(8)?;
+            let local = from_file || row.get(9)?;
             let detail = build_strength_workout_detail(
                 sets.remove(&workout_id).unwrap_or_default(),
                 true,
@@ -71,7 +74,7 @@ impl Database {
                 row.get(6)?,
                 row.get::<_, Option<String>>(7)?
                     .as_deref()
-                    .filter(|_| !from_file),
+                    .filter(|_| !local),
             );
             let mut session = SessionFact {
                 workout_id,

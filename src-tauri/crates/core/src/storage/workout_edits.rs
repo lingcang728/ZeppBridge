@@ -105,6 +105,7 @@ impl Database {
             }
             self.write_workout_local_state(state)?;
         }
+        self.settle_strength_logs()?;
         let id = format!("edit-{}-{}", std::process::id(), crate::unique_suffix());
         let encode = |states: &[WorkoutLocalState]| {
             serde_json::to_string(states).map_err(|e| ZeppBridgeError::ParseError(e.to_string()))
@@ -164,6 +165,7 @@ impl Database {
         for state in &before {
             self.write_workout_local_state(state)?;
         }
+        self.settle_strength_logs()?;
         self.conn.execute(
             "UPDATE workout_edit_history SET undone = 1 WHERE id = ?1",
             [id],

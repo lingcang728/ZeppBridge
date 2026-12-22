@@ -112,6 +112,7 @@ impl Database {
                         self.upsert_workout_strength_summary(&row.workout_id, summary)?;
                     }
                 }
+                self.settle_strength_logs()?;
                 counts.primary_records = rows.len() as i64;
             }
             OfficialKind::SportDetail => {

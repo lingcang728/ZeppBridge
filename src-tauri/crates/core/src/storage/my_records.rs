@@ -15,7 +15,7 @@ use super::Database;
 use crate::models::error::Result;
 
 /// 导出哪些表。只放用户自己产生的东西；同步来的健康数据、报文和内部账本不在这里。
-pub const MY_RECORD_TABLES: [&str; 26] = [
+pub const MY_RECORD_TABLES: [&str; 28] = [
     "workout_feedback",
     "sleep_journal",
     "workout_annotations",
@@ -42,6 +42,8 @@ pub const MY_RECORD_TABLES: [&str; 26] = [
     "import_batches",
     "workout_imports",
     "workout_fit_overrides",
+    "strength_logs",
+    "strength_templates",
 ];
 
 pub const MY_RECORDS_FORMAT: &str = "zeppbridge-my-records";

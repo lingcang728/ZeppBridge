@@ -876,8 +876,12 @@ impl Database {
         Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 
-    pub fn load_workout_strength(&self, workout_id: &str) -> Result<Option<StrengthWorkoutDetail>> {
-        let sets = {
+    /// 库里这条运动的每一组，原样（不按云端汇总对齐、不补目录名）。
+    pub(super) fn stored_strength_sets(
+        &self,
+        workout_id: &str,
+    ) -> Result<Vec<crate::models::StrengthSetRow>> {
+        {
             let mut stmt = self.conn.prepare(
                 "SELECT set_index, action_code, exercise_key, muscle_group,
                         reps, weight_value, weight_unit, weight_kg,
@@ -904,8 +908,12 @@ impl Database {
                     bodyweight: row.get(12)?,
                 })
             })?;
-            rows.collect::<std::result::Result<Vec<_>, _>>()?
-        };
+            Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+        }
+    }
+
+    pub fn load_workout_strength(&self, workout_id: &str) -> Result<Option<StrengthWorkoutDetail>> {
+        let sets = self.stored_strength_sets(workout_id)?;
 
         struct StrengthRowMeta {
             is_strength: bool,
@@ -951,14 +959,16 @@ impl Database {
         };
 
         // 用户选了「逐组用文件里的」：不再按云端的逐组列表对齐，否则改过的次数又被换回去。
+        // 手工录入和训记补的组同理，但 Zepp 自己报的总组数仍是事实，照给。
         let from_file = self.fit_sets_from_file(workout_id)?;
+        let local = from_file || self.has_local_strength_sets(workout_id)?;
         let mut detail = crate::decoder::strength::build_strength_workout_detail(
             sets,
             is_strength_workout,
             total_sets.filter(|_| !from_file),
             total_reps.filter(|_| !from_file),
             rest_seconds,
-            groups_json.as_deref().filter(|_| !from_file),
+            groups_json.as_deref().filter(|_| !local),
         );
         // 动作目录缓存在就补上 Zepp 的动作名与主 / 辅肌群（读时补、不落库：
         // 目录晚到或更新后，老运动不用重放就能看到）。

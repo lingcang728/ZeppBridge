@@ -402,6 +402,8 @@ impl Database {
                  WHERE status IN ('persisted', 'partial') AND chunk_start < ?1",
                 params![cutoff_date, Utc::now().to_rfc3339()],
             )?;
+            // 手表那条被清掉了，记在它上面的手工录入还在，自己立一条。
+            self.settle_strength_logs()?;
             Ok(())
         })();
         match deleted {

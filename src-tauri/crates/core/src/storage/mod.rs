@@ -192,6 +192,7 @@ mod record_album;
 mod replay;
 pub mod sleep_journal;
 pub mod strength_actions;
+pub mod strength_log;
 mod strength_overlay;
 mod strength_progress;
 mod structure_sample;
