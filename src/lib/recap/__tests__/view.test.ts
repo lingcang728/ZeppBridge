@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { busiestWindow, longestStreak } from '../view';
+import { busiestWindow } from '../view';
+import { longestStreak } from '../trait';
 import { recapSeason, recapYear } from '../season';
 import { LAND_COLUMNS, LAND_ROWS, landDots } from '../landDots';
 

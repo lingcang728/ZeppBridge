@@ -52,6 +52,22 @@ const drawStats = (ctx: Ctx, stats: Stat[], top: number, size: number) => {
   });
 };
 
+const LEGEND_ROW = 32;
+/** 图例一行排不下就换行，一类都不丢。 */
+const legendRows = (ctx: Ctx, view: RecapView) => {
+  const rows: { label: string; color: string; x: number }[][] = [[]];
+  let x = PAD;
+  ctx.font = `400 22px ${FONT}`;
+  for (const item of view.legend) {
+    const label = `${item.label} ${item.count}`;
+    const width = 26 + ctx.measureText(label).width;
+    if (x > PAD && x + width > POSTER_WIDTH - PAD) { rows.push([]); x = PAD; }
+    rows[rows.length - 1]!.push({ label, color: item.color, x });
+    x += width + 26;
+  }
+  return rows;
+};
+
 const drawYear = (ctx: Ctx, view: RecapView, top: number) => {
   const pitch = INNER / 54;
   const size = pitch - 3.4;
@@ -61,20 +77,14 @@ const drawYear = (ctx: Ctx, view: RecapView, top: number) => {
     ctx.roundRect(PAD + cell.week * pitch, top + cell.weekday * pitch, size, size, 3);
     ctx.fill();
   }
-  /* 图例一行排完；排不下就收掉次数少的那几种。 */
-  const y = top + pitch * 7 + 30;
-  let x = PAD;
-  for (const item of view.legend) {
-    ctx.font = `400 22px ${FONT}`;
-    const label = `${item.label} ${item.count}`;
-    const width = 26 + ctx.measureText(label).width + 26;
-    if (x + width - 26 > POSTER_WIDTH - PAD) break;
-    ctx.fillStyle = item.color;
-    ctx.beginPath(); ctx.roundRect(x, y - 16, 16, 16, 4); ctx.fill();
-    text(ctx, label, x + 26, y, 22, { color: MUTED });
-    x += width;
-  }
-  return pitch * 7 + 44;
+  legendRows(ctx, view).forEach((row, index) => {
+    const y = top + pitch * 7 + 30 + index * LEGEND_ROW;
+    for (const item of row) {
+      ctx.fillStyle = item.color;
+      ctx.beginPath(); ctx.roundRect(item.x, y - 16, 16, 16, 4); ctx.fill();
+      text(ctx, item.label, item.x + 26, y, 22, { color: MUTED });
+    }
+  });
 };
 
 export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTMLImageElement | null) => {
@@ -110,7 +120,7 @@ export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTM
   }
   if (view.totals.length) {
     blocks.push({ height: 98, draw: (top) => drawStats(ctx, view.totals, top, 60) });
-    blocks.push({ height: 168, draw: (top) => { drawYear(ctx, view, top); } });
+    blocks.push({ height: 168 + (legendRows(ctx, view).length - 1) * LEGEND_ROW, draw: (top) => { drawYear(ctx, view, top); } });
   }
   if (view.records.length) {
     const rows = view.records.slice(0, 4);
@@ -127,7 +137,7 @@ export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTM
     const { part } = view;
     blocks.push({ height: 86, draw: (top) => {
       text(ctx, part.title, PAD, top + 40, 44, { weight: 800, color: ACCENT });
-      text(ctx, part.line, PAD, top + 80, 26, { color: MUTED });
+      text(ctx, part.lines.join(' · '), PAD, top + 80, 26, { color: MUTED });
     } });
   }
   const from = 158;
