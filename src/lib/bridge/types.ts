@@ -590,6 +590,19 @@ export interface BridgeBackend {
   /** 本机删掉同步来的一次称重（重新同步也不会回来）。 */
   bodyWeighInHide(timestamp: string): Promise<number>;
   bodyWeighInRestore(timestamp: string): Promise<number>;
+  /** 记一餐：一天的条目与合计、存 / 改 / 删 / 撤销、常用、照片、条码查询、交给 AI。见 core `storage::food_local`。 */
+  foodDay(date: string): Promise<import('../../types/food').FoodDay>;
+  foodSave(entries: import('../../types/food').FoodEntryInput[], photo: import('../../types/food').FoodPhotoInput | null): Promise<import('../../types/food').FoodSaved>;
+  foodUpdate(id: number, entry: import('../../types/food').FoodEntryInput): Promise<boolean>;
+  foodDelete(id: number): Promise<boolean>;
+  foodUndoBatch(batchId: number): Promise<boolean>;
+  foodSetHidden(date: string, key: string, hidden: boolean): Promise<boolean>;
+  foodQuickList(): Promise<import('../../types/food').FoodQuickList>;
+  foodFavoriteSave(profile: import('../../types/food').FoodProfile): Promise<number>;
+  foodFavoriteDelete(id: number): Promise<boolean>;
+  foodPhoto(id: string, review?: boolean): Promise<import('../../types/food').FoodPhotoData | null>;
+  foodBarcodeLookup(barcode: string): Promise<import('../../types/food').FoodProduct>;
+  foodHandoffCopy(prompt: string, image: { review?: string; photoId?: string }): Promise<void>;
   /** 相册视图：按本地月份汇总的运动 / 睡眠，最新的月份在前。 */
   getWorkoutMonths(): Promise<import('../../types/album').WorkoutMonth[]>;
   getSleepMonths(): Promise<import('../../types/album').SleepMonth[]>;
