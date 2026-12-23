@@ -5,6 +5,7 @@
  * 点它就地弹出浮层改这一晚（点一下就存，和首页打卡、今日一问是同一份），不进详情页。
  */
 import { computed, ref } from 'vue';
+import { isWebMode } from '../../lib/webMode';
 import GlassPopover from '../GlassPopover.vue';
 import BedtimeIcon from './BedtimeIcon.vue';
 import MoodFace from './MoodFace.vue';
@@ -21,6 +22,7 @@ const button = ref<HTMLElement | null>(null);
 const open = ref(false);
 const titleId = `night-journal-${props.date}`;
 
+const web = isWebMode();
 const blank = computed(() => isBlank(entry.value));
 
 const show = (event: Event) => { event.preventDefault(); event.stopPropagation(); void load(); open.value = true; };
@@ -28,7 +30,7 @@ const show = (event: Event) => { event.preventDefault(); event.stopPropagation()
 
 <template>
   <button
-    ref="button" type="button" :class="['journal-mark', { blank }]" :aria-label="blank ? t.markAdd : t.markEdit" :title="blank ? t.markAdd : t.markEdit"
+    v-if="!(web && blank)" ref="button" type="button" :disabled="web" :class="['journal-mark', { blank }]" :aria-label="blank ? t.markAdd : t.markEdit" :title="blank ? t.markAdd : t.markEdit"
     :aria-expanded="open" @click="show" @pointerdown.stop @keydown.enter.stop @keydown.space.stop
   >
     <template v-if="blank"><span aria-hidden="true" class="nm-plus">+</span></template>

@@ -11,5 +11,5 @@ declare global {
 export const isWebMode = (): boolean => typeof window !== 'undefined' && window.__ZB_WEB__ === true;
 
 /** 网页版目前接好的页面；别的路由先不让进，免得进去只看到一屏报错。 */
-const READY_ROUTES = [/^\/$/];
+const READY_ROUTES = [/^\/$/, /^\/sleep(\/[^/]+)?$/];
 export const webRouteReady = (path: string): boolean => READY_ROUTES.some((route) => route.test(path));

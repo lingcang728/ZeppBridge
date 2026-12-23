@@ -11,6 +11,7 @@ import EmptyState from '../components/EmptyState.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
+import { isWebMode } from '../lib/webMode';
 import { usePagedRecords } from '../composables/usePagedRecords';
 import { useGradualRows } from '../composables/useGradualRows';
 import { formatDate, formatDuration, formatTime } from '../lib/format';
@@ -196,7 +197,7 @@ useSectionTour('sleep');
 <template>
   <section class="page list-page" aria-labelledby="sleep-list-title">
     <PageHeader title-id="sleep-list-title" :title="t.title">
-      <button v-if="hiddenNaps.items.length" ref="hiddenButton" type="button" class="pill-button quiet" @click="hiddenOpen = true">{{ h.hidden }} {{ hiddenNaps.items.length }}</button>
+      <button v-if="!isWebMode() && hiddenNaps.items.length" ref="hiddenButton" type="button" class="pill-button quiet" @click="hiddenOpen = true">{{ h.hidden }} {{ hiddenNaps.items.length }}</button>
     </PageHeader>
     <HiddenNapsDialog v-if="hiddenOpen && hiddenNaps.items.length" :items="hiddenNaps.items" :busy="hiddenNaps.busy" :error="hiddenNaps.error" :origin="hiddenButton" @close="hiddenOpen = false" @restore="restoreNap" />
 

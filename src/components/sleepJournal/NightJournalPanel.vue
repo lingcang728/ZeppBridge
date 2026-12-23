@@ -6,6 +6,7 @@
  */
 import ObjectArt from '../art/ObjectArt.vue';
 import { computed, ref, watch } from 'vue';
+import { isWebMode } from '../../lib/webMode';
 import GlassPopover from '../GlassPopover.vue';
 import BedtimeIcon from './BedtimeIcon.vue';
 import MoodFace from './MoodFace.vue';
@@ -39,6 +40,7 @@ const titleId = `night-panel-${props.date}`;
 
 watch(() => [props.date, props.journal] as const, ([, on]) => { if (on) void load(); }, { immediate: true });
 
+const web = isWebMode();
 const blank = computed(() => isBlank(entry.value));
 const moodName = computed(() => {
   const look = mood.value ? MOOD_BY_CODE.get(mood.value) : undefined;
@@ -56,7 +58,7 @@ const tagList = computed(() => tags.value.map((code) => TAG_BY_CODE.get(code)!).
       <span class="np-end"><b>{{ awake }}</b></span>
     </p>
     <button
-      v-if="journal" ref="button" type="button" :class="['np-journal', { blank }]" :aria-label="blank ? t.markAdd : t.markEdit"
+      v-if="journal && !(web && blank)" ref="button" type="button" :disabled="web" :class="['np-journal', { blank }]" :aria-label="blank ? t.markAdd : t.markEdit"
       :aria-expanded="open" @click="show"
     >
       <template v-if="blank"><span class="np-plus" aria-hidden="true">+</span><span>{{ t.markAdd }}</span></template>

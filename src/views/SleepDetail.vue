@@ -28,6 +28,7 @@ import { useLoadingAfterMotion } from '../composables/useFirstLoad';
 import { useDevices } from '../composables/useDevices';
 import { dataProviderLabel, dataScopeLabel } from '../lib/labels';
 import { isTauri, toUserMessage } from '../composables/useTauriApi';
+import { isWebMode } from '../lib/webMode';
 import { formatDate, formatDateTime, formatDuration, formatTimeWithPeriod, isFiniteNumber } from '../lib/format';
 import { backend } from '../lib/bridge';
 import { groupNaps } from '../lib/sleepNaps';
@@ -139,7 +140,9 @@ const h = useMessages(hiddenNapsMessages);
 const router = useRouter();
 const hiddenNaps = reactive(useHiddenNaps());
 const hiddenHere = computed(() => hiddenNaps.items.filter((item) => item.sleepId === sleepId.value && item.napStart));
-const canHide = computed(() => isTauri() && !!session.value);
+/* 网页版只读：不给隐藏、恢复和「问 AI」。 */
+const web = isWebMode();
+const canHide = computed(() => isTauri() && !web && !!session.value);
 const isShortSleep = computed(() => !!session.value && session.value.duration_minutes <= 240);
 /** 正在离开：这一条已经不在了，不再重读成「没找到」。 */
 let leaving = false;
@@ -400,7 +403,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
                 <h3>{{ st.nadirPopWhyHead }}</h3>
                 <p>{{ nadirAlert.why }}</p>
               </section>
-              <button type="button" class="nadir-pop-ask" data-pop-item @click="askNadir">
+              <button v-if="!web" type="button" class="nadir-pop-ask" data-pop-item @click="askNadir">
                 <Icon name="spark" :size="15" />
                 <span>{{ st.nadirAskCta }}</span>
                 <Icon name="arrow-right" :size="15" />
@@ -429,7 +432,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
             <h2>{{ t.napsTitle }}</h2>
             <div class="stage-actions">
               <p>{{ formatTimeWithPeriod(nap.start) }} – {{ formatTimeWithPeriod(nap.end) }} · {{ t.napAsleep(formatDuration(nap.asleepMinutes)) }}</p>
-              <button class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hiddenNaps.set(sleepId, nap.start, true)">{{ h.hide }}</button>
+              <button v-if="!web" class="pill-button quiet" type="button" :title="h.hideHint" :disabled="hiddenNaps.busy" @click="hiddenNaps.set(sleepId, nap.start, true)">{{ h.hide }}</button>
             </div>
           </div>
           <StageBar :stages="nap.stages" :slices="nap.slices" :range-start="nap.start" :range-end="nap.end" />
@@ -437,7 +440,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
         <div v-for="item in hiddenHere" :key="item.napStart ?? ''" class="nap-hidden">
           <span>{{ h.hidden }}</span>
           <span class="nap-hidden-time">{{ formatTimeWithPeriod(item.startTime) }} – {{ formatTimeWithPeriod(item.endTime) }}</span>
-          <button class="pill-button quiet" type="button" :disabled="hiddenNaps.busy" @click="hiddenNaps.set(item.sleepId, item.napStart, false)">{{ h.restore }}</button>
+          <button v-if="!web" class="pill-button quiet" type="button" :disabled="hiddenNaps.busy" @click="hiddenNaps.set(item.sleepId, item.napStart, false)">{{ h.restore }}</button>
         </div>
       </section>
 
