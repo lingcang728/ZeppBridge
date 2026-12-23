@@ -12,6 +12,7 @@
 import { reactive, ref } from 'vue';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
 import { demoIpcActive, invoke, listen } from '../lib/bridge/ipc';
+import { isWebMode } from '../lib/webMode';
 import { toUserMessage } from '../lib/bridge';
 import { pendingUpdateNotice, rememberUpdate, restoreUpdateNotice } from './updateNotice';
 
@@ -52,7 +53,7 @@ export const updateState = reactive<UpdateUiState>({ ...initial(), currentVersio
 export const downloadRatio = (view: Pick<UpdateView, 'downloaded' | 'total'>): number | null =>
   view.total && view.total > 0 ? Math.min(1, Math.max(0, view.downloaded / view.total)) : null;
 
-const isDesktopRuntime = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && !demoIpcActive();
+const isDesktopRuntime = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && !demoIpcActive() && !isWebMode();
 
 /** 浏览器里的演示（引导沙盒不算：那里跑的是真应用）：版本照写，查更新总是「已是最新」。 */
 const webDemo = () => typeof window !== 'undefined'

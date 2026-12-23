@@ -37,6 +37,7 @@ import { useRevisionReload } from '../composables/useRevisionReload';
 import { useBoardBalance } from '../composables/useBoardBalance';
 import { today as currentToday } from '../lib/currentDay';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
+import { isWebMode } from '../lib/webMode';
 import { createLoadSeq } from '../lib/loadSeq';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { indexSeries, latestValue } from '../lib/metricSeries';
@@ -51,6 +52,8 @@ import { trainingLoadTierText } from '../lib/trainingLoadTier';
 import { pickLatestMainSleep } from '../lib/sleepMain';
 import type { HealthOverview, HeartRatePoint, MetricSeries, MetricSeriesPoint, SleepSession, Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
+
+const web = isWebMode();
 
 const messages = defineMessages(
   {
@@ -434,7 +437,8 @@ useSectionTour('home');
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
 
     <!-- 年度回顾只在年底年初出现，横在两列上面：放进哪一列都会把那一列整体顶歪。 -->
-    <RecapInvite v-if="hasRecords" />
+    <!-- 网页版还没有这一页。 -->
+    <RecapInvite v-if="hasRecords && !web" />
     <!-- 中间是两列三排：左边「今天」，右边「长期」，中间一条分割线，同一排左右一样高。两列下面是占一整行的最近记录。
          窄窗口放不下两列，换成一次看一列，用上面这条滑块切换。 -->
     <SegmentTrack v-model="boardSide" class="board-switch" :items="sideItems" :aria-label="t.sideAria" fill />
@@ -442,12 +446,15 @@ useSectionTour('home');
       <section ref="todayColumn" class="board-column is-today" aria-labelledby="today-title">
         <header class="board-head">
           <h2 id="today-title">{{ t.todayTitle }}</h2>
-          <AskUndo />
+          <AskUndo v-if="!web" />
         </header>
         <!-- 今日一问，有提醒时提醒叠在它上面；收起来就剩一条，还在原处。 -->
-        <SuggestChip />
-        <AskStack data-row="1" data-elastic />
-        <TodayJournalCard data-row="1" data-elastic />
+        <!-- 这几张要写库，或者要交给 AI：网页版里没有地方接，整组先不出；右边的身体年龄同理（出生年月在桌面应用里填）。 -->
+        <template v-if="!web">
+          <SuggestChip />
+          <AskStack data-row="1" data-elastic />
+          <TodayJournalCard data-row="1" data-elastic />
+        </template>
         <PinnedMetrics data-row="2" data-elastic />
         <Transition name="skeleton-out" @before-leave="holdInPlace">
           <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria"><SkeletonBlock height="360px" /></div>
@@ -463,8 +470,8 @@ useSectionTour('home');
       </section>
       <i class="board-rule" aria-hidden="true" />
       <section ref="longColumn" class="board-column is-long" aria-labelledby="long-title">
-        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip v-if="hasRecords" /></span></header>
-        <BodyAgeCard data-row="1" data-elastic />
+        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip v-if="hasRecords && !web" /></span></header>
+        <BodyAgeCard v-if="!web" data-row="1" data-elastic />
         <StatusEntryCard data-row="2" data-elastic stretch :to="bodyEntry.to" tone="body" :aria-label="bodyEntry.aria" :title="t.bodyTitle"
           :facts="bodyEntry.facts" :caption="bodyEntry.caption" />
         <StatusEntryCard data-row="2" data-elastic stretch :to="trainingEntry.to" tone="training" :aria-label="trainingEntry.aria" :title="t.trainingTitle"

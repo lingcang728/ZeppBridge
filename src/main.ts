@@ -10,6 +10,7 @@ import { initializeTheme } from "./composables/useTheme";
 import { initializeEffects } from "./composables/useEffects";
 import { useUiScale } from "./composables/useUiScale";
 import { isLandingMode } from "./lib/landingMode";
+import { isWebMode } from "./lib/webMode";
 import { applyLandingTheme } from "./views/landing/theme";
 import { prepareUpdateNotice } from "./services/updateNotice";
 import "./styles/fonts.css";
@@ -61,12 +62,15 @@ const mountOnce = () => {
 const framed = demo && !tourSandbox && !('__TAURI_INTERNALS__' in window) && window.top === window && window.innerWidth < 1240;
 if (framed) void import("./demo/zoomFrame").then((module) => module.mountZoomFrame());
 // 演示模式要先装好假运行时（动态 import 的 chunk），再定主题 / 语言，最后才能挂载；兜底时间也放宽。
+// 网页版同理：运行时没装上就挂载，页面会以为自己没有后端。
 const ready = demo && !framed
   ? import("./demo/runtime")
     .then((module) => module.installDemoRuntime())
     .then(() => import("./demo/bootstrap"))
     .then((module) => module.prepareDemoAppearance())
-  : Promise.resolve();
+  : isWebMode()
+    ? import("./web/runtime").then((module) => module.installWebRuntime())
+    : Promise.resolve();
 if (framed) {
   // 框里那一份自己挂载。
 } else if (tourSandbox) {
@@ -77,7 +81,7 @@ if (framed) {
   }, abandonSandbox);
 } else {
   void ready.then(() => initializeLocale()).then(mountOnce, mountOnce);
-  window.setTimeout(mountOnce, demo ? 6000 : 800);
+  window.setTimeout(mountOnce, demo || isWebMode() ? 6000 : 800);
 }
 
 /* 窗口真的看不见（最小化 / 被完全挡住）时给 <html> 挂一个类，material.css 据此暂停动画。

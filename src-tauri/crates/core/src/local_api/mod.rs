@@ -24,11 +24,13 @@ mod headless;
 mod http;
 mod limit;
 mod v1;
+mod web;
 
 pub use headless::*;
 pub use http::*;
 pub use limit::{RateLimiter, Verdict};
 pub use v1::*;
+pub use web::*;
 
 pub const LOCAL_API_ADDRESS: &str = "127.0.0.1:43921";
 

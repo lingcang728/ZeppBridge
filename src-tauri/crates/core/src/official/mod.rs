@@ -14,6 +14,7 @@ pub mod fetch;
 mod store;
 
 pub use client::{ClaimOutcome, OfficialClient, OfficialProfile, RefreshOutcome};
+pub(crate) use store::META_FILE as OFFICIAL_META_FILE;
 pub use store::{current_generation, invalidate_pending_logins, OfficialMeta, OfficialStore};
 
 use crate::models::{error::Result, ZeppBridgeError};

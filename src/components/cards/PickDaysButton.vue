@@ -5,6 +5,7 @@
  * 范围跟着页面的 7 天 / 1 个月 / 6 个月走，牌桌上还能再换。挑中的牌飞进右下角的收集箱。
  */
 import { computed, defineAsyncComponent, ref, shallowRef } from 'vue';
+import { isWebMode } from '../../lib/webMode';
 import Icon from '../Icon.vue';
 import { useCardsText } from './cards.i18n';
 import { useCardCollection } from '../../composables/useCardCollection';
@@ -36,7 +37,8 @@ const open = ref(false);
 const origin = shallowRef<DOMRect | null>(null);
 const button = ref<HTMLElement | null>(null);
 const table = ref<{ reopen: () => void; isClosing: () => boolean } | null>(null);
-const key = computed(() => (props.category ? `cat:${props.category}` : props.metric ?? ''));
+/* 挑出来的牌是交给 AI 的：网页版不出。 */
+const key = computed(() => (isWebMode() ? '' : props.category ? `cat:${props.category}` : props.metric ?? ''));
 const pickedHere = computed(() => (key.value ? box.picks.value.filter((pick) => pick.key === key.value).length : 0));
 const source = computed<DeckSource>(() => (props.category
   ? categorySource({ category: props.category, label: props.label, tint: props.tint, format: props.format, unit: props.unit })

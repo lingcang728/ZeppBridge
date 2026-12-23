@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-const META_FILE: &str = "official.json";
+pub(crate) const META_FILE: &str = "official.json";
 
 /*
  * 官方账号状态的提交协调（代码审查 R05）。
