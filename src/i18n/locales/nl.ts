@@ -1826,6 +1826,7 @@ export default {
       copied: 'Gekopieerd',
       copy: 'Afbeelding kopiëren',
       copyFailed: 'Kopiëren is mislukt. Probeer de afbeelding op te slaan.',
+      recordedLine: (n: string) => `${n} Dagen bijgehouden`,
       dataDays: 'Dagen bijgehouden',
       deck: 'Jaaroverzicht. Veeg opzij om een kaart te kiezen en klik om deze om te draaien',
       dismiss: 'Als capsule naast de titel zetten',
@@ -1862,6 +1863,7 @@ export default {
       tracks: (n: string) => `${n} GPS-tracks`,
       trait: { allround: 'veelzijdig', climb: 'klimmer', focus: 'specialist', long: 'langeafstandstype', streak: 'doorzetter', weekend: 'weekendstrijder' },
       weekendLine: (share: string) => `${share} van je actieve dagen viel in het weekend`,
+      workoutUnit: 'trainingen',
       workouts: 'trainingen',
     },
     'components/sleep/sleepVersions': {

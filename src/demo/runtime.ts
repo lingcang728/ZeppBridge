@@ -20,6 +20,7 @@ import { demoCapabilities, demoDevices, demoLedger, demoLocalApi, demoOverview, 
 import { connectData, connectStatus, demoConnect } from './connect';
 import { at, dayKey, iso } from './rng';
 import { hostPost } from './host';
+import { recapYear } from '../lib/recap/season';
 import { demoText } from './texts';
 import { demoCloudSummary, demoHeartRateRecovery, demoSwimSummary, demoZeppNotes } from './sports';
 import { demoCourseHistory } from './intervals';
@@ -149,6 +150,8 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
 
   const openUrl = (url: unknown) => {
     hostPost('open-url', { url: String(url ?? '') });
+    // 单独打开的演示没有外层替它开链接。
+    if (window.parent === window) window.open(String(url ?? ''), '_blank', 'noopener');
     if (/chatgpt|claude|kimi|gemini|deepseek|qwen/i.test(String(url))) window.dispatchEvent(new Event('demo-handoff'));
     return null;
   };
@@ -370,6 +373,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       window.localStorage.setItem('zeppbridge-overview-pins', JSON.stringify(['resting_hr', 'hrv_rmssd', 'sleep_score', 'steps']));
     }
     /* 身体年龄当作以前揭晓过：概览直接有数字。 */
+    if (!window.localStorage.getItem('zeppbridge.recap.kept')) window.localStorage.setItem('zeppbridge.recap.kept', JSON.stringify([recapYear(dayKey(new Date()))]));
     if (!window.localStorage.getItem('zeppbridge-body-age-played')) window.localStorage.setItem('zeppbridge-body-age-played', 'demo');
   } catch { /* 存不了就让访客自己固定 */ }
 

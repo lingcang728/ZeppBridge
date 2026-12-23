@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busiestWindow } from '../view';
+import { activeSpan, busiestWindow } from '../view';
 import { longestStreak } from '../trait';
 import { recapSeason, recapYear } from '../season';
 import { cellCentre, coarseLand, litCells } from '../landDots';
@@ -12,6 +12,12 @@ describe('年度回顾', () => {
     expect(busiestWindow(hours({ 5: 9 }))).toBeNull();
     expect(busiestWindow(hours({ 5: 6, 6: 2, 18: 2 }))).toEqual({ from: 5, to: 7, share: 0.8, part: 'dawn' });
     expect(busiestWindow(hours({ 23: 6, 0: 6, 12: 3 }))).toMatchObject({ from: 23, to: 1, part: 'midnight' });
+  });
+
+  it('时段图只画有运动的那一段：至少 8 小时，半夜运动的才跨午夜画，偶尔一次不算', () => {
+    expect(activeSpan(hours({ 7: 60, 20: 39, 3: 1 }))).toEqual({ from: 7, length: 14 });
+    expect(activeSpan(hours({ 23: 5, 0: 5 }))).toEqual({ from: 20, length: 8 });
+    expect(activeSpan(Array(24).fill(1))).toEqual({ from: 0, length: 23 });
   });
 
   it('连续天数跨月不断，跨夏令时也不断', () => {

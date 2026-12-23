@@ -27,19 +27,22 @@ const utcDay = (date: string) => {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 };
 
-/** 连着有运动的最长天数。 */
-export const longestStreak = (dates: readonly string[]) => {
-  let best = 0;
+/** 连着有运动的最长一段：几天、从哪天到哪天。一样长取靠前的。 */
+export const longestRun = (dates: readonly string[]) => {
+  const best = { days: 0, from: '', to: '' };
   let run = 0;
+  let from = '';
   let last = Number.NaN;
   for (const date of dates) {
     const index = utcDay(date);
-    run = index === last + 1 ? run + 1 : 1;
+    if (index === last + 1) run += 1;
+    else { run = 1; from = date; }
     last = index;
-    best = Math.max(best, run);
+    if (run > best.days) Object.assign(best, { days: run, from, to: date });
   }
   return best;
 };
+export const longestStreak = (dates: readonly string[]) => longestRun(dates).days;
 
 /** 1970-01-01 是周四。 */
 const isWeekend = (date: string) => [2, 3].includes(((utcDay(date) % 7) + 7) % 7);

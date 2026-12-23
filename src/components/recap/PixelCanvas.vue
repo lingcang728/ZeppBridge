@@ -12,7 +12,9 @@ const props = withDefaults(defineProps<{
   /** null = 不放点亮；false = 还没点亮（留着淡底）；true = 点亮。 */
   play?: boolean | null;
   ms?: number;
-}>(), { play: null, ms: 1000 });
+  /** 等多久再开始点亮（毫秒）。 */
+  delay?: number;
+}>(), { play: null, ms: 1000, delay: 0 });
 const emit = defineEmits<{ /** 点亮放完了；不用放的话一挂上就算放完。 */ done: [] }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 let lit = props.play === null || lessMotion() ? 1 : 0;
@@ -36,7 +38,7 @@ const paint = () => {
 };
 const light = () => {
   if (lit >= 1) return;
-  const from = performance.now();
+  const from = performance.now() + paced(props.delay);
   const span = Math.max(1, paced(props.ms));
   const step = (now: number) => {
     lit = Math.min(1, Math.max(0, (now - from) / span));

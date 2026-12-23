@@ -49,6 +49,21 @@ const SKIP_FILES = [
  */
 const ALLOWED = [
   {
+    file: 'lib/recap/shareTargets.ts',
+    text: "name: '微信'",
+    why: 'Brand names of Chinese platforms (WeChat, Xiaohongshu, Weibo); these share targets are only offered when the UI language is zh.',
+  },
+  {
+    file: 'lib/recap/shareTargets.ts',
+    text: "name: '小红书'",
+    why: 'Brand names of Chinese platforms (WeChat, Xiaohongshu, Weibo); these share targets are only offered when the UI language is zh.',
+  },
+  {
+    file: 'lib/recap/shareTargets.ts',
+    text: "name: '微博'",
+    why: 'Brand names of Chinese platforms (WeChat, Xiaohongshu, Weibo); these share targets are only offered when the UI language is zh.',
+  },
+  {
     file: 'lib/format.ts',
     text: "[5, '凌晨']",
     why: 'Chinese-only clock wording (dawn / morning / evening periods); chineseClock() runs only when the UI language is zh or zh-TW, whose period words are written the same.',

@@ -41,6 +41,7 @@ export const PORTABLE_KEYS = [
   'zeppbridge.plan.templates.v1',
   'zeppbridge.plan.thresholds.v1',
   'zeppbridge.recap.dismissed',
+  'zeppbridge.recap.kept',
   'zeppbridge.tour.firstLaunch',
   'zeppbridge.tour.letterPill',
   'zeppbridge.tour.seen',

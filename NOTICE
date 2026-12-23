@@ -23,6 +23,10 @@ Copyright (c) 2022 ELABBASSI Hicham, licensed under the MIT License.
 A copy of its licence ships at
 src/lib/anatomy/LICENSE-react-native-body-highlighter.txt.
 
+This product includes brand icons from Simple Icons
+(https://github.com/simple-icons/simple-icons), released under CC0 1.0.
+The brands remain trademarks of their respective owners.
+
 This product can look up packaged foods by barcode in Open Food Facts
 (https://world.openfoodfacts.org), on the user's request only. It contains
 information from Open Food Facts, which is made available here under the

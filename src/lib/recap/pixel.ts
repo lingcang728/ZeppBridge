@@ -4,7 +4,7 @@ import { CELL_DOTS, cellCentre, coarseLand, fineLand, LAND_COLUMNS, LAND_ROWS, l
 import type { Camera } from './mapCamera';
 import { BITMAP_SIZE, BITMAPS, DIGITS, type BitmapName } from './bitmaps';
 import type { RecapCell } from '../../types/recap';
-import type { DayPart } from './view';
+import type { DayCell, DayPart } from './view';
 
 type Ctx = CanvasRenderingContext2D;
 export interface BitmapInk { '#': string; o: string; '+': string }
@@ -14,6 +14,10 @@ const UNLIT = 0.16;
 /** 每格固定的先后（0–1），看着是随机的，每次都一样。 */
 const jitter = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 const level = (at: number, lit: number) => (lit >= 1 ? 1 : UNLIT + (1 - UNLIT) * Math.min(1, Math.max(0, (lit * 1.25 - at) / 0.25)));
+
+/** 从左到右扫过去的点亮：`at` 是横向的位置（0–1），带一点固定的先后错落。没扫到是 0。 */
+export const sweep = (at: number, x: number, y: number, lit: number) => (lit >= 1 ? 1 : Math.min(1, Math.max(0, (lit * 1.2 - at * 0.8 - jitter(x, y) * 0.2) / 0.2)));
+export const CALENDAR = { width: 354, height: 124 };
 
 export const figureFits = (value: string) => [...value].every((char) => /\s/.test(char) || char in DIGITS);
 const glyphOf = (char: string) => DIGITS[/\s/.test(char) ? ' ' : char] ?? DIGITS[' ']!;
@@ -52,17 +56,105 @@ export const drawFigure = (ctx: Ctx, value: string, x: number, y: number, cell: 
   ctx.restore();
 };
 
-/** 一格一格的图案，左上角在 (x, y)。 */
-export const drawBitmap = (ctx: Ctx, name: BitmapName, x: number, y: number, cell: number, ink: BitmapInk, lit = 1) => {
+/** 一格一格的图案，左上角在 (x, y)；从上往下点亮，`across` 改成从左往右。 */
+export const drawBitmap = (ctx: Ctx, name: BitmapName, x: number, y: number, cell: number, ink: BitmapInk, lit = 1, across = false) => {
   const gap = Math.max(0.6, cell * 0.12);
   ctx.save();
   BITMAPS[name].forEach((row, gy) => [...row].forEach((bit, gx) => {
     if (bit === '.') return;
-    ctx.globalAlpha = level(gy / BITMAP_SIZE * 0.6 + jitter(gx, gy) * 0.4, lit);
+    ctx.globalAlpha = level(across ? gx / BITMAP_SIZE * 0.85 + jitter(gx, gy) * 0.15 : gy / BITMAP_SIZE * 0.6 + jitter(gx, gy) * 0.4, lit);
     ctx.fillStyle = ink[bit as keyof BitmapInk];
     ctx.fillRect(x + gx * cell + gap / 2, y + gy * cell + gap / 2, cell - gap, cell - gap);
   }));
   ctx.restore();
+};
+
+const LAMP = '#ffc53d';
+/** 灯管通电：闪两下再稳住。 */
+const lampAt = (p: number) => {
+  if (p <= 0) return 0;
+  if (p < 0.14) return 0.7;
+  if (p < 0.28) return 0.12;
+  if (p < 0.4) return 0.85;
+  if (p < 0.5) return 0.35;
+  return 1;
+};
+/** 全年格子：一行一个月、一格一天，整块缩放着居左放进 `width × height`。空格子一直在，有运动的从左到右点亮。 */
+export const drawCalendar = (ctx: Ctx, cells: readonly DayCell[], months: readonly string[], width: number, height: number, options: { ink: string; font: string; lit?: number; streak?: { from: string; to: string } | null }) => {
+  const { ink, font, streak = null } = options;
+  const whole = options.lit ?? 1;
+  /* 有连续的那一段时分三步：先整片点亮；再整片暗下去；然后那一整条像灯管一样闪两下、通电亮起来，别的停在暗处衬着它。 */
+  const lit = streak ? Math.min(1, whole / 0.58) : whole;
+  const dim = streak ? 1 - 0.62 * Math.min(1, Math.max(0, (whole - 0.6) / 0.12)) : 1;
+  const power = streak ? lampAt((whole - 0.76) / 0.24) : 0;
+  const inRun = (cell: DayCell) => !!streak && cell.date >= streak.from && cell.date <= streak.to;
+  const scale = Math.min(width / CALENDAR.width, height / CALENDAR.height);
+  ctx.save();
+  ctx.translate(0, (height - CALENDAR.height * scale) / 2);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = ink;
+  ctx.font = `400 8px ${font}`;
+  ctx.globalAlpha = 0.66;
+  months.forEach((month, index) => ctx.fillText(month, 0, index * 10.4 + 7.4));
+  /* 灯光垫在格子底下：格子之间的缝也亮着，才是「一整条」。跨月的一段一行一条。 */
+  if (streak && power) {
+    ctx.save();
+    ctx.globalAlpha = power;
+    ctx.fillStyle = LAMP;
+    ctx.shadowColor = LAMP;
+    ctx.shadowBlur = 9 * scale * (ctx.getTransform().a / scale);
+    for (let month = 0; month < 12; month += 1) {
+      const row = cells.filter((cell) => cell.month === month && inRun(cell));
+      if (row.length) for (let pass = 0; pass < 2; pass += 1) ctx.fillRect(44 + (row[0]!.day - 1) * 10 - 1, month * 10.4 - 1, row.length * 10 + 0.4, 10.4);
+    }
+    ctx.restore();
+  }
+  for (const cell of cells) {
+    const x = 44 + (cell.day - 1) * 10;
+    const y = cell.month * 10.4;
+    const lamp = inRun(cell) ? power : 0;
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = (cell.future ? 0.05 : 0.12) * (1 - lamp);
+    ctx.fillRect(x, y, 8.4, 8.4);
+    const shade = cell.color ? sweep((cell.day - 1) / 30, cell.month, cell.day, lit) : 0;
+    if (!cell.color || !shade) continue;
+    ctx.fillStyle = cell.color;
+    ctx.globalAlpha = shade * (dim + (1 - dim) * lamp);
+    ctx.fillRect(x, y, 8.4, 8.4);
+  }
+  ctx.restore();
+};
+
+/** 盖在数字上的一层像素块，从左到右一块块缩掉，露出底下的数。 */
+export const drawVeil = (ctx: Ctx, width: number, height: number, color: string, lit: number) => {
+  if (lit >= 1) return;
+  const rows = 5;
+  const cell = height / rows;
+  const columns = Math.ceil(width / cell);
+  for (let y = 0; y < rows; y += 1) for (let x = 0; x < columns; x += 1) {
+    const left = 1 - sweep(x / columns, x, y, lit);
+    if (!left) continue;
+    const size = cell * left + (left === 1 ? 0.6 : 0);
+    ctx.fillStyle = color;
+    ctx.fillRect(x * cell + (cell - size) / 2, y * cell + (cell - size) / 2, size, size);
+    // 每块深浅差一点点，看得出是一格一格的。
+    ctx.fillStyle = `rgba(255, 255, 255, ${(jitter(x + 3, y) * 0.16).toFixed(3)})`;
+    ctx.fillRect(x * cell + (cell - size) / 2, y * cell + (cell - size) / 2, size, size);
+  }
+};
+
+/** 亮相那一下：一圈方块从正中弹出去，越远越小，放完什么都不剩。 */
+export const drawBurst = (ctx: Ctx, width: number, height: number, tones: readonly string[], lit: number) => {
+  if (lit <= 0 || lit >= 1) return;
+  const out = 1 - (1 - lit) ** 3;
+  const count = 22;
+  for (let n = 0; n < count; n += 1) {
+    const angle = (n + jitter(n, 1) * 0.6) / count * Math.PI * 2;
+    const reach = (0.3 + jitter(n, 2) * 0.2) * out + 0.1;
+    const size = height * (0.05 + jitter(n, 3) * 0.045) * (1 - lit ** 2);
+    ctx.fillStyle = tones[n % tones.length]!;
+    ctx.fillRect(width / 2 + Math.cos(angle) * reach * width - size / 2, height / 2 + Math.sin(angle) * reach * height - size / 2, size, size);
+  }
 };
 
 /** 牌背：一层点阵底，正中是这张牌自己的图案，四边一圈断续的格子。 */
