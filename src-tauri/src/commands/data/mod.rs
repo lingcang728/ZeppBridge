@@ -4,7 +4,7 @@ use crate::app_state::AppState;
 
 use crate::connectors::ZeppConnector;
 
-use crate::device_catalog::{match_catalog, CatalogMatchInput, CatalogMatchStatus};
+use crate::device_catalog::{match_catalog, CatalogMatchInput};
 
 use crate::export_fit;
 
@@ -16,25 +16,22 @@ use crate::ipc_types::CleanupResult;
 
 use crate::models::{
     AiHandoffMetadata, AiHandoffResult, CapabilityOverview, DailyHeartRateExtreme,
-    DeviceCacheMetadata, DeviceMatchStatus, DeviceProfile, DeviceProfilesResult,
-    DiagnosticDeviceEvidence, DiagnosticField, DiagnosticObjectShape, DiagnosticReport,
-    DiagnosticUnknownDevice, DiagnosticWorkoutCorrection, ExportDetail, ExportResult,
-    ExportSelection, FeedbackSubmissionResult, HealthOverview, HeartRatePoint,
-    HeartRateZoneOptions, HeartRateZonePreference, MetricSeries, NightTrack, RawPayloadCompaction,
-    SleepSession, SleepStageSlice, StorageEstimate, StressPoint, TrainingBalancePoint, UserPrefs,
-    Workout, WorkoutSeries, DIAGNOSTIC_NOTE_MAX_CHARS,
+    DeviceMatchStatus, DeviceProfile, DeviceProfilesResult, DiagnosticDeviceEvidence,
+    DiagnosticField, DiagnosticObjectShape, DiagnosticReport, DiagnosticUnknownDevice,
+    DiagnosticWorkoutCorrection, ExportDetail, ExportResult, ExportSelection,
+    FeedbackSubmissionResult, HealthOverview, HeartRatePoint, HeartRateZoneOptions,
+    HeartRateZonePreference, MetricSeries, NightTrack, RawPayloadCompaction, SleepSession,
+    SleepStageSlice, StorageEstimate, StressPoint, TrainingBalancePoint, UserPrefs, Workout,
+    WorkoutSeries, DIAGNOSTIC_NOTE_MAX_CHARS,
 };
 
 use crate::storage::corrections::WorkoutCodeLabel;
-use crate::storage::device_local_state::is_hidden_device;
 
 use crate::storage::provenance::{DataHealth, IntegrityCheckResult};
 
 use crate::storage::{looks_like_firmware_version, NORMALIZER_REVISION};
 
 use chrono::{DateTime, Local, Utc};
-
-use serde::{Deserialize, Serialize};
 
 use serde_json::{Map, Value};
 
@@ -45,6 +42,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use zeppbridge_core::storage::write_lock::WritePurpose;
+use zeppbridge_core::ui::reads::{self, SleepPage, WorkoutPage};
 
 mod device_parse;
 mod device_profiles;
@@ -65,8 +63,6 @@ pub(crate) use overlays::*;
 pub(crate) use redact::*;
 pub(crate) use strength_catalog::*;
 pub(crate) use workout_fit::*;
-
-const DEVICE_CACHE_MAX_AGE_SECONDS: i64 = 24 * 60 * 60;
 
 pub(crate) const AI_HANDOFF_INLINE_LIMIT_BYTES: usize = 2 * 1024 * 1024;
 
@@ -94,35 +90,6 @@ pub async fn get_capability_overview(
     .await
 }
 
-/// 一页记录，外加本机的总条数。
-///
-/// 总数是分页的另一半：没有它，界面只能说「显示了 500 条」，说不出「共
-/// 2317 条」——而用户问的恰恰是「剩下的呢」（Reddit p6zxyo7）。
-/// 写成两个具体类型而不是一个泛型 `Page<T>`：`#[tauri::command]` 生成的
-/// 代码要对返回类型做类型推导，泛型参数在那里会退化成 never 类型，报出来的
-/// 错误（`!: Deserialize` / never type fallback）完全指不到这里。
-#[derive(Debug, Clone, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SleepPage {
-    pub items: Vec<SleepSession>,
-    /// 本机库里的总条数，不受本次分页影响。
-    pub total: i64,
-}
-
-#[derive(Debug, Clone, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WorkoutPage {
-    pub items: Vec<Workout>,
-    pub total: i64,
-}
-
-/// 单页最多几条。
-///
-/// 它是**页大小的上限**，不是「这个应用最多让你看到多少条」。以前
-/// `get_recent_*` 的 `clamp(1, 500)` 同时扮演了这两个角色：SQL 里没有
-/// `OFFSET`，所以第 501 条之后的记录在应用里根本没有入口。
-const MAX_PAGE_SIZE: usize = 500;
-
 /// Return the most recent persisted sleep sessions.
 #[tauri::command]
 pub async fn get_recent_sleep(
@@ -143,12 +110,8 @@ pub async fn get_sleep_page(
     limit: usize,
     offset: usize,
 ) -> std::result::Result<SleepPage, AppError> {
-    let limit = limit.clamp(1, MAX_PAGE_SIZE);
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        Ok(SleepPage {
-            items: db.sleep_sessions_page(limit, offset)?,
-            total: db.count_sleep_sessions()?,
-        })
+        reads::sleep_page(db, limit, offset)
     })
     .await
 }
@@ -206,12 +169,8 @@ pub async fn get_workout_page(
     limit: usize,
     offset: usize,
 ) -> std::result::Result<WorkoutPage, AppError> {
-    let limit = limit.clamp(1, MAX_PAGE_SIZE);
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        Ok(WorkoutPage {
-            items: db.workouts_page(limit, offset)?,
-            total: db.count_workouts()?,
-        })
+        reads::workout_page(db, limit, offset)
     })
     .await
 }
@@ -235,7 +194,7 @@ pub async fn get_workout_course_history(
     workout_id: String,
 ) -> std::result::Result<Vec<zeppbridge_core::workout_intervals::CourseSession>, AppError> {
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        db.course_history(&workout_id, 20)
+        db.course_history(&workout_id, reads::COURSE_SESSIONS)
     })
     .await
 }
@@ -293,15 +252,8 @@ pub async fn get_metric_baselines(
     state: tauri::State<'_, AppState>,
     metrics: Vec<String>,
 ) -> std::result::Result<Vec<zeppbridge_core::insight::anomaly::MetricBaseline>, AppError> {
-    let today = chrono::Local::now().date_naive();
-    // 用户排除的指标不参与「比平时」的比较（metric_prefs）。
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        let excluded = db.excluded_metrics()?;
-        let metrics: Vec<String> = metrics
-            .into_iter()
-            .filter(|metric| !excluded.contains(metric))
-            .collect();
-        db.metric_baselines(&metrics, today)
+        reads::metric_baselines(db, metrics)
     })
     .await
 }
@@ -366,11 +318,8 @@ pub async fn get_training_balance(
     state: tauri::State<'_, AppState>,
     days: i64,
 ) -> std::result::Result<Vec<TrainingBalancePoint>, AppError> {
-    let window = days.clamp(1, 1825);
-    let end = chrono::Local::now().date_naive();
-    let start = end - chrono::Duration::days(window - 1);
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        db.training_load_balance(start, end)
+        reads::training_balance(db, days)
     })
     .await
 }
@@ -597,12 +546,9 @@ pub async fn get_data_health(
     state: tauri::State<'_, AppState>,
     window_days: Option<i64>,
 ) -> std::result::Result<DataHealth, AppError> {
-    let database_bytes = std::fs::metadata(state.data_dir.join("zepp.db"))
-        .map(|meta| meta.len())
-        .unwrap_or(0);
-    let window_days = window_days.unwrap_or(90);
+    let data_dir = state.data_dir.clone();
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        db.data_health(window_days, database_bytes)
+        reads::data_health(db, &data_dir, window_days)
     })
     .await
 }
@@ -725,10 +671,7 @@ pub async fn get_hidden_workout_page(
     offset: usize,
 ) -> std::result::Result<WorkoutPage, AppError> {
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        Ok(WorkoutPage {
-            items: db.hidden_workouts_page(limit.clamp(1, MAX_PAGE_SIZE), offset)?,
-            total: db.count_hidden_workouts()?,
-        })
+        reads::hidden_workout_page(db, limit, offset)
     })
     .await
 }

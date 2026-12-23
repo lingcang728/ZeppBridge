@@ -2,10 +2,10 @@ use super::status::build_app_status;
 use crate::app_state::AppState;
 use crate::connectors::ZeppConnector;
 use crate::ipc_error::AppError;
-use crate::ipc_types::AppStatus;
 use crate::models::{error::ZeppBridgeError, AuthInfo};
 use chrono::{Duration, Utc};
 use serde_json::Value;
+use zeppbridge_core::ui::status::AppStatus;
 
 /// Save authentication metadata and install a ready-to-use synchronizer.
 ///
