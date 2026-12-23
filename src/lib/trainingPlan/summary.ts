@@ -46,6 +46,40 @@ export const segmentLevel = (segment: ProfileSegment, domain: HrDomain | null): 
   return INTENSITY_LEVEL[segment.intensity];
 };
 
+/** 累的程度分四档（1 最轻松），胶囊按它上色（tokens.css 的 `--effort-1..4`）。 */
+export const effortTier = (segment: ProfileSegment, domain: HrDomain | null): 1 | 2 | 3 | 4 => {
+  const level = segmentLevel(segment, domain);
+  if (level < 0.5) return 1;
+  if (level < 0.72) return 2;
+  return level < 0.85 ? 3 : 4;
+};
+
+/** 胶囊最多画这么多段：周历一格约 100px 宽，再多每段就细成一条线。 */
+const STRIP_MAX = 13;
+
+/**
+ * 胶囊要画的段。间歇组数太多时把相邻几组并成一组（每一步各自相加），
+ * 快慢交替的样子和各档的总时长都不变，只是组数少画几组。
+ */
+export const stripSegments = (segments: ProfileSegment[]): ProfileSegment[] => {
+  const single = segments.filter((segment) => segment.round === null).length;
+  const repeated = segments.length - single;
+  if (segments.length <= STRIP_MAX || !repeated) return segments;
+  const pack = Math.ceil(repeated / Math.max(2, STRIP_MAX - single));
+  const out: ProfileSegment[] = [];
+  const slots = new Map<string, ProfileSegment>();
+  for (const segment of segments) {
+    if (segment.round === null) { out.push(segment); continue; }
+    const key = `${segment.path.join('.')}@${Math.floor(segment.round / pack)}`;
+    const slot = slots.get(key);
+    if (slot) { slot.seconds += segment.seconds; continue; }
+    const first = { ...segment };
+    slots.set(key, first);
+    out.push(first);
+  }
+  return out;
+};
+
 export interface WeekStats {
   /** 窗口里有训练的天数里的训练条数。 */
   sessions: number;

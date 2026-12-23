@@ -18,10 +18,8 @@
 .today-tag { align-self: center; margin-left: auto; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent); font-size: var(--fs-2xs); font-style: normal; font-weight: 700; }
 
-.day-art { display: grid; flex: 1 1 auto; align-content: end; justify-items: center; gap: 6px; min-height: 64px; }
-.day-art :deep(.shape) { height: 38px; }
-.day-art :deep(.shape.multi) { height: 26px; }
-.rest .day-art { align-content: center; }
+.day-art { display: grid; flex: 1 1 auto; align-content: center; justify-items: center; gap: 8px; min-height: 64px; }
+.day-art :deep(.track) { margin-inline: auto; }
 .held-mark { display: grid; justify-items: center; gap: 4px; color: var(--warning); }
 .held-mark small { color: var(--ink); font-size: var(--fs-2xs); font-weight: 650; }
 
@@ -40,7 +38,7 @@
   background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); animation: stamp-in 280ms var(--ease-spring) both; animation-delay: calc(var(--i) * 40ms); }
 
 /* 跟手拖拽：被拖的卡浮起来（只加阴影和一点放大，位移由 useDayDrag 写 translate）。 */
-.future-day.lifted { z-index: 3; scale: 1.04; background: var(--mat-raised); box-shadow: var(--mat-raised-rim), 0 14px 30px -14px rgba(0, 0, 0, .55); cursor: grabbing; }
+.future-day.lifted { z-index: 3; scale: 1.04; background: var(--mat-raised); box-shadow: var(--mat-raised-rim), 0 14px 30px -14px rgb(var(--drop) / calc(.55 * var(--drop-k))); cursor: grabbing; }
 .future-day.is-target { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
 .future-days.is-dragging .future-day:not(.lifted) { cursor: grabbing; }
 

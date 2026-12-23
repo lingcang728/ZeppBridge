@@ -60,11 +60,11 @@ const profiled = computed(() => {
       execution: matched[index]!,
     }));
     const hasReconciled = rows.some((row) => row.execution.status !== 'upcoming');
-    return { entry, rows, hasReconciled };
+    // 颜色跟这份计划自己比，和当时在整周页看到的一样。
+    return { entry, rows, hasReconciled, domain: sharedHrDomain(rows.map((row) => row.profile)) };
   });
 });
 const scale = computed(() => Math.max(1, ...profiled.value.flatMap((item) => item.rows.map((row) => row.profile.seconds))));
-const domain = computed(() => sharedHrDomain(profiled.value.flatMap((item) => item.rows.map((row) => row.profile))));
 
 const kind = (entry: PlanHistoryEntry) => ({
   publish: t.value.kindPublish, roll: t.value.kindPublish, undo: t.value.kindUndo, clear: t.value.kindClear, revoked: t.value.kindRevoked,
@@ -90,7 +90,7 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
     <PageHeader title-id="plan-history-title" :title="t.title" />
     <p v-if="error" class="ai-panel ai-empty" role="alert">{{ error }}</p>
     <p v-else-if="entries && !entries.length" class="ai-panel ai-empty">{{ t.empty }}</p>
-    <article v-for="{ entry, rows, hasReconciled } in profiled" :key="entry.record.batch_id" class="ai-panel history-entry">
+    <article v-for="{ entry, rows, hasReconciled, domain } in profiled" :key="entry.record.batch_id" class="ai-panel history-entry">
       <header class="entry-head">
         <strong>{{ kind(entry) }}</strong>
         <span class="entry-when">{{ formatFullDateTime(entry.record.created_at) }}</span>
@@ -190,7 +190,7 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .w-shape-cell { display: flex; justify-content: flex-end; }
 .w-shape { width: 120px; }
 .w-exec { justify-self: end; }
-.w-rating { justify-self: end; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.w-rating { justify-self: end; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; text-align: right; }
 .w-rating.is-1, .w-rating.is-2 { color: var(--muted); }
 .w-rating.is-3 { color: var(--accent); }
 .w-rating.is-4, .w-rating.is-5 { color: var(--warning); }

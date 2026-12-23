@@ -60,7 +60,6 @@ const board = ref<HTMLElement | null>(null);
 const profiles = computed(() => (props.preview?.days ?? []).flatMap(d => d.after.map(workoutProfile)));
 const domain = computed(() => sharedHrDomain(profiles.value));
 /** 形状占格子多宽：最少四成（再短也看得清），这一份计划里最长的那条是满宽。 */
-const shapeWidth = (seconds: number) => `${Math.round(40 + 60 * Math.min(1, seconds / scale.value))}%`;
 const scale = computed(() => Math.max(1, ...profiles.value.map(p => p.seconds)));
 const pages = computed(() => Math.max(1, Math.ceil((props.preview?.days.length ?? 7) / 7)));
 const days = computed(() => (props.preview?.days.slice(Math.min(page.value, pages.value - 1) * 7, (Math.min(page.value, pages.value - 1) + 1) * 7) ?? []).map((day) => {
@@ -134,7 +133,7 @@ const onWheel = (event: WheelEvent) => {
           <span class="day-head"><b>{{ cell.number }}</b><small>{{ cell.weekday }}</small><em v-if="cell.isToday" class="today-tag">{{ t.today }}</em></span>
           <span class="day-art">
             <template v-if="cell.profiles.length">
-              <PlanShape v-for="(shape, n) in cell.profiles" :key="n" :class="{ multi: cell.profiles.length > 1 }" :profile="shape" :scale-seconds="shape.seconds" :domain="domain" :style="{ width: shapeWidth(shape.seconds) }" />
+              <PlanShape v-for="(shape, n) in cell.profiles" :key="n" :profile="shape" :scale-seconds="scale" :domain="domain" />
             </template>
             <span v-else-if="cell.held" class="held-mark"><Icon name="steps" :size="22" /><small>{{ activity(cell.held.activity!) }}</small></span>
             <RestFigure v-else-if="cell.rest" :size="108" />

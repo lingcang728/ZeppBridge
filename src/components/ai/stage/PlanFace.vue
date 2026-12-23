@@ -4,9 +4,11 @@
  *
  *   你的下一步                                  [接回]
  *   2 练 5 休   (● 已送达)
- *   12 今天   轻松跑 · 45 分钟        ▁▃▃▁
+ *   12 今天   轻松跑            45 分钟
+ *            ▬▬ ▬▬▬▬▬▬▬▬▬ ▬▬
  *   13 周二   休息                    (躺着的小人)
- *   14 周三   节奏跑 · 45 分钟        ▁▅▅▁
+ *   14 周三   节奏跑            45 分钟
+ *            ▬▬ ▬▬▬▬▬▬▬▬▬ ▬▬
  *                                   查看整周 ›
  *
  * 固定显示接下来 3 天（今天算一天）；整块日程是去 /ai/plan 的入口（从这块长出来）。
@@ -54,9 +56,10 @@ const lines = computed(() => props.rows.slice(0, 3).map((row) => {
     rest: !busyDay(row),
   };
 }));
-const profiles = computed(() => lines.value.flatMap((line) => (line.profile ? [line.profile] : [])));
+/** 长短和颜色按整份计划来比，不只比露出来的三天：同一堂课在这里和在整周页是同一个样子。 */
+const profiles = computed(() => props.rows.flatMap((row) => row.after.map(workoutProfile)));
 const domain = computed(() => sharedHrDomain(profiles.value));
-const scale = computed(() => Math.max(3600, ...profiles.value.map((p) => p.seconds)));
+const scale = computed(() => Math.max(1, ...profiles.value.map((p) => p.seconds)));
 /** 纸片落在哪：有计划落在日程上，空态落在整面上（落定后它就变成日程）。 */
 const landing = () => days.value ?? root.value;
 const received = async () => {
@@ -80,10 +83,12 @@ const received = async () => {
       <ol ref="days">
         <li v-for="line in lines" :key="line.row.date" :class="{ rest: line.rest, today: line.row.isToday }" data-paper-row>
           <span class="date"><b>{{ line.day }}</b><small>{{ line.weekday }}</small></span>
-          <span class="what"><strong>{{ line.name }}</strong><small v-if="line.minutes !== null">{{ line.minutes }} {{ t.unitMin }}</small></span>
-          <span class="shape">
-            <PlanShape v-if="line.profile" :profile="line.profile" :scale-seconds="scale" :domain="domain" />
-            <RestFigure v-else-if="line.rest" :size="74" />
+          <span class="what">
+            <strong>{{ line.name }}</strong><small v-if="line.minutes !== null">{{ line.minutes }} {{ t.unitMin }}</small>
+            <PlanShape v-if="line.profile" class="strip" :profile="line.profile" :scale-seconds="scale" :domain="domain" />
+          </span>
+          <span v-if="!line.profile" class="figure">
+            <RestFigure v-if="line.rest" :size="74" />
             <Icon v-else name="steps" :size="18" />
           </span>
         </li>
@@ -111,18 +116,18 @@ h3 { margin: 0; font-size: var(--fs-lg); font-weight: 750; letter-spacing: -.01e
 .days:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .days:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .days ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.days li { display: grid; grid-template-columns: minmax(40px, auto) minmax(0, 1fr) 76px; align-items: center; gap: 10px; min-height: 52px; }
+.days li { display: grid; grid-template-columns: minmax(40px, auto) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; }
 .days li + li { border-top: 1px solid color-mix(in srgb, var(--mat-line) 70%, transparent); }
 .date { display: grid; justify-items: start; line-height: 1.1; }
 .date b { font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .date small { color: var(--subtle); font-size: var(--fs-2xs); }
 .today .date b, .today .date small { color: var(--accent); }
-.what { display: grid; gap: 2px; min-width: 0; }
+.what { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; min-width: 0; }
+.what .strip { grid-column: 1 / -1; }
 .what strong { overflow: hidden; font-size: var(--fs-sm); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .what small { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .rest .what strong { color: var(--muted); font-weight: 550; }
-.shape { display: grid; align-items: center; justify-items: end; height: 42px; color: var(--warning); }
-.shape :deep(.shape) { width: 100%; }
+.figure { display: grid; align-items: center; justify-items: end; height: 42px; color: var(--warning); }
 .open { display: inline-flex; justify-self: end; align-items: center; gap: 2px; margin-top: 2px; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
 .days:hover .open { color: var(--accent); }
 .empty { display: grid; justify-items: center; gap: 16px; padding: 18px 4px 10px; text-align: center; }
