@@ -13,8 +13,10 @@ pub async fn body_weigh_ins(
     state: tauri::State<'_, AppState>,
     limit: Option<usize>,
 ) -> std::result::Result<Vec<WeighIn>, AppError> {
-    let limit = limit.unwrap_or(30).clamp(1, 500);
-    spawn_independent_read(state.data_dir.clone(), move |db| db.weigh_ins(limit)).await
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        zeppbridge_core::ui::reads::weigh_ins(db, limit)
+    })
+    .await
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]

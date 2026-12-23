@@ -4,21 +4,14 @@
 use super::{spawn_independent_read, with_write};
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
-use serde::Serialize;
 use zeppbridge_core::storage::logbook::annotations::{AnnotationInput, WorkoutFeel};
 use zeppbridge_core::storage::logbook::injuries::{Injury, InjuryInput};
 use zeppbridge_core::storage::logbook::races::{Race, RaceInput};
 use zeppbridge_core::storage::logbook::records::PersonalRecords;
-use zeppbridge_core::storage::logbook::shoes::{ShoeInput, ShoeSummary, UnknownGear, GEAR_TAKEN};
+use zeppbridge_core::storage::logbook::shoes::{ShoeInput, GEAR_TAKEN};
 use zeppbridge_core::storage::write_lock::WritePurpose;
 use zeppbridge_core::storage::Database;
-
-#[derive(Debug, Serialize)]
-pub struct ShoeOverview {
-    pub shoes: Vec<ShoeSummary>,
-    /// Zepp 里记过、还没登记的鞋编号。
-    pub unknown_gear: Vec<UnknownGear>,
-}
+use zeppbridge_core::ui::reads::{self, ShoeOverview};
 
 /// core 的校验失败是一句中文（`err.core.config`），这里换成界面认得的码。
 fn relabel(error: AppError) -> AppError {
@@ -42,14 +35,7 @@ async fn write<T>(
 
 #[tauri::command]
 pub async fn shoes_overview(state: tauri::State<'_, AppState>) -> Result<ShoeOverview, AppError> {
-    spawn_independent_read(state.data_dir.clone(), |db| {
-        let (shoes, unknown_gear) = db.shoe_overview()?;
-        Ok(ShoeOverview {
-            shoes,
-            unknown_gear,
-        })
-    })
-    .await
+    spawn_independent_read(state.data_dir.clone(), reads::shoes_overview).await
 }
 
 #[tauri::command]

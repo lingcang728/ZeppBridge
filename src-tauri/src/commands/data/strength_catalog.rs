@@ -6,25 +6,16 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 use zeppbridge_core::decoder::strength_catalog::{
     catalog_cache_is_stale, parse_strength_catalog, read_catalog_cache, write_catalog_cache,
-    zepp_lang_for_locale, StrengthCatalogAction, StrengthCatalogCache,
-    STRENGTH_CATALOG_EXPORT_LANG, STRENGTH_CATALOG_FULL_MIN,
+    zepp_lang_for_locale, StrengthCatalogCache, STRENGTH_CATALOG_EXPORT_LANG,
+    STRENGTH_CATALOG_FULL_MIN,
 };
+use zeppbridge_core::ui::reads::StrengthCatalogResult;
 
 /// 同一时间只放一个拉取：运动详情来回切时不会叠出好几个相同请求。
 type FetchState = std::sync::Arc<tokio::sync::Mutex<Option<Instant>>>;
 static FETCH_STATE: std::sync::Mutex<BTreeMap<&'static str, FetchState>> =
     std::sync::Mutex::new(BTreeMap::new());
 const RETRY_AFTER: Duration = Duration::from_secs(60);
-
-#[derive(Debug, Clone, Serialize)]
-pub struct StrengthCatalogResult {
-    /// 实际用的 Zepp 语言码（`en_US`、`pt_BR`…）。
-    pub lang: String,
-    pub fetched_at: Option<String>,
-    /// `fresh` = 缓存够新或刚拉到；`stale` = 拉不到、先用旧缓存；`unavailable` = 没有任何目录。
-    pub status: String,
-    pub actions: Vec<StrengthCatalogAction>,
-}
 
 /// 按界面语言取动作目录。拉不到时不报错，返回旧缓存或空目录——界面退回 `#编号`。
 #[tauri::command]
@@ -49,20 +40,7 @@ pub async fn get_strength_catalog(
             stale = false;
         }
     }
-    Ok(match cache {
-        Some(cache) => StrengthCatalogResult {
-            lang: cache.lang,
-            fetched_at: Some(cache.fetched_at),
-            status: if stale { "stale" } else { "fresh" }.to_string(),
-            actions: cache.actions,
-        },
-        None => StrengthCatalogResult {
-            lang: lang.to_string(),
-            fetched_at: None,
-            status: "unavailable".to_string(),
-            actions: Vec::new(),
-        },
-    })
+    Ok(reads::strength_catalog_result(lang, cache, stale))
 }
 
 /// 拉一种语言并写缓存。没连旧连接器（只有官方授权、没有 apptoken）、网络失败、

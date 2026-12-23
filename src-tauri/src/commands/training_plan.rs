@@ -12,39 +12,24 @@ use std::path::Path;
 use zeppbridge_core::models::error::Result as CoreResult;
 use zeppbridge_core::official::{OfficialClient, OfficialStore};
 use zeppbridge_core::storage::training_plan::{
-    DraftOrigin, DraftPreview, PlanDraft, PlanOverview, Prepared, PublishRecord, PublishRequest,
-    SendOutcome,
+    DraftOrigin, DraftPreview, Prepared, PublishRecord, PublishRequest, SendOutcome,
 };
 use zeppbridge_core::storage::write_lock::WritePurpose;
 use zeppbridge_core::storage::Database;
 use zeppbridge_core::training_plan::publish::{ensure_connected, send_window};
 use zeppbridge_core::training_plan::PlanDocument;
+use zeppbridge_core::ui::reads::{self, TrainingPlanState};
 
 /// 计划日期按这台电脑的日历算：用户在界面上看到的「明天」就是这台电脑的明天。
 fn today() -> NaiveDate {
     chrono::Local::now().date_naive()
 }
 
-#[derive(Debug, Serialize)]
-pub struct TrainingPlanState {
-    #[serde(flatten)]
-    pub overview: PlanOverview,
-    pub drafts: Vec<PlanDraft>,
-    pub ai_may_publish: bool,
-}
-
 #[tauri::command]
 pub async fn training_plan_state(
     state: tauri::State<'_, AppState>,
 ) -> Result<TrainingPlanState, AppError> {
-    spawn_independent_read(state.data_dir.clone(), |db| {
-        Ok(TrainingPlanState {
-            overview: db.plan_overview(today())?,
-            drafts: db.open_plan_drafts()?,
-            ai_may_publish: db.ai_may_publish_plans()?,
-        })
-    })
-    .await
+    spawn_independent_read(state.data_dir.clone(), reads::training_plan_state).await
 }
 
 /// 存一份草稿。界面只能存「你写的」和「粘贴的 AI 回复」；MCP 走它自己的进程。

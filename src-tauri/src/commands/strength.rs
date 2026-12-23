@@ -5,17 +5,9 @@
 use super::{spawn_independent_read, with_write};
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
-use serde::Serialize;
 use zeppbridge_core::storage::strength_actions::StrengthActionLocal;
 use zeppbridge_core::storage::write_lock::WritePurpose;
-use zeppbridge_core::strength_progress::StrengthProgress;
-
-#[derive(Debug, Serialize)]
-pub struct StrengthOverview {
-    pub progress: StrengthProgress,
-    /// 用户存过的全部本地修正（含这段时间里没练到的动作）。
-    pub locals: Vec<StrengthActionLocal>,
-}
+use zeppbridge_core::ui::reads::{self, StrengthOverview};
 
 /// `days` 不给 = 全部历史。「今天」按这台电脑的日历。
 #[tauri::command]
@@ -23,12 +15,8 @@ pub async fn strength_overview(
     state: tauri::State<'_, AppState>,
     days: Option<u32>,
 ) -> Result<StrengthOverview, AppError> {
-    let today = chrono::Local::now().date_naive();
     spawn_independent_read(state.data_dir.clone(), move |db| {
-        Ok(StrengthOverview {
-            progress: db.strength_progress(days, today)?,
-            locals: db.strength_action_locals()?,
-        })
+        reads::strength_overview(db, days)
     })
     .await
 }

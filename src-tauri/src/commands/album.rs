@@ -4,9 +4,7 @@ use super::spawn_independent_read;
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
 use zeppbridge_core::models::{RouteShape, SleepMonth, SleepStrip, WorkoutMonth};
-
-/// 一次最多问这么多条：列表一页的大小。
-const MAX_IDS: usize = 500;
+use zeppbridge_core::ui::reads;
 
 /// 按本地月份汇总的运动（年卡由前端把月份加起来），最新的月份在前。
 #[tauri::command]
@@ -30,7 +28,7 @@ pub async fn get_workout_route_shapes(
     state: tauri::State<'_, AppState>,
     workout_ids: Vec<String>,
 ) -> std::result::Result<Vec<RouteShape>, AppError> {
-    let ids: Vec<String> = workout_ids.into_iter().take(MAX_IDS).collect();
+    let ids = reads::capped(workout_ids);
     spawn_independent_read(state.data_dir.clone(), move |db| {
         db.workout_route_shapes(&ids)
     })
@@ -43,7 +41,7 @@ pub async fn get_sleep_stage_strips(
     state: tauri::State<'_, AppState>,
     sleep_ids: Vec<String>,
 ) -> std::result::Result<Vec<SleepStrip>, AppError> {
-    let ids: Vec<String> = sleep_ids.into_iter().take(MAX_IDS).collect();
+    let ids = reads::capped(sleep_ids);
     spawn_independent_read(state.data_dir.clone(), move |db| {
         db.sleep_stage_strips(&ids)
     })
