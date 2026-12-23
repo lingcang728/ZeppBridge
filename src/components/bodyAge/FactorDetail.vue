@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/* 点开的那一项（弹窗）：让年龄变大还是变小、你和同龄人各是多少、用了多久的数据；没有计入的说清楚还缺什么。 */
+/* 点开的那一项（弹窗）：拖着看多一点、少一点会怎样（FactorTry），下面一句为什么、用了多久的数据；没有计入的说清楚还缺什么。 */
 import { computed } from 'vue';
 import type { AgeFactorReport, BodyAgeReport, BodyAgeSettings } from '../../types/bodyAge';
 import { formatDate, formatMetric, formatNumber } from '../../lib/format';
-import FactorCurve from './FactorCurve.vue';
-import { signedYears, splitUnit } from './ageNumbers';
+import FactorTry from './FactorTry.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import ModalDialog from '../ModalDialog.vue';
-import { factorTone } from './factors';
+import { FACTOR_ART, factorTone } from './factors';
 import { partValue } from './partValue';
 import { useBodyAgeText } from './bodyAge.i18n';
 
@@ -21,7 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 const t = useBodyAgeText();
 
-const unit = computed(() => splitUnit(t.value.years));
 const share = computed(() => formatNumber(props.one.coverage, { style: 'percent' }));
 const missing = computed(() => {
   const { one } = props;
@@ -48,19 +47,16 @@ const regularity = computed(() => (props.one.factor === 'sleep' && props.report.
 <template>
   <ModalDialog labelledby="age-factor-title" :max-width="640" :origin="origin" @close="emit('close')">
     <article class="factor-detail" :style="{ '--tone': factorTone(one.factor) }">
-      <h2 id="age-factor-title"><i aria-hidden="true" />{{ t.factors[one.factor] }}</h2>
-      <dl class="readings">
-        <div v-if="years !== null"><dt>{{ t.title }}</dt><dd><small v-if="unit[0]">{{ unit[0] }}</small><strong>{{ signedYears(years) }}</strong><small v-if="unit[1]">{{ unit[1] }}</small></dd></div>
-        <template v-if="one.status !== 'no_data'">
-          <div v-for="part in one.parts" :key="part.part">
-            <dt>{{ t.parts[part.part] }}</dt><dd><strong>{{ partValue(part.part, part.value) }}</strong></dd>
-            <dd v-if="part.typical !== null" class="peers">{{ t.peers }} {{ partValue(part.part, part.typical) }}</dd>
-          </div>
-        </template>
+      <h2 id="age-factor-title"><ObjectArt :name="FACTOR_ART[one.factor]" :size="44" />{{ t.factors[one.factor] }}</h2>
+      <dl v-if="missing ? one.status !== 'no_data' : one.parts.length > 1" class="readings">
+        <div v-for="part in missing ? one.parts : one.parts.slice(1)" :key="part.part">
+          <dt>{{ t.parts[part.part] }}</dt><dd><strong>{{ partValue(part.part, part.value) }}</strong></dd>
+          <dd v-if="part.typical !== null" class="peers">{{ t.peers }} {{ partValue(part.part, part.typical) }}</dd>
+        </div>
       </dl>
       <p v-if="missing" class="lead">{{ missing }}</p>
       <template v-else>
-        <FactorCurve :report="one" detailed />
+        <FactorTry :report="one" :years="years" />
         <p class="lead">{{ t.why[one.factor] }}</p>
         <ul class="sources"><li v-for="line in sources" :key="String(line)">{{ line }}</li><li v-if="regularity">{{ regularity }}</li></ul>
       </template>
@@ -71,13 +67,11 @@ const regularity = computed(() => (props.one.factor === 'sleep' && props.report.
 <style scoped>
 .factor-detail { display: grid; gap: var(--space-4); color: var(--ink); }
 h2, p, dl, dd, ul { margin: 0; padding: 0; }
-h2 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xl); font-weight: 700; }
-h2 i { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+h2 { display: flex; align-items: center; gap: 12px; font-size: var(--fs-xl); font-weight: 700; }
 .readings { display: flex; flex-wrap: wrap; gap: 14px 40px; }
-dt, .peers, small { color: var(--muted); font-size: var(--fs-xs); }
+dt, .peers { color: var(--muted); font-size: var(--fs-xs); }
 dd { font-variant-numeric: tabular-nums; }
-strong { font-family: var(--font-num); font-size: var(--fs-3xl); font-weight: 650; line-height: 1.35; }
-.readings small { margin: 0 4px; }
+strong { font-family: var(--font-num); font-size: var(--fs-2xl); font-weight: 650; line-height: 1.35; }
 .lead { font-size: var(--fs-md); line-height: 1.55; text-wrap: pretty; }
 .sources { display: grid; gap: 3px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; list-style: none; }
 </style>

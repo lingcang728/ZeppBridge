@@ -36,7 +36,7 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
 </template>
 
 <style scoped>
-.body-week { container: body-week / inline-size; --tone: var(--sleep-rem); display: grid; grid-template-rows: auto 1fr; gap: 16px; padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
+.body-week { container: body-week / inline-size; --tone: var(--sleep-rem); display: grid; grid-template-rows: auto 1fr; gap: 16px; min-height: calc(130px + var(--grow, 0px)); padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
 .body-week:hover { translate: 0 -2px; }
 .body-week:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }

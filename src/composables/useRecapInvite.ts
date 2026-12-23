@@ -38,7 +38,11 @@ export const useRecapInvite = () => {
     if (!el || !pill || reducedMotion()) { settle(); return; }
     const timing = { duration: paced(520), easing: OPEN_EASE };
     const radius = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) || 26;
-    const flight = flyCardChip({ from: leaving ? el : pill, to: leaving ? pill : el, radius, ...timing });
+    // 胶囊排在请柬下面：请柬让出位置以后它会跟着上移，两头都按上移后的位置飞，落地才不会再跳一下。
+    const back = gone(el)();
+    const small = pill.getBoundingClientRect();
+    back();
+    const flight = flyCardChip({ from: leaving ? el : pill, to: leaving ? pill : el, ...(leaving ? { toRect: small } : { fromRect: small }), radius, ...timing });
     el.style.visibility = 'hidden';
     const slot = createFold(el, gone(el), { from: leaving ? 1 : 0, clip: false });
     void slot.to(leaving ? 0 : 1, timing);

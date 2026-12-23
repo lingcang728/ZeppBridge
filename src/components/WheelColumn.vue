@@ -126,6 +126,9 @@ const itemStyle = (index: number) => {
     opacity: Math.max(0, 1 - Math.abs(d) * 0.3).toFixed(3),
   };
 };
+/* 只挂看得见的几行：每一行都是单独的合成层，年份一百行全挂着，弹窗第一次打开要多等一两百毫秒。 */
+const first = computed(() => Math.max(0, Math.round(pos.value) - 4));
+const shown = computed(() => props.items.slice(first.value, Math.round(pos.value) + 5).map((item, index) => ({ item, index: first.value + index })));
 const active = computed(() => Math.round(clamp(pos.value)));
 const current = computed(() => props.items[indexOf(props.modelValue)]);
 </script>
@@ -149,7 +152,7 @@ const current = computed(() => props.items[indexOf(props.modelValue)]);
   >
     <span class="band" aria-hidden="true" :style="{ height: `${ROW}px` }" />
     <div class="drum" aria-hidden="true">
-      <span v-for="(item, index) in items" :key="item.value" :class="['cell', { on: index === active }]" :style="itemStyle(index)">{{ item.label }}</span>
+      <span v-for="{ item, index } in shown" :key="item.value" :class="['cell', { on: index === active }]" :style="itemStyle(index)">{{ item.label }}</span>
     </div>
     <template v-if="refract.active.value">
       <span ref="refractEl" class="band-refract" aria-hidden="true" :style="[{ height: `${ROW}px` }, refract.style()]" />
@@ -193,7 +196,8 @@ const current = computed(() => props.items[indexOf(props.modelValue)]);
   border-radius: 999px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 160ms ease;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 0s 160ms;
 }
 .band-refract-rim { box-shadow: var(--lens-glass-rim); }
 .has-lens .band { transition: opacity 200ms ease; }
@@ -208,7 +212,8 @@ const current = computed(() => props.items[indexOf(props.modelValue)]);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.moving .band-refract { opacity: 1; }
+/* 停着时整个不画：透明的折射层照样每帧重算背后，弹窗飞行时会掉帧。 */
+.moving .band-refract { opacity: 1; visibility: visible; transition: opacity 160ms ease; }
 .drum {
   position: absolute;
   inset: 0;

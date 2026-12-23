@@ -3,7 +3,7 @@
    以前它在文档流里，取整多出的那一点会把盒子撑高，盒子变高又让画布再长一点，某些窗口高度下永远停不下来，
    长到浏览器的上限就整块变白。
   `play` 第一次变成 true 时从头点亮一遍，之后一直亮着。 */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { paced } from '../../lib/motion/timing';
 
@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<{
 }>(), { play: null, ms: 1000, delay: 0 });
 const emit = defineEmits<{ /** 点亮放完了；不用放的话一挂上就算放完。 */ done: [] }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
+/** 牌已经翻走：剩下的一帧画完，别和翻牌抢时间。 */
+const passed = inject<Ref<boolean | undefined> | null>('pixelPassed', null);
 let lit = props.play === null || lessMotion() ? 1 : 0;
 let raf = 0;
 let observer: ResizeObserver | null = null;
@@ -40,8 +42,12 @@ const light = () => {
   if (lit >= 1) return;
   const from = performance.now() + paced(props.delay);
   const span = Math.max(1, paced(props.ms));
+  let drawn = 0;
   const step = (now: number) => {
-    lit = Math.min(1, Math.max(0, (now - from) / span));
+    // 一格一格亮，每秒画三十次就够：地图、日历一次要画几千格。
+    if (now - drawn < 30 && now - from < span) { raf = requestAnimationFrame(step); return; }
+    drawn = now;
+    lit = passed?.value ? 1 : Math.min(1, Math.max(0, (now - from) / span));
     paint();
     if (lit < 1) raf = requestAnimationFrame(step);
     else emit('done');

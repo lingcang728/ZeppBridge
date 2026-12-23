@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 defineOptions({ name: 'Overview' });
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { RouterLink } from 'vue-router';
 import CoverageNotice from '../components/CoverageNotice.vue';
@@ -19,20 +19,16 @@ import SleepCard from '../components/overview/SleepCard.vue';
 import StepsCard from '../components/overview/StepsCard.vue';
 import StatusEntryCard, { type EntryFact } from '../components/overview/StatusEntryCard.vue';
 import SegmentTrack from '../components/SegmentTrack.vue';
+import AskStack from '../components/overview/AskStack.vue';
 import CardStack from '../components/overview/CardStack.vue';
-import RingsSeasonCard from '../components/overview/RingsSeasonCard.vue';
 import SourcesStrip from '../components/overview/SourcesStrip.vue';
 import WeeklyReportCard from '../components/WeeklyReportCard.vue';
 import PinnedMetrics from '../components/overview/PinnedMetrics.vue';
-import FeedbackCard from '../components/feedback/FeedbackCard.vue';
-import SleepJournalCard from '../components/sleepJournal/SleepJournalCard.vue';
-import CoachInboxCard from '../components/coachNotes/CoachInboxCard.vue';
 import SuggestCards from '../components/overview/SuggestCards.vue';
 import SuggestChip from '../components/overview/SuggestChip.vue';
 import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
 import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
 import BodyAgeCard from '../components/overview/BodyAgeCard.vue';
-import DeviationCard from '../components/overview/DeviationCard.vue';
 import RecapInvite from '../components/recap/RecapInvite.vue';
 import RecapChip from '../components/recap/RecapChip.vue';
 import '../components/overview/panels.css';
@@ -66,7 +62,6 @@ const messages = defineMessages(
     todayTitle: '今天',
     longTitle: '长期',
     sideAria: '看哪一列',
-    askAria: '等你回应',
     dataAria: '今天的数据',
     dataSleep: '睡眠',
     dataHeart: '心率',
@@ -105,7 +100,6 @@ const messages = defineMessages(
     todayTitle: 'Today',
     longTitle: 'Long term',
     sideAria: 'Which column to show',
-    askAria: 'Waiting for your reply',
     dataAria: "Today's data",
     dataSleep: 'Sleep',
     dataHeart: 'Heart rate',
@@ -144,7 +138,6 @@ const messages = defineMessages(
     todayTitle: 'Hoy',
     longTitle: 'A largo plazo',
     sideAria: 'Qué columna mostrar',
-    askAria: 'Esperan tu respuesta',
     dataAria: 'Datos de hoy',
     dataSleep: 'Sueño',
     dataHeart: 'Frecuencia',
@@ -248,7 +241,7 @@ const stepsToday = computed(() => isFiniteNumber(overview.value?.steps_today) ? 
 const lastSleep = computed(() => pickLatestMainSleep(recentSleep.value));
 
 const trainingLoad = computed(() => isFiniteNumber(overview.value?.training_load) ? overview.value.training_load : null);
-const loadBand = computed(() => trainingLoadTierText(trainingLoad.value, overview.value?.training_load_scale, overview.value?.training_load_target));
+const loadBand = computed(() => trainingLoadTierText(trainingLoad.value, overview.value?.training_load_target));
 
 /**
  * The two entry cards.
@@ -315,11 +308,10 @@ const bodyWeek = computed(() => ({
 const board = ref<HTMLElement | null>(null);
 const todayColumn = ref<HTMLElement | null>(null);
 const longColumn = ref<HTMLElement | null>(null);
-useBoardBalance(board, [todayColumn, longColumn]);
+const { rebalance } = useBoardBalance(board, [todayColumn, longColumn]);
 const sideItems = computed(() => [{ value: 'today', label: t.value.todayTitle }, { value: 'long', label: t.value.longTitle }]);
 
-/* 等人回一句话的几张叠在一起；睡眠、心率、步数叠在一起。 */
-const ASKS = [{ key: 'deviation' }, { key: 'journal' }, { key: 'feedback' }, { key: 'coach' }] as const;
+/* 睡眠、心率、步数叠在一起。 */
 const dataCards = computed(() => [{ key: 'sleep', label: t.value.dataSleep }, { key: 'heart', label: t.value.dataHeart }, { key: 'steps', label: t.value.dataSteps }]);
 
 const journal = useDayJournal();
@@ -339,11 +331,12 @@ const trainingEntry = computed(() => {
   const facts = present([vo2, load]);
   const locked = allLocked(facts);
   const thin = facts.every((fact) => (fact.spark?.length ?? 0) < 2);
+  // 画得出来就不写「近 7 天」：两条小线一眼看得懂。
   return {
     facts,
     to: locked ? CONNECT_ROUTE : '/training',
     aria: locked ? lock.value.aria(t.value.trainingTitle) : t.value.trainingPanelAria,
-    caption: locked ? lock.value.lock : !hasDays('training_load', 'vo2max') ? t.value.trainingEmpty : thin ? t.value.trainingThin : t.value.entryWeek,
+    caption: locked ? lock.value.lock : !hasDays('training_load', 'vo2max') ? t.value.trainingEmpty : thin ? t.value.trainingThin : null,
   };
 });
 const stepsWeek = computed(() => statusSeries.value.steps?.points ?? []);
@@ -357,6 +350,9 @@ const distanceToday = computed(() => {
 const { asked: focusAsked, choice: focusChoice, setChoice: setFocusChoice, skipPrompt: skipFocusPrompt } = useFocusAreas();
 const firstData = computed(() => (focusChoice.value === 'daily' ? 'heart' : 'sleep'));
 const firstLong = computed(() => ({ all: null, sleep: null, daily: 'body', training: 'training' })[focusChoice.value]);
+/* 长期那一列各张卡和左边第几行对齐：1 等你回应、2 我的指标、3 今天的数据、4 日记和今日一问。换了谁排第一，行也跟着换。 */
+const longRows = computed(() => ({ all: { age: 1, body: 2, training: 2 }, daily: { age: 2, body: 2, training: 2 }, training: { age: 2, body: 2, training: 1 } })[firstLong.value === 'body' ? 'daily' : firstLong.value === 'training' ? 'training' : 'all']);
+watch(longRows, () => { void nextTick(rebalance); });
 
 /* 首次提问：还没答过、又已经连上并读出概览时，页面顶上问一次「你最关注什么」。
    回答过或跳过就再也不出现（记在 localStorage，和选择本身同一处）。 */
@@ -492,7 +488,9 @@ useSectionTour('home');
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
 
-    <!-- 整页就是两列：左边「今天」，右边「长期」，中间一条分割线，每一列都按一块手机屏来排。
+    <!-- 年度回顾只在年底年初出现，横在两列上面：放进哪一列都会把那一列整体顶歪。 -->
+    <RecapInvite />
+    <!-- 整页就是两列：左边「今天」，右边「长期」，中间一条分割线，每一列都按一块手机屏来排，同一行的卡下沿对齐。
          窄窗口放不下两列，换成一次看一列，用上面这条滑块切换。 -->
     <SegmentTrack v-model="boardSide" class="board-switch" :items="sideItems" :aria-label="t.sideAria" fill />
     <div ref="board" class="board" :data-side="boardSide">
@@ -502,53 +500,43 @@ useSectionTour('home');
           <span class="board-chips"><SuggestChip /></span>
           <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
         </header>
-        <!-- 昨晚的信号偏离平时、早安打卡、练完打分、AI 想记住的事：各自有话要问才出现，回过就从这一叠里拿走。 -->
-        <CardStack :items="ASKS" :label="t.askAria">
-          <template #deviation><DeviationCard /></template>
-          <template #journal><SleepJournalCard /></template>
-          <template #feedback><FeedbackCard /></template>
-          <template #coach><CoachInboxCard /></template>
-        </CardStack>
-        <PinnedMetrics />
+        <AskStack data-row="1" />
+        <PinnedMetrics data-row="2" />
         <Transition name="skeleton-out" @before-leave="holdInPlace">
           <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria"><SkeletonBlock height="360px" /></div>
         </Transition>
         <div v-if="showLoadError" class="empty-wrap">
           <div class="empty-state" role="alert"><ObjectArt name="state-unplugged" :size="112" /><strong>{{ t.loadFailedTitle }}</strong><span>{{ error }}</span><button class="button button-secondary" type="button" @click="loadOverview">{{ t.retry }}</button></div>
         </div>
-        <CardStack v-if="!showSkeleton && !showLoadError" class="data-stack" data-elastic :items="dataCards" :first="firstData" :label="t.dataAria">
+        <CardStack v-if="!showSkeleton && !showLoadError" class="data-stack" data-row="3" data-elastic :items="dataCards" :first="firstData" :label="t.dataAria">
           <template #sleep><SleepCard v-tilt :sleep="lastSleep" /></template>
           <template #heart><HeartRateCard v-tilt :points="heartRateSeries" :current-hr="overview?.current_hr ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" /></template>
           <template #steps><StepsCard v-tilt :steps="stepsToday" :distance-meters="distanceToday" :goal="overview?.steps_goal ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" :week="stepsWeek" /></template>
         </CardStack>
-        <TodayJournalCard data-elastic />
-        <SuggestCards kind="today" data-elastic />
-        <RecentCard v-if="!showSkeleton && !showLoadError" v-tilt :sleep="recentSleep" :workouts="recentWorkouts" />
+        <TodayJournalCard data-row="4" data-elastic />
+        <SuggestCards data-row="4" data-elastic />
       </section>
       <i class="board-rule" aria-hidden="true" />
       <section ref="longColumn" class="board-column is-long" aria-labelledby="long-title">
-        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip /><SuggestChip kind="week" /></span></header>
-        <!-- 年度回顾只在年底年初出现，自己点开看。 -->
-        <RecapInvite />
-        <BodyAgeCard data-elastic />
-        <BodyWeekCard :class="{ 'is-first': firstLong === 'body' }" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
-        <StatusEntryCard :class="['long-training', { 'is-first': firstLong === 'training' }]" data-elastic stretch :to="trainingEntry.to" tone="training" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
+        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip /></span></header>
+        <BodyAgeCard :data-row="longRows.age" data-elastic />
+        <BodyWeekCard :data-row="longRows.body" data-elastic :class="{ 'is-first': firstLong === 'body' }" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
+        <StatusEntryCard :class="['long-training', { 'is-first': firstLong === 'training' }]" :data-row="longRows.training" data-elastic stretch :to="trainingEntry.to" tone="training" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
           :facts="trainingEntry.facts" :caption="trainingEntry.caption" />
-        <SuggestCards kind="week" data-elastic />
-        <WeeklyReportCard />
-        <RingsSeasonCard />
-        <SourcesStrip />
+        <WeeklyReportCard data-row="3" data-elastic />
+        <RecentCard v-if="!showSkeleton && !showLoadError" v-tilt data-row="4" data-elastic :sleep="recentSleep" :workouts="recentWorkouts" />
       </section>
     </div>
+    <SourcesStrip />
   </section>
 </template>
 
 <style scoped>
 .overview-backfill { margin: 0; }
-/* 两列一样宽，中间一条从头到尾的分割线。高低由 useBoardBalance 对齐：差额摊给标了 data-elastic 的几张（--grow）。 */
+/* 两列一样宽，中间一条从头到尾的分割线。逐行的高低由 useBoardBalance 对齐：差额摊给标了 data-elastic 的几张（--grow）。 */
 .board { display: grid; grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr); column-gap: 30px; margin-top: 6px; }
 .board-rule { border-radius: 2px; background: var(--mat-line-hover); }
-.board-column { display: flex; flex-direction: column; align-self: start; gap: 16px; min-width: 0; container-type: inline-size; }
+.board-column { position: relative; display: flex; flex-direction: column; align-self: start; gap: 16px; min-width: 0; container-type: inline-size; }
 .board-column > * { flex: none; }
 .board-head { display: flex; align-items: center; gap: 8px 12px; min-height: 40px; order: -2; }
 .board-head h2 { margin: 0; color: var(--ink); font-size: 26px; font-weight: 700; line-height: 1.2; }
@@ -556,7 +544,7 @@ useSectionTour('home');
 /* 名字长的语言在手机上放不下：让中间的小胶囊缩短，「记录」不许被挤出屏幕。 */
 .board-record { flex: none; min-height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
 .board-column > .is-first { order: -1; }
-.board-column > .long-training { height: auto; min-height: calc(300px + var(--grow, 0px)); }
+.board-column > .long-training { height: auto; min-height: calc(240px + var(--grow, 0px)); }
 .overview-page > .board-switch { display: none; }
 @media (max-width: 1020px) {
   .overview-page > .board-switch { display: flex; }

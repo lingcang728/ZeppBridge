@@ -5,15 +5,18 @@
  * 和跑后打分同一种中性小板；收件箱空了整张不画。还有别的就给一个「还有 N 条」的入口去 /ai/memory，
  * 那里能改了再记、能删、能导出。MCP 那边提议不会推数据版本，所以回到概览、窗口回到前台时也重读。
  */
-import { computed, onActivated, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useCoachNotes } from '../../composables/useCoachNotes';
 import { useRevisionReload } from '../../composables/useRevisionReload';
+import ObjectArt from '../art/ObjectArt.vue';
+import { lessMotion } from '../../lib/motion/lessMotion';
+import { paced } from '../../lib/motion/timing';
 import { useCoachNotesText } from './coachNotes.i18n';
 
 const t = useCoachNotesText();
 const store = useCoachNotes();
-const { notes, busy, error } = store;
+const { waiting, busy, error } = store;
 
 const reload = () => { void store.load(); };
 const onVisible = () => { if (document.visibilityState === 'visible') reload(); };
@@ -22,8 +25,28 @@ onActivated(reload);
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible));
 useRevisionReload(reload);
 
-const head = computed(() => notes.value?.proposed[0] ?? null);
-const others = computed(() => Math.max(0, (notes.value?.proposed.length ?? 0) - 1));
+const head = computed(() => waiting.value[0] ?? null);
+const slip = ref<HTMLElement | null>(null);
+const book = ref<HTMLElement | null>(null);
+/** 记住：纸条折小，落进旁边的本子里，再从收件箱拿走。 */
+const keep = async () => {
+  const note = head.value, from = slip.value?.getBoundingClientRect(), to = book.value?.getBoundingClientRect();
+  if (!note) return;
+  let flight: Animation | undefined;
+  if (from && to && !lessMotion()) {
+    const x = to.left + to.width / 2 - from.left - from.width / 2, y = to.top + to.height / 2 - from.top - from.height / 2;
+    flight = slip.value!.animate([
+      { transform: 'rotate(-.6deg)', opacity: 1 },
+      { transform: `translate(${x * 0.45}px, ${y - 26}px) rotate(3deg) scale(.62)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${x}px, ${y}px) rotate(7deg) scale(.12)`, opacity: 0 },
+    ], { duration: paced(420), easing: 'cubic-bezier(.4, .1, .3, 1)', fill: 'forwards' });
+    book.value!.animate([{ transform: 'none' }, { transform: 'none', offset: 0.62 }, { transform: 'scale(1.09)', offset: 0.8 }, { transform: 'none' }], { duration: paced(520), easing: 'ease' });
+    await flight.finished.catch(() => undefined);
+  }
+  await store.reply(note.id, true);
+  flight?.cancel();
+};
+const others = computed(() => Math.max(0, waiting.value.length - 1));
 </script>
 
 <template>
@@ -32,11 +55,14 @@ const others = computed(() => Math.max(0, (notes.value?.proposed.length ?? 0) - 
       <small>{{ head.source_name ? t.wantsFrom(head.source_name) : t.wants }}</small>
       <RouterLink v-if="others" class="ci-more" to="/ai/memory">{{ t.more(others) }}</RouterLink>
     </header>
-    <p class="ci-text">{{ head.text }}</p>
+    <div class="ci-desk">
+      <p ref="slip" class="ci-text">{{ head.text }}</p>
+      <span ref="book" class="ci-book" aria-hidden="true"><ObjectArt name="log-notebook" :size="76" /></span>
+    </div>
     <footer class="ci-actions">
       <span v-if="error" class="ci-error" role="status">{{ error }}</span>
-      <button type="button" class="pill-button quiet" :disabled="busy" @click="store.decide(head.id, false)">{{ t.reject }}</button>
-      <button type="button" class="pill-button" :disabled="busy" @click="store.decide(head.id, true)">{{ t.remember }}</button>
+      <button type="button" class="pill-button quiet" :disabled="busy" @click="store.reply(head.id, false)">{{ t.reject }}</button>
+      <button type="button" class="pill-button ci-keep" :disabled="busy" @click="keep">{{ t.remember }}</button>
     </footer>
   </section>
 </template>
@@ -46,10 +72,14 @@ const others = computed(() => Math.max(0, (notes.value?.proposed.length ?? 0) - 
 .coach-inbox { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
 .ci-head { display: flex; align-items: baseline; gap: 10px; }
-.ci-head small { flex: 1; min-width: 0; color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; overflow-wrap: anywhere; }
+.ci-head small { flex: 1; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
 .ci-more { color: var(--accent); font-size: var(--fs-xs); text-decoration: none; }
 .ci-more:hover { text-decoration: underline; }
-.ci-text { margin: 0; color: var(--ink); font-size: var(--fs-md); line-height: 1.55; overflow-wrap: anywhere; }
+/* 一张纸条放在本子旁边：点「记住」它就夹进本子里。 */
+.ci-desk { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-width: 0; }
+.ci-text { flex: 0 1 auto; max-width: 30em; margin: 0; padding: 14px 20px 15px; border-radius: 4px 4px 14px 4px; background: #fbf6e9; box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 8px 18px -8px rgb(0 0 0 / .4); color: #2b2a26; font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; transform: rotate(-.6deg); }
+.ci-book { flex: none; margin-right: 6px; }
 .ci-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.ci-keep { border-color: transparent; background: var(--accent); color: var(--accent-ink, #fff); }
 .ci-error { flex: 1; color: var(--warning); font-size: var(--fs-xs); }
 </style>

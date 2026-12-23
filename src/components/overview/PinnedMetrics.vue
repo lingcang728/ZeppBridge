@@ -62,7 +62,8 @@ const dayText = (date: string | null): string | null => {
   const today = currentToday();
   const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((start(today) - start(day)) / 86_400_000);
-  if (diff === 0) return t.value.today;
+  // 今天的读数不用说「今天」。
+  if (diff === 0) return null;
   if (diff === 1) return t.value.yesterday;
   return t.value.measuredOn(displayDateTimeFormatter({ month: 'short', day: 'numeric' }).format(day));
 };

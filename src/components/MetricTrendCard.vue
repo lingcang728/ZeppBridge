@@ -5,22 +5,20 @@ import { useQueuedOption } from '../composables/useQueuedOption';
 import { eventChartTone, layoutEpochLabels, validEventDate, overlapsEvent } from '../lib/lifeEvents';
 const { open: openEvent, events: lifeEvents, chipFocus, chartFocus, ensureLoaded } = useLifeEvents();
 ensureLoaded();
-type ChartEvent = { name?: string; data?: unknown; componentType?: string };
-const eventIdOf = (event: ChartEvent): number | null => {
-  const id = event.data && typeof event.data === 'object' && 'eventId' in event.data ? event.data.eventId : null;
-  return typeof id === 'number' ? id : null;
+/* 指针吸到有事件的那天 → 页头那枚胶囊亮起（反方向见 focusBands）；点一下打开那件事。
+   正指着曲线上的点时，点一下是给那天记一件事。 */
+const eventsOn = (date: string) => lifeEvents.value.filter((event) => overlapsEvent(event, date, date));
+const eventOn = (date: string) => { const list = eventsOn(date); return list.find((event) => !event.epoch) ?? null; };
+const chartHover = (index: number | null) => {
+  const date = index === null ? undefined : axisDates.value[index];
+  chartFocus.value = (date && eventOn(date)?.id) || null;
 };
-/* 悬停图上的事件区带 → 页头那枚胶囊亮起（反方向见 LifeEventShortcut）。 */
-const chartHover = (event: ChartEvent) => {
-  if (event.componentType === 'markArea' || event.componentType === 'markLine') chartFocus.value = eventIdOf(event);
+const chartClick = ({ name }: HoverParam) => {
+  const event = eventOn(name);
+  if (event) openEvent(event);
+  else if (validEventDate(name)) openEvent(undefined, name);
 };
-const chartLeave = () => { chartFocus.value = null; };
-const chartClick = (event: ChartEvent) => {
-  const eventId = eventIdOf(event);
-  const matching = lifeEvents.value.find(e => e.id === eventId);
-  if (matching) openEvent(matching);
-  else if (event.name && validEventDate(event.name)) openEvent(undefined, event.name);
-};
+import type { HoverParam } from '../lib/chartHover';
 import { chartPalette } from '../lib/echartsSetup';
 import { chartFontFamily } from '../lib/echartsTheme';
 import { formatDay, formatMetric } from '../lib/format';
@@ -198,6 +196,7 @@ const option = computed(() => {
      字被裁掉一半（比如「模拟：进入半马准备期」）。 */
   const palette = chartPalette.value;
   const axisDates = ((result.xAxis as { data?: string[] }).data ?? []);
+  result.hover = { clickable: (param: HoverParam, near: boolean) => near || Boolean(eventOn(param.name)) };
   const areas: unknown[] = [];
   const lines: unknown[] = [];
   const marked: { event: (typeof lifeEvents.value)[number]; color: string }[] = [];
@@ -222,45 +221,40 @@ const option = computed(() => {
   }
   for (const event of lifeEvents.value) {
     const covered = axisDates.filter((date) => overlapsEvent(event, date, date));
-    if (!covered.length) continue;
+    // 小卡上不铺纪元：写不下名字的一整片底色只会让曲线发灰，页头那排胶囊里有。
+    if (!covered.length || (event.epoch && cardWidth.value < EPOCH_MIN_CARD_PX)) continue;
     const color = eventChartTone(event.category, palette);
     marked.push({ event, color });
-    const lit = chipFocus.value === event.id;
     const label = { show: false };
-    const emphasis = { label: { show: false } };
     if (covered.length === 1) {
-      lines.push({ xAxis: covered[0], name: event.title, eventId: event.id, label, emphasis,
-        lineStyle: { color, width: lit ? 3 : 2, type: 'solid', opacity: lit ? 0.85 : 0.5 } });
+      lines.push({ xAxis: covered[0], name: event.title, label,
+        lineStyle: { color, width: 2, type: 'solid', opacity: 0.5 } });
     } else if (event.epoch) {
       /* 纪元（批次 7）：一整段更淡的底色，名字小字写在区带里面的左上角（在画布内，不会被裁）。
          几段纪元挨着时名字分两行排，排不下的不写（见 layoutEpochLabels）。 */
       const slot = epochSlots.get(event.id);
-      // 悬停时名字照常显示（以前悬停把它藏掉，另一段的名字跟着变淡，像留了个残影）。
       const named = slot
         ? { show: true, position: [0, -(lanesUsed - slot.lane) * EPOCH_LANE_PX + 2], align: 'left', verticalAlign: 'top', formatter: event.title,
             color: palette.axis, fontSize: EPOCH_FONT_PX, padding: [0, 6, 0, 6], width: slot.width, overflow: 'truncate', ellipsis: '…' }
         : label;
       areas.push([
-        { xAxis: covered[0], name: event.title, eventId: event.id, emphasis: { label: named }, blur: { label: named },
-          label: named,
-          itemStyle: { color, opacity: lit ? 0.22 : 0.07 } },
+        { xAxis: covered[0], name: event.title, label: named,
+          itemStyle: { color, opacity: 0.07 } },
         { xAxis: covered[covered.length - 1] },
       ]);
     } else {
       areas.push([
-        { xAxis: covered[0], name: event.title, eventId: event.id, label, emphasis,
-          itemStyle: { color, opacity: lit ? 0.3 : 0.12 } },
+        { xAxis: covered[0], name: event.title, label,
+          itemStyle: { color, opacity: 0.12 } },
         { xAxis: covered[covered.length - 1] },
       ]);
     }
   }
   const chartSeries = result.series as Array<Record<string, unknown>>;
   const last = chartSeries[chartSeries.length - 1];
-  if (areas.length) Object.assign(last, { markArea: { silent: false, data: areas } });
-  if (lines.length) Object.assign(last, { markLine: { silent: false, symbol: 'none', data: lines } });
-  const tooltip = result.tooltip as { formatter?: (params: Array<{ axisValue: string }>) => string; confine?: boolean } | undefined;
-  // 小卡上的读数浮层关在图里：不越过卡边去盖「30 天里 30 天有记录」那几行，也不被卡的圆角裁掉一半。
-  if (tooltip) tooltip.confine = true;
+  if (areas.length) Object.assign(last, { markArea: { silent: true, data: areas } });
+  if (lines.length) Object.assign(last, { markLine: { silent: true, symbol: 'none', data: lines } });
+  const tooltip = result.tooltip as { formatter?: (params: Array<{ axisValue: string }>) => string; } | undefined;
   const base = tooltip?.formatter;
   if (tooltip && base && marked.length) {
     tooltip.formatter = (params) => {
@@ -276,6 +270,14 @@ const option = computed(() => {
 });
 /* 切范围时十来张图同时换数据：排队，一帧只换一张（见 useQueuedOption）。 */
 const shownOption = useQueuedOption(option);
+const axisDates = computed(() => (shownOption.value?.xAxis as { data?: string[] } | undefined)?.data ?? []);
+/** 页头指着的那枚事件胶囊在图上点亮（悬停层里画，不重画图）。 */
+const focusBands = computed(() => {
+  const event = lifeEvents.value.find((item) => item.id === chipFocus.value);
+  const covered = event ? axisDates.value.filter((date) => overlapsEvent(event, date, date)) : [];
+  if (!event || !covered.length) return [];
+  return [{ from: covered[0]!, to: covered[covered.length - 1]!, color: `color-mix(in srgb, ${eventChartTone(event.category, chartPalette.value)} 28%, transparent)` }];
+});
 </script>
 
 <template>
@@ -320,9 +322,9 @@ const shownOption = useQueuedOption(option);
       class="trend-chart"
       :option="shownOption"
       :aria-label="t.trendAria(label)"
+      :focus-bands="focusBands"
       @click="chartClick"
-      @mouseover="chartHover"
-      @mouseout="chartLeave"
+      @axis="chartHover"
     />
     <p v-else-if="hasPoints" class="trend-empty">{{ t.onlyOneDay }}</p>
     <p v-else class="trend-empty">{{ emptyMessage }}</p>

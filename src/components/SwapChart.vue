@@ -7,7 +7,9 @@
  *   - 旧图先淡到 0、再让新图从左往右画：中间整块空一拍，十来张图各自整张逐帧重画
  *     560ms，高分屏上又卡又费电。
  *
- * 现在是交叉溶解：换数据那一刻把画布上的旧图拷一份（一次 drawImage，GPU 上拷贝），
+ * 切范围时两张图有一段是同一段日子：同一条线左右挤过去（lib/motion/rangeSqueeze.ts），看得见的每一帧都是那条线。
+ *
+ * 接不起来的（换了指标、换了一天、两条纵轴）才交叉溶解：换数据那一刻把画布上的旧图拷一份（一次 drawImage，GPU 上拷贝），
  * 盖在原处；新图不带任何动画一次画好，从下面淡上来，旧图的拷贝同时淡掉、朝时间轴的
  * 方向轻轻缩放一下（范围变长往右收、变短往外放），像同一条线换了个远近。全程画面上
  * 始终有线，只动两块画布的 opacity / transform，都在合成器上。
@@ -15,8 +17,9 @@
  * 只有切范围才溶解（lib/chartSwap.ts）：换主题、换语言、同步来了新数据都是原地换掉。
  * 图表自己永远不播 ECharts 的入场 / 更新动画（animation: false）——所以缓存页回场、
  * 换主题重建画布时，也不会再「重画一遍」。 */
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { CHART_THEME, VChart } from '../lib/echartsSetup';
+import type { FocusBand, HoverParam } from '../lib/chartHover';
 import { SMOOTH_CHART_UPDATE } from '../lib/metricSeries';
 import { chartSwapIntent } from '../lib/chartSwap';
 import { currentSweep, sweepDelay, type AshSweep } from '../lib/motion/ashReveal';
@@ -24,26 +27,28 @@ import { paced } from '../lib/motion/timing';
 import { lessMotion } from '../lib/motion/lessMotion';
 import { useChartHold } from '../lib/motion/chartHold';
 import { nextSlot } from '../lib/motion/budget';
+import { getInstanceByDom } from 'echarts/core';
+import { restOf, sceneOf, squeeze, type Squeeze } from '../lib/motion/rangeSqueeze';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ option: Record<string, unknown>; ariaLabel?: string }>();
-type ChartPointerEvent = { name?: string; data?: unknown; componentType?: string };
+const props = defineProps<{ option: Record<string, unknown>; ariaLabel?: string; focusBands?: FocusBand[] }>();
 const emit = defineEmits<{
-  click: [event: ChartPointerEvent];
-  mouseover: [event: ChartPointerEvent];
-  mouseout: [event: ChartPointerEvent];
-  axis: [index: number | null];
+  /** 点了指针吸住的那个读数。 */
+  click: [param: HoverParam];
+  /** 指针吸到横轴的哪儿（类目轴给下标，时间轴给时刻）；移出时是 null。 */
+  axis: [value: number | null];
 }>();
-/* 坐标轴指示器停在第几格（类目轴给的是下标）；指示器收起时给 null。 */
-/* vue-echarts 8 把事件参数标成通用的 Payload，形状在这里自己收窄。 */
-const onAxisPointer = (payload: unknown) => {
-  const event = payload as { axesInfo?: { axisDim?: string; value?: unknown }[] };
-  const x = event.axesInfo?.find((info) => info.axisDim === 'x');
-  emit('axis', typeof x?.value === 'number' ? x.value : null);
+const onAxisPointer = (event: unknown) => {
+  const value = (event as { axesInfo: { value?: number }[] }).axesInfo[0]?.value;
+  emit('axis', value ?? null);
 };
+/** 没人听点击的图不接 `@click`：悬停层据此决定给不给手型。 */
+const instance = getCurrentInstance();
+const onClick = instance?.vnode.props?.onClick ? (param: unknown) => emit('click', param as HoverParam) : undefined;
 
 const FADE_MS = paced(400);
+const SLIDE_MS = paced(560);
 const EASE = 'cubic-bezier(.2, .8, .2, 1)';
 /** 缩放的幅度：只是个方向感，大了坐标轴上的字会被明显拉宽。 */
 const SQUASH = 0.04;
@@ -139,7 +144,39 @@ const localeCrossfade = (active: AshSweep, el: HTMLElement, chart: HTMLElement, 
   });
 };
 
-watch(() => props.option, (next) => {
+/** 此刻正挤着的那一段；`turn` 认得出是不是又换了一次。 */
+let sliding: Squeeze | null = null;
+let turn = 0;
+const chartOf = () => { const el = canvasHost.value?.querySelector<HTMLElement>('[_echarts_instance_]'); return el ? getInstanceByDom(el) ?? null : null; };
+const visible = (el: HTMLElement) => { const box = el.getBoundingClientRect(); return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight; };
+/** 同一条线挤过去。返回 false = 接不起来，走下面的溶解。 */
+const slide = async (el: HTMLElement, layer: HTMLElement, next: Record<string, unknown>): Promise<boolean> => {
+  const mine = ++turn, chart = chartOf(), scene = chart ? sceneOf(chart) : null;
+  const before = sliding ? sliding.now() : scene ? restOf(scene) : null;
+  if (!before) return false;
+  sliding?.stop();
+  sliding = null;
+  for (const old of [...ghosts]) dropGhost(old);
+  incoming?.cancel();
+  const ghost = snapshot(el);
+  shown.value = still(next);
+  await nextTick();
+  const after = chart && !chart.isDisposed() ? sceneOf(chart) : null;
+  if (mine !== turn) return true;
+  const run = ghost && after && squeeze(el, layer, ghost, before, after, SLIDE_MS, () => { sliding = null; dropGhost(ghost); });
+  if (run) { sliding = run; return true; }
+  if (ghost) dissolve(layer, ghost, 1, 0);
+  return true;
+};
+const dissolve = (chart: HTMLElement, ghost: HTMLCanvasElement | null, from: number, direction: number) => {
+  const grow = 1 + direction * SQUASH, shrink = 1 - direction * SQUASH;
+  ghost?.animate([{ opacity: from, transform: 'none' }, { opacity: 0, transform: `scaleX(${shrink})` }], { duration: FADE_MS, easing: EASE, fill: 'forwards' })
+    .finished.then(() => dropGhost(ghost), () => dropGhost(ghost));
+  incoming?.cancel();
+  incoming = chart.animate([{ opacity: 0, transform: `scaleX(${grow})` }, { opacity: 1, transform: 'none' }], { duration: FADE_MS, easing: EASE });
+};
+
+watch(() => props.option, async (next) => {
   const el = host.value;
   const sweeping = currentSweep();
   if (sweeping && el && canvasHost.value && !reduced()) {
@@ -152,32 +189,18 @@ watch(() => props.option, (next) => {
     shown.value = still(next);
     return;
   }
+  if (!visible(el)) { shown.value = still(next); return; }
+  if (await slide(el, chart, next)) return;
   // 上一段溶解还没放完：新图此刻是半透明的，拷贝要从同样的透明度开始淡。
   const from = Number.parseFloat(getComputedStyle(chart).opacity);
   const ghost = snapshot(el);
   shown.value = still(next);
-  const grow = intent.direction === 0 ? 1 : 1 + intent.direction * SQUASH;
-  const shrink = intent.direction === 0 ? 1 : 1 - intent.direction * SQUASH;
-  if (ghost) {
-    ghost.animate(
-      [
-        { opacity: Number.isFinite(from) ? from : 1, transform: 'none' },
-        { opacity: 0, transform: `scaleX(${shrink})` },
-      ],
-      { duration: FADE_MS, easing: EASE, fill: 'forwards' },
-    ).finished.then(() => dropGhost(ghost), () => dropGhost(ghost));
-  }
-  incoming?.cancel();
-  incoming = chart.animate(
-    [
-      { opacity: 0, transform: `scaleX(${grow})` },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: FADE_MS, easing: EASE },
-  );
+  dissolve(chart, ghost, Number.isFinite(from) ? from : 1, intent.direction);
 });
 
 onBeforeUnmount(() => {
+  turn += 1;
+  sliding?.stop();
   incoming?.cancel();
   for (const ghost of [...ghosts]) dropGhost(ghost);
 });
@@ -195,11 +218,9 @@ onBeforeUnmount(() => {
         autoresize
         role="img"
         :aria-label="ariaLabel"
-        @click="(event: ChartPointerEvent) => emit('click', event)"
-        @mouseover="(event: ChartPointerEvent) => emit('mouseover', event)"
-        @mouseout="(event: ChartPointerEvent) => emit('mouseout', event)"
+        :focus-bands="focusBands"
+        @click="onClick"
         @update-axis-pointer="onAxisPointer"
-        @globalout="() => emit('axis', null)"
       />
     </div>
   </div>
@@ -210,7 +231,7 @@ onBeforeUnmount(() => {
 /* 缩放以右边（最近一天）为原点：三档范围都以今天结尾，线的右端在远近变化里不动。 */
 .swap-chart-layer { width: 100%; height: 100%; transform-origin: right center; }
 .swap-chart-canvas { width: 100%; height: 100%; }
-.swap-chart :deep(.swap-chart-ghost) {
+.swap-chart :deep(:is(.swap-chart-ghost, .swap-chart-squeeze)) {
   position: absolute;
   inset: 0;
   z-index: 1;

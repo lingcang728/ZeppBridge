@@ -10,8 +10,7 @@ import { whenMotionIdle } from './budget';
  * ——用户看到的是「点开心率卡每次都要加载一秒」。现在三个时机提前备：
  * - 指针移到页面里的链接上、键盘聚焦到它、按下去：取那一页的代码块和首屏数据；
  * - 应用空闲时（启动后、每次同步落了新数据后）：把概览上那几张卡要去的页一张张先读好；
- * - 真的点开时（`preloadOnOpen`）：和形变并行去读，不等——点下去就动，
- *   窗口里的卡拷贝一直顶到内容接手。
+ * - 真的点开时（`preloadOnOpen`）：还没读好的最多等一小会儿再起飞，长出来的就是内容，不是骨架。
  * 数据缓存跟着数据版本走，同步落了新数据就作废（lib/readCache.ts）。
  */
 type Loader = () => Promise<unknown>;
@@ -30,10 +29,15 @@ const warmData = (href: string) => {
   void whenMotionIdle().then(queries).then((module) => module.preloadRoute(href)).catch(() => undefined);
 };
 
-/** 从卡片展开（router.beforeEach 里）：那一页的首屏数据现在就去读，不等。 */
-export const preloadOnOpen = (href: string): void => {
-  void queries().then((module) => module.preloadRoute(href)).catch(() => undefined);
-};
+/** 点开时首屏数据还没读好，最多等这么久再起飞。 */
+const OPEN_WAIT_MS = 150;
+
+/**
+ * 从卡片展开（router.beforeEach 里）：那一页的首屏数据现在就去读，读好了再起飞，最多等 OPEN_WAIT_MS。
+ * 悬停时读过的（绝大多数）当场就过。没读好就起飞的话，长出来的是一块空骨架，形变放完才换成内容：运动详情会黑将近一秒。
+ */
+export const preloadOnOpen = (href: string): Promise<void> =>
+  queries().then((module) => module.preloadRoute(href, OPEN_WAIT_MS)).catch(() => undefined);
 
 /** 空闲预备一轮最多备几页（一页就是那一页首屏的一组查询）。 */
 const IDLE_BUDGET = 12;

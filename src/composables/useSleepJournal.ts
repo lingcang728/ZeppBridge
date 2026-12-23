@@ -7,8 +7,10 @@
  */
 import { ref, shallowRef, triggerRef } from 'vue';
 import { backend, isDesktop } from '../lib/bridge';
+import { dayKey } from '../lib/aiTask/bridgeScale';
 import type { BedtimeCode, SleepFactors, SleepJournalEntry, SleepJournalPrompt, WakeMood } from '../types/sleepJournal';
 import { sortCodes } from '../components/sleepJournal/journalCodes';
+import { answer, isHeld, replayHeld } from './useAnswers';
 
 const prompt = ref<SleepJournalPrompt | null>(null);
 /** 醒来那天 → 那一晚。只放读到过的日期。 */
@@ -33,9 +35,10 @@ export const isBlank = (entry: SleepJournalEntry | null | undefined) => !entry |
 
 export const useSleepJournal = () => {
   const loadPrompt = async () => {
-    if (!isDesktop()) return;
+    if (!isDesktop() || isHeld('journal_dismiss') || isHeld('journal_snooze')) return;
     const mine = ++promptSeq;
     try {
+      await replayHeld();
       const next = await backend.sleepJournalPrompt();
       if (mine === promptSeq) prompt.value = next;
     } catch {
@@ -88,17 +91,14 @@ export const useSleepJournal = () => {
     }, SAVE_DELAY));
   };
 
-  /** 关掉今天这一问（只今天）。 */
-  const dismiss = async () => {
-    prompt.value = null;
-    try { await backend.sleepJournalDismiss(); } catch { /* 下次再问一遍也无妨 */ }
+  const leave = (kind: 'journal_dismiss' | 'journal_snooze') => {
+    const was = prompt.value;
+    return answer({ card: 'journal', write: { kind, day: dayKey(new Date()) }, hide: () => { prompt.value = null; }, restore: () => { prompt.value = was; } });
   };
-
+  /** 关掉今天这一问（只今天）。几秒内能撤销，之后才写库。 */
+  const dismiss = () => leave('journal_dismiss');
   /** 这周别问（到下周一）。 */
-  const snooze = async () => {
-    prompt.value = null;
-    try { await backend.sleepJournalSnooze(); } catch { /* 同上 */ }
-  };
+  const snooze = () => leave('journal_snooze');
 
   /** 请首页打卡卡展开回来改今天这条（它还挂着、今天的问还在时才有用）。 */
   const requestEdit = () => { editRequests.value += 1; };

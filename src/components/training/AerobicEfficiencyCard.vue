@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 长期有氧效率（米/每拍）：只画原始实测值，不用黑盒公式改写曲线；
- * 散点按实测温湿体感着色（凉爽 / 适中 / 湿热），悬停列出温度与露点，点击散点跳到该次运动详情。
+ * 散点按实测温湿体感着色（凉爽 / 适中 / 湿热）；指针吸到最近的一次，点一下打开那次运动。
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -33,10 +33,11 @@ const comfortColor = (comfort: ThermalComfort): string => {
   return chartPalette.value.axis;
 };
 
-const shortDay = (date: string) =>
-  new Intl.DateTimeFormat(intlLocale(), { month: 'numeric', day: 'numeric' }).format(new Date(`${date}T12:00:00`));
+const noon = (date: string) => new Date(`${date}T12:00:00`).getTime();
+const shortDay = (at: number) =>
+  new Intl.DateTimeFormat(intlLocale(), { month: 'numeric', day: 'numeric' }).format(at);
 const fullDay = (date: string) =>
-  new Intl.DateTimeFormat(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(`${date}T12:00:00`));
+  new Intl.DateTimeFormat(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' }).format(noon(date));
 
 const fmtTemp = (c: number) => `${Math.round(toTemperature(c) ?? c)}${temperatureUnitLabel()}`;
 
@@ -66,9 +67,11 @@ const chartOption = computed(() => {
   const pts = props.efficiency.points;
   if (pts.length < 3) return null;
   const palette = chartPalette.value;
-  const trendData = pts.map((p) => [p.date, p.trend]);
+  const trendData = pts.map((p) => [noon(p.date), p.trend]);
+  // 两端各让出一点，头尾两次不压在纵轴的刻度字上。
+  const pad = (noon(pts[pts.length - 1].date) - noon(pts[0].date)) * 0.015;
   const scatterData = pts.map((p) => ({
-    value: [p.date, p.ef],
+    value: [noon(p.date), p.ef],
     point: p,
     itemStyle: {
       color: comfortColor(p.comfort),
@@ -83,40 +86,29 @@ const chartOption = computed(() => {
     grid: { left: 8, right: 14, top: 18, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'item',
-      backgroundColor: palette.tooltipBg,
-      borderColor: palette.tooltipBorder,
-      borderWidth: 1,
-      padding: [8, 12],
-      textStyle: { color: palette.tooltipText, fontSize: 13 },
-      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgb(var(--drop) / calc(.18 * var(--drop-k)));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
       formatter: (params: { data?: { point?: AerobicEfficiencyPoint } }) => {
         const p = params?.data?.point;
         if (!p) return '';
         const dot = comfortColor(p.comfort);
-        const weatherRow = p.tempC != null
-          ? `<div style="opacity:.78;font-size:12px">${t.value.tipWeather} ${fmtTemp(p.tempC)}${p.dewPointC != null ? ` · ${t.value.tipDew(fmtTemp(p.dewPointC))}` : ''}</div>`
-          : '';
-        return `<div style="display:grid;gap:3px;white-space:nowrap">`
-          + `<span style="opacity:.65;font-size:11.5px">${fullDay(p.date)}${p.title ? ` · ${p.title}` : ''}</span>`
-          + `<div style="display:flex;align-items:baseline;gap:6px">`
-          + `<span style="width:7px;height:7px;border-radius:50%;background:${dot}"></span>`
-          + `<b style="font-size:15px;font-weight:650;font-variant-numeric:tabular-nums">${p.ef.toFixed(2)}</b>`
-          + `<span style="opacity:.65;font-size:12px">${t.value.efUnit}</span>`
-          + `</div>`
-          + `<div style="opacity:.78;font-size:12px;font-variant-numeric:tabular-nums">${formatDistance(p.distanceM)} · ${formatPaceSeconds(p.paceSecPerKm)} ${paceUnitLabel()} · ${p.avgHr} bpm</div>`
-          + weatherRow
+        const weather = p.tempC != null ? ` · ${fmtTemp(p.tempC)}` : '';
+        return `<div style="display:grid;gap:2px;white-space:nowrap">`
+          + `<span><b style="color:${dot}">${p.ef.toFixed(2)}</b> ${t.value.efUnit}</span>`
+          + `<span style="opacity:.72">${fullDay(p.date)}${weather}</span>`
+          + `<span style="opacity:.72">${formatDistance(p.distanceM)} · ${formatPaceSeconds(p.paceSecPerKm)} ${paceUnitLabel()} · ${p.avgHr} bpm</span>`
           + `</div>`;
       },
     },
     xAxis: {
       type: 'time',
+      min: noon(pts[0].date) - pad,
+      max: noon(pts[pts.length - 1].date) + pad,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
         color: palette.axis,
         fontSize: 12,
         hideOverlap: true,
-        formatter: (value: number) => shortDay(new Date(value).toISOString().slice(0, 10)),
+        formatter: (value: number) => shortDay(value),
       },
       splitLine: { show: false },
     },
@@ -140,7 +132,6 @@ const chartOption = computed(() => {
         data: trendData,
         smooth: 0.35,
         showSymbol: false,
-        silent: true,
         lineStyle: {
           width: 2,
           color: palette.axis,
@@ -153,7 +144,6 @@ const chartOption = computed(() => {
         type: 'scatter',
         data: scatterData,
         symbolSize: pts.length > 50 ? 8 : 10,
-        emphasis: { scale: 1.4 },
         z: 4,
       },
     ],

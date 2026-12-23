@@ -106,7 +106,7 @@ describe('workoutSignals', () => {
   });
 
   it('produces real steady drift, onset km, 1-km focus spans, and Ask AI signal on the demo long run', () => {
-    const data = buildDemoData();
+    const data = buildDemoData(new Date(2026, 11, 23, 21));
     const longRun = data.workouts.find((w) => w.effective_type === 'running' && (w.distance_meters ?? 0) >= 10_000);
     expect(longRun).toBeDefined();
     const series = demoWorkoutSeries(longRun!);

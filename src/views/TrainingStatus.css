@@ -111,3 +111,5 @@
   .chart-card.wide { padding: var(--space-4); }
 }
 .chart-title strong :deep(.metric-info) { margin-inline-start: 6px; }
+/* 骨架和内容同样的高度、同样的列数。 */
+.training-skeleton { display: grid; gap: var(--space-4); }

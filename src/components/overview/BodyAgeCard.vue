@@ -42,5 +42,5 @@ useRevisionReload(load);
 .head { display: flex; align-items: center; gap: 10px; }
 .head strong { flex: 1; min-width: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
 .head small { color: var(--muted); font-size: var(--fs-xs); text-align: end; }
-.body-age-card :deep(.age-brief) { align-self: end; }
+.body-age-card :deep(.age-brief) { align-self: center; }
 </style>

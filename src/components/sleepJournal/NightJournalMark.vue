@@ -9,7 +9,7 @@ import GlassPopover from '../GlassPopover.vue';
 import BedtimeIcon from './BedtimeIcon.vue';
 import MoodFace from './MoodFace.vue';
 import MoodRow from './MoodRow.vue';
-import TagChips from './TagChips.vue';
+import BedtimeTray from './BedtimeTray.vue';
 import { sortCodes } from './journalCodes';
 import { useSleepJournalText } from './sleepJournal.i18n';
 import { isBlank, useSleepJournal } from '../../composables/useSleepJournal';
@@ -50,7 +50,7 @@ const toggle = (code: BedtimeCode) => {
     <div class="nm-pop" data-pop-item>
       <h4 :id="titleId">{{ label }}</h4>
       <MoodRow :model-value="mood" :size="34" @update:model-value="setMood" />
-      <TagChips :selected="tags" @toggle="toggle" />
+      <BedtimeTray :selected="tags" @toggle="toggle" />
     </div>
   </GlassPopover>
 </template>

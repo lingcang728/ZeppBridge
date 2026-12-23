@@ -1,14 +1,14 @@
 <script setup lang="ts">
-/* 称重：手动记一次（没有 Zepp 体重秤的人）、删掉录错的、删掉同步来的错误称重（可恢复）。
+/* 称重：手动记一次（没有 Zepp 体重秤的人）、删掉录错的或同步来的错误称重，删了都能撤回（useWeighIns）。
    都只改本机（后端 core::storage::body_entries），改完通知各页重读。
-   记一次和履历里登记比赛是同一种弹窗（EditorShell）：从「记一次」长出来，存完缩回去，新的那一行在列表里亮一下。
+   记一次和履历里登记比赛是同一种弹窗（EditorShell）：从「记一次」长出来，存完缩回去，新的那一格亮一下。
    日期、时间用滚轮，不用系统的日期时间框。 */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from '../Icon.vue';
 import DateRows from '../DateRows.vue';
 import TimeRow from '../TimeRow.vue';
 import EditorShell from '../journal/EditorShell.vue';
-import { tauriApi, toUserMessage } from '../../composables/useTauriApi';
+import { toUserMessage } from '../../composables/useTauriApi';
 import { useSyncController } from '../../composables/useSyncController';
 import { useMessages } from '../../i18n';
 import { formatDate, formatTime, localDateString } from '../../lib/format';
@@ -16,6 +16,7 @@ import { todayKey } from '../../lib/logbook/display';
 import { bodyMassUnitLabel, distanceUnit, KILOGRAMS_PER_POUND, toBodyMass } from '../../lib/units';
 import { bodyStatusMessages } from '../../views/BodyStatus.i18n';
 import { MANUAL_BODY_METRICS, type ManualBodyMetric, type WeighIn } from '../../types/bodyEntries';
+import { useWeighIns, weighInKey } from './useWeighIns';
 import { weighInMessages } from './weighIn.i18n';
 
 const t = useMessages(weighInMessages);
@@ -46,14 +47,10 @@ const shown = (metric: string, value: number): string => {
   return converted.toFixed(DECIMALS[metric] ?? 1);
 };
 
-const list = ref<WeighIn[]>([]);
+const { list, load, add, remove, restore } = useWeighIns(8, markDataChanged);
 const busy = ref(false);
 const listError = ref('');
-const load = async () => {
-  try { list.value = await tauriApi.bodyWeighIns(8); } catch { list.value = []; }
-};
 onMounted(() => { void load(); });
-const rowKey = (entry: WeighIn) => `${entry.timestamp}-${entry.manual_batch_id ?? 'sync'}`;
 
 /* 录入弹窗：时间默认此刻（本地），先只露体重和体脂率，其余点「更多」展开。 */
 const addButton = ref<HTMLElement | null>(null);
@@ -88,51 +85,31 @@ const invalid = computed(() => MANUAL_BODY_METRICS.filter((metric) => {
 }));
 const shownFormError = computed(() => (invalid.value.length ? t.value.notNumber(invalid.value.map(labelOf).join(' · ')) : formError.value || null));
 
-/** 新存的那一行：列表里亮一下再退回去。 */
+/** 新存的那一格：亮一下再退回去。 */
 const fresh = ref('');
 let freshTimer = 0;
-const run = async <T>(work: () => Promise<T>, sink: typeof listError): Promise<{ value: T } | null> => {
-  if (busy.value) return null;
+const run = async (work: () => Promise<unknown>, sink: typeof listError): Promise<boolean> => {
+  if (busy.value) return false;
   busy.value = true; sink.value = '';
-  try { const value = await work(); await load(); markDataChanged(); return { value }; }
-  catch (cause) { sink.value = toUserMessage(cause, t.value.failed); return null; }
+  try { await work(); return true; }
+  catch (cause) { sink.value = toUserMessage(cause, t.value.failed); return false; }
   finally { busy.value = false; }
 };
-const save = async () => {
+const save = () => {
   if (invalid.value.length || !day.value || !time.value) return;
-  const at = new Date(`${day.value}T${time.value}`).toISOString();
-  const done = await run(() => tauriApi.bodyEntryAdd(at, readings.value), formError);
-  if (!done) return;
-  formOpen.value = false;
-  const added = list.value.find((entry) => entry.manual_batch_id === done.value);
-  if (added) {
-    fresh.value = rowKey(added);
+  void run(async () => {
+    const added = await add(new Date(`${day.value}T${time.value}`).toISOString(), readings.value);
+    formOpen.value = false;
+    if (!added) return;
+    fresh.value = weighInKey(added);
     window.clearTimeout(freshTimer);
     freshTimer = window.setTimeout(() => { fresh.value = ''; }, 1800);
-  }
+  }, formError);
 };
+const toggle = (entry: WeighIn) => void run(() => (entry.hidden ? restore(entry) : remove(entry)), listError);
+onBeforeUnmount(() => window.clearTimeout(freshTimer));
 
-/* 删除：手动记的删掉就没了，先点一下展开成「删除」再点一下才删；同步来的只是藏起来（能恢复），点一下就藏。 */
-const armed = ref('');
-let armTimer = 0;
-const disarm = () => { armed.value = ''; window.clearTimeout(armTimer); };
-const remove = async (entry: WeighIn) => {
-  const key = rowKey(entry);
-  if (entry.manual_batch_id !== null && armed.value !== key) {
-    armed.value = key;
-    window.clearTimeout(armTimer);
-    armTimer = window.setTimeout(disarm, 3000);
-    return;
-  }
-  disarm();
-  await run<unknown>(() => (entry.manual_batch_id !== null
-    ? tauriApi.bodyEntryDelete(entry.manual_batch_id)
-    : tauriApi.bodyWeighInHide(entry.timestamp)), listError);
-};
-const restore = (entry: WeighIn) => run(() => tauriApi.bodyWeighInRestore(entry.timestamp), listError);
-onBeforeUnmount(() => { window.clearTimeout(armTimer); window.clearTimeout(freshTimer); });
-
-/** 列表上每次称重只写体重和体脂率（有的话），其余看上面的卡片；两样都没有（只记了别的一项）就写它记的第一项。 */
+/** 列表上每次称重只写体重和体脂率（有的话），两样都没有（只记了别的一项）就写它记的第一项。 */
 const brief = (entry: WeighIn) => {
   const main = entry.readings.filter((r) => r.metric === 'weight' || r.metric === 'body_fat_rate');
   return main.length ? main : entry.readings.slice(0, 1);
@@ -142,7 +119,7 @@ const brief = (entry: WeighIn) => {
 <template>
   <section class="surface-card weigh-panel" aria-labelledby="weigh-title">
     <header class="weigh-head">
-      <h3 id="weigh-title">{{ t.title }}<small>{{ t.localOnly }}</small></h3>
+      <h3 id="weigh-title">{{ t.title }}</h3>
       <button ref="addButton" class="pill-button" type="button" :disabled="busy" @click="openForm"><Icon name="plus" :size="14" />{{ t.add }}</button>
     </header>
 
@@ -181,23 +158,15 @@ const brief = (entry: WeighIn) => {
       <p v-if="listError" class="weigh-error" role="alert">{{ listError }}</p>
     </Transition>
     <TransitionGroup tag="ul" name="weigh-row" class="weigh-list">
-      <li v-for="entry in list" :key="rowKey(entry)" :class="{ 'is-hidden': entry.hidden, 'is-fresh': fresh === rowKey(entry) }">
-        <span class="weigh-date">{{ formatDate(entry.timestamp, 'auto') }} {{ formatTime(entry.timestamp) }}</span>
+      <li v-for="entry in list" :key="weighInKey(entry)" :class="{ 'is-hidden': entry.hidden, 'is-fresh': fresh === weighInKey(entry) }">
+        <span class="weigh-date" :title="formatTime(entry.timestamp)">{{ formatDate(entry.timestamp, 'auto') }}</span>
         <span class="weigh-values">
           <span v-for="reading in brief(entry)" :key="reading.metric">{{ shown(reading.metric, reading.value) }}<small>{{ unitOf(reading.metric) }}</small></span>
         </span>
-        <span v-if="entry.manual_batch_id !== null" class="weigh-tag">{{ t.manual }}</span>
-        <Transition name="weigh-pop"><span v-if="entry.hidden" class="weigh-tag is-muted">{{ t.removed }}</span></Transition>
-        <span class="weigh-act">
-          <Transition name="weigh-pop" mode="out-in">
-            <button v-if="entry.hidden" key="restore" class="pill-button quiet" type="button" :disabled="busy" @click="restore(entry)"><Icon name="undo" :size="14" />{{ t.restore }}</button>
-            <button v-else key="remove" :class="['weigh-del', { armed: armed === rowKey(entry) }]" type="button" :disabled="busy"
-              :aria-label="`${t.remove} ${formatDate(entry.timestamp, 'auto')}`" @click="remove(entry)" @blur="armed === rowKey(entry) && disarm()">
-              <Icon name="trash" :size="15" />
-              <span class="weigh-del-label" aria-hidden="true"><span>{{ t.remove }}</span></span>
-            </button>
-          </Transition>
-        </span>
+        <button class="weigh-act" type="button" :disabled="busy" :title="entry.hidden ? t.restore : t.remove"
+          :aria-label="`${entry.hidden ? t.restore : t.remove} ${formatDate(entry.timestamp, 'auto')}`" @click="toggle(entry)">
+          <Transition name="weigh-pop"><Icon :key="entry.hidden ? 'undo' : 'trash'" :name="entry.hidden ? 'undo' : 'trash'" :size="16" /></Transition>
+        </button>
       </li>
     </TransitionGroup>
     <Transition name="weigh-fade">
@@ -207,10 +176,9 @@ const brief = (entry: WeighIn) => {
 </template>
 
 <style scoped>
-.weigh-panel { display: grid; gap: 12px; margin-top: 12px; padding: 16px 18px; }
-.weigh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.weigh-head h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: var(--fs-md); }
-.weigh-head h3 small { color: var(--subtle); font-size: var(--fs-xs); font-weight: 500; }
+.weigh-panel { display: grid; gap: 14px; padding: 18px 20px; }
+.weigh-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.weigh-head h3 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
 
 /* 弹窗里的数值框：和弹窗其余输入框同一种凹槽，单位贴在框内右端；聚焦时焦点圈和单位颜色一起淡入。 */
 .weigh-input { position: relative; display: block; }
@@ -225,52 +193,43 @@ const brief = (entry: WeighIn) => {
 
 .weigh-error { justify-self: start; margin: 0; padding: 6px 12px; border-radius: 999px; font-size: var(--fs-sm);
   background: color-mix(in srgb, var(--danger, var(--warning)) 14%, transparent); color: var(--danger, var(--warning)); }
-.weigh-list { position: relative; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.weigh-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 5px 4px 12px;
-  border-radius: var(--radius-md); background: color-mix(in srgb, var(--ink) 4%, transparent); transition: opacity 260ms ease; }
-.weigh-list li.is-hidden { opacity: .55; }
+/* 一次称重一格：日期、体重（大字）、体脂率。右上角删掉后原地变淡，同一枚键变成撤回。 */
+.weigh-list { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.weigh-list li { position: relative; display: grid; gap: 4px; min-width: 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--object-plate); }
 .weigh-list li.is-fresh { animation: weigh-flash 1.6s ease-out; }
 @keyframes weigh-flash {
-  0%, 25% { background: color-mix(in srgb, var(--accent) 22%, transparent); }
-  100% { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  0%, 25% { background: color-mix(in srgb, var(--accent) 22%, var(--object-plate)); }
+  100% { background: var(--object-plate); }
 }
-.weigh-date { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.weigh-values { display: flex; gap: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.weigh-values small { margin-inline-start: 2px; color: var(--subtle); font-size: var(--fs-xs); font-weight: 500; }
-.weigh-tag { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: var(--fs-xs); }
-.weigh-tag.is-muted { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
-.weigh-act { display: flex; margin-inline-start: auto; }
+.weigh-date { padding-inline-end: 34px; color: var(--muted); font-size: var(--fs-sm); }
+.weigh-values { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.weigh-values > :first-child { color: var(--ink); font-size: 24px; font-weight: 700; }
+.weigh-values small { margin-inline-start: 3px; color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
+.weigh-date, .weigh-values { transition: opacity 260ms ease; }
+.is-hidden > :is(.weigh-date, .weigh-values) { opacity: .4; }
+.weigh-act { position: absolute; top: 5px; inset-inline-end: 5px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: var(--subtle); cursor: pointer; transition: background-color 200ms ease, color 200ms ease; }
+.weigh-act > * { grid-area: 1 / 1; }
+.weigh-act:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+.is-hidden .weigh-act { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.weigh-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.weigh-empty { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 
-/* 删除键：平时一枚淡淡的圆钮；指上去泛起危险色；手动记的第一下展开成「删除」胶囊，再点才删。 */
-.weigh-del { display: inline-flex; align-items: center; height: 32px; padding: 0 8.5px; border: 0; border-radius: 999px; background: transparent; color: var(--subtle);
-  font: inherit; font-size: var(--fs-sm); cursor: pointer;
-  transition: background-color 200ms ease, color 200ms ease, scale var(--dur-fast) var(--ease-out); }
-.weigh-del:hover:not(:disabled), .weigh-del:focus-visible, .weigh-del.armed { background: color-mix(in srgb, var(--danger, var(--heart)) 14%, transparent); color: var(--danger, var(--heart)); }
-.weigh-del:active:not(:disabled) { scale: .94; }
-.weigh-del:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.weigh-del:disabled { cursor: default; opacity: .5; }
-.weigh-del-label { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 280ms cubic-bezier(.2, .9, .25, 1), opacity 180ms ease; }
-.weigh-del-label > span { min-width: 0; overflow: hidden; padding-inline-start: 0; white-space: nowrap; transition: padding 280ms cubic-bezier(.2, .9, .25, 1); }
-.weigh-del.armed .weigh-del-label { grid-template-columns: 1fr; opacity: 1; }
-.weigh-del.armed .weigh-del-label > span { padding-inline: 6px 2px; }
-.weigh-empty { margin: 0; color: var(--subtle); font-size: var(--fs-sm); }
-
-/* 行进出：新的一行从上方落下，删掉的一行淡出、其余行滑过去补位。 */
+/* 新的一格从上方落下，其余格滑过去让位。 */
 .weigh-row-enter-active { transition: opacity 260ms ease, transform 360ms cubic-bezier(.2, .9, .25, 1); }
-.weigh-row-leave-active { position: absolute; inset-inline: 0; transition: opacity 200ms ease, transform 200ms ease-in; }
+.weigh-row-leave-active { position: absolute; transition: opacity 200ms ease, transform 200ms ease-in; }
 .weigh-row-move { transition: transform 360ms cubic-bezier(.2, .9, .25, 1); }
 .weigh-row-enter-from { opacity: 0; transform: translateY(-8px) scale(.98); }
 .weigh-row-leave-to { opacity: 0; transform: scale(.96); }
-.weigh-pop-enter-active { transition: opacity 200ms ease, transform 280ms cubic-bezier(.2, 1.3, .4, 1); }
+.weigh-pop-enter-active { transition: opacity 200ms ease, transform 280ms cubic-bezier(.2, .8, .2, 1); }
 .weigh-pop-leave-active { transition: opacity 120ms ease, transform 120ms ease-in; }
 .weigh-pop-enter-from { opacity: 0; transform: scale(.85); }
 .weigh-pop-leave-to { opacity: 0; transform: scale(.9); }
-.weigh-fade-enter-active { transition: opacity 220ms ease, transform 320ms cubic-bezier(.2, 1.3, .4, 1); }
+.weigh-fade-enter-active { transition: opacity 220ms ease, transform 320ms cubic-bezier(.2, .8, .2, 1); }
 .weigh-fade-leave-active { transition: opacity 140ms ease; }
 .weigh-fade-enter-from { opacity: 0; transform: translateY(-6px); }
 .weigh-fade-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .weigh-more, .weigh-input input, .weigh-input small, .weigh-del, .weigh-del-label, .weigh-del-label > span,
+  .weigh-more, .weigh-input input, .weigh-input small, .weigh-date, .weigh-values, .weigh-act,
   .weigh-row-enter-active, .weigh-row-leave-active, .weigh-row-move, .weigh-pop-enter-active, .weigh-pop-leave-active,
   .weigh-fade-enter-active, .weigh-fade-leave-active { transition: none; }
   .weigh-list li.is-fresh { animation: none; }

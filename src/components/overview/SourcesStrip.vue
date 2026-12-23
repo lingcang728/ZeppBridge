@@ -92,14 +92,14 @@ const chips = computed(() => [
       <span v-if="devicesLoading" class="sources-feedback" role="status">{{ t.identifyingDevices }}</span>
       <span v-else-if="devicesError" class="sources-feedback error" role="alert">{{ t.identifyFailed(devicesError) }}</span>
       <span v-else-if="!deviceModels.length" class="sources-feedback" role="status">{{ appStatus?.data_source === 'official' ? t.noDevicesOfficial : t.noDevicesYet }}</span>
-      <RouterLink v-for="chip in chips" :key="chip.key" class="source-chip" :to="chip.to">
+      <RouterLink v-for="chip in chips" :key="chip.key" class="source-chip" :to="chip.to" :title="chip.kind === 'device' && chip.when ? t.latestData(chip.when) : deviceStateLabel(chip.state)">
         <span v-if="chip.kind === 'cloud' || (chip.kind === 'device' && chip.model.image)" class="chip-icon">
           <DeviceVisual v-if="chip.kind === 'device'" :src="chip.model.image" :alt="chip.name" :kind="chip.model.kind" compact />
           <GlyphTile v-else name="zepp-cloud" :size="22" />
         </span>
         <span class="chip-name">{{ chip.name }}</span>
         <i :class="['dot', { on: chip.state !== 'unknown' }]"></i>
-        <span class="chip-state" :title="deviceStateLabel(chip.state)">{{ chip.kind === 'device' && chip.when ? t.latestData(chip.when) : deviceStateLabel(chip.state) }}</span>
+        <span v-if="chip.state === 'unknown'" class="chip-state">{{ deviceStateLabel(chip.state) }}</span>
       </RouterLink>
     </div>
     <!-- 「管理」不放进会折行的那一排：它永远钉在最右边，设备再多、译文再长也不会被挤出去。 -->

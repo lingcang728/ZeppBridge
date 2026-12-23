@@ -2,7 +2,7 @@
 import LifeEventShortcut from '../components/LifeEventShortcut.vue';
 import { useFirstLoad } from '../composables/useFirstLoad';
 defineOptions({ name: 'TrainingStatus' });
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { createLoadSeq } from '../lib/loadSeq';
 import HeartRateZonePicker from '../components/HeartRateZonePicker.vue';
 import StrengthProgressCard from '../components/strength/StrengthProgressCard.vue';
@@ -57,11 +57,11 @@ const { dataRevision } = useSyncController();
 
 const rangeDays = useTrendRange();
 /* 一次取最长那档，切范围只在本地切（见 lib/metricSeries.ts 的 sliceSeries）。 */
-const fullSeries = ref<Record<string, MetricSeries>>({});
-const fullBalance = ref<TrainingBalancePoint[]>([]);
-const recentWorkouts = ref<Workout[]>([]);
-const injuries = ref<Injury[]>([]);
-const recoverySeries = ref<Record<string, MetricSeries>>({});
+const fullSeries = shallowRef<Record<string, MetricSeries>>({});
+const fullBalance = shallowRef<TrainingBalancePoint[]>([]);
+const recentWorkouts = shallowRef<Workout[]>([]);
+const injuries = shallowRef<Injury[]>([]);
+const recoverySeries = shallowRef<Record<string, MetricSeries>>({});
 const series = computed(() => sliceIndexed(fullSeries.value, rangeDays.value));
 // 负荷平衡至少看一个月：28 天窗口要先有这么长的跑道才算得出比值。
 const balance = computed(() => sliceByDate(fullBalance.value, Math.max(28, rangeDays.value)));
@@ -116,8 +116,7 @@ const error = ref<string | null>(null);
 
 const vo2max = computed(() => series.value.vo2max ?? null);
 const trainingLoad = computed(() => series.value.training_load ?? null);
-/* 训练负荷档位（D6）：和概览入口卡同一份逻辑（lib/trainingLoadTier.ts）。有手表给的个人目标区间
-   就按它归档；没有才用参考刻度 600，档位自带「（参考）」标记——不标会让人以为分级是手表给的。 */
+/* 训练负荷档位：和概览入口卡同一份逻辑（lib/trainingLoadTier.ts），手表给了个人目标区间才有。 */
 const loadTarget = computed(() => {
   /* 只认和最新负荷同一天的区间：区间跟着体能变，拿别的日子的区间给今天归档会说错。 */
   const day = trainingLoad.value?.latest?.date;
@@ -126,7 +125,7 @@ const loadTarget = computed(() => {
   const high = at('training_load_optimal_max');
   return day && low != null && high != null ? { optimal_min: low, optimal_max: high, overreaching: at('training_load_overreaching') } : null;
 });
-const loadBand = computed(() => trainingLoadTierText(trainingLoad.value?.latest?.value, null, loadTarget.value));
+const loadBand = computed(() => trainingLoadTierText(trainingLoad.value?.latest?.value, loadTarget.value));
 /* PAI 是滚动 7 天的总值（pai_total）：卡片说明一直这么写，概览磁贴也是它。以前这里画的是当天新挣的
    pai_daily（1 左右），和概览的 12 对不上，用户不知道信哪个（2026-10-04）。 */
 const pai = computed(() => series.value.pai_total ?? null);
@@ -242,20 +241,14 @@ const thresholdOption = computed(() => {
 const chronicWeeklyOf = (point: TrainingBalancePoint): number | null =>
   point.chronic_28d === null ? null : Math.round((point.chronic_28d / 4) * 10) / 10;
 
+/* 只画急慢比这一条：7 天负荷和 28 天周均走势几乎一样，三条线两根轴叠在一起谁也看不清；两个负荷数在读数里。 */
 const balanceOption = computed(() => {
   if (balance.value.length < 2) return null;
   const dates = balance.value.map((point) => point.date);
   const palette = chartPalette.value;
   const injuryMarkers = injurySpansInRange(injuries.value, dates);
   return {
-    grid: { left: 8, right: 12, top: 38, bottom: 8, containLabel: true },
-    legend: {
-      data: [t.value.acute7d, t.value.chronicWeekly, t.value.acuteChronic],
-      top: 0,
-      itemWidth: 14,
-      itemHeight: 8,
-      textStyle: { fontSize: 13.5 },
-    },
+    grid: { left: 4, right: 12, top: 12, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis',
       formatter: (params: Array<{ axisValue: string; dataIndex: number }>) => {
@@ -284,71 +277,24 @@ const balanceOption = computed(() => {
       },
     },
     xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { formatter: shortDate, fontSize: 13, hideOverlap: true } },
-    yAxis: [
-      { type: 'value', scale: true, splitNumber: 3, axisLabel: { fontSize: 13 } },
-      {
-        type: 'value',
-        min: (extent: { min: number }) => Math.min(0.4, Math.floor((extent.min - 0.1) * 5) / 5),
-        max: (extent: { max: number }) => Math.max(1.6, Math.ceil((extent.max + 0.1) * 5) / 5),
-        splitNumber: 3,
-        splitLine: { show: false },
-        axisLabel: { fontSize: 13 },
-      },
-    ],
+    yAxis: {
+      type: 'value',
+      min: (extent: { min: number }) => Math.min(0.4, Math.floor(extent.min / 0.4) * 0.4),
+      max: (extent: { max: number }) => Math.max(1.6, Math.ceil(extent.max / 0.4) * 0.4),
+      interval: 0.4,
+      axisLabel: { fontSize: 13, formatter: (value: number) => value.toFixed(1) },
+    },
     series: [
       {
-        name: t.value.acute7d,
         type: 'line',
-        data: balance.value.map((point) => point.acute_7d),
-        connectNulls: false,
-        showSymbol: false,
-        smooth: 0.2,
-        itemStyle: { color: palette.series.training },
-        lineStyle: { width: 2, color: palette.series.training },
-        ...(injuryMarkers.length ? {
-          markArea: {
-            silent: true,
-            data: injuryMarkers.map((item) => [
-              {
-                xAxis: item.axisStart,
-                itemStyle: { color: `${palette.series.heart}14` },
-                label: {
-                  show: true,
-                  position: 'insideTop',
-                  distance: 4,
-                  formatter: st.value.acwrInjuryMark(item.title),
-                  color: palette.series.heart,
-                  fontSize: 11,
-                  fontWeight: 600,
-                },
-              },
-              { xAxis: item.axisEnd },
-            ]),
-          },
-        } : {}),
-      },
-      {
-        name: t.value.chronicWeekly,
-        type: 'line',
-        data: balance.value.map(chronicWeeklyOf),
-        connectNulls: false,
-        showSymbol: false,
-        smooth: 0.2,
-        itemStyle: { color: palette.series.cadence },
-        lineStyle: { width: 2, type: 'dashed', color: palette.series.cadence },
-      },
-      {
-        name: t.value.acuteChronic,
-        type: 'line',
-        yAxisIndex: 1,
         // A day whose chronic window is not covered carries no ratio, and the
         // line breaks there rather than pretending one was computed.
         data: balance.value.map((point) => point.acute_chronic_ratio ?? null),
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: palette.series.altitude },
-        lineStyle: { width: 1.8, color: palette.series.altitude },
+        itemStyle: { color: palette.series.training },
+        lineStyle: { width: 2.4, color: palette.series.training },
         markArea: {
           silent: true,
           data: [[
@@ -357,16 +303,22 @@ const balanceOption = computed(() => {
               itemStyle: { color: `${palette.series.training}22` },
               label: {
                 show: true,
-                position: 'insideTopRight',
+                position: 'insideTopLeft',
                 distance: 6,
                 formatter: st.value.acwrSweetZone,
                 color: palette.series.training,
-                fontSize: 11,
-                fontWeight: 600,
+                fontSize: 13,
               },
             },
             { yAxis: 1.3 },
-          ]],
+          ], ...injuryMarkers.map((item) => [
+            {
+              xAxis: item.axisStart,
+              itemStyle: { color: `${palette.series.heart}14` },
+              label: { show: true, position: 'insideTopLeft', distance: 4, formatter: st.value.acwrInjuryMark(item.title), color: palette.series.heart, fontSize: 13 },
+            },
+            { xAxis: item.axisEnd },
+          ])],
         },
         markLine: {
           silent: true,
@@ -377,8 +329,7 @@ const balanceOption = computed(() => {
             position: 'insideEndTop',
             formatter: st.value.acwrHighLine,
             color: palette.series.heart,
-            fontSize: 11,
-            fontWeight: 600,
+            fontSize: 13,
           },
           data: [{ yAxis: 1.5 }],
         },
@@ -465,8 +416,10 @@ useRevisionReload(() => { void load(); });
 
     <!-- 骨架换成内容时交叉淡化：骨架原地钉住淡掉，内容同时在底下出现（从卡展开进来时不等数据）。 -->
     <Transition name="skeleton-out" @before-leave="holdInPlace">
-      <div v-if="initialLoading" class="trend-grid" aria-live="polite" :aria-label="t.loadingAria">
-        <SkeletonBlock v-for="index in 4" :key="index" height="268px" />
+      <div v-if="initialLoading" class="training-skeleton" aria-live="polite" :aria-label="t.loadingAria">
+        <SkeletonBlock height="38px" />
+        <div class="trend-grid" :style="trendGridStyle(4)"><SkeletonBlock v-for="index in 4" :key="index" height="356px" /></div>
+        <SkeletonBlock height="208px" /><SkeletonBlock height="302px" />
       </div>
     </Transition>
 

@@ -1,6 +1,6 @@
 import { onMotionEscape, onMotionSkip, hurryAnimation } from '../../lib/motion/interrupt';
 import {
-  cardIn, contentLeave, fillArrive, fly, FOCUS_HANDOVER, hide, MORPH_HANDOVER, PAGE_BACK_EASE, PAGE_BACK_MS, PAGE_LAND_AT, PAGE_WINDOW_MS, pageVeil, plateOut, replicaArrive, replicaBack, settleTransitions, SMALL_HANDOVER, veilOut, windowOut,
+  cardIn, contentLeave, fillArrive, fly, FOCUS_HANDOVER, hide, HOLD_RATE, MORPH_HANDOVER, PAGE_BACK_EASE, PAGE_BACK_MS, PAGE_LAND_AT, PAGE_WINDOW_MS, pageVeil, plateOut, replicaArrive, replicaBack, settleTransitions, SMALL_HANDOVER, veilOut, windowOut,
 } from '../../lib/motion/pageFlight';
 import { exemptFromSettle } from '../../lib/motion/interrupt';
 import { settleCssAnimations } from '../../lib/motion/settle';
@@ -23,8 +23,9 @@ const CARD_WAIT_MS = 300;
 const ESC_FINISH_MS = 200;
 /** 找不到卡、没有拷贝可以落地时，页面在终点上淡掉的时长。 */
 const LAND_FADE_MS = 140;
-/** 起飞前最多等来处页画好这么久（见下面 startCollapse 里的说明）。 */
-const PAINT_WAIT_MS = 64;
+/** 起飞前等来处页画好：至少看这么久（刚插回来的页要过几帧才轮到 GPU 去画），最多等这么久（见下面 startCollapse 里的说明）。 */
+const PAINT_MIN_MS = 48;
+const PAINT_WAIT_MS = 220;
 
 /** 连点返回键：第二下落在第一下这么近的地方，不算又点了一次。 */
 const SAME_SPOT_PX = 24;
@@ -195,19 +196,24 @@ export const startCollapse = (ctx: MorphCtx, job: Collapse) => {
   /* 来处页刚从 KeepAlive 缓存插回文档，第一次上屏要整页光栅化：窗口要是这一刻就开始缩，四周露出来的是一圈还没画好的
      黑底，过三四帧来处页才「整个冒出来」（履历页点出去收回的那一刻会整个重绘一下）。
      起点上窗口铺满整个可视区、完全盖着来处页，停在这里等它画好看不出在等：帧节奏稳了（最多 PAINT_WAIT_MS）再放。
+     停着不是 pause，是慢到看不出来（pageFlight.ts 的 hold：暂停的动画不单独分层，起飞那一刻要重画一遍，等了也白等）。
      掉头接力（reversing）不等：来处页一直在场上。 */
   if (!reversing) {
-    for (const animation of all()) animation.pause();
+    const takeOff = flight.hold();
+    const others = [...(veilAnim ? [veilAnim] : []), ...(hidden ? [hidden] : [])];
+    for (const animation of others) animation.playbackRate = HOLD_RATE;
     let started = false;
     const go = () => {
       if (started) return;
       started = true;
-      if (me.landed || ctx.state.live !== me) return;
-      settleTransitions(el, staying);
-      for (const animation of all()) if (animation.playState === 'paused') animation.play();
+      if (me.landed) return;
+      // 打断时账本先调一次 go 再掉头或停住（ledger.ts 的 freeze，那时 live 已经清空）：速率照样要恢复。
+      if (ctx.state.live === me) settleTransitions(el, staying);
+      takeOff();
+      for (const animation of others) animation.playbackRate = 1;
     };
     me.go = go;
-    void whenFramesSteady(PAINT_WAIT_MS, 3).then(go);
+    void whenFramesSteady(PAINT_WAIT_MS, 3, PAINT_MIN_MS).then(go);
   }
   // 点下去就动：来处页刚从缓存插回文档要整页重新光栅化，那一两帧里合成器上的缩回照样走，不先停在起点等。
   const hurry = (ms: number) => {

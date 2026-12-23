@@ -1,10 +1,10 @@
-import { computed, ref, type Ref } from 'vue';
+import { computed, shallowRef } from 'vue';
 import { chartPalette } from '../lib/echartsSetup';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { isFiniteNumber } from '../lib/format';
 import { useMessages } from '../i18n';
 import { bodyStatusMessages } from '../views/BodyStatus.i18n';
-import type { MetricSeries, StressPoint } from '../types';
+import type { StressPoint } from '../types';
 
 const HOUR = 3_600_000;
 /** 时间轴的整点间隔：让整段跨度最多排六个左右的标签。 */
@@ -13,85 +13,16 @@ const hourStep = (points: { ts: number }[]): number => {
   return ([1, 2, 3, 4, 6, 12].find((hours) => span / (hours * HOUR) <= 6) ?? 12) * HOUR;
 };
 
-/* 身体状态页的两张特殊图：饮食的三大营养素环形图、最近 24 小时的压力曲线（从 BodyStatus.vue 搬出来）。 */
-export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>>) => {
+/* 身体状态页最近 24 小时的压力曲线。 */
+export const useStressCurve = () => {
   const t = useMessages(bodyStatusMessages);
-  /**
-   * 三大营养素各自贡献了多少热量。
-   *
-   * Zepp App 的「Food Trend Report」第一张卡就是这个环形图（碳水 / 蛋白质 /
-   * 脂肪的百分比），所以这里跟着画。但那边的百分比是华米自己算的，这里的是
-   * **我们**用 4/9/4（阿特沃特系数）从克数换算的——两边可能差一两个点，这不是
-   * 谁错了，是两套算法。卡片上如实写明是推算。
-   *
-   * 三项克数缺任何一项就不画：拿两项算百分比会得到一个看着像真的、其实没有
-   * 意义的数。
-   */
-  const ENERGY_PER_GRAM = { protein: 4, fat: 9, carbs: 4 } as const;
-
-  const macroSplit = computed(() => {
-    const average = (metric: string): number | null => {
-      const value = series.value[metric]?.average;
-      return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-    };
-    const protein = average('intake_protein_g');
-    const fat = average('intake_fat_g');
-    const carbs = average('intake_carbs_g');
-    if (protein === null || fat === null || carbs === null) return null;
-    const energy = {
-      carbs: carbs * ENERGY_PER_GRAM.carbs,
-      protein: protein * ENERGY_PER_GRAM.protein,
-      fat: fat * ENERGY_PER_GRAM.fat,
-    };
-    const total = energy.carbs + energy.protein + energy.fat;
-    if (!(total > 0)) return null;
-    const colors = chartPalette.value.series;
-    return {
-      total,
-      slices: [
-        { key: 'carbs', label: t.value.carbsLabel, value: energy.carbs, grams: carbs, color: colors.pace },
-        { key: 'protein', label: t.value.proteinLabel, value: energy.protein, grams: protein, color: colors.stride },
-        { key: 'fat', label: t.value.fatIntakeLabel, value: energy.fat, grams: fat, color: colors.altitude },
-      ].map((slice) => ({ ...slice, percent: Math.round((slice.value / total) * 100) })),
-    };
-  });
-
-  const macroChartOption = computed(() => {
-    const split = macroSplit.value;
-    if (!split) return null;
-    return {
-      animationDuration: 0,
-      tooltip: {
-        trigger: 'item',
-        formatter: (params: { name: string; percent: number; data: { grams: number } }) =>
-          `${params.name}<br><b>${params.percent}%</b>　${t.value.gramsPerDay(Math.round(params.data.grams))}`,
-      },
-      series: [
-        {
-          type: 'pie',
-          radius: ['58%', '82%'],
-          avoidLabelOverlap: false,
-          label: { show: false },
-          labelLine: { show: false },
-          data: split.slices.map((slice) => ({
-            name: slice.label,
-            value: slice.value,
-            grams: slice.grams,
-            itemStyle: { color: slice.color },
-          })),
-        },
-      ],
-    };
-  });
-
-
   /*
    * 全天压力曲线。
    *
    * `all_day_stress` 每天都带着一条五分钟一个点的曲线，以前整条被丢掉，界面上
    * 只剩一天一个平均值——有用户因此报「压力不是 24/7」。这里画的就是那条曲线。
    */
-  const stressPoints = ref<StressPoint[]>([]);
+  const stressPoints = shallowRef<StressPoint[]>([]);
 
   const curve = computed(() => stressPoints.value
     .map((point) => ({ ts: new Date(point.timestamp).getTime(), value: point.value }))
@@ -144,12 +75,6 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
       grid: { left: 40, right: 18, top: 16, bottom: 28 },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: chartPalette.value.tooltipBg,
-        borderColor: chartPalette.value.tooltipBorder,
-        borderWidth: 1,
-        padding: [8, 12],
-        textStyle: { color: chartPalette.value.tooltipText, fontSize: 15.5 },
-        extraCssText: 'border-radius:8px;box-shadow:none;',
         formatter: (params: Array<{ value: [number, number | null] }>) => {
           const point = Array.isArray(params) ? params[0] : params;
           // 断点上没有读数，就不要报一个数出来。
@@ -183,6 +108,8 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
         data,
         smooth: 0.18,
         smoothMonotone: 'x',
+        // 一天两百多个点、有时更密：每个像素列只留最高最低，尖峰不丢。
+        sampling: 'minmax',
         showSymbol: false,
         lineStyle: { width: 1.6, color: chartPalette.value.series.calories },
         areaStyle: { color: `${chartPalette.value.series.calories}1F` },
@@ -193,6 +120,6 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
 
 
   return {
-    macroSplit, macroChartOption, stressPoints, curve, curveLatest, curveLowest, curveHighest, curveAverage, curveChartOption,
+    stressPoints, curve, curveLatest, curveLowest, curveHighest, curveAverage, curveChartOption,
   };
 };

@@ -27,7 +27,8 @@ const tile = computed(() => tiles.value.get(props.id)!);
     :aria-label="tile.locked ? lock.aria(tile.label) : t.tileAria(tile.label, tile.value)">
     <span class="pin-label"><i class="pin-dot" aria-hidden="true"></i>{{ tile.label }}</span>
     <span class="pin-value"><strong>{{ tile.value }}</strong><small v-if="tile.unit && tile.value !== '—'">{{ tile.unit }}</small></span>
-    <span class="pin-when">{{ tile.locked ? lock.lock : tile.when ?? tile.coverage }}</span>
+    <!-- 今天的读数不用再说「今天」；不是今天的才写是哪天。 -->
+    <span v-if="tile.locked || tile.when || !tile.spark.length" class="pin-when">{{ tile.locked ? lock.lock : tile.when ?? tile.coverage }}</span>
     <Sparkline v-if="tile.spark.length > 1" class="pin-spark" fill :values="tile.spark" :color="tile.tone" :label="`${tile.label} · ${tile.coverage}`" />
     <!-- 没有记录不画线（不编数据），留一块和曲线同高的浅槽，几块磁贴照样齐平。 -->
     <span v-else class="pin-spark pin-spark-empty" aria-hidden="true"><Icon v-if="tile.locked" name="key" :size="18" /></span>
@@ -51,7 +52,7 @@ const tile = computed(() => tiles.value.get(props.id)!);
 .pin-value { display: flex; align-items: baseline; gap: 5px; }
 .pin-value strong { color: var(--ink); font-family: var(--font-num); font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.12; }
 .pin-value small { color: var(--muted); font-size: var(--fs-sm); }
-.pin-when { min-height: 1.5em; color: var(--subtle); font-size: var(--fs-xs); }
+.pin-when { color: var(--subtle); font-size: var(--fs-xs); }
 .pin-spark { flex: 1 1 64px; min-height: 64px; margin-top: 4px; }
 .pin-spark-empty { display: grid; place-items: center; color: var(--subtle); border-radius: 10px;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 4%, transparent) 0 6px, transparent 6px 12px); }

@@ -5,6 +5,7 @@ import Icon from '../../Icon.vue';
 import DishPicture from './DishPicture.vue';
 import EatenSlider from './EatenSlider.vue';
 import IngredientList from './IngredientList.vue';
+import MacroMix from './MacroMix.vue';
 import NutrientCells from './NutrientCells.vue';
 import { formatNumber } from '../../../lib/format';
 import { parseAmount, setPortion } from '../../../lib/food/model';
@@ -15,7 +16,8 @@ const meal = useMeal();
 const t = useMealText();
 const dish = computed(() => meal.dish!);
 const profile = computed(() => dish.value.profile);
-const choosing = ref(false);
+/** 手动记的先挑一张像的图，不留一只空盘子让人猜。 */
+const choosing = ref(dish.value.origin === 'manual' && !profile.value.category);
 const photo = computed(() => (meal.editing ? meal.editing.thumb : meal.tab === 'ai' ? meal.photo?.url ?? null : null));
 const favorite = computed(() => Boolean(meal.isFavorite(dish.value)));
 const count = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
@@ -45,13 +47,11 @@ const portionTyped = (event: Event) => {
 
 <template>
   <div class="editor">
-    <div v-if="meal.dishes.length > 1 || (!meal.editing && meal.tab !== 'ai')" class="dishes">
-      <template v-if="meal.dishes.length > 1">
-        <span v-for="(item, index) in meal.dishes" :key="item.key" :class="['dish-chip', { on: item === meal.dish }]">
-          <button type="button" class="dish-name" :aria-pressed="item === meal.dish" @click="meal.draft.active = index">{{ item.profile.name || t.unnamed }}</button>
-          <button type="button" class="dish-drop" :aria-label="t.removeDish(item.profile.name)" @click="meal.removeDish(index)"><Icon name="x" :size="13" /></button>
-        </span>
-      </template>
+    <div v-if="meal.dishes.length > 1" class="dishes">
+      <span v-for="(item, index) in meal.dishes" :key="item.key" :class="['dish-chip', { on: item === meal.dish }]">
+        <button type="button" class="dish-name" :aria-pressed="item === meal.dish" @click="meal.draft.active = index">{{ item.profile.name || t.unnamed }}</button>
+        <button type="button" class="dish-drop" :aria-label="t.removeDish(item.profile.name)" @click="meal.removeDish(index)"><Icon name="x" :size="13" /></button>
+      </span>
       <button type="button" class="pill-button quiet add" @click="meal.addAnother()"><Icon name="plus" :size="15" />{{ t.addDish }}</button>
     </div>
 
@@ -72,6 +72,7 @@ const portionTyped = (event: Event) => {
             <button type="button" :aria-label="t.more" :disabled="dish.servings >= 50" @click="step(dish.servings < 1 ? 0.5 : 1)"><span aria-hidden="true">+</span></button>
           </span>
           <span v-if="whole" class="whole tabular-nums">{{ t.whole(whole) }}</span>
+          <button v-if="meal.dishes.length === 1 && !meal.editing && meal.tab !== 'ai'" type="button" class="pill-button quiet add" @click="meal.addAnother()"><Icon name="plus" :size="15" />{{ t.addDish }}</button>
         </div>
         <div v-if="profile.portionAmount" class="portion">
           <label><span>{{ t.portion }}</span>
@@ -84,7 +85,8 @@ const portionTyped = (event: Event) => {
       </div>
     </div>
 
-    <NutrientCells :key="dish.key" :dish="dish" />
+    <MacroMix v-if="dish.origin === 'manual'" :key="`mix-${dish.key}`" :dish="dish" />
+    <NutrientCells v-else :key="dish.key" :dish="dish" />
     <IngredientList v-if="dish.origin === 'manual'" :key="`items-${dish.key}`" :dish="dish" />
     <div v-if="meal.editing" class="review">
       <button type="button" class="pill-button" :disabled="meal.busy !== null" @click="meal.copyForAi()"><Icon name="spark" :size="15" />{{ t.review }}</button>

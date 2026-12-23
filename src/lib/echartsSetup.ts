@@ -10,11 +10,11 @@
  * 画图的组件请一律从这里拿 `VChart`，不要直接 `import VChart from 'vue-echarts'`：
  * 那样会绕开注册，拿到一个没有 series 类型也没有主题的空图。
  */
-import { connect, registerTheme, throttle, use } from 'echarts/core';
+import { registerTheme, throttle, use, type EChartsType } from 'echarts/core';
 // 加新图形时**必须**同时加进下面的 `use()`。漏了不会报错、不会警告，只会
 // 得到一张空画布——膳食平衡那个环就是这么空了一版：百分比算对了、卡片和
 // 说明都在，中间什么都没有。
-import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts';
+import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
   GridComponent,
   LegendComponent,
@@ -29,12 +29,12 @@ import VChartBase from 'vue-echarts';
 import { computed, defineComponent, h, onBeforeUnmount, ref, shallowRef, type Component, type VNode } from 'vue';
 import { resolvedTheme } from '../composables/useTheme';
 import { chartPalettes, zeppThemeDark, zeppThemeLight } from './echartsTheme';
+import { ChartHover, withoutHover, type FocusBand, type HoverParam } from './chartHover';
 import { deferResize, motionBusy, nextSlot, whenMotionIdle } from './motion/budget';
 
 use([
   LineChart,
   BarChart,
-  PieChart,
   ScatterChart,
   GridComponent,
   TooltipComponent,
@@ -62,10 +62,7 @@ registerTheme('zeppbridge-light', zeppThemeLight);
    这里做它原本的事：观察容器，尺寸真的变了才 resize()，同样 100 ms 节流；ResizeObserver 第一次回调
    也在首帧绘制之前，建图时尺寸还不是最终值的情况照样会被纠正。 */
 const RESIZE_THROTTLE_MS = 100;
-type ChartHandle = {
-  chart?: { getWidth: () => number; getHeight: () => number; resize: () => void; dispatchAction: (action: { type: string }) => void };
-  root?: HTMLElement;
-};
+type ChartHandle = { chart?: EChartsType; root?: HTMLElement };
 
 const followSize = (handle: () => ChartHandle | null): (() => void) => {
   const host = handle()?.root?.firstElementChild ?? handle()?.root;
@@ -76,8 +73,6 @@ const followSize = (handle: () => ChartHandle | null): (() => void) => {
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (!chart || !width || !height || (width === chart.getWidth() && height === chart.getHeight())) return;
-    // 卡被拖走 / 换了尺寸，指针多半已经不在原处：提示框留着就钉在旧位置上（用户截图里一直挂着）。
-    chart.dispatchAction({ type: 'hideTip' });
     chart.resize();
   };
   // 舞台窗口成批飞行时先不重画，落地后补一次（lib/motion/budget.ts 的 holdResizes）。
@@ -109,9 +104,41 @@ const DeferredChart = defineComponent({
     }
     const chart = shallowRef<ChartHandle | null>(null);
     let stopFollowing = () => {};
+
+    /* 悬停层（lib/chartHover.ts）：指示线、点和读数框归它，ECharts 只画数据。
+       对外还是原来的事件：`@update-axis-pointer`（移出时 axesInfo 是空的）和 `@click`。 */
+    let hover: ChartHover | null = null;
+    let hoverChart: EChartsType | null = null;
+    let hoverOption: unknown = null;
+    const option = () => attrs.option as Record<string, unknown>;
+    const syncHover = () => {
+      const instance = chart.value?.chart ?? null;
+      const root = chart.value?.root;
+      if (instance !== hoverChart) {
+        hover?.dispose();
+        hover = null;
+        hoverChart = instance;
+        if (instance && root) {
+          hover = new ChartHover(root, instance, option, () => ({
+            axis: (value) => (attrs.onUpdateAxisPointer as ((event: unknown) => void) | undefined)?.({ axesInfo: value === null ? [] : [{ axisDim: 'x', value }] }),
+            click: (attrs.onClick as ((param: HoverParam) => void) | undefined) ?? null,
+          }), String(attrs['aria-label'] ?? attrs.ariaLabel ?? ''));
+        }
+      } else if (attrs.option !== hoverOption) hover?.refresh();
+      hoverOption = attrs.option;
+      hover?.join(String(attrs.group ?? ''));
+      hover?.setFocus((attrs['focus-bands'] as FocusBand[] | undefined) ?? []);
+    };
+    const dropHover = () => {
+      hover?.dispose();
+      hover = null;
+      hoverChart = null;
+    };
+
     onBeforeUnmount(() => {
       alive = false;
       stopFollowing();
+      dropHover();
     });
     const fadeIn = (vnode: VNode) => {
       const el = vnode.el as HTMLElement | null;
@@ -121,18 +148,20 @@ const DeferredChart = defineComponent({
       if (late) fadeIn(vnode);
       stopFollowing();
       if (autoresize()) stopFollowing = followSize(() => chart.value);
+      syncHover();
     };
     const onUnmounted = () => {
+      dropHover();
       stopFollowing();
       stopFollowing = () => {};
     };
     const autoresize = () => 'autoresize' in attrs && attrs.autoresize !== false;
     return () => {
       if (!ready.value) return h('div', { class: attrs.class, style: attrs.style, 'aria-hidden': 'true' });
-      const { autoresize: _autoresize, ...rest } = attrs;
+      const { autoresize: _autoresize, group: _group, 'focus-bands': _focus, onClick: _click, onUpdateAxisPointer: _axis, ...rest } = attrs;
       return h(
         VChartBase as Component,
-        { ...rest, ref: chart, onVnodeMounted: onMounted, onVnodeUnmounted: onUnmounted },
+        { ...rest, option: withoutHover(option()), ref: chart, onVnodeMounted: onMounted, onVnodeUpdated: syncHover, onVnodeUnmounted: onUnmounted },
         slots,
       );
     };
@@ -150,11 +179,3 @@ export const CHART_THEME = computed(() =>
   resolvedTheme.value === 'light' ? 'zeppbridge-light' : 'zeppbridge-dark');
 
 export const chartPalette = computed(() => chartPalettes[resolvedTheme.value]);
-
-const connectedGroups = new Set<string>();
-/** 把同一组名称的 ECharts 图表连成联动组（跨图同步垂直光标线与数据高亮点）。 */
-export const connectChartGroup = (group: string): void => {
-  if (!group || connectedGroups.has(group)) return;
-  connect(group);
-  connectedGroups.add(group);
-};

@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, watch, type Ref } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch, type Ref } from 'vue';
 import { useLoadingAfterMotion } from './useFirstLoad';
 import { open as showOpenDialog, save as showSaveDialog } from '@tauri-apps/plugin-dialog';
 import { useSyncController } from './useSyncController';
@@ -27,8 +27,8 @@ export type ExportFormat = 'json' | 'csv' | 'gpx' | 'fit';
 export const useWorkoutDetail = (workoutId: Ref<string>) => {
   const t = useMessages(workoutDetailMessages);
   const { dataRevision, markDataChanged } = useSyncController();
-  const workout = ref<WorkoutMetrics | null>(null);
-  const series = ref<WorkoutSeries | null>(null);
+  const workout = shallowRef<WorkoutMetrics | null>(null);
+  const series = shallowRef<WorkoutSeries | null>(null);
   const device = ref<DeviceProfile>({});
   const loading = ref(true);
   // 从最近记录 / 运动列表点进来之前，这一条多半已经预先读好了（lib/pageQueries.ts）：第一帧就是它，不放骨架。
@@ -45,7 +45,7 @@ export const useWorkoutDetail = (workoutId: Ref<string>) => {
   const activeFormat = ref<ExportFormat>(readDefaultExportFormat());
   const exportBusy = ref(false);
   const displayType = computed(() => workout.value ? workoutDisplayType(workout.value) : 'unknown');
-  const insight = ref<WorkoutInsight | null>(null);
+  const insight = shallowRef<WorkoutInsight | null>(null);
   const insightLoading = ref(false);
   const insightError = ref<string | null>(null);
   const seriesError = ref<string | null>(null);

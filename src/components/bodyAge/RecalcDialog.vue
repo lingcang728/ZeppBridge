@@ -58,7 +58,8 @@ const save = () => {
           <fieldset>
             <legend>{{ t.form.sex }}</legend>
             <SegmentTrack :model-value="draft.sex ?? 'unset'" :items="sexes" compact :aria-label="t.form.sex" @update:model-value="draft.sex = $event as BodyAgeSex" />
-            <p v-if="asked && !draft.sex" class="field-error" role="alert">{{ t.form.needSex }}</p><p v-else class="hint">{{ t.form.sexHint }}</p>
+            <!-- 两句叠在同一格里换：弹窗的高度不跟着变。 -->
+            <div class="notes"><p class="hint" :class="{ off: asked && !draft.sex }">{{ t.form.sexHint }}</p><p class="field-error" :class="{ off: !asked || draft.sex }" :role="asked && !draft.sex ? 'alert' : undefined">{{ t.form.needSex }}</p></div>
           </fieldset>
           <fieldset>
             <legend>{{ t.form.window }}</legend>
@@ -91,7 +92,9 @@ legend { padding: 0 0 7px; color: var(--muted); font-size: var(--fs-sm); }
 .profile { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: var(--space-4) var(--space-6); }
 .stack { display: grid; align-content: start; gap: var(--space-4); }
 .wheels { display: grid; grid-template-columns: 1fr 1.25fr; gap: 6px; }
-.hint, .field-error { margin: 7px 0 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }
+.notes { display: grid; margin-top: 7px; }
+.hint, .field-error { grid-area: 1 / 1; margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; transition: opacity 180ms ease, visibility 0s; }
+.notes .off { visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s 180ms; }
 .field-error { color: var(--heart); }
 .faces { display: flex; flex-wrap: wrap; gap: 8px; }
 .face { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 0; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--subtle); font: inherit; font-size: var(--fs-sm); text-decoration: line-through; cursor: pointer; }

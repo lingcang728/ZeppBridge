@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useFirstLoad } from '../composables/useFirstLoad';
 import Icon from './Icon.vue';
+import InfoNote from './InfoNote.vue';
 import SkeletonBlock from './SkeletonBlock.vue';
 import SegmentTrack from './SegmentTrack.vue';
 import CapsuleWheel from './CapsuleWheel.vue';
@@ -51,7 +52,7 @@ const zoneName = (modelId: string, zone: number): string => {
 
 const props = defineProps<{ days: number; revision: number }>();
 
-const options = ref<HeartRateZoneOptions | null>(null);
+const options = shallowRef<HeartRateZoneOptions | null>(null);
 const loading = ref(true);
 // 训练页的预加载连这张卡一起读好了（lib/pageQueries.ts）：第一帧就是它，不放骨架。
 const preloaded = isDesktop() ? peek(heartRateZonesQuery(props.days)) : null;
@@ -236,7 +237,6 @@ const weeklyOption = computed(() => {
     grid: { left: 4, right: 8, top: 10, bottom: 4, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'shadow' },
       formatter: (params: Array<{ dataIndex: number }>) => {
         const index = Array.isArray(params) ? params[0]?.dataIndex : undefined;
         if (typeof index !== 'number') return '';
@@ -262,15 +262,19 @@ const weeklyOption = computed(() => {
 onMounted(() => { if (preloaded) afterMotion(() => { void load(); }); else void load(); });
 watch(() => props.days, () => { void load(); });
 watch(() => props.revision, () => { void load(); });
+/** 「?」里的几句：区间怎么算的、用了哪几个基准、落在区间外的时间。 */
+const how = computed(() => {
+  const now = report.value;
+  if (!now) return '';
+  const bases = now.bases.map((basis) => `${basisLabel(basis)} ${Math.round(basis.value)}`).join(' · ');
+  return [t.value.formulaNote(modelFormula(now.model, now.formula), bases), t.value.outside(duration(now.belowZone1Seconds), duration(now.aboveZone5Seconds))].join('\n');
+});
 </script>
 
 <template>
   <section class="zone-card" aria-labelledby="zone-title">
     <header class="zone-head">
-      <div>
-        <h2 id="zone-title">{{ t.title }}</h2>
-        <p class="zone-intro">{{ t.lead }}</p>
-      </div>
+      <h2 id="zone-title">{{ t.title }}<InfoNote v-if="report" :label="t.title" :text="how" /></h2>
       <button v-if="preference.model" class="pill-button quiet" type="button" :disabled="saving" @click="clearChoice">
         <Icon name="undo" :size="13" />{{ t.clearChoice }}
       </button>
@@ -298,15 +302,6 @@ watch(() => props.revision, () => { void load(); });
             <span class="zone-time">{{ duration(zone.seconds) }}</span>
           </li>
         </ul>
-        <p class="zone-outside">
-          {{ t.outside(duration(report.belowZone1Seconds), duration(report.aboveZone5Seconds)) }}
-        </p>
-        <p class="zone-formula">
-          {{ t.formulaNote(
-            modelFormula(report.model, report.formula),
-            report.bases.map((basis) => `${basisLabel(basis)} ${Math.round(basis.value)}`).join(' · '),
-          ) }}
-        </p>
         <div v-if="weeklyOption" class="zone-weekly">
           <p class="zone-weekly-head"><span>{{ t.weeklyTitle }}</span><em>{{ modelLabel(report.model, report.modelLabel) }}</em></p>
           <SwapChart class="zone-weekly-chart" :option="weeklyOption" :aria-label="t.weeklyAria(modelLabel(report.model, report.modelLabel))" />
@@ -407,7 +402,6 @@ watch(() => props.revision, () => { void load(); });
 .zone-time { text-align: right; white-space: nowrap; }
 .zone-bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .zone-bar i { display: block; height: 100%; border-radius: 999px; }
-.zone-outside, .zone-formula { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.7; }
 .zone-weekly { display: grid; gap: 6px; min-width: 0; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--mat-line); }
 .zone-weekly-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
 .zone-weekly-head em { color: var(--subtle); font-size: var(--fs-xs); font-style: normal; font-weight: 500; }

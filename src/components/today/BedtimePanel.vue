@@ -2,7 +2,7 @@
 /* 昨晚睡前做了什么：和首页打卡、睡眠页是同一份日志，点一下就存。 */
 import { computed, watch } from 'vue';
 import MoodRow from '../sleepJournal/MoodRow.vue';
-import TagChips from '../sleepJournal/TagChips.vue';
+import BedtimeTray from '../sleepJournal/BedtimeTray.vue';
 import { useSleepJournalText } from '../sleepJournal/sleepJournal.i18n';
 import PanelHead from './daily/PanelHead.vue';
 import { useDailyText } from './daily/daily.i18n';
@@ -27,7 +27,7 @@ const toggle = (code: BedtimeCode) => save(behaviors.value.includes(code) ? beha
 <template>
   <div class="bedtime-panel" data-reflow-host>
     <PanelHead :title="t.bedtime" :back="t.back" @back="emit('back')" />
-    <TagChips :selected="behaviors" large @toggle="toggle" />
+    <BedtimeTray :selected="behaviors" @toggle="toggle" />
     <h3>{{ words.moodLabel }}</h3>
     <MoodRow :model-value="mood" :size="38" labeled @update:model-value="(next) => save(behaviors, next)" />
   </div>

@@ -8,16 +8,6 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.ch
 const lines = (rows: string[]) => rows.map(escapeHtml).join('<br>');
 const axisLabel = (palette: ChartPalette) => ({ fontSize: 12.5, color: palette.axis, hideOverlap: true, margin: 10 });
 const splitLine = (palette: ChartPalette) => ({ lineStyle: { color: palette.gridSoft, type: 'dashed' } });
-/** 悬停提示：一块圆角玻璃，和运动详情的图同一个样子。 */
-const tooltipLook = (palette: ChartPalette) => ({
-  backgroundColor: palette.tooltipBg,
-  borderColor: palette.tooltipBorder,
-  borderWidth: 1,
-  padding: [8, 12],
-  textStyle: { color: palette.tooltipText, fontSize: 13 },
-  extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgb(var(--drop) / calc(.18 * var(--drop-k)));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);line-height:1.55;',
-});
-
 export interface CurveText {
   color: string;
   palette: ChartPalette;
@@ -35,9 +25,6 @@ export const curveOption = (points: readonly CurvePoint[], text: CurveText): Rec
   grid: { left: 6, right: 16, top: 18, bottom: 6, containLabel: true },
   tooltip: {
     trigger: 'axis',
-    confine: true,
-    ...tooltipLook(text.palette),
-    axisPointer: { type: 'line', lineStyle: { color: text.palette.axis, width: 1, opacity: 0.5 } },
     formatter: (params: Array<{ dataIndex: number }>) => {
       const point = points[params[0]?.dataIndex ?? -1];
       return point ? lines([text.day(point.date), ...text.lines(point)]) : '';
@@ -101,9 +88,6 @@ export const weekOption = (weeks: readonly StrengthWeek[], groups: readonly stri
     grid: { left: 6, right: 8, top: 14, bottom: 6, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      confine: true,
-      ...tooltipLook(text.palette),
-      axisPointer: { type: 'shadow', shadowStyle: { color: `${text.palette.axis}1a` } },
       formatter: (params: Array<{ dataIndex: number; seriesName: string; value: unknown }>) => {
         const week = weeks[params[0]?.dataIndex ?? -1];
         if (!week) return '';

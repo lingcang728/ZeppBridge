@@ -29,6 +29,15 @@ export interface DemoData {
   workoutDays: Set<string>;
 }
 
+/** 最近两晚的静息心率比平时高这么多：演示里要有一件「和平时不一样」的事。日指标、整晚曲线、24 小时心率和偏离提醒都从这里来。 */
+const RHR_LIFT = 6;
+const LIFTED_NIGHTS = 2;
+/** 这一刻所在的那一晚（按醒来那天算）抬高多少。 */
+const nightLift = (now: Date, wake: Date): number => {
+  const day = dayKey(wake);
+  return Array.from({ length: LIFTED_NIGHTS }, (_, back) => dayKey(at(now, -back))).includes(day) ? RHR_LIFT : 0;
+};
+
 /** 这几晚没戴表：下标 0 是昨晚。 */
 const MISSED_NIGHTS = new Set([3, 9, 31, 47, 62, 80]);
 
@@ -109,7 +118,8 @@ export const sleepStageSlices = (session: SleepSession): SleepStageSlice[] => {
 };
 
 /** 一晚的逐点读数：深睡时心率压低、HRV 抬高，后半夜慢慢回升。心率最多断一段（手腕松了），看得到缺口怎么画。 */
-export const nightTracks = (session: SleepSession): NightTrack[] => {
+export const nightTracks = (session: SleepSession, now?: Date): NightTrack[] => {
+  const raised = now ? nightLift(now, new Date(session.end_time)) : 0;
   const slices = sleepStageSlices(session);
   const from = new Date(session.start_time).getTime();
   const span = new Date(session.end_time).getTime() - from;
@@ -131,7 +141,7 @@ export const nightTracks = (session: SleepSession): NightTrack[] => {
     const curve = lateDrop
       ? (part < 0.78 ? 64 - (part / 0.78) * 14 : 50 + ((part - 0.78) / 0.22) * 7)
       : 57 - 6 * Math.sin(part * Math.PI);
-    return curve + lift[stageAt(at)] * (lateDrop ? 0.25 : 1) + wander(0.9);
+    return raised + curve + lift[stageAt(at)] * (lateDrop ? 0.25 : 1) + wander(0.9);
   });
   heart.points = heart.points.filter(([at]) => at < from + span * 0.56 || at > from + span * 0.62);
   return [
@@ -256,7 +266,7 @@ const buildMetrics = (now: Date, rng: Rng, sleeps: SleepSession[], workouts: Wor
       push('hrv_rmssd', { value: hrv });
       if (sleepScore.has(date)) push('sleep_hrv', { value: hrv });
     }
-    push('resting_hr', { value: Math.round(clamp(55 + 1.6 * week + rng.between(-1.6, 1.6), 51, 60)) });
+    push('resting_hr', { value: Math.round(clamp(55 + 1.6 * week + rng.between(-1.6, 1.6), 51, 60)) + (back < LIFTED_NIGHTS ? RHR_LIFT : 0) });
     const steps = Math.round((ran ? rng.between(10500, 15200) : rng.between(4200, 9300)) * (back === 0 ? Math.min(1, now.getHours() / 20) : 1));
     push('steps', { value: steps });
     push('distance', { value: Math.round(steps * 0.74) });
@@ -323,6 +333,7 @@ const buildHeart = (now: Date, rng: Rng, workouts: Workout[]): HeartPoint[] => {
   for (const w of workouts) { const key = dayKey(new Date(w.start_time)); byDay.set(key, [...(byDay.get(key) ?? []), w]); }
   let drift = 0;
   const first = at(now, -(DAYS - 1)).getTime();
+  const raisedFrom = at(now, -LIFTED_NIGHTS).getTime();
   for (let t = first; t <= now.getTime(); t += t < now.getTime() - 24 * 3_600_000 ? 300_000 : 60_000) {
     if (t >= gapStart && t <= gapEnd) continue;
     const date = new Date(t);
@@ -330,6 +341,7 @@ const buildHeart = (now: Date, rng: Rng, workouts: Workout[]): HeartPoint[] => {
     const night = hour >= 23 || hour < 6.6;
     drift = clamp(drift * 0.96 + rng.between(-2.2, 2.2), -9, 11);
     let value = night ? 54 + 2.5 * Math.sin(t / 2_400_000) + drift * 0.25 : 67 + 4 * Math.sin(t / 5_400_000) + drift;
+    if (night && t >= raisedFrom) value += nightLift(now, new Date(t + 3_600_000));
     for (const w of byDay.get(dayKey(date)) ?? []) {
       const s = new Date(w.start_time).getTime();
       const e = new Date(w.end_time).getTime();

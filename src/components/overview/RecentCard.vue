@@ -10,7 +10,7 @@ import ArtTile from '../art/ArtTile.vue';
 import ObjectArt from '../art/ObjectArt.vue';
 import Icon from '../Icon.vue';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
-import { formatDistance, formatDuration, formatTime, isFiniteNumber, type HealthCategory } from '../../lib/format';
+import { formatDistance, formatDuration, formatTime, type HealthCategory } from '../../lib/format';
 import { displayableWorkouts, workoutDurationMinutes, workoutTitle, workoutTypeKey } from '../../lib/workouts';
 import { sportArt } from '../../lib/sportArt';
 import { distanceIsCredible } from '../../lib/workoutTiming';
@@ -25,37 +25,28 @@ const messages = defineMessages(
   {
     recentAria: '最近记录',
     recentTitle: '最近记录',
-    recentSub: '睡眠、跑步与力量训练',
     workoutsLink: '运动',
     linksAria: '去睡眠或运动列表',
     recentEmpty: '暂无记录，同步一次后展示。',
     sleepRecordTitle: '睡眠',
-    sleepScore: (score: number) => `睡眠评分 ${score}`,
-    avgHr: (value: number) => `均心率 ${value}`,
     timeUnknown: '时间未知',
   },
   {
     recentAria: 'Recent records',
     recentTitle: 'Recent records',
-    recentSub: 'Sleep, runs and strength work',
     workoutsLink: 'Workouts',
     linksAria: 'Open the sleep or workout list',
     recentEmpty: 'Nothing recorded yet. Run a sync and it shows up here.',
     sleepRecordTitle: 'Sleep',
-    sleepScore: (score: number) => `Sleep score ${score}`,
-    avgHr: (value: number) => `Avg HR ${value}`,
     timeUnknown: 'Time unknown',
   },
   {
     recentAria: 'Registros recientes',
     recentTitle: 'Registros recientes',
-    recentSub: 'Sueño, carreras y fuerza',
     workoutsLink: 'Entrenamientos',
     linksAria: 'Abrir la lista de sueño o de entrenamientos',
     recentEmpty: 'Sin registros aún; aparecen tras sincronizar.',
     sleepRecordTitle: 'Sueño',
-    sleepScore: (score: number) => `Puntuación de sueño ${score}`,
-    avgHr: (value: number) => `FC media ${value}`,
     timeUnknown: 'Hora desconocida',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
@@ -77,7 +68,6 @@ interface RecentItem {
   kicker: string;
   title: string;
   fact: string;
-  factLabel?: string;
 }
 const shortDateTime = (value: string) => {
   const date = new Date(value);
@@ -90,14 +80,13 @@ const recentItems = computed<RecentItem[]>(() => {
   const items: RecentItem[] = props.sleep.map((sleep) => ({
     key: `sleep-${sleep.sleep_id}`, to: `/sleep/${sleep.sleep_id}`, category: 'sleep', art: 'night-moon',
     time: new Date(sleep.end_time || sleep.start_time).getTime(), kicker: shortDateTime(sleep.start_time), title: t.value.sleepRecordTitle,
-    fact: formatDuration(sleep.duration_minutes, '—'), factLabel: isFiniteNumber(sleep.score) ? t.value.sleepScore(sleep.score) : undefined,
+    fact: formatDuration(sleep.duration_minutes, '—'),
   }));
   for (const workout of displayableWorkouts(props.workouts)) {
     items.push({
       key: `workout-${workout.workout_id}`, to: `/workouts/${workout.workout_id}`, art: sportArt(workoutTypeKey(workout)), category: 'activity',
       time: new Date(workout.start_time).getTime(), kicker: shortDateTime(workout.start_time), title: workoutTitle(workout),
       fact: distanceIsCredible(workout.distance_meters, workoutDurationMinutes(workout)) ? formatDistance(workout.distance_meters!) : formatDuration(workoutDurationMinutes(workout), '—'),
-      factLabel: isFiniteNumber(workout.avg_hr) ? t.value.avgHr(Math.round(workout.avg_hr)) : undefined,
     });
   }
   // 取最近五条，由新到旧：一眼先看到最新的。
@@ -117,7 +106,7 @@ const recentItems = computed<RecentItem[]>(() => {
           <span class="tl-when">{{ item.kicker }}</span>
           <span class="tl-node" aria-hidden="true"><ArtTile :name="item.art" :size="48" /></span>
           <strong class="tl-title">{{ item.title }}</strong>
-          <span class="tl-fact">{{ item.fact }}<template v-if="item.factLabel"> · {{ item.factLabel }}</template></span>
+          <span class="tl-fact">{{ item.fact }}</span>
         </RouterLink>
       </li>
     </ol>
@@ -126,13 +115,13 @@ const recentItems = computed<RecentItem[]>(() => {
 </template>
 
 <style scoped>
-.recent-panel { padding: 18px 20px 20px; }
+.recent-panel { display: flex; flex-direction: column; min-height: calc(200px + var(--grow, 0px)); padding: 18px 20px 20px; }
 /* 「睡眠 ›」「运动 ›」两枚胶囊：各自是形变的来处，点哪枚从哪枚长成列表页。 */
 .recent-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
 
 /* 横着的时间线：一根从右到左渐亮的细线（最新在左）穿过每个节点，节点上方是时间，下方是内容。 */
-.timeline { position: relative; display: grid; grid-auto-columns: minmax(126px, 1fr); grid-auto-flow: column; gap: 8px; margin: 16px 0 0; padding: 0 0 4px; overflow-x: auto; list-style: none; }
-.timeline::before { content: ''; position: absolute; top: 54px; right: 6%; left: 6%; height: 2px; border-radius: 2px;
+.timeline { position: relative; display: grid; grid-auto-columns: minmax(126px, 1fr); grid-auto-flow: column; gap: 8px; margin: auto 0; padding: 12px 0 0; overflow-x: auto; list-style: none; }
+.timeline::before { content: ''; position: absolute; top: 66px; right: 6%; left: 6%; height: 2px; border-radius: 2px;
   background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--ink) 16%, transparent) 12%, color-mix(in srgb, var(--accent) 55%, transparent)); }
 .tl-link { position: relative; display: grid; justify-items: center; gap: 6px; padding: 4px 8px 12px; border-radius: var(--radius-md); color: inherit; text-align: center; text-decoration: none;
   transition: background var(--dur-base) ease, translate var(--dur-base) var(--ease-out); }

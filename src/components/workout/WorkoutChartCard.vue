@@ -15,7 +15,7 @@ import type { ChartStat } from '../../composables/useWorkoutPresentation';
 import type { OverlayPeer } from '../../composables/useWorkoutOverlay';
 import type { GlyphTone } from '../../lib/glyphs';
 import type { RhythmModel, WorkoutAskSignal } from '../../lib/workoutSignals';
-import { CHART_THEME, VChart, connectChartGroup } from '../../lib/echartsSetup';
+import { CHART_THEME, VChart } from '../../lib/echartsSetup';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { CHART_TYPE, chartTier, fitTicks, withDetail, withFontSize, type ChartDetail, type ChartTier, type lineOption } from '../../lib/workoutCharts';
 import { axisFixed, fixedAxis, isFixedAxisKey, toggleAxisFixed } from '../../lib/chartAxisMode';
@@ -122,11 +122,20 @@ const based = computed(() => {
   return { ...base, yAxis: { ...base.yAxis, ...fixedAxis(axisKey.value, base.series[0].data.map((point) => point[1])) } };
 });
 const option = computed(() => {
-  const detailed = props.card.detail ? withDetail(based.value, tier.value, props.card.detail, workoutFocusSpan.value) : based.value;
+  const detailed = props.card.detail ? withDetail(based.value, tier.value, props.card.detail) : based.value;
   const sized = withFontSize(detailed, tier.value);
   return plotH.value ? fitTicks(sized, plotH.value - 40) : sized;
 });
 const isOverlay = computed(() => Boolean(props.overlayOption));
+/** 指着某一段（节奏条、分段表、图上的某一刻）时在每张图上点亮它：画在悬停层里，不重画图。 */
+const focusBands = computed(() => {
+  const span = workoutFocusSpan.value;
+  if (!span || isOverlay.value) return [];
+  return [
+    { from: span.start, to: span.end, color: 'color-mix(in srgb, var(--pace) 15%, transparent)' },
+    ...(span.secondary ? [{ from: span.secondary.start, to: span.secondary.end, color: 'color-mix(in srgb, var(--ink) 8%, transparent)' }] : []),
+  ];
+});
 const activeOption = computed(() => (props.overlayOption ?? option.value));
 const activeGroup = computed(() => (isOverlay.value ? 'workout-compare' : 'workout-series'));
 const chartKey = computed(() => `${CHART_THEME.value}:${isOverlay.value ? 'cmp' : 'base'}`);
@@ -151,7 +160,6 @@ const typeVars = computed(() => {
 let observer: ResizeObserver | null = null;
 let rafId = 0;
 onMounted(() => {
-  connectChartGroup('workout-series');
   observer = new ResizeObserver(([entry]) => {
     if (!entry) return;
     const { width, height } = entry.contentRect;
@@ -183,14 +191,10 @@ const onAxisPointer = (event: object) => {
   const hit = props.card.focusSpans?.find((span) => time >= span.start && time <= span.end) ?? null;
   setHoverFocusSpan(hit);
 };
-const clearCursor = () => {
-  setRouteCursor(null);
-  setHoverFocusSpan(null);
-};
 </script>
 
 <template>
-  <section ref="root" :class="['surface-card', 'chart-card', `tone-${card.tone}`, `tier-${tier}`, { 'has-tail': Boolean((!isOverlay && rhythm?.items?.length) || showZones || $slots.default) }]" :style="typeVars" :aria-label="card.title" @mouseleave="clearCursor">
+  <section ref="root" :class="['surface-card', 'chart-card', `tone-${card.tone}`, `tier-${tier}`, { 'has-tail': Boolean((!isOverlay && rhythm?.items?.length) || showZones || $slots.default) }]" :style="typeVars" :aria-label="card.title">
     <div class="chart-head">
       <GlyphTile :name="card.icon" :tone="card.tone" :size="34" />
       <p class="card-title">{{ card.title }} <em>{{ card.unit }}</em></p>
@@ -255,7 +259,7 @@ const clearCursor = () => {
     <dl v-if="card.stats" :class="['chart-stats', { long: longStats }]" :style="{ '--stat-count': card.stats.length }">
       <div v-for="stat in card.stats" :key="stat.label"><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div>
     </dl>
-    <VChart class="series-chart" :key="chartKey" :theme="CHART_THEME" :group="activeGroup" :option="activeOption" autoresize role="img" :aria-label="t.chartAria(card.title)" @update-axis-pointer="onAxisPointer" @globalout="clearCursor" />
+    <VChart class="series-chart" :key="chartKey" :theme="CHART_THEME" :group="activeGroup" :option="activeOption" :focus-bands="focusBands" autoresize role="img" :aria-label="t.chartAria(card.title)" @update-axis-pointer="onAxisPointer" />
     <WorkoutIntervalsStrip v-if="!isOverlay && rhythm?.items?.length" class="chart-extra" :rhythm="rhythm" :drift-tip="driftTip" />
     <ElevationFacts v-if="showSlope" class="chart-extra" :slope="card.slope ?? null" :facts="false" />
     <ShareBar v-if="showZones" :class="['chart-extra', { thin: tier === 'sm' }]" :title="t.chartZoneShare" :segments="card.zoneShare!" :compact="tier === 'sm'" />

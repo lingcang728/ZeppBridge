@@ -351,7 +351,7 @@ export const buildSeriesOption = (
         const samples = point.samples
           ? `<br><span style="color:${palette.tooltipDim}">${copy().samples(point.samples)}</span>`
           : '';
-        return `${shortDate(point.date)}<br><b>${format(point.value)}</b>${unit}${spread}${samples}`;
+        return `<b>${format(point.value)}</b>${unit} <span style="color:${palette.tooltipSub}">${shortDate(point.date)}</span>${spread}${samples}`;
       },
     },
     xAxis: {

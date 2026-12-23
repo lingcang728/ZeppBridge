@@ -183,19 +183,6 @@ export const chartPalettes: Record<ChartThemeName, ChartPalette> = {
   light: lightPalette,
 };
 
-/* tooltip 是一块浮在图上的玻璃：圆角、背景模糊、柔和投影——和应用里其余浮层同一种材质。 */
-const TOOLTIP_GLASS_DARK = 'border-radius:14px;backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 32px -14px rgba(0,0,0,.7);';
-const TOOLTIP_GLASS_LIGHT = 'border-radius:14px;backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 #fff,0 14px 32px -16px rgba(28,27,25,.35);';
-/* 悬停时的指示线：一根细虚线；柱状图的「阴影」指示只是极淡的一层，不再是一个灰框。 */
-const AXIS_POINTER_DARK = {
-  lineStyle: { color: 'rgba(242, 244, 238, 0.28)', width: 1, type: 'dashed' as const },
-  shadowStyle: { color: 'rgba(242, 244, 238, 0.035)' },
-};
-const AXIS_POINTER_LIGHT = {
-  lineStyle: { color: 'rgba(24, 25, 27, 0.3)', width: 1, type: 'dashed' as const },
-  shadowStyle: { color: 'rgba(24, 25, 27, 0.04)' },
-};
-
 const darkAxis = {
   axisLine: { show: false },
   axisTick: { show: false },
@@ -223,19 +210,10 @@ export const zeppThemeDark = {
     textStyle: { color: darkPalette.legend, fontFamily: fonts },
     inactiveColor: darkPalette.legendOff,
   },
-  categoryAxis: { ...darkAxis },
+  categoryAxis: { ...darkAxis, splitLine: { show: false } },
   valueAxis: { ...darkAxis },
   timeAxis: { ...darkAxis },
   logAxis: { ...darkAxis },
-  tooltip: {
-    backgroundColor: darkPalette.tooltipBg,
-    borderColor: darkPalette.tooltipBorder,
-    borderWidth: 1,
-    padding: [10, 14],
-    textStyle: { color: darkPalette.tooltipText, fontSize: 15.5, fontFamily: fonts },
-    extraCssText: TOOLTIP_GLASS_DARK,
-    axisPointer: AXIS_POINTER_DARK,
-  },
   line: {
     symbol: 'circle',
     symbolSize: 0,
@@ -253,19 +231,10 @@ export const zeppThemeLight = {
     textStyle: { color: lightPalette.legend, fontFamily: fonts },
     inactiveColor: lightPalette.legendOff,
   },
-  categoryAxis: { ...lightAxis },
+  categoryAxis: { ...lightAxis, splitLine: { show: false } },
   valueAxis: { ...lightAxis },
   timeAxis: { ...lightAxis },
   logAxis: { ...lightAxis },
-  tooltip: {
-    backgroundColor: lightPalette.tooltipBg,
-    borderColor: lightPalette.tooltipBorder,
-    borderWidth: 1,
-    padding: [8, 12],
-    textStyle: { color: lightPalette.tooltipText, fontSize: 15.5, fontFamily: fonts },
-    extraCssText: TOOLTIP_GLASS_LIGHT,
-    axisPointer: AXIS_POINTER_LIGHT,
-  },
   line: {
     symbol: 'circle',
     symbolSize: 0,

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /* 「记一餐」：四个入口（常用、手动、条码、交给 AI）记到同一张核对卡上，份量由用户拖。
  * 状态都在 food/useMeal.ts；这里只管版式：标题行、入口、正文、当天合计、保存。 */
-import { computed, ref, toRef } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import Icon from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import DateRows from '../DateRows.vue';
 import TimeRow from '../TimeRow.vue';
+import AiSteps from './food/AiSteps.vue';
 import AiTab from './food/AiTab.vue';
 import BarcodeTab from './food/BarcodeTab.vue';
 import DayList from './food/DayList.vue';
 import DishEditor from './food/DishEditor.vue';
 import QuickTab from './food/QuickTab.vue';
+import Swap from './daily/Swap.vue';
 import { useMealText } from './food/meal.i18n';
 import { provideMeal, type MealTab } from './food/useMeal';
 import { PANEL_TITLE_ID } from './panelTitle';
@@ -34,6 +36,16 @@ const when = computed(() => {
 });
 const PICKERS = { quick: QuickTab, manual: null, barcode: BarcodeTab, ai: AiTab };
 const stage = computed(() => (meal.view === 'day' ? 'day' : meal.picking ? meal.tab : `edit-${meal.editing ? 'saved' : meal.tab}`));
+/** 往左边的页签、往回一步走时，内容从左边进来。 */
+const depth = computed(() => (meal.view === 'day' ? 20 : (meal.editing ? 0 : TABS.indexOf(meal.tab)) * 2 + (meal.picking ? 0 : 1)));
+const goingBack = ref(false);
+watch(depth, (now, before) => { goingBack.value = now < before; }, { flush: 'sync' });
+const aiStep = computed(() => (meal.picking ? (meal.handed ? 1 : 0) : 2));
+const goStep = (step: number) => {
+  if (aiStep.value === 2) meal.reset('ai');
+  meal.clear();
+  meal.handed = step === 1;
+};
 const kcal = (value: number | null) => (value === null ? '—' : formatNumber(Math.round(value)));
 const back = () => { if (meal.view === 'day' || meal.editing) { if (meal.editing) { meal.stopEditing(); meal.showDay(); } else meal.showEntry(); } else emit('back'); };
 const canStartOver = computed(() => meal.view === 'entry' && !meal.editing && !meal.picking);
@@ -69,19 +81,21 @@ const pasted = (event: ClipboardEvent) => {
     <SegmentTrack v-if="meal.view === 'entry' && !meal.editing" class="tabs" :items="tabs" :model-value="meal.tab" :aria-label="t.title" fill
       @update:model-value="meal.setTab($event)" />
 
+    <AiSteps v-if="meal.view === 'entry' && !meal.editing && meal.tab === 'ai'" :step="aiStep" @go="goStep" />
+
     <p v-if="meal.error" class="status is-error" role="alert"><Icon name="info" :size="17" />{{ meal.error }}</p>
     <p v-else-if="meal.notice" class="status" role="status">
-      <Icon :name="meal.notice === 'badReply' || meal.notice === 'noBarcode' ? 'info' : 'circle-check'" :size="17" />
+      <Icon :name="meal.notice === 'badReply' ? 'info' : 'circle-check'" :size="17" />
       <span>{{ t[meal.notice] }}</span>
       <button v-if="meal.notice === 'saved' && meal.lastBatch !== null" type="button" class="link" @click="meal.undo()">{{ t.undo }}</button>
     </p>
 
     <div :class="['meal-body', { 'is-entry': meal.view === 'entry' }]">
-      <Transition name="meal-swap" mode="out-in">
-        <DayList v-if="meal.view === 'day'" key="day" />
-        <component :is="PICKERS[meal.tab]" v-else-if="meal.picking" :key="stage" />
-        <DishEditor v-else-if="meal.dish" :key="stage" />
-      </Transition>
+      <Swap :id="stage" :back="goingBack">
+        <DayList v-if="meal.view === 'day'" />
+        <component :is="PICKERS[meal.tab]" v-else-if="meal.picking" />
+        <DishEditor v-else-if="meal.dish" />
+      </Swap>
     </div>
 
     <template v-if="meal.view === 'entry'">
@@ -138,8 +152,5 @@ const pasted = (event: ClipboardEvent) => {
 .meal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .local { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 8px; color: var(--subtle); font-size: var(--fs-xs); }
 .save { min-width: 132px; min-height: 42px; border-radius: 999px; }
-.meal-swap-enter-active { transition: opacity 200ms var(--ease-enter); }
-.meal-swap-leave-active { transition: opacity 120ms var(--ease-leave); }
-.meal-swap-enter-from, .meal-swap-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .fold, .when :deep(svg) { transition: none; } }
 </style>

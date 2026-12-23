@@ -145,14 +145,6 @@ export const lineOption = (points: ChartPoint[], opts: LineOptionOpts) => {
     },
     tooltip: {
       trigger: 'axis',
-      confine: true,
-      backgroundColor: palette.tooltipBg,
-      borderColor: palette.tooltipBorder,
-      borderWidth: 1,
-      padding: [8, 12],
-      textStyle: { color: palette.tooltipText, fontSize: 14 },
-      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgb(var(--drop) / calc(.18 * var(--drop-k)));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
-      axisPointer: { type: 'line', lineStyle: { color: palette.axis, width: 1, type: 'solid', opacity: 0.55 } },
       formatter: (params: Array<{ value: [number, number]; color?: string }>) => {
         const point = Array.isArray(params) ? params[0] : params;
         if (!point) return '';
@@ -295,12 +287,6 @@ export interface ChartDriftOnset {
   /** 水平正写的简短标签（如 `11 km 漂移`）。 */
   label?: string;
 }
-export interface ChartFocusWindow {
-  start: number;
-  end: number;
-  secondary?: { start: number; end: number } | null;
-  repIndex?: number;
-}
 export interface ChartDetail {
   color: string;
   palette: ChartPalette;
@@ -350,12 +336,9 @@ export const withDetail = (
   option: LineOption,
   tier: ChartTier,
   detail: ChartDetail,
-  focus: number | ChartFocusWindow | null = null,
 ): LineOption => {
   const [series] = option.series;
   const data = series.data;
-  const activeRepIndex = typeof focus === 'number' ? focus : focus?.repIndex ?? null;
-  const focusWindow = typeof focus === 'object' && focus !== null ? focus : null;
   /* 至少跨两个区间才分色。整场都在一个区间里（2026-11-17 用户散步全程 Z0）时，visualMap 只有一段、没有有限的分界，
      ECharts 的 getVisualGradient 拿到空的色标会抛错（读 undefined.coord）：这张图的线画不出来，实例卡在「渲染中」，
      之后的 resize / 隐藏提示框全被吞掉；色带也铺满整张图、什么都没区分。一个区间就照常画线，占比条照样写着 Z0 100%。 */
@@ -367,56 +350,15 @@ export const withDetail = (
     const out: Array<[AreaEdge, AreaEdge]> = [];
     if (segs?.length) {
       for (const seg of segs) {
-        const isFocusedRep = activeRepIndex != null && seg.repIndex === activeRepIndex;
-        const isFocusedRec = activeRepIndex != null && seg.recoveryOf === activeRepIndex;
-        if (seg.kind === 'work') {
-          const alpha = isFocusedRep ? '24' : activeRepIndex != null ? '08' : '10';
-          out.push([
-            {
-              xAxis: seg.start,
-              name: seg.repIndex != null ? String(seg.repIndex + 1) : '',
-              itemStyle: { color: `${palette.series.heart}${alpha}` },
-              label: {
-                show: isFocusedRep && seg.repIndex != null && tier !== 'sm',
-                position: 'insideTop',
-                distance: 4,
-                color: palette.series.heart,
-                fontSize: 10.5,
-                fontWeight: 650,
-              },
-            },
-            { xAxis: seg.end },
-          ]);
-        } else if (isFocusedRec) {
-          out.push([
-            {
-              xAxis: seg.start,
-              itemStyle: { color: `${palette.series.pace}1c` },
-              label: { show: false },
-            },
-            { xAxis: seg.end },
-          ]);
-        }
-      }
-    }
-    // 睡眠页同款干净无边框柔光选区带（彻底告别红色虚线矩形框）。
-    if (focusWindow && (activeRepIndex == null || !segs?.length)) {
-      out.push([
-        {
-          xAxis: focusWindow.start,
-          itemStyle: { color: `${palette.series.pace}22` },
-          label: { show: false },
-        },
-        { xAxis: focusWindow.end },
-      ]);
-      if (focusWindow.secondary) {
+        if (seg.kind !== 'work') continue;
         out.push([
           {
-            xAxis: focusWindow.secondary.start,
-            itemStyle: { color: `${palette.axis}16` },
+            xAxis: seg.start,
+            name: seg.repIndex != null ? String(seg.repIndex + 1) : '',
+            itemStyle: { color: `${palette.series.heart}10` },
             label: { show: false },
           },
-          { xAxis: focusWindow.secondary.end },
+          { xAxis: seg.end },
         ]);
       }
     }

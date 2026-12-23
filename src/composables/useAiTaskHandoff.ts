@@ -55,7 +55,7 @@ const freshSteps = (): Record<HandoffStepId, HandoffStep> => ({ prepare: idle(),
 /** 「选的是哪个 AI」的持久化键：门锁轮盘上换一下、或交出去一次都记下，下次进页和今日一问按它预选提供方。 */
 const LAST_PROVIDER_KEY = 'zeppbridge.ai.handoff.provider';
 
-const readLastProvider = (): AiProvider | null => {
+export const readLastProvider = (): AiProvider | null => {
   try {
     const raw = window.localStorage.getItem(LAST_PROVIDER_KEY);
     return raw ? AI_PROVIDER_BY_ID[raw as AiProviderId] ?? null : null;

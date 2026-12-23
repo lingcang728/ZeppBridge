@@ -14,10 +14,10 @@ export const openTable = async (d: Director) => {
   await d.pressUntil('button.pick-days', `${TABLE} .segment-item`);
 };
 
-/** 把一张牌拖到另一张上（叠成一叠）。 */
-const pileOnto = async (d: Director, from: HTMLElement, onto: HTMLElement) => {
-  const a = d.center(from), b = d.center(onto);
-  await d.drag(from, { x: b.x - a.x, y: b.y - a.y }, { ms: 560, settle: 450, grab: 160 });
+/** 按住一张横着划到另一张：划到的都选上。 */
+export const sweepTo = async (d: Director, from: HTMLElement, to: HTMLElement) => {
+  const a = d.center(from), b = d.center(to);
+  await d.drag(from, { x: b.x - a.x, y: b.y - a.y }, { ms: 900, settle: 450, grab: 160 });
 };
 
 /**
@@ -26,7 +26,7 @@ const pileOnto = async (d: Director, from: HTMLElement, onto: HTMLElement) => {
  */
 export const lookCards: Shot[] = [
   {
-    // 牌墙：三排真牌并排滚，颜色跟着指标；时不时翻到背面「交给 AI ✓」。
+    // 牌墙：三排真牌并排滚，颜色跟着指标；时不时选上一张。
     id: 'deckwall', ms: 6000, pose: 'full', caption: 'poker',
     async run(d) {
       await d.cut(async () => { await d.wall('cards'); });
@@ -45,17 +45,13 @@ export const lookCards: Shot[] = [
     },
   },
   {
-    // 挑牌：翻面点「✓ 交给 AI」→ 两张叠成一叠 → 长按整叠飞进箱子。
+    // 挑牌：点一张选中，按住横着划过去连着选三张；收牌，右下角的收集箱滑出来。
     id: 'pick', ms: 7000, pose: 'full', caption: 'poker',
     async run(d) {
-      await d.tap(await d.find(DAY, { index: 1 }), { after: 500 });
-      await d.tap(`${TABLE} .pcard.confirm .back-send`, { after: 700 });
+      await d.tap(await d.find(DAY, { index: 0 }), { after: 500 });
       const days = d.all(DAY);
-      if (days.length >= 4) {
-        await pileOnto(d, days[days.length - 1]!, days[days.length - 2]!);
-        await pileOnto(d, days[days.length - 3]!, days[days.length - 2]!);
-        await d.hold(days[days.length - 2]!, 600, { after: 800 });
-      }
+      if (days.length >= 5) await sweepTo(d, days[2]!, days[4]!);
+      await d.tap(`${TABLE} [data-table-close]`, { after: 900 });
     },
   },
   {

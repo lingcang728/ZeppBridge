@@ -2,7 +2,7 @@
 /**
  * 首页早安打卡：「昨晚睡了 7 小时 9 分，醒来感觉怎么样？」
  *
- * 先点一张脸，下面展开「睡前做了什么」（常见的 8 个 + 更多）；「记好了」才存。
+ * 先点一张脸，下面展开「睡前做了什么」；「记好了」才存。
  * 存好后并进下面的今日一问：脸和勾上的标签飞进它右边那把扇牌，今日一问当天换成「昨晚睡得怎么样」、
  * 卡面上带着心情和标签；这张卡收起，下面的卡滑上来。今日一问不在（关掉了 / 缩成胶囊 / 今天问不了睡眠）时，
  * 才收成一行：脸和心情 + 勾的标签 + 改。今日一问上的「改」会让这张卡原路展开回来。
@@ -17,7 +17,7 @@ import Icon from '../Icon.vue';
 import MoodRow from './MoodRow.vue';
 import MoodFace from './MoodFace.vue';
 import BedtimeIcon from './BedtimeIcon.vue';
-import TagChips from './TagChips.vue';
+import BedtimeTray from './BedtimeTray.vue';
 import { useSleepJournalText } from './sleepJournal.i18n';
 import { useSleepJournal } from '../../composables/useSleepJournal';
 import { useRevisionReload } from '../../composables/useRevisionReload';
@@ -67,11 +67,11 @@ const toggle = (code: BedtimeCode) => {
   tags.value = next;
 };
 
-/** 下半截的内容依次 Q 弹地浮上来：那句问话、一枚枚胶囊、「记好了」。 */
+/** 下半截的内容依次 Q 弹地浮上来：那句问话、一枚枚小物件、「记好了」。 */
 const riseMore = () => {
   const box = root.value?.querySelector('.jc-more');
   if (!box) return;
-  riseIn([box.querySelector('.jc-sub'), ...box.querySelectorAll('.tag-chip'), box.querySelector('.jc-save')].filter((el): el is Element => !!el),
+  riseIn([box.querySelector('.jc-sub'), box.querySelector('.tray'), ...box.querySelectorAll('.belt-item'), box.querySelector('.jc-save')].filter((el): el is Element => !!el),
     { stagger: 16, delay: 40, distance: '14px', scale: 0.96 });
 };
 /** 点脸：头一次选上时下半截长出来（卡从旧高度裁开，下面的卡从原处滑下去）；取消到全空时收回去。 */
@@ -93,7 +93,7 @@ const mergeTarget = (): HTMLElement | null => {
 /** 并进今日一问：脸和勾上的标签拷成替身，这张卡淡掉收起（下面的卡滑上来），替身飞进今日一问的扇牌。 */
 const mergeAway = async (date: string, card: HTMLElement) => {
   const el = root.value;
-  const ghosts = liftGhosts([el?.querySelector('.mood-pick.on .mood-face'), ...(el?.querySelectorAll('.tag-chip.on') ?? [])]);
+  const ghosts = liftGhosts([el?.querySelector('.mood-slider .mood-face'), ...(el?.querySelectorAll('.tray-chip') ?? [])]);
   // 今日一问当天换到「昨晚睡得怎么样」：卡面换问题的同时，这边在收。
   suggest.pick('sleep_review');
   if (el) await el.animate([{ opacity: 1 }, { opacity: 0, scale: '.985' }], { duration: 180, easing: 'ease', fill: 'forwards' }).finished.catch(() => undefined);
@@ -170,7 +170,7 @@ const doneTags = computed(() => tags.value.map((code) => TAG_BY_CODE.get(code)!)
       <MoodRow :model-value="mood" :size="44" labeled :disabled="busy" @update:model-value="pickMood" />
       <div v-if="isOpen" class="jc-more">
         <p class="jc-sub"><Icon name="moon" :size="16" />{{ t.beforeBed }}</p>
-        <TagChips :selected="tags" collapsible large :disabled="busy" @toggle="toggle" />
+        <BedtimeTray :selected="tags" :disabled="busy" @toggle="toggle" />
         <div class="jc-foot">
           <button type="button" class="pill-button jc-save" :disabled="busy" @click="save">{{ t.save }}</button>
         </div>
@@ -189,7 +189,7 @@ const doneTags = computed(() => tags.value.map((code) => TAG_BY_CODE.get(code)!)
 
 <style scoped>
 /* 和跑后打分那张轻卡同一种中性小板：不抬卡板，概览的主角仍是下面的卡。 */
-.journal-card { display: grid; gap: 12px; padding: 14px 16px; border-radius: var(--radius-md);
+.journal-card { display: grid; align-content: space-evenly; gap: 12px; padding: 14px 16px; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
 .jc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jc-ask { flex: 1; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }

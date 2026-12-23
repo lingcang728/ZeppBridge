@@ -174,19 +174,24 @@ const removeBeforeEach = router.beforeEach(async (to, from) => {
   else if (heldPage.value && pageNameOf(to) === heldPage.value) releaseHeldAfterEnter = true;
   else heldPage.value = null;
   motion.value = isSwitch(decided) ? 'fade' : decided;
-  if (motion.value === 'fade') tabFade.arm();
   leavingScroll = document.getElementById('main-content')?.scrollTop ?? 0;
   // 走 CSS 动画的几种切页：先停在第一帧，等新页上屏、帧稳了再放（见下面 afterEach 和 shell.css）。换入口的淡入淡出自己等。
   pageHold.value = motion.value !== 'expand' && motion.value !== 'collapse' && motion.value !== 'fade';
-  // 从卡片展开：新页首屏的数据和形变并行去读（多半悬停时已经读好），不等它——点下去就动。
-  // 窗口里的卡拷贝一直顶到内容接手，数据晚到也不会出空板。
-  if (motion.value === 'expand') preloadOnOpen(to.fullPath);
+  // 从卡片展开：新页首屏的数据多半悬停时已经读好，当场就过；没读好的最多等一小会儿，长出来的就是内容而不是空骨架。
+  if (motion.value === 'expand') await preloadOnOpen(to.fullPath);
+  // 旧页当场开始淡出，并且让这一帧先交出去：接着挂新页要占住主线程一两百毫秒，不让这一帧的话淡出也跟着晚那么久。
+  if (motion.value === 'fade') {
+    tabFade.arm();
+    // 窗口藏着的时候没有帧，兜底放行，导航不能卡住。
+    await new Promise<void>((resolve) => { requestAnimationFrame(() => { window.setTimeout(resolve); }); window.setTimeout(resolve, 60); });
+  }
 });
 /* 切页动效先停在第一帧（.page-host.holding），新页挂上去、帧节奏恢复后再放：滚到页底再换页时整屏重新光栅化，
    GPU 一卡就是一两百毫秒，按时间走的动画会被这一下吞掉，看上去就是硬切（10-13 录屏）。最多等 320ms。 */
 const pageHold = ref(false);
 let holdSeq = 0;
-const removeAfterEach = router.afterEach(() => {
+const removeAfterEach = router.afterEach((_to, _from, failure) => {
+  if (failure) tabFade.disarm();
   // 回到了临时缓存的那一页：它已经从缓存里激活，等这一轮渲染完再从名单里拿掉（当前页不会被修剪掉，离开时正常卸载）。
   if (releaseHeldAfterEnter) {
     releaseHeldAfterEnter = false;

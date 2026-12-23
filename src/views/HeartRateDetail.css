@@ -4,7 +4,6 @@
 .day-head-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 18px; }
 @media (max-width: 720px) { .day-head-end { justify-content: flex-start; } }
 /* 说明为什么这个数字和 Zepp App 里的不一样。少了它，用户只会以为其中一边坏了。 */
-.daily-max-note { margin: 10px 0 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 .range-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: var(--fs-sm); }
 .range-key > span { display: inline-flex; align-items: center; gap: 7px; }
 .key-bar { width: 8px; height: 16px; border-radius: 4px; background: color-mix(in srgb, var(--heart) 45%, transparent); }

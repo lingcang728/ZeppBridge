@@ -142,3 +142,41 @@ export const parseAmount = (text: string): number | null | undefined => {
   const value = Number(clean);
   return Number.isFinite(value) && value >= 0 ? value : undefined;
 };
+
+/** 三大营养素和每克的热量，配比条从左到右就是这个顺序。 */
+export const MACROS = [
+  { key: 'intake_carbs_g', kcal: 4 }, { key: 'intake_protein_g', kcal: 4 }, { key: 'intake_fat_g', kcal: 9 },
+] as const;
+export type MacroKey = (typeof MACROS)[number]['key'];
+/** 碳水、蛋白质、脂肪各占热量的几成，加起来是 1。 */
+export type MacroMix = readonly [number, number, number];
+export const MACRO_PRESETS = { staple: [0.6, 0.15, 0.25], balanced: [0.5, 0.2, 0.3], protein: [0.3, 0.4, 0.3] } as const satisfies Record<string, MacroMix>;
+/** 还没填热量就先挑了配比：从一顿普通的量开始，用户接着转。 */
+const TYPICAL_KCAL = 500;
+
+/** 克数折成的热量配比；缺一项就没有配比。 */
+export const macroShares = (dish: Dish): MacroMix | null => {
+  const energies = MACROS.map(({ key, kcal }) => (dish.profile.nutrients[key]?.value ?? NaN) * kcal);
+  const total = energies.reduce((sum, value) => sum + value, 0);
+  return total > 0 ? energies.map((value) => value / total) as unknown as MacroMix : null;
+};
+const putEaten = (dish: Dish, key: NutrientKey, value: number) => { dish.profile.nutrients[key] = { value: round(value / share(dish), 4), source: 'user' }; };
+/** 按配比把热量分成克数。 */
+export const setMacroShares = (dish: Dish, mix: MacroMix): void => {
+  const energy = eaten(dish, 'intake_calories') || TYPICAL_KCAL;
+  putEaten(dish, 'intake_calories', energy);
+  MACROS.forEach(({ key, kcal }, index) => putEaten(dish, key, energy * mix[index]! / kcal));
+};
+/** 改热量：已有配比就保持配比，克数跟着变；没有配比就只记热量。 */
+export const setEnergy = (dish: Dish, value: number | null): void => {
+  const mix = macroShares(dish);
+  setEaten(dish, 'intake_calories', value);
+  if (value && mix) setMacroShares(dish, mix);
+};
+/** 改一项克数：三项都有了，热量跟着重算。照标签一项项抄、热量已经填过的，不去动那个数。 */
+export const setMacro = (dish: Dish, key: MacroKey, value: number | null): void => {
+  const tied = macroShares(dish) !== null || !dish.profile.nutrients.intake_calories;
+  setEaten(dish, key, value);
+  if (!tied || !macroShares(dish)) return;
+  putEaten(dish, 'intake_calories', MACROS.reduce((sum, macro) => sum + eaten(dish, macro.key)! * macro.kcal, 0));
+};

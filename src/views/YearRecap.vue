@@ -84,11 +84,15 @@ const probe = ref<HTMLElement | null>(null);
 const cardWidth = ref(300);
 const measure = () => { if (probe.value?.offsetWidth) cardWidth.value = Math.round(probe.value.offsetWidth * CLOSED_SCALE); };
 
+const still = lessMotion();
 const page = ref<HTMLElement | null>(null);
 const arrived = ref(false);
+let lightTimer = 0;
 const light = () => {
+  window.clearTimeout(lightTimer);
   if (!arrived.value || !open.value || !view.value) return;
-  seen.add(current.value);
+  // 牌翻到位了才点像素：两件事叠在一起，翻的那半秒每一帧都要重画整张地图。
+  if (!seen.has(current.value)) lightTimer = window.setTimeout(() => { if (open.value) seen.add(current.value); }, still ? 0 : paced(430));
   // 翻开过就收进信匣，过了年底的季节也找得到。
   keepRecap(year.value);
 };
@@ -101,7 +105,7 @@ const leaving = ref(false);
 const boxed = ref(false);
 const packCenter = ref(0);
 const box = ref<InstanceType<typeof RecapBox> | null>(null);
-const LEAVE_AFTER = 2000;
+const LEAVE_AFTER = 1500;
 let running: Animation[] = [];
 let leaveTimer = 0;
 const wait = (ms: number) => new Promise<void>((resolve) => { leaveTimer = window.setTimeout(resolve, ms); });
@@ -119,12 +123,15 @@ const finish = async () => {
   leaving.value = true;
   open.value = false;
   if (!still) {
-    await wait(paced(380));
+    // 先合上，再归成一叠，盒子最后才上来：三步错开，不叠在一起。
+    await wait(paced(460));
     if (!leaving.value) return;
     running = [...stage.querySelectorAll<HTMLElement>('.cover-card')].map((el, index) => el.animate(
       { transform: `translate3d(-50%, -50%, 0) rotateY(0deg) scale(1) rotate(${((index % 3) - 1) * 3}deg)` },
       { duration: paced(380), easing: OPEN_EASE, fill: 'forwards' },
     ));
+    await wait(paced(300));
+    if (!leaving.value) return;
   }
   boxed.value = true;
   await nextTick();
@@ -175,10 +182,9 @@ const unlisten = () => {
 onMounted(() => { listen(); void load(); });
 onActivated(() => { resetLeaving(); listen(); void load(); });
 /* 走开时只停表：画面正跟着整页收回去，复原留到下次进来。 */
-const stopLeaving = () => { window.clearTimeout(leaveTimer); unlisten(); };
+const stopLeaving = () => { window.clearTimeout(leaveTimer); window.clearTimeout(lightTimer); unlisten(); };
 onDeactivated(stopLeaving);
 onUnmounted(stopLeaving);
-const still = lessMotion();
 const flip = computed(() => ({
   '--flip': still ? '0ms' : `${paced(open.value ? 560 : 480)}ms`, '--flip-ease': open.value ? OPEN_EASE : BACK_EASE, '--closed': String(CLOSED_SCALE),
 }));
@@ -295,7 +301,7 @@ const reveal = async () => {
               <div class="side front" :aria-hidden="!opened(card.id)" :data-stacked="opened(card.id) ? undefined : ''">
                 <canvas v-if="card.id === 'poster'" :ref="holdPoster" class="poster" :width="POSTER_WIDTH" :height="POSTER_HEIGHT" :aria-label="t.poster" role="img" />
                 <button v-if="card.id === 'poster'" type="button" class="site" aria-label="zeppbridge.com" title="zeppbridge.com" @click.stop="openSite" />
-                <RecapFace v-else :id="card.id" :view="view" :t="t" :play="seen.has(card.id)" />
+                <RecapFace v-else :id="card.id" :view="view" :t="t" :play="seen.has(card.id)" :passed="card.id !== current" />
               </div>
               <div class="side back" aria-hidden="true"><RecapBack :look="card.look" /></div>
             </div>
@@ -311,12 +317,10 @@ const reveal = async () => {
           <div :class="['share', 'files', { on: opened('poster') }]" :inert="!opened('poster')">
             <button type="button" class="button secondary" :disabled="busy" @click="copy">{{ copied ? t.copied : t.copy }}</button>
             <button v-if="savedPath" type="button" class="button secondary" @click="reveal">{{ t.openFolder }}</button>
-            <button v-else type="button" class="button primary" :disabled="busy" @click="save">{{ busy ? t.saving : t.save }}</button>
+            <button v-else type="button" class="button secondary" :disabled="busy" @click="save">{{ busy ? t.saving : t.save }}</button>
+            <button type="button" class="button primary" @click="finish">{{ t.leave }}</button>
           </div>
-          <div :class="['share', 'finish', { on: opened('poster') }]" :inert="!opened('poster')">
-            <p v-if="shareError || sharedTo || savedPath" :class="['share-note', { bad: shareError }]" :role="shareError ? 'alert' : 'status'">{{ shareError || (sharedTo ? t.shareReady(sharedTo) : t.saved) }}</p>
-            <button type="button" class="button secondary" @click="finish">{{ t.leave }}</button>
-          </div>
+          <p v-if="opened('poster') && (shareError || sharedTo || savedPath)" :class="['share-note', { bad: shareError }]" :role="shareError ? 'alert' : 'status'">{{ shareError || (sharedTo ? t.shareReady(sharedTo) : t.saved) }}</p>
         </template>
       </DeckCoverflow>
       <RecapBox v-if="boxed" ref="box" :card="cardWidth" :center="packCenter" :note="t.kept" />
@@ -351,7 +355,7 @@ const reveal = async () => {
 .share { display: flex; align-items: center; gap: 10px; min-height: 40px; opacity: 0; transition: opacity 240ms ease; }
 .share.on { opacity: 1; transition-delay: 420ms; }
 .apps { grid-area: 1 / 1; justify-content: flex-end; }
-.files { grid-area: 1 / 3; }
+.files { grid-area: 1 / 3; flex-wrap: wrap; }
 .app { display: grid; flex: none; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; box-shadow: 0 0 0 1px rgba(127, 127, 127, .3), 0 4px 12px -4px rgba(0, 0, 0, .5); cursor: pointer; transition: transform 160ms var(--ease-out); }
 .app:hover { transform: translateY(-2px) scale(1.06); }
 .app:active { transform: scale(.96); }
@@ -361,9 +365,8 @@ const reveal = async () => {
 /* 盖在海报右下角那行网址上，图上的字本身就是链接。 */
 .site { position: absolute; right: 5.6%; bottom: 3%; width: 20%; height: 4.2%; padding: 0; border: 0; border-bottom: 1.5px solid transparent; background: none; cursor: pointer; }
 .site:hover { border-bottom-color: rgba(255, 255, 255, .7); }
-.finish { grid-column: 1 / -1; flex-wrap: wrap; justify-content: center; }
 .leaving :deep(.cover-bar) { opacity: 0; transition: opacity 200ms ease; }
-.share-note { margin: 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
+.share-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
 .share-note.bad { color: var(--danger); }
 @media (max-width: 1100px) {
   .recap-page { --around: 366px; }
@@ -380,7 +383,5 @@ const reveal = async () => {
   :root .recap-page.recap-page { --around: 530px; }
   .share { grid-column: 1 / -1; justify-content: center; }
   .files { grid-row: 3; }
-  /* 收下的按钮排在提示上面，不被底下的导航挡住。 */
-  .finish button { order: -1; }
 }
 </style>

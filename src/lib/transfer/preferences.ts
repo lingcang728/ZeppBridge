@@ -20,7 +20,6 @@ export const PORTABLE_KEYS = [
   'zeppbridge-locale',
   'zeppbridge-overview-pins',
   'zeppbridge-route-map-mode',
-  'zeppbridge-settings-layout',
   'zeppbridge-suggest-cards',
   'zeppbridge-theme',
   'zeppbridge-time-format',
@@ -38,6 +37,7 @@ export const PORTABLE_KEYS = [
   'zeppbridge.letters.received',
   'zeppbridge.overview.hideHero',
   'zeppbridge.plan.easySwapDismissed.v1',
+  'zeppbridge-settings-layout',
   'zeppbridge.plan.templates.v1',
   'zeppbridge.plan.thresholds.v1',
   'zeppbridge.recap.dismissed',
@@ -54,6 +54,8 @@ export const PORTABLE_KEYS = [
 export const LOCAL_KEYS = [
   /* 没录完的力量训练草稿：当天就用掉了。 */
   'zeppbridge.strength-draft.v1',
+  /* 还没送出去的「先记着」的回答：编号只在这台电脑的库里有效。 */
+  'zeppbridge-held-answers',
   /* 地图要连外网，换一台电脑重新问一次。 */
   'zeppbridge-route-map-consent',
   /* 替用户按键：默认关，每台电脑自己开。 */

@@ -22,7 +22,7 @@ const props = defineProps<{
   current?: string | null;
 }>();
 const emit = defineEmits<{ 'update:query': [string]; choose: [option: T] }>();
-defineSlots<{ option(props: { option: T; current: boolean }): unknown; filter?(): unknown; foot?(): unknown }>();
+defineSlots<{ option(props: { option: T; current: boolean }): unknown; filter?(): unknown; head?(): unknown; foot?(): unknown }>();
 
 const id = useId();
 const input = ref<HTMLInputElement | null>(null);
@@ -72,6 +72,7 @@ const onKey = (event: KeyboardEvent) => {
     </label>
     <slot name="filter" />
     <div :id="`${id}-list`" ref="listEl" class="finder-list" role="listbox" :aria-label="label">
+      <slot name="head" />
       <template v-for="(section, s) in sections" :key="section.key">
         <p v-if="section.title" class="finder-section" role="presentation">{{ section.title }}</p>
         <button v-for="(option, i) in section.options" :id="`${id}-${starts[s]! + i}`" :key="`${section.key}-${option.value}`" type="button" role="option" tabindex="-1"
@@ -88,9 +89,10 @@ const onKey = (event: KeyboardEvent) => {
 
 <style scoped>
 .finder { display: grid; gap: 10px; min-width: 0; }
-.finder-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line-control); border-radius: var(--radius-md); background: var(--mat-inset); color: var(--muted); }
-.finder-search:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
-.finder-search input { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; color: var(--ink); font: inherit; outline: none; }
+.finder-search { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 22px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--muted); transition: background var(--dur-fast) ease; }
+.finder-search:focus-within { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.finder-search input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; color: var(--ink); font: inherit; outline: none; }
+.finder-search input::-webkit-search-cancel-button { filter: grayscale(1); }
 .finder-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: 2px; height: min(52vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .finder-section { margin: 8px 0 2px; padding: 0 10px; color: var(--subtle); font-size: var(--fs-xs); font-weight: 650; }
 .finder-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-sm); text-align: start; cursor: pointer; }

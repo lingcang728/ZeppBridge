@@ -152,7 +152,8 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     hostPost('open-url', { url: String(url ?? '') });
     // 单独打开的演示没有外层替它开链接。
     if (window.parent === window) window.open(String(url ?? ''), '_blank', 'noopener');
-    if (/chatgpt|claude|kimi|gemini|deepseek|qwen/i.test(String(url))) window.dispatchEvent(new Event('demo-handoff'));
+    // 示例对话演的是排训练计划；记一餐也会打开 AI，那时不演。
+    if (/chatgpt|claude|kimi|gemini|deepseek|qwen/i.test(String(url)) && !document.querySelector('.meal')) window.dispatchEvent(new Event('demo-handoff'));
     return null;
   };
 
@@ -196,7 +197,12 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       const from = data.now.getTime() - Number(args.hours ?? 24) * 3_600_000;
       return data.stress.filter((point) => new Date(point.timestamp).getTime() >= from);
     },
-    get_metric_series: (args) => metricSeries(data, Number(args.days ?? 7), (args.metrics as string[] | null) ?? null),
+    get_metric_series: (args) => {
+      const names = (args.metrics as string[] | null) ?? null;
+      const series = metricSeries(data, Number(args.days ?? 7), names);
+      // 示例数据里夜间静息心率和全天的是同一份。
+      return names?.includes('sleep_rhr') ? [...series, ...metricSeries(data, Number(args.days ?? 7), ['resting_hr']).map((one) => ({ ...one, metric: 'sleep_rhr' }))] : series;
+    },
     get_metric_baselines: a => demoBaselines(data, (a.metrics as string[]).filter(m => !excludedMetrics.includes(m))),
     metric_exclusions: () => [...excludedMetrics],
     set_metric_excluded: a => {
@@ -217,7 +223,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     },
     get_night_tracks: (args) => {
       const found = data.sleeps.find((item) => item.sleep_id === args.sleepId);
-      return found ? nightTracks(found) : [];
+      return found ? nightTracks(found, data.now) : [];
     },
     get_recent_workouts: (args) => data.workouts.slice(0, Number(args.limit ?? 20)).map(w => decorateWorkout(w, false)),
     get_workout_page: (args) => {

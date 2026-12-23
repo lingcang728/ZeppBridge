@@ -4,12 +4,12 @@
  * - 支持 URL `?compare=<workoutId>` 直达（运动列表多选 2 条跳进来自动开启）
  * - 按需加载对照运动的详情与采样，生成心率 / 配速两张原位叠加图配置与确定性差异结论
  */
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { backend, isDesktop } from '../lib/bridge';
 import { cached } from '../lib/readCache';
 import { pageQuery } from '../lib/pageQueries';
-import { chartPalette, connectChartGroup } from '../lib/echartsSetup';
+import { chartPalette } from '../lib/echartsSetup';
 import { buildDistanceOverlay, buildOverlayChartOption, canCompareWorkouts, type DistanceOverlayResult, type OverlayChartKind } from '../lib/workoutCompare';
 import { formatPaceSeconds } from '../lib/metricSeries';
 import { distanceUnit, elevationUnitLabel, paceSecondsPerBigUnit, paceUnitLabel, toBigDistance, toElevation } from '../lib/units';
@@ -40,10 +40,10 @@ export const useWorkoutOverlay = (opts: {
   const router = useRouter();
   const t = useCompareText();
 
-  const recentPool = ref<Workout[]>([]);
+  const recentPool = shallowRef<Workout[]>([]);
   const activePeerId = ref<string | null>(null);
-  const peerWorkout = ref<Workout | null>(null);
-  const peerSeries = ref<WorkoutSeries | null>(null);
+  const peerWorkout = shallowRef<Workout | null>(null);
+  const peerSeries = shallowRef<WorkoutSeries | null>(null);
   const loading = ref(false);
   const loadFailed = ref(false);
   let loadSeq = 0;
@@ -129,7 +129,6 @@ export const useWorkoutOverlay = (opts: {
       }
       peerWorkout.value = w;
       peerSeries.value = s;
-      connectChartGroup('workout-compare');
     } catch {
       if (seq !== loadSeq) return;
       loadFailed.value = true;

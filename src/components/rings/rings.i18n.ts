@@ -61,7 +61,6 @@ const messages = defineMessages(
       sleepNote: (nights: number) => `${nights} 晚的记录`,
     },
     fileStem: (year: number) => `ZeppBridge 年轮 ${year}`,
-    ready: (year: number) => `${year} 年的年轮长好了`,
   },
   {
     title: 'Rings',
@@ -125,7 +124,6 @@ const messages = defineMessages(
       sleepNote: (nights: number) => `${nights} nights recorded`,
     },
     fileStem: (year: number) => `ZeppBridge Rings ${year}`,
-    ready: (year: number) => `Your ${year} ring has grown`,
   },
   {
     title: 'Anillos',
@@ -189,7 +187,6 @@ const messages = defineMessages(
       sleepNote: (nights: number) => `${nights} noches registradas`,
     },
     fileStem: (year: number) => `ZeppBridge Anillos ${year}`,
-    ready: (year: number) => `Tu anillo de ${year} ya creció`,
   },
   'components/rings/rings',
 );

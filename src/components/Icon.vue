@@ -8,7 +8,6 @@ export type IconName =
   | 'gauge'
   | 'battery-heart'
   | 'wrench'
-  | 'week-bars'
   | 'timeline-flag'
   | 'arrow-left'
   | 'arrow-right'
@@ -111,7 +110,6 @@ const LINES: Partial<Record<IconName, string>> = {
   watch: 'M9.5 6.5a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3v-5a3 3 0 0 0-3-3ZM9 6.5l.5-3h5l.5 3M9 17.5l.5 3h5l.5-3M12 9.8V12l1.6 1',
   'battery-heart': 'M6 7h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 16 17H6a2.5 2.5 0 0 1-2.5-2.5v-5A2.5 2.5 0 0 1 6 7ZM21 10.5v3M7 10.2v3.6M10 10.2v3.6M13 10.2v3.6',
   wrench: 'M15.2 4.4a4.4 4.4 0 0 0-5.3 5.6L4.6 15.3a1.9 1.9 0 0 0 2.7 2.7l5.3-5.3a4.4 4.4 0 0 0 5.6-5.3l-2.6 2.6-2.4-.5-.5-2.4 2.5-2.7Z',
-  'week-bars': 'M4 19.5h16M5.5 16v-3M8.7 16v-5M11.9 16v-2.5M15.1 16v-6M18.3 16V6',
   'timeline-flag': 'M3.5 19h17M12 19V5M12 5.5h6l-1.8 2.6 1.8 2.6h-6',
   bolt: 'M13.4 2.6 6.2 13h4.4l-1.2 8.4 8.4-11.6h-4.6l.2-7.2Z',
   stride: 'M4.5 6v12M19.5 6v12M8 12h8M10.5 9.5 8 12l2.5 2.5M13.5 9.5 16 12l-2.5 2.5',

@@ -42,19 +42,19 @@ const rectOf = (el: Element): Rect => {
    OPEN_EASE 头 100ms 就走掉四成，录屏里运动详情展开实际是 60 帧，但每帧跨得太大，看上去像二十帧。 */
 export const PAGE_WINDOW_MS = paced(600);
 export const PAGE_WINDOW_EASE = 'cubic-bezier(.3, .1, .15, 1)';
-/** 交接的两半：卡和页的内容不一样，**先后交替**（先走的那样先退、后来的那样后进，只在最淡的那一小段挨着），
-    不是两边同时半透明叠成重影；交接时窗口只比卡大一点，中间露出来的是卡色的底板。 */
-const OUT_PART = 0.55;
-const IN_FROM = 0.45;
-/** 卡 → 页：换手从这个进度开始、占这么长（线性时间）。 */
-const OPEN_AT = 0.04;
-const OPEN_SPAN = 0.2;
+/**
+ * 交接：两层上下叠着，**只有上面那层在淡**，下面那层在它盖住的时候就已经是实的——任何一帧窗口里都有内容，不会露出一块空板。
+ * 上面那层是「卡拷贝 + 垫在它底下的卡色实底」，一起淡，很短（一百毫秒上下），两份字同时看得见的时间短到看不出重影。
+ * 卡 → 页：从这个进度开始淡掉、占这么长（线性时间）。
+ */
+const OPEN_AT = 0.05;
+const OPEN_SPAN = 0.15;
 /*
  * 页 → 卡（2026-11-12 第三轮，用户 4K 录屏：「收回到最后一刻会像截图一样定格卡一下，再变回原样」）：
  * 以前收回和展开用同一条前冲的曲线（OPEN_EASE 在线性 0.5 已走完 89%），后四成时间窗口几乎不动，
  * 换手（0.64–0.78）就落在这段「停住」里——画面上是：缩到卡上、定住、内容一下换成卡、模糊最后一帧才撤。
  * 现在收回单独一条不那么前冲的曲线（PAGE_BACK_EASE），并且落地是**一段淡入淡出**而不是一帧交接：
- * 1. 窗口还在明显地缩（线性 0.40–0.62，走过 65%→89%）时页面内容和卡拷贝换手；
+ * 1. 窗口还在明显地缩时页面内容和卡拷贝换手（MORPH_HANDOVER）；
  * 2. 0.58–0.80 来处页上那张真卡在窗口底下亮起来（窗口始终包着它，看不见），背后的模糊同时散完；
  * 3. 0.80–1.00 整个窗口（此刻就是卡拷贝，和真卡逐像素一样）淡掉，露出底下早已亮好的真卡。
  * 任何一帧画面上都是「窗口 ∪ 真卡」，两者重合的部分是同一张卡，所以既没有定格、也没有最后一帧的跳。
@@ -87,20 +87,23 @@ const onShape = (offset: number) => offset * PAGE_LAND_AT;
 const keep = (from: number, at: number, to: number, end: number): Keyframe[] => [
   { opacity: from }, { opacity: from, offset: at }, { opacity: to, offset: Math.min(1, end) }, { opacity: to },
 ];
-export const replicaOut = (from = 1): Keyframe[] => keep(from, OPEN_AT, 0, OPEN_AT + OPEN_SPAN * OUT_PART);
-export const contentIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), OPEN_AT + OPEN_SPAN * IN_FROM, 1, OPEN_AT + OPEN_SPAN);
+export const replicaOut = (from = 1): Keyframe[] => keep(from, OPEN_AT, 0, OPEN_AT + OPEN_SPAN);
+/** 页面内容在拷贝开始淡以前就亮好（它被拷贝底下的实底盖着，看不见）。 */
+export const contentIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), 0, 1, OPEN_AT);
 /*
- * 容器形变的换手（线性时间）：页面内容和卡拷贝排版不同，**先后交替、不叠影**。中间由卡色的垫层（fly 里的 fill）接着：
- * 垫层跟着内容一起先盖上来（内容淡掉的同时窗口里就是卡的实色，不露深色的页面底，没有一亮一暗），盖实了拷贝才在它上面亮起来。
- * 以前拷贝 0.08–0.37、内容 0.14–0.45 两边同时半透明，缩到一半时两份文字叠成重影。
+ * 收回的换手（形状进度）：页面内容一路跟着窗口缩，窗口小到和卡差不多了，卡拷贝连同它的实底才盖上来，盖实了页面内容再撤。
+ * 换得早（窗口还占大半屏）时，扁卡的拷贝只占窗口顶上一条，下面是一大块空板；先淡掉内容再亮拷贝，中间整块都是空的。
  */
 export interface HandOver { content: readonly [number, number]; fill: readonly [number, number]; replica: readonly [number, number] }
-/** 卡片：窗口还大的时候就换好，之后一路都是这张卡在缩。 */
-export const MORPH_HANDOVER: HandOver = { content: [onShape(0.08), onShape(0.26)], fill: [onShape(0.06), onShape(0.24)], replica: [onShape(0.24), onShape(0.5)] };
+const handOver = (at: number, end: number): HandOver => {
+  const over: readonly [number, number] = [onShape(at), onShape(end)];
+  return { fill: over, replica: over, content: [onShape(end), onShape(end + 0.04)] };
+};
+export const MORPH_HANDOVER: HandOver = handOver(0.34, 0.5);
 /** 两头画着同一样东西（focus）：等大的那个缩到小的身上再换，不在半路上消失、又从另一处冒出来。 */
-export const FOCUS_HANDOVER: HandOver = { content: [onShape(0.34), onShape(0.52)], fill: [onShape(0.32), onShape(0.5)], replica: [onShape(0.5), onShape(0.72)] };
+export const FOCUS_HANDOVER: HandOver = handOver(0.5, 0.68);
 /** 小来处（一枚按钮）：拷贝不缩放，窗口缩到它跟前才换手。 */
-export const SMALL_HANDOVER: HandOver = { content: [onShape(0.46), onShape(0.64)], fill: [onShape(0.44), onShape(0.62)], replica: [onShape(0.62), onShape(0.8)] };
+export const SMALL_HANDOVER: HandOver = handOver(0.6, 0.76);
 export const contentLeave = (hand: HandOver, from = 1): Keyframe[] => keep(from, hand.content[0], 0, hand.content[1]);
 export const fillArrive = (hand: HandOver, from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), hand.fill[0], 1, hand.fill[1]);
 export const replicaArrive = (hand: HandOver, from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), hand.replica[0], 1, hand.replica[1]);
@@ -110,7 +113,10 @@ export const replicaBack = (from = 0): Keyframe[] => [{ opacity: from }, { opaci
 export const plateIn = (from = 0): Keyframe[] => [{ opacity: Math.max(NEARLY_HIDDEN, from) }, { opacity: Math.max(NEARLY_HIDDEN, from), offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }];
 export const plateOut = (from = 1): Keyframe[] => [{ opacity: from }, { opacity: from, offset: 0.2 }, { opacity: NEARLY_HIDDEN, offset: BACK_AT + BACK_SPAN }, { opacity: NEARLY_HIDDEN }];
 /** 收回的最后一段：整个窗口淡掉（真卡已经在它底下亮好了）。 */
-export const windowOut = (from = 1): Keyframe[] => keep(from, WINDOW_OUT_AT, 0, 1);
+/* 一开始留一点透（看不出来）：窗口铺满时完全不透明的话，合成器认为底下的来处页看不见、不画它，
+   窗口一开始缩才整页补画，正好卡在半路上（从设置回到滚到底的概览，一帧 350ms）。 */
+const SEE_THROUGH = 0.999;
+export const windowOut = (from = 1): Keyframe[] => keep(Math.min(SEE_THROUGH, from), WINDOW_OUT_AT, 0, 1);
 /** 掉头重新展开：窗口从此刻的透明度很快亮回来。 */
 export const windowBack = (from = 1): Keyframe[] => [{ opacity: Math.max(NEARLY_HIDDEN, from) }, { opacity: 1, offset: 0.2 }, { opacity: 1 }];
 /** 来处页上的那张真卡：收回时在窗口底下提前亮起来（窗口完全包着它，亮的过程看不见）。 */
@@ -272,7 +278,7 @@ const focusFramesFor = (
 };
 
 /** 停在起点等的时候按这个速率放：等半秒也只走 0.5ms。 */
-const HOLD_RATE = 0.001;
+export const HOLD_RATE = 0.001;
 /** 拷贝底下的垫层最实也留一点透：完全不透明的话，合成器认为它盖住的页面内容看不见，等的时候就不画。 */
 const FILL_MAX = 0.999;
 
@@ -364,7 +370,7 @@ export const fly = (o: {
   const leavingParts = new WeakSet<HTMLElement>();
   /* 内容各块的上浮：从淡入开始的那一刻起，按块错开（最多错开到第 6 块，后面的和第 6 块一起）。
      晚到的块（骨架换成内容）从此刻接着浮。只动独立的 translate，不碰形变用的 transform。 */
-  const riseAt = o.duration * (OPEN_AT + OPEN_SPAN * IN_FROM);
+  const riseAt = o.duration * OPEN_AT;
   const rises: Animation[] = [];
   let risen = 0;
   const risePart = (part: HTMLElement) => {

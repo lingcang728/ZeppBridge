@@ -3,8 +3,7 @@ import LifeEventShortcut from '../components/LifeEventShortcut.vue';
 import { useFirstLoad } from '../composables/useFirstLoad';
 
 defineOptions({ name: 'BodyStatus' });
-import { computed, onMounted, ref } from 'vue';
-import { CHART_THEME, VChart } from '../lib/echartsSetup';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { createLoadSeq } from '../lib/loadSeq';
 import MetricTrendCard from '../components/MetricTrendCard.vue';
 import { trendGridStyle } from '../lib/trendGrid';
@@ -18,6 +17,10 @@ import Icon from '../components/Icon.vue';
 import TrendRangeBar from '../components/TrendRangeBar.vue';
 import MissingMetricsRow from '../components/MissingMetricsRow.vue';
 import WeighInPanel from '../components/body/WeighInPanel.vue';
+import MacroCard from '../components/body/MacroCard.vue';
+import InfoNote from '../components/InfoNote.vue';
+import ChartHold from '../components/ChartHold.vue';
+import SwapChart from '../components/SwapChart.vue';
 import { useTrendRange } from '../composables/useTrendRange';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { isDesktop, toUserMessage } from '../lib/bridge';
@@ -34,7 +37,7 @@ import { useMessages } from '../i18n';
 import { useSyncController } from '../composables/useSyncController';
 import { bodyStatusMessages as messages } from './BodyStatus.i18n';
 import { buildBodyCards, convertSeries, groupOf, METRICS, type CardGroup } from './body/bodyCards';
-import { useBodyCharts } from '../composables/useBodyCharts';
+import { useStressCurve } from '../composables/useBodyCharts';
 
 const t = useMessages(messages);
 /* 只连官方授权时没有饮食数据：空的饮食组要说清楚是缺连接，不是没记过。 */
@@ -44,7 +47,7 @@ const officialOnly = computed(() => appStatus.value?.data_source === 'official')
 
 const rangeDays = useTrendRange();
 /** 一次取最长那档（6 个月），切范围只在本地从尾部切（sliceIndexed）——不再每切一次查一次库。 */
-const fullSeries = ref<Record<string, MetricSeries>>({});
+const fullSeries = shallowRef<Record<string, MetricSeries>>({});
 const series = computed(() => sliceIndexed(fullSeries.value, rangeDays.value));
 trackRangeSwap(rangeDays);
 const loading = ref(true);
@@ -98,8 +101,8 @@ const groupKeys = { body: METRICS.filter((metric) => groupOf(metric) === 'body')
 const intakeCards = computed(() => withData('intake'));
 
 const {
-  macroSplit, macroChartOption, stressPoints, curve, curveLatest, curveLowest, curveHighest, curveAverage, curveChartOption,
-} = useBodyCharts(series);
+  stressPoints, curve, curveLatest, curveLowest, curveHighest, curveAverage, curveChartOption,
+} = useStressCurve();
 if (preloaded) stressPoints.value = preloaded[1];
 
 
@@ -134,13 +137,9 @@ const load = async () => {
 onMounted(() => { if (preloaded) afterMotion(() => { void load(); }); else void load(); });
 useRevisionReload(() => { void load(); });
 
-const labelsOf = (list: { label: string }[], empty: string) => list.map((card) => card.label).join(' · ') || empty;
-const groups = computed(() => ({
-  vitals: { title: t.value.vitalsGroupTitle, summary: labelsOf(vitalsCards.value, t.value.noneInRange) },
-  // 空组下面已经有一句说明为什么空，标题下面就不再重复一遍。
-  body: { title: t.value.bodyGroupTitle, summary: labelsOf(bodyCards.value, '') || undefined },
-  intake: { title: t.value.intakeGroupTitle, summary: labelsOf(intakeCards.value, '') || undefined },
-}));
+/* 首屏之外的图表第一帧只留同样大小的位置，形变落定后一帧一张地画（lib/motion/chartHold.ts）。 */
+const belowCharts = ref(!preloaded);
+if (preloaded) afterMotion(() => { belowCharts.value = true; });
 </script>
 
 <template>
@@ -160,17 +159,16 @@ const groups = computed(() => ({
 
     <!-- 骨架换成内容时交叉淡化：骨架原地钉住淡掉，内容同时在底下出现（从卡展开进来时不等数据）。 -->
     <Transition name="skeleton-out" @before-leave="holdInPlace">
-      <div v-if="initialLoading" class="trend-grid" aria-live="polite" :aria-label="t.loadingAria">
-        <SkeletonBlock v-for="index in 6" :key="index" height="268px" />
+      <div v-if="initialLoading" class="body-skeleton" aria-live="polite" :aria-label="t.loadingAria">
+        <SkeletonBlock height="345px" /><SkeletonBlock height="230px" />
+        <div class="trend-grid" :style="trendGridStyle(8)"><SkeletonBlock v-for="index in 8" :key="index" height="331px" /></div>
       </div>
     </Transition>
     <template v-if="!initialLoading">
-      <DeviationCard always />
       <section class="surface-card day-card" :aria-label="t.curveCardAria">
         <header class="day-head">
           <div>
-            <h2>{{ t.curveTitle }}</h2>
-            <p>{{ t.curveSub }}</p>
+            <h2>{{ t.curveTitle }}<InfoNote :label="t.curveTitle" :text="t.curveNote" /></h2>
           </div>
           <dl class="day-stats">
             <div><dt>{{ t.statLatest }}</dt><dd>{{ curveLatest === null ? '—' : Math.round(curveLatest) }}</dd></div>
@@ -179,22 +177,21 @@ const groups = computed(() => ({
             <div><dt>{{ t.statHighest }}</dt><dd>{{ curveHighest === null ? '—' : Math.round(curveHighest) }}</dd></div>
           </dl>
         </header>
-        <VChart
+        <SwapChart
           v-if="curve.length"
           class="day-chart"
-          :key="CHART_THEME"
-          :theme="CHART_THEME"
           :option="curveChartOption"
-          autoresize
-          role="img"
           :aria-label="t.curveChartAria"
         />
         <p v-else class="inline-alert" role="status">
           <Icon name="info" :size="14" />{{ t.curveNoSamples }}
         </p>
-        <p class="curve-note">{{ t.curveNote }}</p>
       </section>
 
+      <!-- 它自己另取一次数、晚一拍才有；放在曲线下面，出来时首屏的大图不跟着跳。 -->
+      <DeviationCard always />
+
+      <ChartHold :ready="belowCharts">
       <!-- 24 小时压力曲线不跟这个开关走。放在曲线下面，才不会让人以为
            切 7 天 / 1 个月会改那张大图。 -->
       <TrendRangeBar />
@@ -205,7 +202,7 @@ const groups = computed(() => ({
       </p>
 
       <!-- 生命体征、体重体成分、饮食摄入三组直接摊开：点进这一页就是来看它们的。 -->
-      <SectionGroup :title="groups.vitals.title" art="body-heart">
+      <SectionGroup :title="t.vitalsGroupTitle">
           <div v-if="vitalsCards.length" class="trend-grid" :style="trendGridStyle(vitalsCards.length)">
             <MetricTrendCard
               v-for="card in vitalsCards"
@@ -225,7 +222,7 @@ const groups = computed(() => ({
           </div>
           <MissingMetricsRow :items="missingVitals" />
       </SectionGroup>
-      <SectionGroup :title="groups.body.title" art="body-scale">
+      <SectionGroup :title="t.bodyGroupTitle" art="body-scale">
           <p v-if="!bodyCards.length" class="inline-alert" role="status" :data-focus-keys="groupKeys.body">
             <Icon name="info" :size="14" />{{ t.bodyGroupEmpty }}
           </p>
@@ -248,35 +245,12 @@ const groups = computed(() => ({
           <!-- 没有 Zepp 体重秤也能自己记；录错的、同步来的错误称重在这里删（只改本机）。 -->
           <WeighInPanel />
       </SectionGroup>
-      <SectionGroup :title="groups.intake.title" art="food-salad">
+      <SectionGroup :title="t.intakeGroupTitle" art="food-salad">
           <p v-if="!intakeCards.length" class="inline-alert" role="status" :data-focus-keys="groupKeys.intake">
             <Icon name="info" :size="14" />{{ officialOnly ? t.intakeNeedsAdvanced : t.intakeGroupEmpty }}
           </p>
           <template v-else>
-            <section v-if="macroChartOption" class="surface-card day-card" :aria-label="t.macroTitle">
-              <header class="day-head">
-                <div>
-                  <h2>{{ t.macroTitle }}</h2>
-                  <p>{{ t.macroSub }}</p>
-                </div>
-                <dl class="day-stats">
-                  <div v-for="slice in macroSplit?.slices ?? []" :key="slice.key">
-                    <dt>{{ slice.label }}</dt>
-                    <dd :style="{ color: slice.color }">{{ slice.percent }}%</dd>
-                  </div>
-                </dl>
-              </header>
-              <VChart
-                class="macro-chart"
-                :key="CHART_THEME"
-                :theme="CHART_THEME"
-                :option="macroChartOption"
-                autoresize
-                role="img"
-                :aria-label="t.macroTitle"
-              />
-              <p class="curve-note">{{ t.macroNote }}</p>
-            </section>
+            <MacroCard :series="series" />
             <div class="trend-grid" :style="trendGridStyle(intakeCards.length)">
               <MetricTrendCard
                 v-for="card in intakeCards"
@@ -296,8 +270,7 @@ const groups = computed(() => ({
           </template>
           <MissingMetricsRow :items="missingIntake" />
       </SectionGroup>
-
-
+      </ChartHold>
     </template>
   </section>
 </template>

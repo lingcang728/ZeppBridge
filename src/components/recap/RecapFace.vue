@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* 回顾里一张牌的正面。字号都跟着牌的宽度走（cqi）；大数字、地图、徽章都是像素画（lib/recap/pixel.ts）。
    内容一开始就全在，第一次翻开时像素从淡到亮点一遍。 */
-import { computed, ref } from 'vue';
+import { computed, provide, ref } from 'vue';
 import BuildText from '../BuildText.vue';
 import PixelCanvas from './PixelCanvas.vue';
 import SlotValue from './SlotValue.vue';
@@ -17,7 +17,8 @@ import { lessMotion } from '../../lib/motion/lessMotion';
 import { paced } from '../../lib/motion/timing';
 import { CALENDAR, drawBadge, drawBitmap, drawBurst, drawCalendar, drawVeil, drawFigure, drawMap, figureColumns, figureFits, FIGURE_ROWS } from '../../lib/recap/pixel';
 
-const props = defineProps<{ id: Exclude<RecapCardId, 'poster'>; view: RecapView; t: RecapText; play: boolean }>();
+const props = defineProps<{ id: Exclude<RecapCardId, 'poster'>; view: RecapView; t: RecapText; play: boolean; /** 已经翻到别的牌去了：没点完的像素直接点完。 */ passed?: boolean }>();
+provide('pixelPassed', computed(() => props.passed));
 type Draw = InstanceType<typeof PixelCanvas>['$props']['draw'];
 
 const look = computed(() => lookOf(props.id, props.view.part?.key));

@@ -1,0 +1,23 @@
+/* 图表悬停层（lib/chartHover.ts）：指示线、点、读数框都是图上面的 DOM，只动 transform / opacity。 */
+.chart-hover { position: absolute; inset: 0; z-index: 2; pointer-events: none; --hover-move: 130ms cubic-bezier(.2, .8, .2, 1); }
+.chart-hover > * { position: absolute; top: 0; left: 0; }
+.chart-hover-hit { right: 0; bottom: 0; border-radius: 8px; outline: none; pointer-events: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.chart-hover-hit:focus-visible { box-shadow: inset 0 0 0 1.5px var(--focus); }
+.chart-hover-hit.can-pick { cursor: pointer; }
+.chart-hover-line, .chart-hover-column, .chart-hover-dot, .chart-hover-tip { opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
+.chart-hover.live > :is(.chart-hover-line, .chart-hover-column, .chart-hover-dot, .chart-hover-tip).on { opacity: 1; transition: opacity 110ms ease, transform var(--hover-move); }
+.chart-hover.jump > * { transition: opacity 110ms ease !important; }
+.chart-hover-line { width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--ink) 34%, transparent); }
+.chart-hover-column { border-radius: 7px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.chart-hover-dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid var(--mat-card-solid); border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 1px color-mix(in srgb, var(--dot) 55%, transparent); }
+.chart-hover-dot.big { width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-width: 2.5px; box-shadow: 0 0 0 1.5px var(--dot); }
+.chart-hover-tip {
+  box-sizing: border-box; width: max-content; max-width: min(300px, 100%); padding: 7px 12px 8px;
+  border: 1px solid var(--mat-glass-line); border-radius: 12px;
+  background: var(--mat-glass-strong); -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur); box-shadow: var(--mat-glass-shadow);
+  color: var(--ink); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; line-height: 1.42;
+}
+.chart-hover-tip b { font-weight: 700; }
+.chart-hover-focus { border-radius: 6px; opacity: 0; transition: opacity 180ms ease; }
+.chart-hover-focus.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .chart-hover { --hover-move: 0ms; } }

@@ -3,7 +3,7 @@ import { setLocale } from '../../../i18n';
 import { mealPrompt } from '../aiPrompt';
 import { mergeReview, parseAiResult } from '../aiResult';
 import { COMMON_FOODS, commonFood } from '../commonFoods';
-import { eaten, eatenAt, mealAt, newDish, parseAmount, recipeNutrients, roundShown, setEaten, setPortion, sourceNote, toEntry, totalOf } from '../model';
+import { eaten, eatenAt, macroShares, MACRO_PRESETS, mealAt, newDish, parseAmount, recipeNutrients, roundShown, setEaten, setEnergy, setMacro, setMacroShares, setPortion, sourceNote, toEntry, totalOf } from '../model';
 
 const bowl = () => newDish('ai_paste', {
   name: '照烧鸡肉饭',
@@ -12,6 +12,31 @@ const bowl = () => newDish('ai_paste', {
     intake_protein_g: { value: 42.5, source: 'ai_estimate' },
   },
 }, { eatenPercent: 80 });
+
+describe('the macro split', () => {
+  const grams = (dish: ReturnType<typeof newDish>) => (['intake_carbs_g', 'intake_protein_g', 'intake_fat_g', 'intake_calories'] as const).map((key) => eaten(dish, key));
+
+  it('keeps grams and energy consistent whichever one is changed', () => {
+    const dish = newDish('manual');
+    setMacroShares(dish, MACRO_PRESETS.staple);
+    expect(grams(dish)[3]).toBe(500);
+    const [carbs, protein, fat] = grams(dish) as number[];
+    expect(Math.abs(carbs * 4 + protein * 4 + fat * 9 - 500)).toBeLessThan(10);
+    const before = macroShares(dish)!;
+    setEnergy(dish, 1000);
+    expect(grams(dish)[1]).toBeCloseTo(protein * 2, 0);
+    expect(macroShares(dish)!.map((share) => Math.round(share * 10))).toEqual(before.map((share) => Math.round(share * 10)));
+  });
+
+  it('leaves a typed energy alone while the label is being copied down', () => {
+    const dish = newDish('manual');
+    setEnergy(dish, 420);
+    setMacro(dish, 'intake_protein_g', 20);
+    setMacro(dish, 'intake_carbs_g', 50);
+    setMacro(dish, 'intake_fat_g', 12);
+    expect(grams(dish)[3]).toBe(420);
+  });
+});
 
 describe('a dish', () => {
   it('scales a serving by what was eaten and never fills a gap with zero', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 估算年龄的大数字。一位一条竖带子，滚一圈多停在真实的数上；只动 transform，停下后每条带子只剩一个数字。
+ * 估算年龄的大数字。一位一条竖带子，滚一圈多（拉杆拉得远就多滚几圈）停在真实的数上；只动 transform，停下后每条带子只剩一个数字。
  * 滚的时候再点一下或按 Esc 直接落定。
  */
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
@@ -41,23 +41,23 @@ const still = async (age: number | null) => {
   await nextTick();
   setMoving(false);
 };
-/** 此刻每一位滚到了哪个数（带小数）；停着就是停着的那个。 */
-const current = (): Row[] => (looping ? reels().map((strip) => -new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 / Math.max(1, rowHeight())) : [...shown]);
+/** 此刻每一位滚到了哪个数（带小数）；停着就是停着的那个。带子上第 n 行是「落点 + n」，空转的带子落点是 0。 */
+const current = (): Row[] => (rolling.length ? reels().map((strip, index) => (looping ? 0 : shown[index] ?? 0) - new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 / Math.max(1, rowHeight())) : [...shown]);
 
-/** 从此刻的画面滚到 `age`。中途被别的动作接手时返回 false。 */
-const play = async (age: number): Promise<boolean> => {
+/** 从此刻的画面滚到 `age`；`power` 0–1，越大转得越快。中途被别的动作接手时返回 false。 */
+const play = async (age: number, power = 0): Promise<boolean> => {
   if (lessMotion()) { await still(age); return true; }
   const mine = ++run;
   const from = current();
   setMoving(true);
   shown = digitsOf(age);
-  const paths = shown.map((digit, index) => reelPath(from[index] ?? null, digit!));
+  const paths = shown.map((digit, index) => reelPath(from[index] ?? null, digit!, 1 + Math.round(power * 4)));
   clear();
   strips.value = paths.map((path) => path.rows);
   await nextTick();
   if (mine !== run) return false;
   await Promise.all(reels().map((strip, index) => {
-    const animation = exemptFromSettle(strip.animate([{ transform: at(paths[index]!.start) }, { transform: at(0) }], { duration: FIRST_MS + index * EACH_MS, easing: 'cubic-bezier(.3, .08, .12, 1)' }));
+    const animation = exemptFromSettle(strip.animate([{ transform: at(paths[index]!.start) }, { transform: at(0) }], { duration: (FIRST_MS + index * EACH_MS) * (1 + power * 0.7), easing: 'cubic-bezier(.3, .08, .12, 1)' }));
     rolling.push(animation);
     return animation.finished.catch(() => undefined);
   }));

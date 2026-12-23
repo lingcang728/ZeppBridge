@@ -12,7 +12,7 @@ defineOptions({ name: 'HeartRateDetail' });
  *
  * 没有采样的时间段不画线，也不补 0——曲线断开就是断开。
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { HR_GAP_BREAK_MS, insertNullBreaks } from '../lib/chartGaps';
 import { createLoadSeq } from '../lib/loadSeq';
 import MetricTrendCard from '../components/MetricTrendCard.vue';
@@ -51,10 +51,10 @@ const { dataRevision } = useSyncController();
 
 const rangeDays = useTrendRange();
 /* 趋势一次取最长那档，切范围只在本地切（lib/metricSeries.ts 的 sliceSeries）：点下去不用等查库。 */
-const fullSeries = ref<Record<string, MetricSeries>>({});
+const fullSeries = shallowRef<Record<string, MetricSeries>>({});
 const series = computed(() => sliceIndexed(fullSeries.value, rangeDays.value));
 trackRangeSwap(rangeDays);
-const dayPoints = ref<HeartRatePoint[]>([]);
+const dayPoints = shallowRef<HeartRatePoint[]>([]);
 /*
  * 每日最高心率（Reddit p74fy0b：Zepp App 显示 104，原始数据峰值超过 120）。
  *
@@ -63,7 +63,7 @@ const dayPoints = ref<HeartRatePoint[]>([]);
  * 是这块表的最大心率设定值（划分区间用的），不是当天实测峰值。把它当成对照
  * 的另一半，就是又造一个「界面上有个数但它不是你以为的意思」。
  */
-const fullExtremes = ref<DailyHeartRateExtreme[]>([]);
+const fullExtremes = shallowRef<DailyHeartRateExtreme[]>([]);
 const dailyExtremes = computed(() => sliceByDate(fullExtremes.value, rangeDays.value));
 /** 少于这个样本数的一天，它的 max 不能当成完整峰值看。 */
 const SPARSE_SAMPLE_THRESHOLD = 60;
@@ -151,12 +151,6 @@ const dayChartOption = computed(() => {
     grid: { left: 40, right: 18, top: 16, bottom: 28 },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: chartPalette.value.tooltipBg,
-      borderColor: chartPalette.value.tooltipBorder,
-      borderWidth: 1,
-      padding: [8, 12],
-      textStyle: { color: chartPalette.value.tooltipText, fontSize: 15.5 },
-      extraCssText: 'border-radius:8px;box-shadow:none;',
       formatter: (params: Array<{ value: [number, number | null] }>) => {
         const point = Array.isArray(params) ? params[0] : params;
         if (!point || point.value[1] == null) return '';
@@ -183,6 +177,8 @@ const dayChartOption = computed(() => {
       data,
       smooth: 0.18,
       smoothMonotone: 'x',
+      // 7 天有上万个点，比画布的像素列还多：每列只留最高最低，尖峰不丢。
+      sampling: 'minmax',
       showSymbol: false,
       lineStyle: { width: 1.6, color: chartPalette.value.series.heart },
       areaStyle: { color: `${chartPalette.value.series.heart}1F` },
@@ -371,7 +367,7 @@ const daySpan = computed(() => {
     <!-- 骨架换成内容时交叉淡化：骨架原地钉住淡掉，内容同时在底下出现（从卡展开进来时不等数据）。 -->
     <Transition name="skeleton-out" @before-leave="holdInPlace">
       <div v-if="initialLoading" class="stack" aria-live="polite" :aria-label="t.loadingAria">
-        <SkeletonBlock height="280px" /><SkeletonBlock height="268px" />
+        <SkeletonBlock height="345px" /><SkeletonBlock height="38px" /><SkeletonBlock height="320px" />
       </div>
     </Transition>
 
@@ -380,7 +376,7 @@ const daySpan = computed(() => {
         <header class="day-head">
           <div>
             <h2>{{ dayWindowTitle }}<MetricInfoButton metric="heart_rate_24h" :label="dayWindowTitle" /></h2>
-            <p>{{ daySpan ?? t.daySub }}</p>
+            <p v-if="daySpan">{{ daySpan }}</p>
           </div>
           <div class="day-head-end">
             <SegmentTrack
@@ -443,7 +439,6 @@ const daySpan = computed(() => {
             <p v-if="sparseDays" class="inline-alert" role="status">
               <Icon name="info" :size="14" />{{ t.dailyMaxSparse(sparseDays) }}
             </p>
-            <p class="daily-max-note">{{ t.dailyMaxNote }}</p>
           </section>
         <SectionGroup :title="t.trendsTitle">
           <p v-if="trendsError" class="inline-alert" role="alert">

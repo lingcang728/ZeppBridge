@@ -124,7 +124,9 @@
 [class*='page-'][class*='-enter-active'] {
   transition: opacity var(--dur-std) var(--ease-enter), transform var(--dur-std) var(--ease-enter);
 }
-[class*='page-'][class*='-leave-active'] {
+/* 三个类的权重：页面自己的 scoped 样式里写了 position（年度回顾要给盒子定位）也压不过这里。
+   离场页一旦留在文档流里，回场的那一页就整页被顶到它下面，画面上是一屏空。 */
+.page-host > [class*='page-'][class*='-leave-active'] {
   position: absolute;
   inset: 0 0 auto 0; /* 左右都钉住：限宽居中的页（设置）离场时不跳到左边 */
   width: 100%;

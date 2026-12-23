@@ -1032,7 +1032,6 @@ export default {
         },
       },
       computedRestingNote: (days: number) => `Среднее по дням с данными: ${days} из последних 30.`,
-      lead: "Показывает распределение пульса во время тренировки с учётом выбранных метода и опорного значения.",
       setupSummary: "Метод и опорные значения",
       weeklyTitle: 'Время в пульсовых зонах за неделю',
       weeklyAria: (model: string) => `Время в каждой зоне по неделям · ${model}`,
@@ -1217,14 +1216,9 @@ export default {
       title: 'Эта неделя',
       window: (recentStart: string, recentEnd: string, baseStart: string, baseEnd: string) =>
         `${recentStart} — ${recentEnd} · в сравнении с вашими же ${baseStart} — ${baseEnd}`,
-      legendGood: 'Зелёный = улучшение для показателя',
-      legendBad: 'Красный = ухудшение',
-      legendNote: 'Сравнение только с вашими предыдущими 28 днями, без популяционных норм',
       desktopOnly: 'Откройте еженедельный отчёт в настольном приложении ZeppBridge.',
       nothingComparable: 'На этой неделе пока нет данных для сравнения. Загляните после синхронизации.',
       loadFailed: 'Не удалось построить еженедельный отчёт',
-      barThisWeek: 'Эта неделя',
-      barBaseline: 'Предыдущие 28 дн.',
       nextUp: 'Далее',
       noBaseline: 'Недостаточно данных для сравнения — только текущее значение',
       baselineCountUnknown: 'Базовый период неизвестен — только текущее значение',
@@ -1252,7 +1246,6 @@ export default {
         'weekly.workout_count': 'Тренировки',
         'weekly.training_load': 'Тренировочная нагрузка',
       },
-      legendNeutral: '↑↓ = просто изменение, без оценки',
     },
 
     'components/WheelDatePicker': {
@@ -1291,13 +1284,10 @@ export default {
     'components/overview/RecentCard': {
       recentAria: 'Недавние записи',
       recentTitle: 'Недавние записи',
-      recentSub: 'Сон и тренировки',
       workoutsLink: 'Тренировки',
       linksAria: 'Открыть список сна или тренировок',
       recentEmpty: 'Записей пока нет. Они появятся здесь после первой синхронизации.',
       sleepRecordTitle: 'Сон',
-      sleepScore: (score: number) => `Оценка сна ${score}`,
-      avgHr: (value: number) => `средний пульс ${value}`,
       timeUnknown: 'Время неизвестно',
     },
 
@@ -1354,7 +1344,6 @@ export default {
       edit: 'Изменить',
       emptyCta: 'Закрепите 3–4 самых важных показателя',
       emptySub: 'Например, пульс покоя, ВСР или вес — они показываются первыми',
-      today: 'Сегодня',
       yesterday: 'Вчера',
       measuredOn: (date: string) => `Замер ${date}`,
       tileAria: (label: string, value: string) => `${label} ${value}, открыть детали`,
@@ -1423,35 +1412,10 @@ export default {
       sessionTitle: (what: string) => `Как прошли последние тренировки: ${what}?`,
       liftTitle: (what: string) => `Становлюсь ли я сильнее в «${what}»?`,
       sportSub: {
-        bestRide: 'Все велозаезды на этой дистанции + цепочка PR',
-        bestSwim: 'Все заплывы на этой дистанции + цепочка PR',
-        routeRide: 'Все велозаезды по этому маршруту',
-        routeHike: 'Все походы по этому маршруту',
       },
       sub: {
-        plan_tomorrow: 'Восстановление и тренировки за последние 7 дней',
-        sleep_review: 'Сон и восстановление за последние несколько ночей',
-        review_workout: 'Эта и недавние похожие тренировки',
-        race_review: 'Соревнование + тренировки и сон за четыре недели до него',
-        distance_best: 'Все пробежки на этой дистанции + история личных рекордов',
-        same_route: 'Все пробежки по этому маршруту',
-        recovery_nights: 'Ночи с отклонениями + тренировки накануне',
-        comeback: 'Последние тренировки перед перерывом + восстановление за последние две недели',
-        session_review: 'Недавние тренировки того же типа + восстановление',
-        strength_exercise: 'Недавние тренировки с этим упражнением + рекорды',
       },
       week: {
-        aria: 'Прошлая неделя',
-        restore: 'Развернуть прошлую неделю',
-        minimize: 'Свернуть в капсулу рядом с заголовком',
-        cardCount: (range: string, count: number) =>
-          `${range} · ${plural(count, { one: `${count} карточка`, few: `${count} карточки`, many: `${count} карточек`, other: `${count} карточки` })}`,
-        higher: (what: string, value: string, percent: string) => `${what} ${value} · на ${percent} выше, чем за предыдущие четыре недели`,
-        lower: (what: string, value: string, percent: string) => `${what} ${value} · на ${percent} ниже, чем за предыдущие четыре недели`,
-        more: (what: string, value: string, percent: string) => `${what} ${value} · на ${percent} больше, чем за предыдущие четыре недели`,
-        fewer: (what: string, value: string, percent: string) => `${what} ${value} · на ${percent} меньше, чем за предыдущие четыре недели`,
-        same: (what: string, value: string) => `${what} ${value} · примерно на том же уровне, что и за предыдущие четыре недели`,
-        plain: (what: string, value: string) => `${what} ${value}`,
       },
       swap: 'Заменить несколько карточек',
       swapDone: 'Готово',
@@ -1509,8 +1473,6 @@ export default {
       snooze: 'Не на этой неделе',
       dismiss: 'Пропустить сегодня',
       beforeBed: 'Перед сном',
-      more: (count: number) => `Ещё +${count}`,
-      less: 'Свернуть',
       save: 'Готово',
       edit: 'Изменить',
       lastNight: 'Прошлая ночь',
@@ -2202,9 +2164,6 @@ export default {
     'views/BodyStatus': {
       vitalsGroupTitle: 'Готовность и показатели организма',
       title: 'Состояние тела',
-      intro:
-        'Тренды готовности, стресса, кислорода в крови, ВСР, частоты дыхания, пульса покоя, '
-        + 'состава тела и питания. Читается из локальной базы данных.',
       desktopOnly: 'Откройте настольное приложение — в браузере данные аккаунта недоступны.',
       loadFailed: 'Данные о состоянии организма пока недоступны',
       retry: 'Повторить',
@@ -2214,7 +2173,6 @@ export default {
       stressLabel: 'Стресс',
       curveCardAria: 'Стресс за 24 часа',
       curveTitle: 'Стресс за последние 24 часа',
-      curveSub: 'Замеры каждые 5 минут',
       curveChartAria: 'Стресс за последние 24 часа',
       curveNoSamples:
         'За последние 24 часа отсчётов стресса нет (часы были сняты или отключён мониторинг).',
@@ -2267,12 +2225,10 @@ export default {
       unitKcal: 'ккал',
       unitGram: 'г',
       macroTitle: 'Баланс макронутриентов',
-      macroSub: 'Соотношение калорий из белков, жиров и углеводов',
       macroNote:
         'Доли вычисляются здесь из дневных граммов по формуле 4/9/4 ккал на грамм (белки / жиры / углеводы) — '
         + 'это не облачные цифры, и они могут отличаться от процентов в приложении Zepp на пару пунктов. '
         + 'Без всех трёх компонентов график не строится.',
-      gramsPerDay: (grams: number) => `в среднем ${grams} г/день`,
     },
 
     'views/DeviceDetail': {
@@ -2492,7 +2448,6 @@ export default {
       window24h: '24 ч',
       window48h: '48 ч',
       window7d: '7 дн.',
-      daySub: 'Поминутные замеры',
       statLatest: 'Последний',
       statAverage: 'Средний',
       statLowest: 'Мин',
@@ -2520,7 +2475,6 @@ export default {
         `${date}<br/>Пик: <b>${max}</b> уд/мин<br/>Средний: ${avg} уд/мин<br/>отсчётов: ${samples}`,
       dailyRangeTooltip: (date: string, max: number, avg: number, min: number, samples: number) =>
         `${date}<br/>Пик: <b>${max}</b> уд/мин<br/>Средний: ${avg} уд/мин<br/>Минимум: <b>${min}</b> уд/мин<br/>отсчётов: ${samples}`,
-      dailyMaxNote: '' as string,
     },
 
     'views/Overview': {
@@ -2556,7 +2510,6 @@ export default {
       entrySparse: 'Последние 90 дней',
       focusLabel: 'Мои интересы',
           sideAria: "Какой столбец показать",
-      askAria: "Ждём вашего ответа",
       dataAria: "Данные за сегодня",
       dataSleep: "Сон",
       dataHeart: "Пульс",
@@ -2656,8 +2609,6 @@ export default {
       balanceLabel: 'Баланс тренировочной нагрузки',
       balanceChartAria: 'Тренировочная нагрузка за 7 и 28 дней и отношение острой к хронической',
       balanceEmpty: 'Недостаточно записей нагрузки для расчёта баланса.',
-      acute7d: 'Нагрузка за 7 дней',
-      chronicWeekly: 'Среднее за 28 дней',
       acuteChronic: 'Острая:хроническая',
       ratioMissing: (days: number) =>
         `— (в 28-дневном окне данные только за ${plural(days, { one: `${days} день`, few: `${days} дня`, many: `${days} дней`, other: `${days} дня` })})`,
@@ -3432,17 +3383,12 @@ export default {
     'components/body/weighIn': {
       notNumber: (names: string) => `Эти значения не являются числами. Исправьте их перед сохранением: ${names}`,
       title: 'Взвешивания',
-      localOnly: 'Только на этом компьютере',
       add: 'Записать',
       day: 'Дата',
       when: 'Время',
       more: 'Ещё',
-      save: 'Сохранить',
-      cancel: 'Отмена',
-      manual: 'Вручную',
       remove: 'Удалить',
       restore: 'Восстановить',
-      removed: 'Удалено',
       protein: 'Доля белка',
       failed: 'Не удалось сохранить. Попробуйте ещё раз.',
       empty: 'Пока нет записей о взвешивании',
@@ -4025,10 +3971,6 @@ export default {
       comfortMild: 'Умеренно',
       comfortHumidHot: 'Тепло и влажно',
       comfortUnknown: 'Нет данных о погоде',
-      tipPace: 'Темп',
-      tipHr: 'Средний пульс',
-      tipWeather: 'Температура',
-      tipDew: (val: string) => `Точка росы ${val}`,
       acwrSweetZone: 'Стабильный диапазон 0,8–1,3',
       acwrHighLine: '1,5 — порог внимания',
       acwrTierLow: 'Низкая',
@@ -4047,21 +3989,13 @@ export default {
     'components/cards/cards': {
       noWorkouts: 'За этот период нет тренировок',
       recentWorkouts: 'Последние 7 дней',
-      pick: 'Выбрать дни', pickTitle: (label: string) => `Выберите дни для ИИ · ${label}`, pickSubtitle: 'Выберите дни для ИИ',
-      aroundDay: (date: string) => `Около ${date}`, pickedHere: (count: number) => `Выбрано дней: ${count}`,
-      tipDays: 'Нажмите на карточку, чтобы перевернуть её, затем на галочку, чтобы положить в сборник. Можно перетащить карточку прямо в сборник или на другую карточку в стопку и удержанием отправить всю стопку. Нажмите на пустое место, чтобы убрать карточки.',
-      hintGroups: 'Нажмите на стопку, чтобы раскрыть её; удерживайте, чтобы добавить всю стопку в коробку; нажмите на пустое место, чтобы вернуться.',
-      keyboardTip: 'Пробел переворачивает карточку; повторное нажатие добавляет её в коробку. Enter раскрывает стопку; Shift+Enter добавляет всю группу; Esc возвращает назад.',
-      inBox: 'В коробке', putBack: 'Вернуть', confirmAria: (date: string) => `${date}, нажмите ещё раз, чтобы добавить в коробку`, boxedAria: (date: string) => `${date} в коробке; нажмите, чтобы вернуть`,
-      boxEmptyLabel: 'Сборник · пуст', boxDropHere: 'Отпустите, чтобы добавить',
-      close: 'Закрыть стол', back: 'Назад', range7: '7 дней', range30: '1 месяц', range180: '6 месяцев', range365: '1 год', rangeAll: 'Все',
+      pick: 'Выбрать дни', pickTitle: (label: string) => `Выберите дни для ИИ · ${label}`,      aroundDay: (date: string) => `Около ${date}`,      close: 'Закрыть стол', back: 'Назад', range7: '7 дней', range30: '1 месяц', range180: '6 месяцев', range365: '1 год', rangeAll: 'Все',
       quarter: (q: number) => `${q}-й кв.`, yearTop: 'Весь год', notBackfilled: 'Ещё не дозагружено', cloudEmpty: 'Нет в облаке',
-      span: 'Диапазон', spanAria: 'Выбрать диапазон карточек: нажмите на первую, затем на последнюю', spanFrom: 'Теперь нажмите на последнюю карточку',
-      rangeAria: 'Период карточного стола', picked: 'Передать ИИ', noRecord: 'Нет записей', recorded: 'Есть запись',
+      rangeAria: 'Период карточного стола',noRecord: 'Нет записей', recorded: 'Есть запись',
       recordedOf: (recorded: number, total: number) => `Дней с записями: ${recorded} из ${total}`,
       workoutCount: (count: number) => plural(count, { one: `${count} тренировка`, few: `${count} тренировки`, many: `${count} тренировок`, other: `${count} тренировки` }),
       average: (value: string) => `Среднее ${value}`, pickedOf: (picked: number, total: number) => `Выбрано ${picked}/${total}`,
-      holdToPick: 'Удерживайте, чтобы добавить всю стопку', holdToUnpick: 'Удерживайте, чтобы убрать всю стопку', holdPile: 'Удерживать', weekRange: (start: string, end: string) => `${start}–${end}`,
+weekRange: (start: string, end: string) => `${start}–${end}`,
       dayAria: (date: string, value: string, picked: boolean) => `${date}, ${value}${picked ? ', выбрано' : ''}`, groupAria: (label: string, summary: string) => `${label}, ${summary}`,
       boxTitle: 'Коробка', boxAria: (count: number) => `Коробка, карточек: ${count}`,
       boxGroup: (label: string, days: number) => `${label}, дней: ${days}`, boxGo: 'Создать задачу по этим дням', boxPour: 'Добавить в эту задачу', boxClear: 'Очистить', boxClose: 'Закрыть',
@@ -4107,8 +4041,6 @@ export default {
       bench: 'Резерв',
       benchEmpty: 'В резерве нет карт',
       handEmpty: 'Все карты убраны. Добавьте карту из резерва.',
-      cardCount: (count: number) =>
-        plural(count, { one: `${count} карта`, few: `${count} карты`, many: `${count} карт`, other: `${count} карты` }),
       drawOutAria: (label: string) => `${label}. Нажмите, чтобы убрать карту в резерв`,
       swapInAria: (label: string) => `${label}. Нажмите, чтобы заменить ею карту в наборе`,
       question: {
@@ -4673,11 +4605,6 @@ export default {
     },
 
     'lib/trainingLoadTier': {
-      low: 'низкая',
-      medium: 'средняя',
-      high: 'высокая',
-      veryHigh: 'очень высокая',
-      reference: (band: string) => `${band} (справочно)`,
       belowOptimal: 'Ниже оптимального диапазона',
       optimal: 'Оптимальный диапазон',
       aboveOptimal: 'Выше оптимального диапазона',
@@ -4770,7 +4697,6 @@ export default {
       lactate_thresholdChart: 'Две линии — пульс и темп (ось темпа инвертирована, более быстрый темп выше); обновляется только после продолжительного бега высокой интенсивности.',
       lactate_thresholdHow: 'Оценивается часами после интенсивного бега, поступает через «расширенные данные» — в официальном API лактатный порог отсутствует.',
       training_balanceWhat: 'Баланс тренировочной нагрузки: соотношение нагрузки за последние 7 дней к средненедельной нагрузке за 28 дней (соотношение острой и хронической нагрузки).',
-      training_balanceChart: 'Три линии: нагрузка за 7 дней, среднее за 28 дней и соотношение; разрыв линии значит, что её окно неполное — значение не посчитано, это не ноль.',
       training_balanceHow: 'Считается здесь по нагрузке каждой тренировки, суммированной по местной дате начала (не по скользящей 7-дневной нагрузке Zepp, иначе каждая тренировка посчитается дважды); острое:хроническое = сумма за 7 дней ÷ (сумма за 28 дней ÷ 4). День полный, только если список тренировок целиком синхронизирован через «расширенные данные» и у каждой тренировки есть действительная нагрузка; ноль ставится только в подтверждённые дни без тренировок, а неполные окна в 7 или 28 дней остаются пустыми. У тренировок из официального API нет нагрузки, поэтому дни, синхронизированные только через него, в расчёт не входят.',
       aerobic_efficiencyWhat: 'Аэробная эффективность (EF) показывает, сколько метров вы пробегаете за один удар сердца (скорость ÷ средняя ЧСС, м/уд.). Чем выше значение, тем меньше усилий требуется сердцу при том же темпе и тем лучше аэробная форма.',
       aerobic_efficiencyHow: 'ZeppBridge рассчитывает показатель на устройстве по синхронизированным данным о дистанции, времени бега и средней ЧСС без скрытых поправок на погоду. Для оценки жары и влажности используются температура воздуха и точка росы, переданные часами вместе с тренировкой.',
@@ -5540,7 +5466,6 @@ export default {
           }),
       },
       fileStem: (year: number) => `ZeppBridge Годичные кольца ${year}`,
-      ready: (year: number) => `Ваше кольцо за ${year} год выросло`,
     },
     'views/ai/AiPlanHistory': {
       title: 'Архив планов',
@@ -5589,13 +5514,13 @@ export default {
       partTitle: { dawn: 'Вы активны на рассвете', evening: 'Вы активны вечером', midnight: 'Вы активны за полночь', morning: 'Вы активны утром', night: 'Вы активны ночью', noon: 'Вы активны днём' }, partLine: (share: string, from: string, to: string) => `${share} тренировок начинались между ${from} и ${to}`, trait: { allround: 'универсал', climb: 'любитель подъёмов', focus: 'специалист', long: 'марафонец', streak: 'постоянный участник', weekend: 'спортсмен выходного дня' }, bothTitle: (part: string, trait: string) => `${part} и ${trait}`, weekendLine: (share: string) => `${share} активных дней пришлись на выходные`, climbLine: (height: string) => `За год набрано ${height}`, longLine: (time: string) => `Самая долгая тренировка — ${time}`, allroundLine: (n: number, share: string) => `${n} видов спорта — каждый не менее ${share}`, focusLine: (sport: string, share: string) => `${sport} — ${share} тренировок`, sport: { hike: 'Походы и ходьба', mobility: 'Растяжка', other: 'Другие', ride: 'Велоспорт', run: 'Бег', strength: 'Силовые', swim: 'Плавание' }, save: 'Сохранить изображение', saving: 'Сохранение…', saved: 'Сохранено в папку «Изображения»', openFolder: 'Открыть папку', copy: 'Копировать изображение', copied: 'Скопировано', copyFailed: 'Не удалось скопировать. Попробуйте сохранить изображение.', file: (year: number) => `ZeppBridge — итоги ${year} года`
     },
     'components/today/daily/daily': {
-      about: (mg: string) => `около ${mg} мг`, addMl: (ml: string) => `+${ml} мл`, amount: 'Количество', back: 'Назад', bedtime: 'Перед сном', caffeine: 'Кофеин', cardAria: (name: string, value: string) => value ? `${name}, ${value}` : `Записать: ${name}`, content: 'Содержание кофеина', customName: 'Что вы выпили?', cycle: 'Менструация', cycleDayNo: (day: number) => `${day}-й день`, cycleLength: 'Цикл', cycleLikely: 'возможное начало', cycleLog: 'Отметить этот день', cycleNeed: (have: number, need: number) => `Отмечено ${have}; нужно ${need}, чтобы рассчитать следующую дату`, cycleNext: (from: string, to: string) => `Следующая ожидается с ${from} по ${to}`, cycleNote: 'Данные хранятся только на этом компьютере и не передаются ИИ. Расчёт приблизительный; не используйте его для контрацепции или определения беременности.', cycleNow: 'Сейчас', cyclePeriod: 'Длительность', cycleRuler: 'Перетаскивайте, чтобы посмотреть каждый день', cycleUnlog: 'Снять отметку за этот день', cycleUnsure: 'Интервалы слишком различаются — пока нельзя рассчитать', dayCount: (withIt: number, without: number) => `${withIt} дн. с фактором, ${without} без`, dayTotal: 'Всего за день', days: (count: number) => `${count} дн.`, devFalseAlarms: (count: number) => `В этом месяце вы ${count} раз отвечали, что всё в порядке`, devFine: 'Всё в порядке', devLearning: 'Пока изучаем вашу норму', devLearningHint: (have: number, need: number) => `Есть ${have} ночи; для сравнения нужно ${need}`, devMarked: 'Прошлой ночью отклонялись несколько показателей', devMaybe: (list: string) => `Возможно, связано с: ${list}`, devNotMedical: 'Сравнение только с вашими обычными показателями, не диагноз.', devReasons: { alcohol: 'алкоголь', late_meal: 'поздний ужин', late_night: 'поздний отход ко сну', training_load: 'высокая нагрузка накануне', travel: 'поездка' }, devSignals: { respiratory_rate: 'Частота дыхания', skin_temp_readiness: 'Оценка температуры кожи', sleep_hrv: 'Ночная ВСР', sleep_rhr: 'Ночной пульс в покое', spo2_night_score: 'Ночная оценка SpO₂' }, devThanks: 'Записано', devTwoNights: 'Две ночи подряд', devUnwell: 'Мне действительно нездоровится', devUsual: 'Прошлая ночь была обычной', devUsualValue: (value: string) => `Обычно ${value}`, devWatch: 'Прошлой ночью один показатель отличался от обычного', drinkAt: 'Время напитка', drinks: { americano: 'Американо', cola: 'Кола', custom: 'Другой напиток', energy: 'Энергетик', espresso: 'Эспрессо', latte: 'Латте', milk_tea: 'Молочный чай', tea: 'Чай', water: 'Вода' }, effort: 'Нагрузка', effortNeed: (have: number, need: number) => `За последние 90 дней было ${have} тренировочных дней; для сравнения нужно ${need}`, effortScale: 'Сравнение с последними 90 днями; 100% — самые тяжёлые дни', food: 'Питание', fromOthers: (liters: string) => `Из них ${liters} л — кофе, чай и другие напитки`, goal: 'Цель', halfLife: 'Период полураспада', home: 'Дневник за сегодня', hour: 'Час', hours: (value: string) => `${value} ч`, howWasIt: 'Как вы себя сегодня чувствуете?', lateCaffeine: 'Кофеин после 14:00', left: (time: string) => `Останется к отходу ко сну в ${time}`, leftThen: (time: string) => `Останется к ${time}`, less: 'Меньше', links: 'Связи', linksEmpty: 'Пока нечего сравнивать', linksEmptyHint: 'Записывайте кофеин, воду или отметки перед сном несколько дней — здесь появятся результаты.', linksIntro: 'Дни с фактором минус дни без него. Совпадение не означает причинно-следственную связь.', linksTitle: 'Записи и следующий день', listJoin: ', ', minute: 'Минута', month: 'Месяц', moods: ['Очень плохо', 'Плохо', 'Нормально', 'Хорошо', 'Отлично'], more: 'Больше', needBase: 'Обычно', needDays: (count: number) => `Нужно по ${count} дн. с каждой стороны`, needDebt: 'Недосып за неделю', needLoad: 'Сегодня была тяжёлая тренировка', needRough: 'Примерно', needTitle: 'Сколько нужно спать этой ночью', nextMonth: 'Следующий месяц', noDifference: 'Заметной разницы нет', notePlaceholder: 'Пара слов о сегодняшнем дне…', outcomes: { readiness: 'Готовность', sleep_hrv: 'Ночная ВСР', sleep_rhr: 'Ночной пульс в покое', sleep_score: 'Оценка сна' }, prevMonth: 'Предыдущий месяц', range: (low: string, high: string) => `Диапазон ${low}–${high}`, remove: (name: string) => `Удалить ${name}`, rest: 'Восстановление', save: 'Сохранить', saved: 'Сохранено', scrub: 'Посмотреть остаток на любое время', sick: 'Болезнь', span: 'Показать дни', state: 'Самочувствие в последние дни', stateSince: (date: string) => `С ${date}`, strength: 'Силовые тренировки', tagCount: (count: number) => `${count} шт.`, today: 'Сегодня', usual: 'Обычно', water: 'Вода', week: 'Неделя'
+addMl: (ml: string) => `+${ml} мл`, amount: 'Количество', back: 'Назад', bedtime: 'Перед сном', caffeine: 'Кофеин', cardAria: (name: string, value: string) => value ? `${name}, ${value}` : `Записать: ${name}`, content: 'Содержание кофеина', customName: 'Что вы выпили?', cycle: 'Менструация', cycleDayNo: (day: number) => `${day}-й день`, cycleLength: 'Цикл', cycleLikely: 'возможное начало', cycleLog: 'Отметить этот день', cycleNeed: (have: number, need: number) => `Отмечено ${have}; нужно ${need}, чтобы рассчитать следующую дату`, cycleNext: (from: string, to: string) => `Следующая ожидается с ${from} по ${to}`, cycleNote: 'Данные хранятся только на этом компьютере и не передаются ИИ. Расчёт приблизительный; не используйте его для контрацепции или определения беременности.', cycleNow: 'Сейчас', cyclePeriod: 'Длительность', cycleRuler: 'Перетаскивайте, чтобы посмотреть каждый день', cycleUnlog: 'Снять отметку за этот день', cycleUnsure: 'Интервалы слишком различаются — пока нельзя рассчитать',dayTotal: 'Всего за день', days: (count: number) => `${count} дн.`, devFalseAlarms: (count: number) => `В этом месяце вы ${count} раз отвечали, что всё в порядке`, devFine: 'Всё в порядке', devLearning: 'Пока изучаем вашу норму', devLearningHint: (have: number, need: number) => `Есть ${have} ночи; для сравнения нужно ${need}`, devMarked: 'Прошлой ночью отклонялись несколько показателей', devMaybe: (list: string) => `Возможно, связано с: ${list}`, devNotMedical: 'Сравнение только с вашими обычными показателями, не диагноз.', devReasons: { alcohol: 'алкоголь', late_meal: 'поздний ужин', late_night: 'поздний отход ко сну', training_load: 'высокая нагрузка накануне', travel: 'поездка' }, devSignals: { respiratory_rate: 'Частота дыхания', skin_temp_readiness: 'Оценка температуры кожи', sleep_hrv: 'Ночная ВСР', sleep_rhr: 'Ночной пульс в покое', spo2_night_score: 'Ночная оценка SpO₂' }, devThanks: 'Записано', devTwoNights: 'Две ночи подряд', devUnwell: 'Мне действительно нездоровится', devUsual: 'Прошлая ночь была обычной', devUsualValue: (value: string) => `Обычно ${value}`, devWatch: 'Прошлой ночью один показатель отличался от обычного', drinkAt: 'Время напитка', drinks: { americano: 'Американо', cola: 'Кола', custom: 'Другой напиток', energy: 'Энергетик', espresso: 'Эспрессо', latte: 'Латте', milk_tea: 'Молочный чай', tea: 'Чай', water: 'Вода' }, effort: 'Нагрузка', effortNeed: (have: number, need: number) => `За последние 90 дней было ${have} тренировочных дней; для сравнения нужно ${need}`, effortScale: 'Сравнение с последними 90 днями; 100% — самые тяжёлые дни', food: 'Питание', fromOthers: (liters: string) => `Из них ${liters} л — кофе, чай и другие напитки`, goal: 'Цель', halfLife: 'Период полураспада', home: 'Дневник за сегодня', hour: 'Час', hours: (value: string) => `${value} ч`, howWasIt: 'Как вы себя сегодня чувствуете?', lateCaffeine: 'Кофеин после 14:00', left: (time: string) => `Останется к отходу ко сну в ${time}`, leftThen: (time: string) => `Останется к ${time}`, less: 'Меньше', links: 'Связи', linksEmpty: 'Пока нечего сравнивать', linksEmptyHint: 'Записывайте кофеин, воду или отметки перед сном несколько дней — здесь появятся результаты.',listJoin: ', ', minute: 'Минута',moods: ['Очень плохо', 'Плохо', 'Нормально', 'Хорошо', 'Отлично'], more: 'Больше', needBase: 'Обычно',needDebt: 'Недосып за неделю', needLoad: 'Сегодня была тяжёлая тренировка', needRough: 'Примерно', needTitle: 'Сколько нужно спать этой ночью', nextMonth: 'Следующий месяц', noDifference: 'Заметной разницы нет', notePlaceholder: 'Пара слов о сегодняшнем дне…', outcomes: { readiness: 'Готовность', sleep_hrv: 'Ночная ВСР', sleep_rhr: 'Ночной пульс в покое', sleep_score: 'Оценка сна' }, prevMonth: 'Предыдущий месяц',remove: (name: string) => `Удалить ${name}`, rest: 'Восстановление', save: 'Сохранить',scrub: 'Посмотреть остаток на любое время', sick: 'Болезнь', span: 'Показать дни', state: 'Самочувствие в последние дни', stateSince: (date: string) => `С ${date}`, strength: 'Силовые тренировки', tagCount: (count: number) => `${count} шт.`, today: 'Сегодня', usual: 'Обычно', water: 'Вода', week: 'Неделя'
     },
     'components/today/food/meal': {
-      addDish: 'Добавить блюдо', addMore: 'Записать ещё один приём пищи', ate: (percent: string) => `Съедено ${percent}`, back: 'Назад', badReply: 'Не удалось распознать пищевую ценность. Скопируйте ответ ИИ целиком.', barcode: 'Штрихкод', category: 'Изменить изображение', categories: { breakfast: 'Завтрак', burger: 'Бургер', dessert: 'Десерт', dumplings: 'Пельмени', fruit: 'Фрукты', noodles: 'Лапша', pizza: 'Пицца', protein: 'Мясо и яйца', 'rice-bowl': 'Рис с добавками', salad: 'Салат', snack: 'Перекус', soup: 'Суп' }, changePhoto: 'Изменить', checkResult: 'Результат вставлен · проверьте порцию', confirmRemove: 'Удалить запись?', copied: 'Скопировано. Вставьте в чат с ИИ.', copiedNoImage: 'Скопирован только текст. Отправьте изображение ИИ вручную.', cropArea: 'Оставить область', dayEmpty: 'За этот день записей нет', dayIntake: 'Съедено за день', dayTitle: 'Еда за этот день', edit: 'Изменить', editTitle: 'Изменить запись', eaten: 'Съедено', favorite: 'Сохранить в избранное', favorites: 'Избранное', fewer: 'На одну порцию меньше', fromHere: 'Записано здесь', fromPhoto: 'Распознать по фото', fromZepp: 'Из Zepp', grams: (name: string) => `Граммы: ${name}`, hidden: 'Не входит в итог', hide: 'Не учитывать', ingredientNone: 'Такого продукта нет в списке — укажите пищевую ценность вручную', ingredientSearch: 'Найти продукт', ingredients: 'По ингредиентам', localOnly: 'Хранится только на этом компьютере', lookingUp: 'Поиск…', lookup: 'Найти', lookupNote: 'Подключение к сети будет только после нажатия «Найти»; отправляется только штрихкод в Open Food Facts', lowConfidence: 'ИИ не уверен — проверьте результат', mealLabel: 'Приём пищи', meals: { breakfast: 'Завтрак', dinner: 'Ужин', lunch: 'Обед', snack: 'Перекус' }, more: 'На одну порцию больше', name: 'Название', namePlaceholder: 'Что вы ели?', noBarcode: 'На фото не найден штрихкод. Попробуйте снять ближе или введите цифры вручную.', noKcal: 'Нет данных о калорийности', noQuick: 'Здесь появятся сохранённые записи', nutrients: { fiber_g: 'Клетчатка', intake_calories: 'Калорийность', intake_carbs_g: 'Углеводы', intake_fat_g: 'Жиры', intake_protein_g: 'Белки' }, oneServing: 'Одна порция', pasteReview: 'Вставить результат проверки', photo: 'Снимок экрана или фотография', photoHint: 'Нажмите, чтобы выбрать, или вставьте через Ctrl+V', photoOptional: 'Нет изображения? Отправьте его ИИ самостоятельно.', portion: 'Размер порции', privacy: 'На снимках доставки могут быть видны адрес и телефон — обрежьте их.', productSource: 'Open Food Facts', recent: 'Недавние', remove: 'Удалить', removeDish: (name: string) => `Убрать ${name || 'это блюдо'}`, removeIngredient: (name: string) => `Убрать ${name}`, removePhoto: 'Удалить изображение', restore: 'Учитывать снова', review: 'Проверить с помощью ИИ', reviewed: 'ИИ проверил результат. Просмотрите его и сохраните.', save: { breakfast: 'Сохранить завтрак', dinner: 'Сохранить ужин', lunch: 'Сохранить обед', snack: 'Сохранить перекус' }, saveEdit: 'Сохранить изменения', saved: 'Сохранено', servingCount: (count: string) => `${count} порц.`, servings: 'Количество порций', sources: { ai_estimate: 'Оценка ИИ', ai_reviewed: 'Исправлено ИИ', database: 'Открытые данные', merchant: 'На упаковке', portioned: 'С учётом съеденной доли', user: 'Изменено вручную' }, startOver: 'Начать заново', stepCopy: 'Скопировать для ИИ', stepCopyHint: 'Вставьте в используемый вами чат с ИИ', stepPaste: 'Вставить ответ ИИ', stepPasteHint: 'Сначала скопируйте ответ целиком в чате с ИИ', tabs: { ai: 'Спросить ИИ', barcode: 'Штрихкод', manual: 'Вручную', quick: 'Избранное' }, time: 'Время', title: 'Записать приём пищи', todayIntake: 'Съедено сегодня', todayTitle: 'Что съедено сегодня', total: 'Итого', typed: 'Введено вручную', typeInstead: 'Ввести вручную', undo: 'Отменить', undone: 'Отменено', unfavorite: 'Убрать из избранного', unnamed: 'Без названия', usePhoto: 'Использовать эту область', when: 'Дата', whole: (kcal: string) => `${kcal} ккал целиком`, wholePack: 'Вся упаковка'
+      addDish: 'Добавить блюдо', addMore: 'Записать ещё один приём пищи', ate: (percent: string) => `Съедено ${percent}`, back: 'Назад', badReply: 'Не удалось распознать пищевую ценность. Скопируйте ответ ИИ целиком.', barcode: 'Штрихкод', category: 'Изменить изображение', categories: { breakfast: 'Завтрак', burger: 'Бургер', dessert: 'Десерт', dumplings: 'Пельмени', fruit: 'Фрукты', noodles: 'Лапша', pizza: 'Пицца', protein: 'Мясо и яйца', 'rice-bowl': 'Рис с добавками', salad: 'Салат', snack: 'Перекус', soup: 'Суп' }, changePhoto: 'Изменить', checkResult: 'Результат вставлен · проверьте порцию', confirmRemove: 'Удалить запись?', copied: 'Скопировано. Вставьте в чат с ИИ.', copiedNoImage: 'Скопирован только текст. Отправьте изображение ИИ вручную.', cropArea: 'Оставить область', dayEmpty: 'За этот день записей нет', dayIntake: 'Съедено за день', dayTitle: 'Еда за этот день', edit: 'Изменить', editTitle: 'Изменить запись', eaten: 'Съедено', favorite: 'Сохранить в избранное', favorites: 'Избранное', fewer: 'На одну порцию меньше', fromHere: 'Записано здесь',fromZepp: 'Из Zepp', grams: (name: string) => `Граммы: ${name}`, hidden: 'Не входит в итог', hide: 'Не учитывать', ingredientNone: 'Такого продукта нет в списке — укажите пищевую ценность вручную', ingredientSearch: 'Найти продукт', ingredients: 'По ингредиентам', localOnly: 'Хранится только на этом компьютере', lookingUp: 'Поиск…', lookup: 'Найти', lookupNote: 'Подключение к сети будет только после нажатия «Найти»; отправляется только штрихкод в Open Food Facts', lowConfidence: 'ИИ не уверен — проверьте результат', mealLabel: 'Приём пищи', meals: { breakfast: 'Завтрак', dinner: 'Ужин', lunch: 'Обед', snack: 'Перекус' }, more: 'На одну порцию больше', name: 'Название', namePlaceholder: 'Что вы ели?', noBarcode: 'На фото не найден штрихкод. Попробуйте снять ближе или введите цифры вручную.', noKcal: 'Нет данных о калорийности', noQuick: 'Здесь появятся сохранённые записи', nutrients: { fiber_g: 'Клетчатка', intake_calories: 'Калорийность', intake_carbs_g: 'Углеводы', intake_fat_g: 'Жиры', intake_protein_g: 'Белки' }, oneServing: 'Одна порция', pasteReview: 'Вставить результат проверки', photo: 'Снимок экрана или фотография', photoHint: 'Нажмите, чтобы выбрать, или вставьте через Ctrl+V',portion: 'Размер порции', privacy: 'На снимках доставки могут быть видны адрес и телефон — обрежьте их.', productSource: 'Open Food Facts', recent: 'Недавние', remove: 'Удалить', removeDish: (name: string) => `Убрать ${name || 'это блюдо'}`, removeIngredient: (name: string) => `Убрать ${name}`, removePhoto: 'Удалить изображение', restore: 'Учитывать снова', review: 'Проверить с помощью ИИ', reviewed: 'ИИ проверил результат. Просмотрите его и сохраните.', save: { breakfast: 'Сохранить завтрак', dinner: 'Сохранить ужин', lunch: 'Сохранить обед', snack: 'Сохранить перекус' }, saveEdit: 'Сохранить изменения', saved: 'Сохранено', servingCount: (count: string) => `${count} порц.`, servings: 'Количество порций', sources: { ai_estimate: 'Оценка ИИ', ai_reviewed: 'Исправлено ИИ', database: 'Открытые данные', merchant: 'На упаковке', portioned: 'С учётом съеденной доли', user: 'Изменено вручную' }, startOver: 'Начать заново',stepPaste: 'Вставить ответ ИИ',tabs: { ai: 'Спросить ИИ', barcode: 'Штрихкод', manual: 'Вручную', quick: 'Избранное' }, time: 'Время', title: 'Записать приём пищи', todayIntake: 'Съедено сегодня', todayTitle: 'Что съедено сегодня', total: 'Итого', typed: 'Введено вручную', typeInstead: 'Ввести вручную', undo: 'Отменить', undone: 'Отменено', unfavorite: 'Убрать из избранного', unnamed: 'Без названия', usePhoto: 'Использовать эту область', when: 'Дата', whole: (kcal: string) => `${kcal} ккал целиком`, wholePack: 'Вся упаковка'
     },
     'components/today/strength/strengthLog': {
-      add: 'Добавить упражнение', all: (muscle: string) => `Все упражнения: ${muscle}`, area: 'Группы мышц', back: 'Назад', bodyweight: 'Собственный вес', byReps: 'Записать повторения', byTime: 'Записать время', cancel: 'Отмена', choose: (muscle: string) => `Выбрать упражнение: ${muscle}`, clear: 'Сбросить выбор', create: (name: string) => `Создать «${name}»`, done: 'Завершить подход', edit: 'Изменить', equipment: { band: 'Эспандер', barbell: 'Штанга', bodyweight: 'Собственный вес', cable: 'Трос', dumbbell: 'Гантели', kettlebell: 'Гиря', machine: 'Тренажёр', rings: 'Кольца', smith: 'Машина Смита' }, everything: 'Все упражнения', exercises: (n: number) => plural(n, { one: `${n} упражнение`, few: `${n} упражнения`, many: `${n} упражнений`, other: `${n} упражнения` }), failed: 'Не удалось сохранить. Попробуйте ещё раз.', finish: 'Завершить тренировку', fromEmpty: 'Добавить первое упражнение', imported: 'Импорт', lastTime: 'В прошлый раз', loadFailed: 'Не удалось загрузить список упражнений', logged: 'Записано за этот день', minutes: 'Длительность (мин)', more: (muscle: string) => `Добавить ещё упражнение: ${muscle}`, noMatch: 'Упражнение не найдено', noWeight: 'Без веса', onImport: 'Объединить с импортированной записью', onWatch: 'Объединить с записью часов', pickMuscle: 'Выберите группу мышц, чтобы найти упражнение', primary: 'Основная', recent: 'Недавние упражнения', remove: 'Удалить', removeExercise: 'Удалить упражнение', removeSet: 'Удалить подход', reps: 'Повторения', retry: 'Повторить', review: 'Проверить время', sameAs: 'Использовать время существующей записи', save: 'Сохранить', saveChanges: 'Сохранить изменения', saveLog: 'Сохранить тренировку', saveSet: 'Обновить подход', saveTemplate: 'Сохранить как шаблон', search: 'Поиск упражнений', secondary: 'Вспомогательная', seconds: 'Секунды', secs: (n: number) => `${n} с`, setNo: (n: number) => `Подход ${n}`, setNoOf: (n: number, total: number) => `Подход ${n} из ${total}`, sets: (n: number) => plural(n, { one: `${n} подход`, few: `${n} подхода`, many: `${n} подходов`, other: `${n} подхода` }), setsOf: (done: number, total: number) => `${done} / ${total} подходов`, start: 'Начать', templateName: 'Название шаблона', templateSaved: 'Шаблон сохранён', templates: 'Шаблоны', title: 'Силовая тренировка', trained: (muscle: string) => `В этой тренировке задействована группа: ${muscle}`, until: (time: string) => `Окончание: ${time}`, updateTemplate: 'Обновить шаблон', volume: 'Общий вес', watch: 'Часы', weight: 'Вес', when: 'Время тренировки', whichMuscle: 'Какие мышцы задействованы?', willMerge: 'Будет добавлено к этой записи — отдельная тренировка не появится'
+      add: 'Добавить упражнение',area: 'Группы мышц', back: 'Назад', bodyweight: 'Собственный вес', byReps: 'Записать повторения', byTime: 'Записать время',clear: 'Сбросить выбор', create: (name: string) => `Создать «${name}»`, done: 'Завершить подход', edit: 'Изменить', equipment: { band: 'Эспандер', barbell: 'Штанга', bodyweight: 'Собственный вес', cable: 'Трос', dumbbell: 'Гантели', kettlebell: 'Гиря', machine: 'Тренажёр', rings: 'Кольца', smith: 'Машина Смита' }, everything: 'Все упражнения', exercises: (n: number) => plural(n, { one: `${n} упражнение`, few: `${n} упражнения`, many: `${n} упражнений`, other: `${n} упражнения` }), failed: 'Не удалось сохранить. Попробуйте ещё раз.', finish: 'Завершить тренировку',imported: 'Импорт', lastTime: 'В прошлый раз', loadFailed: 'Не удалось загрузить список упражнений', logged: 'Записано за этот день', minutes: 'Длительность (мин)',noMatch: 'Упражнение не найдено', noWeight: 'Без веса', onImport: 'Объединить с импортированной записью', onWatch: 'Объединить с записью часов', pickMuscle: 'Выберите группу мышц, чтобы найти упражнение', primary: 'Основная', recent: 'Недавние упражнения', remove: 'Удалить', removeExercise: 'Удалить упражнение', removeSet: 'Удалить подход', reps: 'Повторения', retry: 'Повторить', review: 'Проверить время', sameAs: 'Использовать время существующей записи', save: 'Сохранить', saveChanges: 'Сохранить изменения', saveLog: 'Сохранить тренировку', saveSet: 'Обновить подход', saveTemplate: 'Сохранить как шаблон', search: 'Поиск упражнений', secondary: 'Вспомогательная', seconds: 'Секунды', secs: (n: number) => `${n} с`, setNo: (n: number) => `Подход ${n}`, setNoOf: (n: number, total: number) => `Подход ${n} из ${total}`, sets: (n: number) => plural(n, { one: `${n} подход`, few: `${n} подхода`, many: `${n} подходов`, other: `${n} подхода` }), setsOf: (done: number, total: number) => `${done} / ${total} подходов`, start: 'Начать', templateName: 'Название шаблона', templateSaved: 'Шаблон сохранён', templates: 'Шаблоны', title: 'Силовая тренировка',until: (time: string) => `Окончание: ${time}`, updateTemplate: 'Обновить шаблон', volume: 'Общий вес', watch: 'Часы', weight: 'Вес', when: 'Время тренировки', whichMuscle: 'Какие мышцы задействованы?', willMerge: 'Будет добавлено к этой записи — отдельная тренировка не появится'
     },
     'components/transfer/transfer': {
       ask: 'Что нужно сделать на этом компьютере?', back: 'Архив и хранилище', cancel: 'Отменить восстановление', checking: 'Проверка…', close: 'Закрыть', empty: 'На этом компьютере пока нет данных для переноса', fromVersion: (version: string) => `ZeppBridge ${version}`, inPackage: 'В архиве', library: 'Вся библиотека', libraryHas: (workouts: string, nights: string) => `${workouts} тренировок, ${nights} ночей сна и ваши записи`, modeAria: 'Перенести или восстановить', newer: 'Архив создан в более новой версии ZeppBridge. Сначала обновите приложение.', nights: 'Сон', notEncrypted: 'Архив не зашифрован. Храните его в надёжном месте.', onThisPc: 'На этом компьютере', oneWay: 'Перенос выполняется только в одну сторону. Компьютеры не будут синхронизироваться.', photoCount: (n: string) => `${n} фото`, photos: 'Фотографии еды', pick: 'Выбрать архив переноса', pickAnother: 'Выбрать другой', pickHint: 'Сначала архив будет проверен — данные пока не заменяются.', prefs: 'Настройки интерфейса', prefsSub: 'Тема, язык, закреплённые метрики, фокус и расположение', readFailed: 'Не удалось прочитать этот файл', replace: 'Восстановить и перезапустить', replaceNote: 'Восстановление заменит данные на этом компьютере. Сначала будет создан снимок текущих данных, к которому можно вернуться.', replacing: 'Восстановление…', restart: 'Перезапустить сейчас', restore: 'Восстановить данные', restoreChoice: 'Восстановить на этом компьютере', restoreChoiceSub: 'Выберите архив и проверьте его перед заменой данных', rowSub: 'Перенесите данные с компьютера или восстановите их из архива', save: 'Выбрать место и экспортировать', saveFailed: 'Не удалось записать архив переноса. Попробуйте другое место.', saved: (size: string) => `Архив сохранён, ${size}`, saving: 'Создание архива…', signIn: 'Данные для входа не переносятся — на новом компьютере нужно будет войти снова.', since: 'Первая дата', take: 'Перенести данные', takeChoice: 'Перенести данные с этого компьютера', takeChoiceSub: 'Вся библиотека и ваши настройки в одном архиве', title: 'Перенос и переустановка', until: 'Последняя дата', waiting: 'Новые данные будут загружены после перезапуска', waitingSub: 'Текущие данные сохранены в снимке.', workouts: 'Тренировки'

@@ -17,12 +17,11 @@ const date = ref(request.value?.date ?? dayKey());
 /* 直接打开某个面板时，返回就是关掉；从首页点进来的才回首页。 */
 const fromHome = ref(panel.value === 'home');
 const stage = ref<HTMLElement | null>(null);
-const { moving, swap, stay } = usePanelStage(stage);
+const { moving, swap } = usePanelStage(stage);
 
 const go = async (next: RecordPanel) => {
   if (next === heading) return;
   heading = next;
-  if (next === panel.value) { await stay(); return; }
   await loadPanel(next);
   if (heading === next) await swap(() => { panel.value = next; });
 };

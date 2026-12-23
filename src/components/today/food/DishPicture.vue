@@ -20,7 +20,7 @@ const pick = (value: FoodCategory) => { emit('update:category', value); open.val
     <Transition name="picture-swap" mode="out-in">
       <div v-if="open" key="grid" class="grid" role="group" :aria-label="t.category" @keydown.esc.stop="open = false">
         <button v-for="item in CATEGORIES" :key="item" type="button" :class="['choice', { on: item === category }]" :title="t.categories[item]" :aria-label="t.categories[item]" :aria-pressed="item === category" @click="pick(item)">
-          <ObjectArt :name="`food-${item}`" :size="44" flat />
+          <ObjectArt :name="`food-${item}`" :size="40" flat />
         </button>
       </div>
       <button v-else key="dish" type="button" class="dish" :title="label" :aria-label="label" @click="open = true">
@@ -39,8 +39,8 @@ const pick = (value: FoodCategory) => { emit('update:category', value); open.val
 .dish:active { transform: scale(.98); }
 .photo { width: 168px; height: 168px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--mat-line), 0 14px 26px -12px var(--object-shadow); }
 .plate { display: grid; place-items: center; color: var(--subtle); width: 156px; height: 156px; border-radius: 50%; background: radial-gradient(circle, var(--surface-raised) 0 56%, var(--mat-line-hover) 56.5% 57.5%, var(--surface-raised) 58%); box-shadow: 0 0 0 1px var(--mat-line-hover), 0 14px 26px -12px var(--object-shadow); }
-.grid { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; }
-.choice { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(4, 45px); gap: 6px 0; }
+.choice { display: grid; place-items: center; width: 45px; height: 52px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
 .choice:hover { background: var(--mat-inset); }
 .choice.on { background: var(--mat-inset); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .picture-swap-enter-active { transition: opacity 180ms var(--ease-enter), transform 180ms var(--ease-out); }

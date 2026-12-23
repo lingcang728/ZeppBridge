@@ -1,4 +1,4 @@
-/* 收集箱（精修批次 7.3；第四轮 1B·B1：合盖的小丑盒，侧面印数量）。箱子比牌桌高一层：挑牌时能看着牌飞进去。 */
+/* 收集箱（精修批次 7.3；第四轮 1B·B1：合盖的小丑盒，侧面印数量）。 */
 .collection-box { position: fixed; right: 24px; bottom: 24px; z-index: 2060; display: inline-flex; align-items: center; gap: 15px; height: 54px; padding: 0 16px 0 10px;
   border: 1px solid var(--mat-glass-line); border-radius: 999px; background: var(--mat-glass-strong); -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur);
   box-shadow: var(--mat-glass-shadow); color: var(--ink); font: inherit; cursor: pointer;
@@ -44,11 +44,6 @@
 .count-roll-leave-to { transform: translateY(-80%); opacity: 0; }
 /* 悬停：盖子微微掀起一条缝。 */
 .collection-box:not(.empty):not(.open):hover .box-lid { translate: 0 -1px; rotate: -6deg; }
-/* 有牌悬在箱子上方（1B·B2）：箱子亮起、盖子张开一点，写「松手放进来」。 */
-.collection-box.hover { box-shadow: var(--mat-glass-shadow), 0 0 0 2px var(--accent), 0 0 26px 2px color-mix(in srgb, var(--accent) 40%, transparent); }
-.collection-box.hover .box-copy { color: var(--accent); }
-.collection-box.hover .box-lid { translate: 0 -3px; rotate: -22deg; }
-.collection-box.hover .jack-body, .collection-box.hover .box-lid { opacity: 1; }
 /* 牌桌收牌途中「张开接住」那一下也给箱子用（fly.ts 的 receive）。 */
 .collection-box.is-receiving .box-lid { translate: 0 -3px; rotate: -18deg; }
 

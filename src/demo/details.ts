@@ -89,7 +89,7 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
     } else if (longRun) {
       // 真实长距离心率曲线：前 10% 热身爬升 → 中段稳态 Z2 → 第 4 km 红绿灯短暂停回落 → 第 8 km 起后程心率漂移进 Z3。
       const warmup = progress < 0.08 ? -16 * (1 - progress / 0.08) : 0;
-      const drift = progress > 0.58 ? ((progress - 0.58) / 0.42) * 17 : (progress - 0.08) * 4;
+      const drift = progress > 0.58 ? ((progress - 0.58) / 0.42) * 22 : (progress - 0.08) * 4;
       const inPause = progress >= pauseAtProgress && progress <= pauseAtProgress + pauseSpanProgress * 1.4;
       const pauseDip = inPause ? -11 : 0;
       hr = Math.round(baseHr - 3 + warmup + drift + pauseDip + Math.sin(i / 19) * 2.2);

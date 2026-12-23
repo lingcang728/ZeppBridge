@@ -160,7 +160,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await tap(weeks[Math.min(1, weeks.length - 1)]!, 1100);
     await find('.table-layer:last-child .pcard.day'); await settle(); stage.beat('week-open'); await wait(1600);
     await tap('.table-layer:last-child .pcard.day:not(.disabled)', 900);
-    await tap('.pcard.confirm .back-send', 1000); stage.beat('collected');
+    stage.beat('collected');
     await tap('.table-head button.table-icon:not([data-table-close])', 900); stage.beat('back-month');
     await tap('.table-head button.table-icon:not([data-table-close])', 900); stage.beat('back-months');
     await blank(); await tap('#card-collection-box:not(.empty)', 1100);
@@ -187,12 +187,12 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     const help = await find('.hero-duration .metric-info'); await focus(help, 1.4); await tap(help, 1800);
     stage.beat('note'); api.escape(); await wait(700); await openTable();
     const card = await find('.card-table button.pcard.day:not(.disabled)');
-    await focus(card, 1.3); stage.beat('drag'); await drag(card, 0, -90, 1100);
+    await focus(card, 1.3); stage.beat('drag'); await drag(card, 240, 0, 1100);
     await focus(null); await blank(); stage.beat('complete'); return;
   }
   if (id === 'box') {
     await openTable(); await tap('.card-table button.pcard.day:not(.disabled)', 1000);
-    await tap('.pcard.confirm .back-send', 1300); stage.beat('collected');
+    stage.beat('collected'); await blank();
     const box = await find('#card-collection-box:not(.empty)'); await focus(box, 1.3); await tap(box, 1400);
     await focus(await find('.box-spread'), 1.1); await wait(1500);
     const buttons = doc.querySelectorAll('.spread-foot .foot-button');

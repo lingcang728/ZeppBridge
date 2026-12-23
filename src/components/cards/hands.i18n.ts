@@ -34,7 +34,6 @@ const messages = defineMessages(
     bench: '候补',
     benchEmpty: '没有候补了',
     handEmpty: '牌都抽走了，从候补换一张进来',
-    cardCount: (count: number) => `${count} 张`,
     drawOutAria: (label: string) => `${label}，按一下抽到候补`,
     swapInAria: (label: string) => `${label}，按一下换进这手牌`,
     question: {
@@ -87,7 +86,6 @@ const messages = defineMessages(
     bench: 'Bench',
     benchEmpty: 'Bench is empty',
     handEmpty: 'All cards drawn out. Swap one in from the bench',
-    cardCount: (count: number) => (count === 1 ? '1 card' : `${count} cards`),
     drawOutAria: (label: string) => `${label}. Press to move it to the bench`,
     swapInAria: (label: string) => `${label}. Press to swap it into the hand`,
     question: {
@@ -140,7 +138,6 @@ const messages = defineMessages(
     bench: 'Reserva',
     benchEmpty: 'No hay cartas en reserva',
     handEmpty: 'No quedan cartas en la mano. Intercambia una de la reserva.',
-    cardCount: (count: number) => (count === 1 ? '1 carta' : `${count} cartas`),
     drawOutAria: (label: string) => `${label}. Pulsa para mover a la reserva`,
     swapInAria: (label: string) => `${label}. Pulsa para intercambiarla por una de la mano`,
     question: {

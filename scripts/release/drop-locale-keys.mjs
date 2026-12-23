@@ -57,7 +57,9 @@ const rangeOf = (text, prop, sf) => {
 
 const dropRanges = (text, ranges) => {
   let next = text;
-  for (const [start, end] of ranges.sort((a, b) => b[0] - a[0])) next = next.slice(0, start) + next.slice(end);
+  // 写在同一行的相邻两项，前一项吃掉的尾随空格就是后一项的缩进：重叠的部分只删一次。
+  let limit = text.length;
+  for (const [start, end] of ranges.sort((a, b) => b[0] - a[0])) { next = next.slice(0, start) + next.slice(Math.min(end, limit)); limit = start; }
   return next;
 };
 

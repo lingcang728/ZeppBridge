@@ -14,8 +14,6 @@
  *   圆角不拉伸），同时卡原来占的地方收拢、下面的行滑上去；开着时不先收牌，摊着牌的整张卡一步缩进胶囊。
  *   点胶囊完全倒放。设置 → AI 里能整个关掉。
  *   没有能问的就整张不画。
- * - 上一周（`kind="week"`）是同一套做法的另一张：标题是上周变化最大的一件事（后端给事实，只和自己此前
- *   28 天比），右边周一到周日七格小图，点开同样发牌交给 AI。按 × 缩成自己的小胶囊，整周有效。不列一遍「这一周」卡里那些格子。
  * - 去交给 AI 细调：从卡面这一块长成那一页，返回时落回这里（卡展开时整张几乎一屏高，从它长出来看不出在动）。
  * - 睡前打卡：今天醒来那晚记了，又没手动换过别的，卡面就是「昨晚睡得怎么样」；小字那一行换成心情和勾的标签
  *   （首页打卡记好后飞进这里，SleepJournalCard），右上角多一个「改」，点了打卡卡原路展开回来。
@@ -27,10 +25,10 @@ import Icon, { type IconName } from '../Icon.vue';
 import { useSuggestText } from './suggest.i18n';
 import { useHandsText } from '../cards/hands.i18n';
 import { handQuestion, handSport, handSubtitle, handWorkout, useHandDeal } from '../../composables/useHandDeal';
-import { bucketOf, currentIndex, rankSuggestions, sportOf, weekDays, weekReview, type Hand, type RankedSuggestion, type Sport, type SuggestTemplate } from '../../lib/cards/hands';
+import { bucketOf, currentIndex, rankSuggestions, sportOf, type Hand, type RankedSuggestion, type Sport, type SuggestTemplate } from '../../lib/cards/hands';
 import { afterMotion } from '../../lib/motion/budget';
 import { createFold, glideScroll, type Fold } from '../../lib/motion/fold';
-import { suggestAvailable, suggestCard, suggestChip, suggestMorph, suggestMorphKind, suggestSleepReady, useSuggestCards, weekChip, weekKey, weekUp } from '../../composables/useSuggestCards';
+import { suggestAvailable, suggestCard, suggestChip, suggestMorph, suggestSleepReady, useSuggestCards } from '../../composables/useSuggestCards';
 import { riseIn } from '../../lib/motion/rise';
 import { MOOD_BY_CODE, TAG_BY_CODE } from '../sleepJournal/journalCodes';
 import { flyCardChip } from '../../lib/motion/chipFlight';
@@ -54,18 +52,12 @@ import { formatDistance, formatDuration } from '../../lib/format';
 import { workoutLabel } from '../../lib/labels';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { metricColor } from '../../lib/metricTone';
-import { SPORT_COLORS } from '../../lib/recap/view';
 import { CARD_RETURN_MS, reducedMotion, SPRINGS } from '../../lib/motion/cards';
-import { useWeeklyFactText } from '../weeklyFactText';
-import type { InsightFact } from '../../types';
 import type { Suggestion } from '../../types/hands';
 
-/** 概览「今天」栏里各有一张：今日一问、上一周。各自能展开、缩成标题旁的小胶囊，互不影响。 */
-const props = defineProps<{ kind: 'week' | 'today' }>();
 const loadTable = () => import('../cards/HandTable.vue');
 const HandTable = defineAsyncComponent(loadTable);
 const t = useSuggestText();
-const weekly = useWeeklyFactText();
 const ht = useHandsText();
 const router = useRouter();
 const deal = useHandDeal();
@@ -89,68 +81,14 @@ const ranked = computed<RankedSuggestion[]>(() => {
   return rankSuggestions(facts, signals.value.filter((s) => prefs.visible(s.code, s.key)));
 });
 /* 有没有能问的：胶囊据此决定出不出（缩小着时这张卡不画，但排序照算）。 */
-watch(() => ranked.value.length > 0, (has) => { if (props.kind !== 'week') suggestAvailable.value = has; }, { immediate: true });
+watch(() => ranked.value.length > 0, (has) => { suggestAvailable.value = has; }, { immediate: true });
 const mini = computed(() => prefs.minimized());
 const index = computed(() => currentIndex(ranked.value, prefs.picked(), !isBlank(lastNight.value)));
 
-/* ---------- 每周卡：上一周 ---------- */
-interface WeekCard { template: 'week_review'; hand: Hand; suggestion: Extract<Suggestion, { code: 'week_review' }> }
-type ShownCard = RankedSuggestion | WeekCard;
-const week = computed<WeekCard | null>(() => {
-  const facts = deal.facts.value;
-  const signal = signals.value.find((s): s is WeekCard['suggestion'] => s.code === 'week_review');
-  if (!facts || !signal || !prefs.showToday()) return null;
-  const dealt = weekReview(facts, signal.week_start);
-  return dealt.ok ? { template: 'week_review', hand: dealt.hand, suggestion: signal } : null;
-});
-/* 换了一周（或头一次读到）：没看过就占上位置。没有每周卡就让开。 */
-watch(() => week.value?.suggestion.key ?? null, (key) => {
-  if (props.kind !== 'week') return;
-  weekKey.value = key;
-  weekUp.value = key !== null && !prefs.weekSeen(key);
-}, { immediate: true });
-const onWeek = computed(() => props.kind === 'week' && weekUp.value && week.value !== null);
-/* 今天能不能问睡眠（且每周卡不在占位）：能的话首页打卡记好后并进这张卡。并排时每周卡不占今日一问的位置。 */
-watch(() => !onWeek.value && ranked.value.some((s) => s.template === 'sleep_review'), (ready) => { if (props.kind !== 'week') suggestSleepReady.value = ready; }, { immediate: true });
-const current = computed<ShownCard | null>(() => (props.kind === 'week' ? (onWeek.value ? week.value : null) : ranked.value[index.value] ?? null));
-/** 位置上有没有牌可画：每周卡占着就画它，否则看今日一问缩没缩。 */
-const present = computed(() => {
-  if (props.kind === 'week') return onWeek.value;
-  return !mini.value && ranked.value.length > 0;
-});
-const COUNTED = new Set(['sleep_duration', 'workout_count']);
-const weekTitle = (card: WeekCard): string => {
-  const h = card.suggestion.headline;
-  const what = weekly.metricLabel(`weekly.${h.metric}`, h.metric);
-  // 打分和负荷只报数：标题里「33 score」「349 load」读不通。
-  const value = weekly.formatNumber({ metric: h.metric, unit: h.unit === 'score' || h.unit === 'load' ? '' : h.unit } as InsightFact, h.value);
-  const tt = t.value.week;
-  if (h.delta_percent === null) return tt.plain(what, value);
-  const percent = `${Math.abs(h.delta_percent).toFixed(Math.abs(h.delta_percent) < 10 ? 1 : 0)}%`;
-  if (h.direction === 'same') return tt.same(what, value);
-  if (COUNTED.has(h.metric)) return h.direction === 'higher' ? tt.more(what, value, percent) : tt.fewer(what, value, percent);
-  return h.direction === 'higher' ? tt.higher(what, value, percent) : tt.lower(what, value, percent);
-};
-const weekdayOf = (date: string, style: 'narrow' | 'long') => displayDateTimeFormatter({ weekday: style }).format(parseDisplayDate(date));
-/** 七天小图：一天一格，颜色是那天的运动（没运动就是那一晚），格子灌多高看那次练了多久 / 睡了多久。 */
-const NIGHT_FULL_MIN = 540;
-const weekMinis = computed(() => {
-  const card = onWeek.value ? week.value : null;
-  if (!card || !deal.facts.value) return [];
-  const days = weekDays(deal.facts.value, card.suggestion.week_start);
-  const longest = Math.max(1, ...days.map(({ card: one }) => (one && one.kind !== 'night' ? one.workout.duration_s : 0)));
-  return days.map(({ date, card: one }) => {
-    const sport = one && one.kind !== 'night' ? sportOf(one.workout.workout_type) : null;
-    const share = !one ? 0 : one.kind === 'night' ? (one.night.duration_min ?? 0) / NIGHT_FULL_MIN : one.workout.duration_s / longest;
-    return {
-      date,
-      day: weekdayOf(date, 'narrow').replace(/\.$/, ''),
-      icon: (sport ? SPORT_ICON[sport] : one ? 'moon' : null) as IconName | null,
-      tone: sport ? SPORT_COLORS[sport] : 'var(--sleep)',
-      level: one ? `${Math.round(Math.min(1, share) * 58 + 42)}%` : '0%',
-    };
-  });
-});
+/* 今天能不能问睡眠：能的话首页打卡记好后并进这张卡。 */
+watch(() => ranked.value.some((s) => s.template === 'sleep_review'), (ready) => { suggestSleepReady.value = ready; }, { immediate: true });
+const current = computed<RankedSuggestion | null>(() => ranked.value[index.value] ?? null);
+const present = computed(() => !mini.value && ranked.value.length > 0);
 
 /**
  * 每个模板的一簇小图标（卡面右边那叠小牌上各画一个）和色调。`sport` 是占位：画这一手牌那项运动的图标
@@ -207,16 +145,6 @@ const titleOf = (s: RankedSuggestion): string => {
     default: return tt.title[s.template];
   }
 };
-/** 小字：和项目有关的两问按这一手牌的运动说（骑行、游泳、徒步各一句），其余照模板。 */
-const subOf = (s: RankedSuggestion): string => {
-  const tt = t.value;
-  const sport = handSport(s.hand);
-  if (s.template === 'distance_best' && sport === 'ride') return tt.sportSub.bestRide;
-  if (s.template === 'distance_best' && sport === 'swim') return tt.sportSub.bestSwim;
-  if (s.template === 'same_route' && sport === 'ride') return tt.sportSub.routeRide;
-  if (s.template === 'same_route' && sport === 'hike') return tt.sportSub.routeHike;
-  return tt.sub[s.template];
-};
 /* 「昨晚睡得怎么样」：昨晚记了睡前日志（醒来那天 = 今天）就接在问题后面一起交出去。 */
 const jt = useSleepJournalText();
 const sleepJournal = useSleepJournal();
@@ -248,26 +176,20 @@ const journalMini = computed(() => {
   if (!isSleepReview.value || isBlank(entry)) return null;
   return { tag: entry!.behaviors[0] ?? null, mood: entry!.mood };
 });
-const questionOf = (s: ShownCard, hand: Hand) =>
+const questionOf = (s: RankedSuggestion, hand: Hand) =>
   (s.template === 'sleep_review' ? sleepReviewQuestion() : handQuestion(hand, ht.value, s.suggestion));
 const instant = reducedMotion();
 const face = computed(() => {
   const s = current.value;
   if (!s) return null;
-  if (s.template === 'week_review') {
-    return {
-      key: s.suggestion.key, title: weekTitle(s), icons: ['week-bars'] as IconName[], tone: metricColor(s.suggestion.headline.metric),
-      sub: t.value.week.cardCount(handSubtitle(s.hand, ht.value) ?? '', s.hand.cards.length),
-    };
-  }
-  return { key: s.template, title: titleOf(s), sub: `${subOf(s)} · ${ht.value.cardCount(s.hand.cards.length)}`, icons: iconsOf(s), tone: LOOK[s.template].tone };
+  return { key: s.template, title: titleOf(s), icons: iconsOf(s), tone: LOOK[s.template].tone };
 });
 
 /* ---------- 换一问 ---------- */
 const spins = ref(0);
 const open = ref(false);
 const next = () => {
-  if (open.value || onWeek.value || ranked.value.length < 2) return;
+  if (open.value || ranked.value.length < 2) return;
   spins.value += 1;
   const to = ranked.value[(index.value + 1) % ranked.value.length]!;
   prefs.pick(to.template);
@@ -276,7 +198,7 @@ const next = () => {
 /* ---------- 展开：牌从卡面那叠小牌里抽出来 ---------- */
 const root = ref<HTMLElement | null>(null);
 /* 首页打卡记好后要飞进这张卡：挂着时告诉它在哪。 */
-watch(root, (el) => { if (props.kind !== 'week') suggestCard.value = el; });
+watch(root, (el) => { suggestCard.value = el; });
 onBeforeUnmount(() => { if (suggestCard.value === root.value) suggestCard.value = null; });
 
 /* 卡面没换问题、只是那一行心情和标签变了（打卡记好 / 改过）：那一行重新浮上来。 */
@@ -287,7 +209,7 @@ watch(() => journalRow.value && JSON.stringify(journalRow.value), (now, before) 
 /** 换一问：新的一问各行依次从下方 Q 弹地浮上来（旧的先淡出，见样式里的 ask-swap-leave）。 */
 const onSwapEnter = (el: Element, done: () => void) => {
   if (instant) { done(); return; }
-  const parts = el.querySelectorAll('.ask-eyebrow, .ask-text strong, .ask-text small, .ask-journal, .ask-mini');
+  const parts = el.querySelectorAll('.ask-eyebrow, .ask-text strong, .ask-journal, .ask-mini');
   const animations = riseIn(parts, { spring: SPRINGS.rise, stagger: 45, delay: 30, distance: '18px' });
   void Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(done);
 };
@@ -370,7 +292,7 @@ const toggle = async () => {
 const SPREAD_MS = paced(560);
 const gatherThenSpread = () => {
   const fan = stack.value;
-  if (!fan || instant || onWeek.value) return;
+  if (!fan || instant) return;
   const center = fan.offsetWidth / 2;
   const hold = CARD_RETURN_MS * 0.95;
   const total = hold + SPREAD_MS;
@@ -447,7 +369,7 @@ const commit = () => {
   const s = current.value;
   if (!s || !hand.value) return false;
   deal.startTask(hand.value, prompt.value.trim() || question.value);
-  if (s.suggestion && s.template !== 'week_review') prefs.close(s.suggestion.code, s.suggestion.key);
+  if (s.suggestion) prefs.close(s.suggestion.code, s.suggestion.key);
   return true;
 };
 const refine = async () => {
@@ -508,16 +430,12 @@ const gone = (el: HTMLElement) => () => { el.style.display = 'none'; return () =
 const minimize = async () => {
   if (suggestMorph.value !== 'idle' || opening || table.value?.isClosing()) return;
   const el = root.value;
-  const isWeek = onWeek.value;
-  const chip = isWeek ? weekChip.value : suggestChip.value;
-  if (isWeek && week.value) prefs.markWeekSeen(week.value.suggestion.key);
-  const leave = () => { if (isWeek) weekUp.value = false; else prefs.minimize(); };
+  const chip = suggestChip.value;
   if (instant || !el || !chip) {
     if (open.value) await table.value?.close({ quiet: true });
-    leave();
+    prefs.minimize();
     return;
   }
-  suggestMorphKind.value = isWeek ? 'week' : 'today';
   // 开着也不先收牌：摊着牌的整张卡就是起点，一步缩进胶囊（先收牌、再回扇牌、再缩，三段太拖）。
   suggestMorph.value = 'to-chip';
   releaseSize();
@@ -534,7 +452,7 @@ const minimize = async () => {
   // 撤卡时形变还没回到 idle：过渡不走 CSS，当场就撤，不会多留两帧。
   open.value = false;
   showBench.value = false;
-  leave();
+  prefs.minimize();
   await nextTick();
   slot.cancel();
   suggestMorph.value = 'idle';
@@ -544,7 +462,7 @@ const minimize = async () => {
 /* 点了胶囊：卡挂上的这一刻（还没画出来）拍下长开后的样子，藏起来让出位置，板从胶囊飞过来。 */
 watch(root, (el) => {
   if (!el || suggestMorph.value !== 'from-chip') return;
-  const chip = suggestMorphKind.value === 'week' ? weekChip.value : suggestChip.value;
+  const chip = suggestChip.value;
   if (!chip) { suggestMorph.value = 'idle'; return; }
   // 卡长回的位置在下面、看不全：页面跟着往下拉，卡整张落在屏幕里。
   const cardRect = el.getBoundingClientRect();
@@ -587,27 +505,21 @@ onDeactivated(() => {
 
 <template>
   <Transition name="ask-card" :css="suggestMorph === 'idle'">
-    <section v-if="face && present" ref="root" :class="['ask', { open, week: onWeek }]" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="onWeek ? t.week.aria : t.aria">
+    <section v-if="face && present" ref="root" :class="['ask', { open }]" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="t.aria">
       <div ref="faceEl" class="ask-face">
         <button type="button" class="ask-main" :aria-expanded="open" :aria-label="open ? t.collapse : t.expand" @click="toggle">
           <Transition :name="instant ? 'ask-fade' : 'ask-swap'" mode="out-in" @enter="onSwapEnter">
             <span :key="face.key" class="ask-body">
               <span class="ask-text">
-                <span class="ask-eyebrow"><Icon :name="face.icons[0]!" :size="14" />{{ onWeek ? t.week.aria : t.aria }}</span>
+                <span class="ask-eyebrow"><Icon :name="face.icons[0]!" :size="14" />{{ t.aria }}</span>
                 <strong>{{ face.title }}</strong>
                 <!-- 记了睡前打卡：小字换成心情和标签（首页打卡记好后飞进来的就是这些）。 -->
                 <span v-if="journalRow" class="ask-journal">
                   <span v-if="journalRow.mood" class="ask-jmood"><MoodFace :code="journalRow.mood" :size="22" />{{ journalRow.moodName }}</span>
                   <span v-for="tag in journalRow.tags" :key="tag.code" class="ask-jtag" :style="{ '--chip-tone': tag.color }"><BedtimeIcon :code="tag.code" :size="16" />{{ jt.tag[tag.key] }}</span>
                 </span>
-                <small v-else>{{ face.sub }}</small>
               </span>
-              <span v-if="onWeek" :ref="setStack" class="ask-week" aria-hidden="true">
-                <span v-for="mini in weekMinis" :key="mini.date" :class="['week-day', { empty: !mini.icon }]" :style="{ '--day-tone': mini.tone, '--level': mini.level }">
-                  <Icon v-if="mini.icon" :name="mini.icon" :size="16" /><i /><b>{{ mini.day }}</b>
-                </span>
-              </span>
-              <span v-else :ref="setStack" class="ask-fan" aria-hidden="true" :style="{ '--n': face.icons.length + (journalMini ? 1 : 0) }">
+              <span :ref="setStack" class="ask-fan" aria-hidden="true" :style="{ '--n': face.icons.length + (journalMini ? 1 : 0) }">
                 <span v-for="(icon, i) in face.icons" :key="icon" class="ask-mini" :style="{ '--i': i }"><Icon :name="icon" :size="18" /></span>
                 <!-- 昨晚记了睡前日志：多一张睡前牌（蓝边、右上角一个小点），它那句话会接在问题后面。 -->
                 <span v-if="journalMini" class="ask-mini journal" :style="{ '--i': face.icons.length }">
@@ -619,10 +531,10 @@ onDeactivated(() => {
         </button>
         <div class="ask-tools">
           <button v-if="canEditJournal" type="button" class="ask-tool" :aria-label="jt.edit" :title="jt.edit" @click="editJournal"><Icon name="edit" :size="14" /></button>
-          <button v-if="!onWeek" type="button" class="ask-tool" :disabled="open || ranked.length < 2" :aria-label="t.refresh" :title="t.refresh" @click="next">
+          <button type="button" class="ask-tool" :disabled="open || ranked.length < 2" :aria-label="t.refresh" :title="t.refresh" @click="next">
             <span class="ask-refresh-icon" :style="{ rotate: `${-360 * spins}deg` }"><Icon name="refresh" :size="15" /></span>
           </button>
-          <button type="button" class="ask-tool" :aria-label="onWeek ? t.week.minimize : t.minimize" :title="onWeek ? t.week.minimize : t.minimize" @click="minimize"><Icon name="x" :size="14" /></button>
+          <button type="button" class="ask-tool" :aria-label="t.minimize" :title="t.minimize" @click="minimize"><Icon name="x" :size="14" /></button>
         </div>
       </div>
       <div v-if="open && hand && current" class="ask-open">
@@ -665,7 +577,6 @@ onDeactivated(() => {
 .ask-text { display: grid; flex: 1; gap: 6px; align-content: center; min-width: 0; padding-right: 64px; }
 .ask-eyebrow { display: inline-flex; align-items: center; gap: 7px; color: var(--ask-tone); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; }
 .ask-text strong { color: var(--ink); font-size: var(--fs-3xl); font-weight: 700; line-height: 1.22; text-wrap: balance; overflow-wrap: anywhere; }
-.ask-text small { color: var(--subtle); font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
 /* 小字位置上的心情和标签：一行小胶囊，和小字差不多高（卡面高度不跳）。 */
 .ask-journal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .ask-jmood, .ask-jtag { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 1px 10px 1px 4px; border-radius: 999px;
@@ -679,14 +590,6 @@ onDeactivated(() => {
   background: var(--mat-raised); color: var(--ask-tone);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ask-tone) 28%, transparent), 0 14px 24px -16px rgb(var(--drop) / calc(.7 * var(--drop-k)));
   transform-origin: 50% 120%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * 24deg / var(--n)); }
-/* 上一周：七天七格，从底往上灌。 */
-.ask-week { display: flex; flex: 0 1 392px; gap: 8px; min-width: 0; margin-right: 34px; }
-.week-day { display: grid; flex: 1 1 0; align-content: end; justify-items: center; gap: 7px; min-width: 0; }
-.week-day i { position: relative; display: grid; align-items: end; justify-items: center; width: 8px; height: 46px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.week-day i::before { content: ''; position: absolute; inset: auto 0 0; height: var(--level); border-radius: inherit; background: var(--day-tone); }
-.week-day :deep(svg) { color: var(--muted); }
-.week-day b { color: var(--muted); font: 650 var(--fs-xs) / 1 var(--font-sans); }
-.week-day.empty b { color: var(--subtle); }
 /* 睡前牌：睡眠的蓝，右上角一个小点。 */
 .ask-mini.journal { background: linear-gradient(160deg, transparent 30%, color-mix(in srgb, var(--sleep) 16%, transparent)), var(--mat-raised);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sleep) 34%, transparent), 0 14px 24px -16px rgb(var(--drop) / calc(.7 * var(--drop-k))); }
@@ -737,11 +640,6 @@ onDeactivated(() => {
 .ask-card-enter-active { transition: opacity 360ms ease; }
 .ask-card-enter-from { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ask-refresh-icon { transition-duration: 1ms; } .ask-shadow mark { animation: none; } }
-/* 上一周放不下左右两半时，七天排到结论下面。 */
-@container (max-width: 780px) {
-  .ask.week .ask-body { flex-direction: column; align-items: stretch; gap: 16px; }
-  .ask-week { flex: none; margin-right: 0; }
-}
 /* 窄一点：标题小一号，扇牌收紧。 */
 @container (max-width: 700px) {
   .ask-main { padding: 20px 20px 20px 22px; }

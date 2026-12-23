@@ -548,11 +548,11 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       }
     } else {
       // 开：内容画好了（下一帧以后）才和替身换手，最早在 earliest。
-      // 先后交替、不叠影（和关的那一段对称）：替身先淡掉，垫在底下的来处底色撑着，内容再淡进来、底色同时退给面板。
-      // 以前替身和内容同时交叉淡入淡出，来处是一段文字时（Zepp 备注）同一句话叠成两行（2026-12-07 录屏）。
+      // 换得快、前后咬住一小截：替身退到一半内容就开始接。完全错开的话中间有一段空板，窗口又正长得最快，看着是先弹出一块空面板；
+      // 从头到尾同时交叉又会把两份字叠在一起。
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!flight.running()) return;
-        const step = HANDOFF_SPAN * 0.75;
+        const step = HANDOFF_SPAN * 0.55;
         const at = Math.max(earliest, flight.progress());
         if (at + step * 2 >= 1) {
           flight.handoff({ show: content ? [content] : [], hide: replicaLayers }, earliest);
@@ -560,7 +560,7 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
         }
         const below = replicaLayers.filter((layer) => layer !== replica);
         if (replica) fade(replica, handoffFrames(1, 0, at, step));
-        const next = replica && below.length ? at + step : at;
+        const next = replica ? at + step * 0.4 : at;
         for (const layer of below) fade(layer, handoffFrames(1, 0, next, step));
         if (content) fade(content, handoffFrames(NEARLY_HIDDEN, 1, next, step));
       }));

@@ -1,6 +1,8 @@
 /* 演示里的今日日记：最近一个月零散记过的咖啡、水、心情（全部虚构），能照常增删。
-   偏离提醒和看关联给现成的结果，算法在后端 insight/{deviation,day_links}.rs。 */
+   偏离提醒从同一份日指标里算（和指标卡的「比平时高 / 低」同一个函数），两处说的永远是同一个数；
+   看关联给现成的结果，算法在后端 insight/{deviation,day_links}.rs。 */
 import type { DemoData } from './dataset';
+import { demoBaselines } from './details';
 import { dayKey } from './rng';
 import { demoText } from './texts';
 import { drinkCaffeine } from '../lib/caffeine';
@@ -52,6 +54,12 @@ export const createDemoDailyLog = (data: DemoData) => {
   const cycleDays = new Set<string>();
   const daysAgo = (back: number) => dayKey(new Date(data.now.getFullYear(), data.now.getMonth(), data.now.getDate() - back));
   for (const start of [95, 67, 39, 11]) for (let step = 0; step < 5; step += 1) cycleDays.add(daysAgo(start - step));
+
+  /** 前一天的负荷在最近 28 天里排在前一成（和后端同一条线）。 */
+  const heavyEve = () => {
+    const loads = Array.from({ length: 28 }, (_, back) => data.workouts.reduce((sum, w) => sum + (dayKey(new Date(w.start_time)) === daysAgo(back + 1) ? w.training_load ?? 0 : 0), 0));
+    return loads[0]! > 0 && loads.filter((load) => load < loads[0]!).length >= 0.9 * (loads.length - 1);
+  };
 
   return {
     effort_report: (): EffortReport => {
@@ -111,15 +119,20 @@ export const createDemoDailyLog = (data: DemoData) => {
     state_mode_set: (args: Record<string, unknown>) => {
       state = args.mode ? { mode: args.mode as StateModeKind, start_date: dayKey(data.now), end_date: null } : null;
     },
-    deviation_status: (): DeviationStatus => ({
-      level: 'watch', date: dayKey(data.now), baseline_nights: 26, needed_nights: 14, reasons: ['training_load', 'late_night'],
-      signals: [
-        { metric: 'sleep_rhr', main: true, value: 58, usual: 52, z: 2.6, off: true, two_nights: true },
-        { metric: 'sleep_hrv', main: true, value: 55, usual: 61, z: 1.1, off: false, two_nights: false },
-        { metric: 'respiratory_rate', main: true, value: 14.4, usual: 14.1, z: 0.6, off: false, two_nights: false },
-      ],
-      quiet: state?.mode === 'sick', feedback: verdict, false_alarms_this_month: verdict === 'fine' ? 2 : 1,
-    }),
+    deviation_status: (): DeviationStatus => {
+      const before: DemoData = { ...data, metrics: { ...data.metrics, resting_hr: data.metrics.resting_hr.slice(0, -1) } };
+      const [last, previous] = [demoBaselines(data, ['resting_hr'])[0], demoBaselines(before, ['resting_hr'])[0]];
+      const signals = ([['sleep_rhr', 'resting_hr', 'above'], ['sleep_hrv', 'sleep_hrv', 'below'], ['respiratory_rate', 'respiratory_rate', 'above']] as const).flatMap(([metric, name, side]) => {
+        const one = name === 'resting_hr' ? last : demoBaselines(data, [name])[0];
+        if (!one) return [];
+        const off = one.direction === side;
+        return [{ metric, main: true, value: one.latest, usual: one.median, z: Math.abs(one.delta) / one.spread * 4, off, two_nights: off && name === 'resting_hr' && previous?.direction === side }];
+      });
+      return {
+        level: signals.some((signal) => signal.off) ? 'watch' : 'usual', date: dayKey(data.now), baseline_nights: 28, needed_nights: 14, reasons: heavyEve() ? ['training_load'] : [], signals,
+        quiet: state?.mode === 'sick', feedback: verdict, false_alarms_this_month: verdict === 'fine' ? 2 : 1,
+      };
+    },
     deviation_feedback: (args: Record<string, unknown>) => { verdict = (args.verdict as DeviationVerdict | null) ?? null; },
     day_links: () => links,
   };

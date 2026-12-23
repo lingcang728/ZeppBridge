@@ -65,17 +65,19 @@ export const createDemoPlan = (now: Date): DemoPlan => {
     const easy1 = w(1, 'running', text.easyRun, easy());
     const ride2 = w(2, 'cycling', text.recoveryRide, ride());
     const tempo3 = w(3, 'running', text.tempoRun, tempo());
-    const oldIntervals3 = w(3, 'running', text.intervals, intervals());
-    const oldEasy4 = w(4, 'running', text.easyRun, easy());
     const intervals5 = w(5, 'running', text.intervals, intervals());
     const long6 = w(6, 'running', text.longRun, longRun());
     const easy7 = w(7, 'running', text.easyRun, easy());
-    return { easy1, ride2, tempo3, oldIntervals3, oldEasy4, intervals5, long6, easy7, proposed: [easy1, ride2, tempo3, intervals5, long6, easy7] };
+    // 草稿只改第四天以后：概览「接下来」读的是手表上那份，计划页摆的是草稿，头三天两边是同一批训练。
+    return {
+      proposed: [easy1, ride2, tempo3, intervals5, long6, easy7],
+      onWatch: [easy1, ride2, tempo3, w(4, 'running', text.easyRun, easy()), w(5, 'running', text.tempoRun, tempo())],
+    };
   };
 
   let sent: PlanWorkout[] | null = null;
   let record: PlanPublishRecord | null = {
-    id: 1, batch_id: 1, kind: 'publish', role: 'window', window_start: day(0), workout_count: 3, state: 'sent', http_status: 200, error_code: null,
+    id: 1, batch_id: 1, kind: 'publish', role: 'window', window_start: day(0), workout_count: 5, state: 'sent', http_status: 200, error_code: null,
     undone: false, created_at: iso(new Date(now.getTime() - 3_700_000)), finished_at: iso(new Date(now.getTime() - 3_690_000)),
   };
   let draftOpen = true;
@@ -84,18 +86,17 @@ export const createDemoPlan = (now: Date): DemoPlan => {
   let aiMayPublish = false;
   let previous: PlanWorkout[] | null = null;
   const applyEdits = (b: ReturnType<typeof build>): PlanWorkout[] => edited ? edited.workouts.map(input => ({ ...input, sport: input.sport as PlanWorkout['sport'], variant: input.variant as PlanWorkout['variant'], steps: input.steps.map(readStep) })) : b.proposed;
-  const initialSent = (b: ReturnType<typeof build>): PlanWorkout[] => [b.easy1, b.oldIntervals3, b.oldEasy4];
+  const initialSent = (b: ReturnType<typeof build>): PlanWorkout[] => b.onWatch;
 
-  const days = (b: ReturnType<typeof build>): PlanDayPreview[] => [
-    { date: day(0), change: 'rest', before: [], after: [] },
-    { date: day(1), change: 'unchanged', before: [b.easy1], after: [b.easy1] },
-    { date: day(2), change: 'added', before: [], after: [b.ride2] },
-    { date: day(3), change: 'replaced', before: [b.oldIntervals3], after: [b.tempo3] },
-    { date: day(4), change: 'removed', before: [b.oldEasy4], after: [] },
-    { date: day(5), change: 'added', before: [], after: [b.intervals5] },
-    { date: day(6), change: 'added', before: [], after: [b.long6] },
-    { date: day(7), change: 'added', before: [], after: [b.easy7] },
-  ];
+  /** 逐天对比手表上那份和草稿。 */
+  const days = (b: ReturnType<typeof build>): PlanDayPreview[] => {
+    const was = sent ?? initialSent(b), next = applyEdits(b);
+    return [...new Set([...Array.from({ length: 8 }, (_, i) => day(i)), ...next.map((w) => w.date)])].sort().map((date) => {
+      const before = was.filter((w) => w.date === date), after = next.filter((w) => w.date === date);
+      const change = !before.length ? (after.length ? 'added' : 'rest') : !after.length ? 'removed' : JSON.stringify(before) === JSON.stringify(after) ? 'unchanged' : 'replaced';
+      return { date, before, after, change };
+    });
+  };
 
   return {
     state: () => {
@@ -124,11 +125,7 @@ export const createDemoPlan = (now: Date): DemoPlan => {
           issues: applyEdits(b).flatMap((workout, index) => [...workout.name].length > 14 ? [{ severity: 'warning' as const, workout: index, message: '', message_code: 'ui.training_plan.issue.name_truncated', params: { max: 14 } }] : []),
         },
         window: { start: day(0) },
-        days: edited ? [...new Set([...days(b).map(d => d.date), ...edited.workouts.map(w => w.date)])].sort().map(date => {
-          const before = (sent ?? initialSent(b)).filter(w => w.date === date), after = applyEdits(b).filter(w => w.date === date);
-          const change = !before.length ? (after.length ? 'added' : 'rest') : !after.length ? 'removed' : JSON.stringify(before) === JSON.stringify(after) ? 'unchanged' : 'replaced';
-          return { date, before, after, change };
-        }) : days(b),
+        days: days(b),
       };
     },
     saveDraft: (document) => { if (document) edited = structuredClone(document); draftOpen = true; return 'demo-draft'; },

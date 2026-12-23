@@ -2,9 +2,10 @@
 /**
  * 牌桌（精修批次 7.2，第三轮 A 重做）：点哪里，一桌牌就从哪里抽出来铺满整个界面，背后整页静态模糊。
  *
- * - 7 天：七张大日牌排成一道微拱的扇面；点一张翻到背面等确认，点勾整张飞进收集箱（两步，见 useCardPicking）；
+ * - 7 天：七张大日牌排成一道微拱的扇面；点一张选中、再点取消，按住横着划过去连着选（useCardPicking）；
  * - 1 个月 / 6 个月：一叠叠自然周 / 月。点一叠 → 这一层的牌先收拢进那一叠、那一叠退到后面压暗，
- *   新一层再从那一叠里抽出来扇开（先后交替，不叠影）；长按整叠飞进箱子；
+ *   新一层再从那一叠里抽出来扇开（先后交替，不叠影）；点牌角的圆是整叠选；
+ * - 底下一条（CardPickBar）：挑了几张、想问什么、交给 AI；挑到哪里都看得见；
  * - 从「你的过去」的某一格点开（`focus`）：以那一天为中心发七张，那一张落在正中、落定后闪一下；
  * - 收牌（点空白 / Esc / ×）：先理成一叠，再整叠放回来处——下钻层落进被点的那一叠，最上层缩回按钮（按钮接住、亮一圈）；
  *   背景模糊、标题和放回同起同止。任何阶段再按 Esc 都是从此刻原路放回，不会半路消失。
@@ -12,13 +13,14 @@
  * 没有记录的日子照样发牌、写「—」，但不能挑；减少动效时一律淡入淡出（见 lib/motion/cards）。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { useRouter } from 'vue-router';
 import Icon from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import PlayingCard from './PlayingCard.vue';
+import CardPickBar, { type CardAsk } from './CardPickBar.vue';
 import { useCardsText } from './cards.i18n';
 import { useCardCollection } from '../../composables/useCardCollection';
 import { useCardPicking } from '../../composables/useCardPicking';
-import { useCardTableDrag } from '../../composables/useCardTableDrag';
 import {
   animateFromNow, CARD_RETURN_MS, dealCards, fanBack, receive, recedeLayer, reducedMotion, relay, returnStack, settled, stackAndReturnMs, stackCards, type Landing, type Receded,
 } from '../../lib/motion/cards';
@@ -32,7 +34,10 @@ import { whenFramesSteady } from '../../lib/motion/steady';
 import { fadeSourceIn, holdSource, sourceInFrames } from '../../lib/motion/sourceHold';
 import { backend } from '../../lib/bridge';
 import { useSyncController } from '../../composables/useSyncController';
-import { useCardSpan } from '../../composables/useCardSpan';
+import { useAiTaskDraft } from '../../composables/useAiTaskDraft';
+import { armPageMorph } from '../../composables/usePageMorph';
+import { dayKey } from '../../lib/aiTask/bridgeScale';
+import { labelOfPick } from '../../lib/cards/handTint';
 import { tableLayerStyle, tableSlotStyle } from '../../lib/cards/tableLayout';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 
@@ -69,35 +74,36 @@ let boxOpen = false;
 const setLayer = (depth: number, el: unknown) => { if (el instanceof HTMLElement) layers[depth] = el; };
 const top = computed(() => stack.value[stack.value.length - 1] ?? null);
 const cardsOf = (depth: number): HTMLElement[] => [...(layers[depth]?.querySelectorAll<HTMLElement>('.pcard') ?? [])];
-const cardOf = (id: string) => layers[stack.value.length - 1]?.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`) ?? null;
-/** 牌飞进箱子时背景深一下（预先模糊好的那一层只淡入淡出，1A·A6）。连着挑几张时从此刻接着放，不叠。 */
-const deep = ref<HTMLElement | null>(null);
-/** 深一层平时不挂（`hidden`）：一层整屏 40px 的背景模糊哪怕透明也占着合成；只在这 760ms 里出现。 */
-let deepRun: Animation | null = null;
-const deepen = () => {
-  const el = deep.value;
-  if (!el || reducedMotion()) return;
-  el.hidden = false;
-  const run = animateFromNow(el, [{ opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 760, easing: 'ease-in-out' }, ['opacity']);
-  deepRun = run;
-  void run.finished.then(() => { if (deepRun === run) el.hidden = true; }, () => undefined);
-};
-const picking = useCardPicking({ source: () => props.source, busy, cardOf, settle: () => seq.settle(), onFly: deepen });
+const picking = useCardPicking({ source: () => props.source, level: () => top.value?.level ?? null, blocked: () => busy.value || closing.value });
+const tapDay = (day: DeckDay, event: MouseEvent) => { if (!picking.consumeClick()) picking.tap(cardIdOf(day), event.shiftKey); };
 
-/* ---------- 拖牌、叠牌（1B·B3，composables/useCardTableDrag.ts） ---------- */
-const { drag, scatter, hintId, onDayDown, onDayMove, onDayUp, onDayCancel, onDayTap } = useCardTableDrag({
-  level: () => top.value?.level ?? null, cardOf, picking, blocked: () => busy.value || closing.value, has: (date) => box.has(props.source.key, date),
-});
-
-/* ---------- 连选（3.0.4，composables/useCardSpan.ts） ---------- */
-const { on: spanOn, from: spanFrom, tap: spanTap, toggle: toggleSpan, reset: resetSpan } = useCardSpan({
-  level: () => top.value?.level ?? null, picking, blocked: () => busy.value || closing.value,
-});
-const tapDay = (day: DeckDay, event: MouseEvent) => {
-  if (drag.consumeClick() || picking.consumeHold()) return;
-  if (spanTap(event, cardIdOf(day))) return;
-  onDayTap(day, event);
+/* ---------- 交出去：选想问什么 → 收牌 → 从来处的按钮长成「交给 AI」页 ---------- */
+const ctl = useAiTaskDraft();
+const router = useRouter();
+const inTask = router.currentRoute.value.path === '/ai';
+const ask = ref<CardAsk>('pattern');
+const askText = () => ({ pattern: t.value.askPatternFull, compare: t.value.askCompareFull, why: t.value.askWhyFull, own: '' })[ask.value];
+const count = computed(() => (inTask ? picking.picked.value.size : box.count.value));
+/** 箱子里还有别的项时，写明各是几天：交出去的是整个箱子。 */
+const summary = computed(() => (inTask || box.groups.value.length < 2 ? null : box.groups.value
+  .map((group) => (group.key === 'workout' ? t.value.boxWorkouts : t.value.boxGroup)(labelOfPick(group.key), group.dates.length)).join('，')));
+let handing = false;
+const handOver = async () => {
+  if (closing.value || !count.value) return;
+  handing = !inTask;
+  if (!(await close()) || !handing) return;
+  armPageMorph(props.anchor instanceof HTMLElement ? props.anchor : null, '/ai', { anySize: true });
+  await router.push('/ai');
 };
+/** 牌收拢那一刻箱子就倒进新任务：等收完再倒，右下角的箱子会先滑出来再消失。 */
+const pourIntoTask = () => {
+  ctl.resetDraft();
+  ctl.applyPicks(box.byCategory(), dayKey(), box.workoutIds());
+  ctl.setPrompt(askText());
+  picking.clear();
+};
+
+const sweepOn = (id: string) => ({ pointerdown: (event: PointerEvent) => picking.down(event, id), pointermove: picking.move, pointerup: picking.up, pointercancel: picking.cancel });
 
 /* ---------- 没有记录的一叠：还没补拉 / 云端没有（3.0.4，lib/cards/coverage.ts） ---------- */
 const { appStatus } = useSyncController();
@@ -117,13 +123,8 @@ const numberText = (value: number | null) => (value === null || !props.source.fo
 const dayValue = (day: DeckDay) => day.text ?? numberText(day.value) ?? (day.has ? t.value.recorded : null);
 const workouts = computed(() => props.source.kind === 'workouts');
 const dayAriaValue = (day: DeckDay) => { const n = numberText(day.value); return n ? `${n}${props.source.unit ? ` ${props.source.unit}` : ''}` : day.has ? t.value.recorded : t.value.noRecord; };
-const dayAria = (day: DeckDay) => {
-  const state = picking.stateOf(cardIdOf(day));
-  if (state === 'boxed') return t.value.boxedAria(md(day.date));
-  if (state === 'confirm') return t.value.confirmAria(md(day.date));
-  return t.value.dayAria(md(day.date), day.text ?? dayAriaValue(day), false);
-};
-/** 每一叠的牌面一次算好（composables/useGroupViews.ts）：按住、拖起这些逐帧状态变了不再重数十年的日子。 */
+const dayAria = (day: DeckDay) => t.value.dayAria(md(day.date), day.text ?? dayAriaValue(day), picking.picked.value.has(cardIdOf(day)));
+/** 每一叠的牌面一次算好（composables/useGroupViews.ts）：横扫时一步一变，不再重数十年的日子。 */
 const { views: groupViews, groupTitle } = useGroupViews({
   levels: () => stack.value.map((entry) => entry.level), source: () => props.source, coverage: () => coverageCtx.value, numberText, md, monthName, yearMonth,
 });
@@ -131,22 +132,10 @@ const gv = (group: DeckGroup) => groupViews.value.get(group.id)!;
 const rangeLabel = (value: DeckRange) => ({ 7: t.value.range7, 30: t.value.range30, 180: t.value.range180, 365: t.value.range365, 3650: t.value.rangeAll })[value];
 const rangeItems = computed(() => DECK_RANGES.map((value) => ({ value: String(value), label: rangeLabel(value) })));
 const crumbs = computed(() => stack.value.map((entry) => entry.title).join(' › '));
-const hint = computed(() => (top.value?.level.kind === 'groups' ? t.value.hintGroups : t.value.tipDays));
-const pickedCount = computed(() => box.picks.value.filter((pick) => pick.key === props.source.key).length);
 
 /* ---------- 版式（lib/cards/tableLayout.ts）---------- */
 const layerStyle = (level: DeckLevel) => tableLayerStyle(level, stageBox.value);
 const slotStyle = (level: DeckLevel, i: number) => (reducedMotion() ? {} : tableSlotStyle(level, i, stageBox.value));
-/** 翻面确认的那张左右的牌往两边让一点。 */
-const raisedAt = computed(() => {
-  const level = top.value?.level;
-  return picking.raisedId.value && level?.kind === 'days' ? level.days.findIndex((day) => cardIdOf(day) === picking.raisedId.value) : -1;
-});
-const slotClass = (depth: number, i: number) => {
-  const at = raisedAt.value;
-  if (depth !== stack.value.length - 1 || at < 0 || at === i) return null;
-  return i < at ? 'shift-l' : 'shift-r';
-};
 
 /* ---------- 来处 ---------- */
 const anchorLanding = (): Landing | null => {
@@ -226,10 +215,7 @@ const deal = async (id: number) => {
 const push = async (group: DeckGroup, card: HTMLElement) => {
   if (busy.value || closing.value) return;
   const id = seq.handoff();
-  scatter();
-  resetSpan();
   busy.value = true;
-  await picking.cancelConfirm();
   const depth = stack.value.length - 1;
   const entry: Entry = { id: `e${entrySeq++}`, level: expandGroup(group), title: groupTitle(group), receded: null, pending: true };
   const receded = recedeLayer(layers[depth]!, card, () => seq.live(id));
@@ -251,11 +237,8 @@ const pop = async () => {
   const depth = stack.value.length - 1;
   if (depth <= 0) { await close(); return; }
   const id = seq.handoff();
-  scatter();
-  resetSpan();
   popping = true;
   busy.value = true;
-  await picking.cancelConfirm();
   const leaving = stack.value[depth]!;
   const below = stack.value[depth - 1]!;
   const cards = leaving.pending ? [] : cardsOf(depth);
@@ -288,13 +271,12 @@ const setBoxOpen = (open: boolean) => {
   box.setTableOpen(open);
 };
 
-const close = async () => {
-  if (closing.value) return;
+const close = async (): Promise<boolean> => {
+  if (closing.value) return false;
   const id = seq.handoff();
-  scatter();
   closing.value = true;
   busy.value = true;
-  picking.holdEnd();
+  picking.cancel();
   const cards = cardsOf(stack.value.length - 1).filter((card) => card.style.visibility !== 'hidden');
   const receiver = receive(props.anchor);
   // 背景模糊、标题、桌角那一叠从理牌这一刻就开始淡，跨过理牌 + 放回整段，牌落地那一刻页面正好清楚
@@ -304,24 +286,28 @@ const close = async () => {
   // 桌角那一叠（上一层退下去的）也一起淡掉：以前它的模糊拷贝不在 layers 里，整桌淡完它还亮着，像一块残影。
   const parked = stack.value.map((entry) => entry.receded?.fadeOut(fadeMs));
   await stackCards(cards, stageCenter());
-  if (!seq.live(id)) { receiver.cancel(); return; }
-  // 放回：整叠缩回来处，箱子（空的话）同时滑走。
+  if (!seq.live(id)) { receiver.cancel(); return false; }
+  if (handing) pourIntoTask();
+  // 放回：整叠缩回来处，箱子里有牌的话同时滑回右下角。
   setBoxOpen(false);
   const landing = anchorLanding();
   if (landing && props.anchor instanceof HTMLElement) fadeSourceIn(props.anchor, sourceInFrames(0.6, 0.95), { duration: CARD_RETURN_MS, easing: 'linear' });
   await Promise.all([returnStack(cards, landing), ...fades.map((a) => a.finished.catch(() => undefined)), ...parked]);
-  if (!seq.live(id)) { receiver.cancel(); return; }
+  if (!seq.live(id)) { receiver.cancel(); return false; }
   releaseAnchor();
   receiver.land(props.source.tint);
   for (const entry of stack.value) entry.receded?.drop();
   emit('close');
   returnFocus?.focus({ preventScroll: true });
+  return true;
 };
 
 /** 收到一半又点了来处：从此刻原路扇回来，背景淡回去。 */
 const reopen = () => {
   if (!closing.value) return;
   seq.next();
+  if (handing) picking.undoClear();
+  handing = false;
   closing.value = false;
   busy.value = false;
   props.anchor?.classList.remove('is-receiving');
@@ -345,13 +331,10 @@ const switchRange = async (value: string) => {
   const next = Number(value) as DeckRange;
   if ((next === range.value && !focusDate.value) || closing.value) return;
   const id = seq.handoff();
-  scatter();
-  resetSpan();
   range.value = next;
   focusDate.value = null;
   busy.value = true;
   const loading = loadLevel();
-  await picking.cancelConfirm();
   if (!seq.live(id)) return;
   // 上一次换范围还没叠好就又换：那一副隐身的新牌直接扔掉，只理看得见的那一层。
   const shown = stack.value.filter((entry) => !entry.pending);
@@ -398,25 +381,23 @@ const nearCards = (event: MouseEvent) => cardsOf(stack.value.length - 1).some((c
   return event.clientX > r.left - 28 && event.clientX < r.right + 28 && event.clientY > r.top - 28 && event.clientY < r.bottom + 28;
 });
 const onBlank = (event: MouseEvent) => {
-  // 长按刚放完：那张牌正隐身飞向箱子，松手的 click 落到了空白处——不是「点空白收牌」。
-  if (picking.consumeHold() || drag.consumeClick()) return;
-  if (picking.confirmId.value) { void picking.cancelConfirm(); return; }
+  if (picking.consumeClick()) return;
   if (nearCards(event)) return;
   void pop();
 };
 const tapGroup = (group: DeckGroup, event: MouseEvent) => {
-  if (drag.consumeClick() || picking.consumeHold()) return;
-  if (spanTap(event, group.id)) return;
+  if (picking.consumeClick()) return;
+  if (event.shiftKey || (event.target as Element).closest('[data-pick]')) { picking.tap(group.id, event.shiftKey); return; }
   void push(group, event.currentTarget as HTMLElement);
 };
-const onCardKey = (event: KeyboardEvent, item: { group?: DeckGroup }) => {
-  const level = top.value?.level;
-  if (event.key === 'Enter' && event.shiftKey && level) {
-    event.preventDefault();
-    void picking.pickAll(level.kind === 'days' ? level.days : null, level.kind === 'groups' ? level.groups : null);
-    return;
-  }
-  if (item.group && event.key === ' ') { event.preventDefault(); void picking.pickGroup(item.group, event.currentTarget as HTMLElement); }
+/** 空格选、回车展开（日牌两个键都是选）；Shift+回车整层选；左右方向键在牌之间走。 */
+const onCardKey = (event: KeyboardEvent, group?: DeckGroup) => {
+  if (event.key === 'Enter' && event.shiftKey) { event.preventDefault(); picking.toggleAll(); return; }
+  if (group && event.key === ' ') { event.preventDefault(); picking.tap(group.id, event.shiftKey); return; }
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const cards = cardsOf(stack.value.length - 1);
+  cards[cards.indexOf(event.currentTarget as HTMLElement) + (event.key === 'ArrowRight' ? 1 : -1)]?.focus({ preventScroll: true });
+  event.preventDefault();
 };
 
 /* ---------- 头部入场：标题、范围和背景一起淡入（不再有图标飞到左上角那一拍） ---------- */
@@ -435,13 +416,11 @@ const measure = () => {
   const el = stage.value;
   // 宽度留出层的左右内边距（tableLayout.ts 的 LAYER_PAD_X）再多 4px 余量：取整误差不该把最后一张挤到下一排。
   if (el) stageBox.value = { width: el.clientWidth - 20, height: el.clientHeight - 24 };
-  if (drag.piles.value.length) void nextTick(() => drag.layoutPiles(false));
 };
 onMounted(() => {
   returnFocus = document.activeElement as HTMLElement | null;
   releaseEscape = onMotionEscape(() => {
-    if (drag.cancel()) return true;
-    if (picking.confirmId.value) { void picking.cancelConfirm(); return true; }
+    if (picking.cancel()) return true;
     if (!closing.value) void pop();
     return true;
   });
@@ -458,7 +437,7 @@ onBeforeUnmount(() => {
   releaseAnchor();
   releaseEscape?.();
   resize?.disconnect();
-  picking.holdEnd();
+  picking.cancel();
   setBoxOpen(false);
   for (const entry of stack.value) entry.receded?.drop();
 });
@@ -467,18 +446,16 @@ defineExpose({ reopen, isClosing: () => closing.value });
 
 <template>
   <Teleport to="body">
-    <div :class="['card-table', { closing }]" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="`${titleId}-keys`" :style="{ '--tint': source.tint }">
+    <div :class="['card-table', { closing, sweeping: picking.sweeping.value }]" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="`${titleId}-keys`" :style="{ '--tint': source.tint }">
       <div ref="backdrop" class="table-backdrop" aria-hidden="true" @click="onBlank"></div>
-      <div ref="deep" class="table-backdrop deep" aria-hidden="true" hidden></div>
       <header ref="head" class="table-head">
         <button v-if="stack.length > 1" type="button" class="table-icon" :aria-label="t.back" @click="pop"><Icon name="arrow-left" :size="17" /></button>
         <span v-else class="table-mark" data-intro aria-hidden="true"><Icon name="cards" :size="18" /></span>
         <div class="table-titles" data-intro>
           <h2 :id="titleId">{{ source.label }}</h2>
-          <p>{{ t.pickSubtitle }} · {{ crumbs }}<template v-if="pickedCount"> · <b>{{ t.pickedHere(pickedCount) }}</b></template><template v-if="spanOn"> · <b>{{ spanFrom ? t.spanFrom : t.spanAria }}</b></template></p>
+          <p>{{ crumbs }}</p>
         </div>
         <span data-intro><SegmentTrack compact intro :items="rangeItems" :model-value="String(range)" :aria-label="t.rangeAria" @update:model-value="switchRange" /></span>
-        <button type="button" :class="['table-icon', 'span-toggle', { on: spanOn }]" data-intro :aria-pressed="spanOn" :aria-label="t.spanAria" :title="t.spanAria" @click="toggleSpan"><Icon name="link" :size="16" /><span>{{ t.span }}</span></button>
         <button type="button" class="table-icon" data-intro data-table-close :aria-label="t.close" @click="close"><Icon name="x" :size="17" /></button>
       </header>
       <div ref="stage" class="table-stage" @click.self="onBlank">
@@ -486,33 +463,31 @@ defineExpose({ reopen, isClosing: () => closing.value });
         <template v-for="(entry, depth) in stack" :key="entry.id">
           <div :ref="(el) => setLayer(depth, el)" :class="['table-layer', { pending: entry.pending }]" :style="layerStyle(entry.level)" @click.self="onBlank">
             <template v-if="entry.level.kind === 'days'">
-              <span v-for="(day, i) in entry.level.days" :key="cardIdOf(day)" :class="['pslot', slotClass(depth, i)]" :style="slotStyle(entry.level, i)">
+              <span v-for="(day, i) in entry.level.days" :key="cardIdOf(day)" class="pslot" :style="slotStyle(entry.level, i)">
                 <PlayingCard kind="day" :data-card-id="cardIdOf(day)" :top="weekday(day.date)" :title="md(day.date)" :corner="String(Number(day.date.slice(8)))"
                   :value="source.second ? numberText(day.value) : dayValue(day)" :unit="!day.text && numberText(day.value) ? source.unit : null"
-                  :value2="source.second && day.value2 != null ? source.second.format(day.value2) : null" :unit2="source.second?.unit ?? null" :tint2="source.second?.tint ?? null" :icon="day.icon" :state="day.has ? picking.stateOf(cardIdOf(day)) : 'front'"
-                  :class="{ buried: drag.buried(cardIdOf(day)), 'span-from': spanOn && spanFrom === cardIdOf(day) }"
+                  :value2="source.second && day.value2 != null ? source.second.format(day.value2) : null" :unit2="source.second?.unit ?? null" :tint2="source.second?.tint ?? null" :icon="day.icon"
+                  :selectable="day.has" :picked="day.has && picking.picked.value.has(cardIdOf(day)) ? 'all' : null"
                   :disabled="!day.has" :focused="day.date === focusDate && (!workouts || i === entry.level.days.findIndex((d) => d.date === focusDate))" :tint="source.tint"
-                  :badge="drag.pileCount(cardIdOf(day)) ? (hintId === cardIdOf(day) ? t.holdPile : `×${drag.pileCount(cardIdOf(day))}`) : null"
-                  :aria-label="dayAria(day)" :aria-pressed="picking.stateOf(cardIdOf(day)) === 'boxed'"
-                  @pointerdown="onDayDown($event, day)" @pointermove="onDayMove" @pointerup="onDayUp" @pointercancel="onDayCancel"
-                  @click="tapDay(day, $event)" @keydown="onCardKey($event, {})" />
+                  :aria-label="dayAria(day)" :aria-pressed="picking.picked.value.has(cardIdOf(day))" v-on="sweepOn(cardIdOf(day))"
+                  @click="tapDay(day, $event)" @keydown="onCardKey($event)" />
               </span>
             </template>
             <template v-else>
               <span v-for="(group, i) in entry.level.groups" :key="group.id" class="pslot" :style="slotStyle(entry.level, i)">
-                <PlayingCard kind="group" :deck="group.kind" :picked="gv(group).picked" :data-card-id="group.id" :top="gv(group).top" :title="gv(group).title" :value="gv(group).value"
-                  :dots="gv(group).dots" :empty="gv(group).empty" :coverage="gv(group).coverage" :class="{ 'span-from': spanOn && spanFrom === group.id }" :badge="gv(group).badge" :tint="source.tint"
+                <PlayingCard kind="group" :deck="group.kind" :selectable="!gv(group).empty" :picked="gv(group).picked" :picked-count="gv(group).count" :data-card-id="group.id" :top="gv(group).top" :title="gv(group).title" :value="gv(group).value"
+                  :dots="gv(group).dots" :empty="gv(group).empty" :coverage="gv(group).coverage" :tint="source.tint"
                   :aria-label="gv(group).aria" :aria-description="gv(group).description"
-                  @pointerdown="picking.holdStart(group, $event); drag.down($event, group.id)" @pointermove="picking.holdMove($event); drag.move($event)"
-                  @pointerup="picking.holdEnd(); drag.up($event)" @pointercancel="picking.holdEnd(); drag.cancelEvent($event)"
-                  @click="tapGroup(group, $event)" @keydown="onCardKey($event, { group })" />
+                  v-on="sweepOn(group.id)"
+                  @click="tapGroup(group, $event)" @keydown="onCardKey($event, group)" />
               </span>
             </template>
           </div>
         </template>
       </div>
       <footer ref="foot" class="table-foot">
-          <p :id="`${titleId}-keys`" class="sr-only">{{ hint }} {{ t.keyboardTip }}</p>
+        <p :id="`${titleId}-keys`" class="sr-only">{{ t.keyboardTip }}</p>
+        <CardPickBar v-model:ask="ask" :groups="top?.level.kind === 'groups'" :count="count" :summary="summary" :undoable="!!picking.lastCleared.value" :in-task="inTask" :busy="closing" @clear="picking.clear()" @undo="picking.undoClear()" @go="handOver" />
       </footer>
     </div>
   </Teleport>

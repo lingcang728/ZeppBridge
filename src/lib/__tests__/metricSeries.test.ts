@@ -163,7 +163,7 @@ describe('日期标签是本地日历日期，不是时刻', () => {
     const option = chart('2026-02-30');
     expect(option.xAxis.axisLabel.formatter('2026-02-30')).toBe('2026-02-30');
     expect(option.tooltip.formatter([{ axisValue: '2026-02-30' }]))
-      .toBe('2026-02-30<br><b>52</b>');
+      .toContain('2026-02-30');
   });
 
   it('坐标轴日期跟着日期顺序设置走', () => {
@@ -183,7 +183,7 @@ describe('日期标签是本地日历日期，不是时刻', () => {
     const option = chart('2026-11-25');
     const label = option.xAxis.axisLabel.formatter('2026-11-25');
     expect(label).not.toBe('2026-11-25');
-    expect(option.tooltip.formatter([{ axisValue: '2026-11-25' }])).toBe(`${label}<br><b>52</b>`);
+    expect(option.tooltip.formatter([{ axisValue: '2026-11-25' }])).toContain(label);
   });
 });
 

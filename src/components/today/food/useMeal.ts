@@ -4,8 +4,10 @@
  * 数怎么算在 lib/food/model.ts，这里只管什么时候读、什么时候写。
  */
 import { computed, inject, onBeforeUnmount, provide, reactive, ref, shallowRef, watch, type InjectionKey, type Ref } from 'vue';
+import { readLastProvider } from '../../../composables/useAiTaskHandoff';
 import { tauriApi as backend, toUserMessage } from '../../../composables/useTauriApi';
 import { useSyncController } from '../../../composables/useSyncController';
+import { AI_PROVIDERS } from '../../../lib/aiProviders';
 import { localDateString } from '../../../lib/format';
 import { mealPrompt } from '../../../lib/food/aiPrompt';
 import { mergeReview, parseAiResult } from '../../../lib/food/aiResult';
@@ -14,7 +16,7 @@ import { openImage, packPhoto, photoUrl, type CropBox } from '../../../lib/food/
 import type { FoodDay, FoodDayItem, FoodFavorite, FoodLocalEntry, FoodPhotoInput, FoodProfile, FoodQuickList, MealType } from '../../../types/food';
 
 export type MealTab = 'quick' | 'manual' | 'barcode' | 'ai';
-export type MealNotice = 'copied' | 'copiedNoImage' | 'badReply' | 'checkResult' | 'reviewed' | 'undone' | 'saved' | 'noBarcode';
+export type MealNotice = 'copied' | 'copiedNoImage' | 'badReply' | 'checkResult' | 'reviewed' | 'undone' | 'saved';
 /** 补记以前某一天时，每一餐先给一个常见的钟点。 */
 const USUAL: Record<MealType, string> = { breakfast: '08:00', lunch: '12:30', dinner: '18:30', snack: '15:30' };
 
@@ -39,6 +41,9 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   let timeTouched = false;
 
   const photo = shallowRef<MealPhoto | null>(null);
+  /** 问题已经复制出去，等着把 AI 的回答粘回来。 */
+  const handed = ref(false);
+  const assistant = readLastProvider() ?? AI_PROVIDERS[0]!;
   const editing = ref<{ entry: FoodLocalEntry; dish: Dish; thumb: string | null } | null>(null);
   const day = ref<FoodDay | null>(null);
   const quick = ref<FoodQuickList>({ favorites: [], recent: [] });
@@ -130,7 +135,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   };
   const reset = (which: MealTab) => {
     drafts[which] = { dishes: which === 'manual' ? [newDish('manual')] : [], active: 0, picking: which !== 'manual' };
-    if (which === 'ai') dropPhoto();
+    if (which === 'ai') { handed.value = false; dropPhoto(); }
   };
 
   const isFavorite = (item: Dish): FoodFavorite | undefined => quick.value.favorites.find((saved) => saved.name === item.profile.name.trim());
@@ -174,8 +179,16 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   });
   const readImage = (file: Blob) => attempt('photo', () => openImage(file));
 
-  const copyForAi = () => attempt('copy', async () => {
+  /** 刚复制出去的那段问题：里面带着回答格式的例子，不能当成回答认回来。 */
+  let asked = '';
+  const copyForAi = (open = false) => attempt('copy', async () => {
     const prompt = mealPrompt(editing.value?.dish);
+    await putOnClipboard(prompt);
+    asked = prompt;
+    if (!editing.value) handed.value = true;
+    if (open) await backend.openExternalUrl(assistant.url);
+  });
+  const putOnClipboard = async (prompt: string) => {
     const image = editing.value
       ? (editing.value.entry.photoId ? { photoId: editing.value.entry.photoId } : null)
       : (photo.value ? { review: photo.value.input.review } : null);
@@ -190,17 +203,18 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
     }
     await navigator.clipboard.writeText(prompt);
     notice.value = image ? 'copiedNoImage' : 'copied';
-  });
+  };
 
   const receive = (reply: string): boolean => {
     clear();
-    const found = parseAiResult(reply);
+    const found = reply.trim() === asked.trim() ? [] : parseAiResult(reply);
     if (!found.length) { notice.value = 'badReply'; return false; }
     if (editing.value) {
       editing.value.dish = mergeReview(editing.value.dish, found[0]!);
       notice.value = 'reviewed';
     } else {
       drafts.ai = { dishes: found, active: 0, picking: false };
+      handed.value = false;
       tab.value = 'ai';
       notice.value = 'checkResult';
     }
@@ -215,6 +229,15 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
       if (typeof reason === 'string') notice.value = 'badReply';
       else error.value = toUserMessage(reason);
     }
+  };
+
+  /** 从 AI 那边切回来：剪贴板里已经是回答就直接收下；不是就当没看过。 */
+  const peekReply = async () => {
+    if (!handed.value || busy.value) return;
+    try {
+      const reply = await backend.readClipboardText();
+      if (alive && handed.value && reply.trim() !== asked.trim() && parseAiResult(reply).length) receive(reply);
+    } catch { /* 剪贴板里是图片或者读不到：等用户自己点粘贴。 */ }
   };
 
   const changed = async () => {
@@ -279,9 +302,9 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   onBeforeUnmount(() => { alive = false; dropPhoto(); stopEditing(); });
 
   return reactive({
-    date, isToday, tab, view, time, meal, draft, dishes, dish, picking, photo, editing, day, quick, packs, intake, busy, notice, error, lastBatch, canSave,
+    date, isToday, tab, view, time, meal, draft, dishes, dish, picking, photo, handed, assistant, editing, day, quick, packs, intake, busy, notice, error, lastBatch, canSave,
     setTab, setMeal, setTime, pickProfile, addAnother, addDish, removeDish, reset, clear,
-    isFavorite, toggleFavorite, dropFavorite, lookup, readImage, setPhoto, dropPhoto, copyForAi, pasteFromAi, receive,
+    isFavorite, toggleFavorite, dropFavorite, lookup, readImage, setPhoto, dropPhoto, copyForAi, pasteFromAi, peekReply, receive,
     save, undo, edit, remove, setHidden, showDay, showEntry, stopEditing,
   });
 };

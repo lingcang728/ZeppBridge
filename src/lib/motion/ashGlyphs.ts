@@ -80,7 +80,9 @@ export const drawVisibleText = (width: number, height: number, scope: Element = 
       ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       : true;
     const alpha = visible ? alphaOf(el) : 0;
-    if (visible && alpha >= 0.2 && !el.closest('[data-ash-skip]')) {
+    // 叠在后面的卡（data-stacked）按标记跳过：换场的回调里画面冻着，elementsFromPoint 查不到上面盖着的那张，
+    // covered() 会把它们当成看得见，新语言的字就从最前面那张卡上透出来。
+    if (visible && alpha >= 0.2 && !el.closest('[data-ash-skip], [data-stacked]')) {
       const cs = getComputedStyle(el);
       const size = Number.parseFloat(cs.fontSize) * zoom;
       if (size > 0 && cs.color !== 'rgba(0, 0, 0, 0)' && cs.color !== 'transparent') {

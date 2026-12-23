@@ -20,7 +20,6 @@ export const heartRateDetailMessages = defineMessages(
     window24h: '24 小时',
     window48h: '48 小时',
     window7d: '7 天',
-    daySub: '逐条读数，按时间排列',
     statLatest: '最新',
     statAverage: '平均',
     statLowest: '最低',
@@ -42,7 +41,6 @@ export const heartRateDetailMessages = defineMessages(
       `${date}<br/>最高 <b>${max}</b> 次/分<br/>平均 ${avg} 次/分<br/>${samples} 个样本`,
     dailyRangeTooltip: (date: string, max: number, avg: number, min: number, samples: number) =>
       `${date}<br/>最高 <b>${max}</b> 次/分<br/>平均 ${avg} 次/分<br/>最低 <b>${min}</b> 次/分<br/>${samples} 个样本`,
-    dailyMaxNote: '',
   },
   {
     trendsTitle: 'Resting heart rate and HRV trends',
@@ -62,7 +60,6 @@ export const heartRateDetailMessages = defineMessages(
     window24h: '24h',
     window48h: '48h',
     window7d: '7d',
-    daySub: 'Individual readings, in time order',
     statLatest: 'Latest',
     statAverage: 'Avg',
     statLowest: 'Min',
@@ -84,7 +81,6 @@ export const heartRateDetailMessages = defineMessages(
       `${date}<br/>Peak <b>${max}</b> bpm<br/>Average ${avg} bpm<br/>${samples} samples`,
     dailyRangeTooltip: (date: string, max: number, avg: number, min: number, samples: number) =>
       `${date}<br/>Peak <b>${max}</b> bpm<br/>Average ${avg} bpm<br/>Min <b>${min}</b> bpm<br/>${samples} samples`,
-    dailyMaxNote: '',
   },
   {
     trendsTitle: 'Tendencias de FC en reposo y VFC',
@@ -104,7 +100,6 @@ export const heartRateDetailMessages = defineMessages(
     window24h: '24 h',
     window48h: '48 h',
     window7d: '7 d',
-    daySub: 'Lecturas individuales, en orden cronológico',
     statLatest: 'Última',
     statAverage: 'Prom.',
     statLowest: 'Mín.',
@@ -126,7 +121,6 @@ export const heartRateDetailMessages = defineMessages(
       `${date}<br/>Máximo <b>${max}</b> lpm<br/>Promedio ${avg} lpm<br/>${samples} muestras`,
     dailyRangeTooltip: (date: string, max: number, avg: number, min: number, samples: number) =>
       `${date}<br/>Máximo <b>${max}</b> lpm<br/>Promedio ${avg} lpm<br/>Mínimo <b>${min}</b> lpm<br/>${samples} muestras`,
-    dailyMaxNote: '',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
   'views/HeartRateDetail',

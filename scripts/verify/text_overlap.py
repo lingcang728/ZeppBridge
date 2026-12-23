@@ -16,7 +16,7 @@ import asyncio
 import sys
 from datetime import date, timedelta
 
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeout, async_playwright
 
 # 全部十六种界面语言。
 LOCALES = ['zh', 'zh-TW', 'en', 'es', 'nl', 'pt-BR', 'pt-PT', 'de', 'ru', 'hi-IN', 'fr', 'it', 'pl', 'ko', 'ca', 'ja']
@@ -63,6 +63,23 @@ PROBE = """() => {
     }
     return { box, layer };
   };
+  /* 斜放的牌：量到的是外接矩形，比字本身高一截，上下两行会假相交。按累计倾角还原成字自己的高和宽（中心不变）。 */
+  const tiltOf = (el) => {
+    let deg = 0;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.rotate !== 'none') deg += parseFloat(s.rotate.split(' ').pop()) || 0;
+      if (s.transform !== 'none') { const m = new DOMMatrixReadOnly(s.transform); deg += Math.atan2(m.b, m.a) * 180 / Math.PI; }
+    }
+    return Math.abs(deg) * Math.PI / 180;
+  };
+  const upright = (raw, tilt) => {
+    if (tilt < 0.005 || tilt > 0.5) return raw;
+    const W = raw.width, H = raw.height, c = Math.cos(tilt), s = Math.sin(tilt), k = Math.cos(2 * tilt);
+    const w = Math.max(1, (W * c - H * s) / k), h = Math.max(1, (H * c - W * s) / k);
+    const x = (raw.left + raw.right) / 2, y = (raw.top + raw.bottom) / 2;
+    return { left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 };
+  };
   let node;
   while ((node = walker.nextNode())) {
     if (!node.textContent || !node.textContent.trim()) continue;
@@ -71,7 +88,9 @@ PROBE = """() => {
     const { box, layer } = clipAndLayer(el);
     const range = document.createRange();
     range.selectNodeContents(node);
-    for (const raw of range.getClientRects()) {
+    const tilt = tiltOf(el);
+    for (const rect of range.getClientRects()) {
+      const raw = upright(rect, tilt);
       const r = { left: Math.max(raw.left, box.l), right: Math.min(raw.right, box.r), top: Math.max(raw.top, box.t), bottom: Math.min(raw.bottom, box.b) };
       if (r.right - r.left < 3 || r.bottom - r.top < 6) continue;
       if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
@@ -95,6 +114,10 @@ PROBE = """() => {
 }"""
 
 
+# 顶栏之外的正文已经有字。
+READY = "() => (document.querySelector('main')?.innerText.trim().length ?? 0) > 60"
+
+
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--url', default='http://127.0.0.1:5190')
@@ -111,6 +134,13 @@ async def main():
             page = await browser.new_page(viewport={'width': args.width, 'height': 900})
             for path in paths:
                 await page.goto(f'{args.url}/?demo=1&theme={args.theme}&lang={loc}&route={path}')
+                # 机器忙的时候页面要好几秒才出来：空白页量不出重叠，不能算通过。
+                try:
+                    await page.wait_for_function(READY, timeout=30000)
+                except PlaywrightTimeout:
+                    failures += 1
+                    print(f'✗ {loc:6} {path:12} 30 秒没加载出来')
+                    continue
                 await page.wait_for_timeout(2600)
                 found = await page.evaluate(PROBE)
                 if found:
@@ -121,7 +151,10 @@ async def main():
                 if path in OVERLAYS:
                     selector, label = OVERLAYS[path]
                     trigger = page.locator(selector).first
-                    if await trigger.count():
+                    if not await trigger.count():
+                        failures += 1
+                        print(f'✗ {loc:6} {path}+{label} 找不到入口 {selector}')
+                    else:
                         await trigger.click()
                         await page.wait_for_timeout(2200)
                         found = await page.evaluate(PROBE)

@@ -1,243 +1,212 @@
 <script setup lang="ts">
 /**
- * 本地周报：最近 7 天对比你自己此前 28 天。
+ * 「这一周」：一个大数字、七根柱子、底下一行换指标。
  *
- * 全部在本机确定性计算，不调用 AI。每条结论都带样本数、来源和置信度，
- * 不足就说不足。**只和你自己的历史比**——项目没有人群基准数据，也不打算有；
- * 这里不做诊断、治疗或风险预测。
+ * 大数字和「比平时」来自本地周报（最近 7 天对比你自己此前 28 天，本机算、不调用 AI、不和人群比）；
+ * 七根柱子是逐天的读数，指着或拖到哪天，大数字就滚到那天。一上来先摆这一周变化最显眼的那一项。
+ * 「问 AI」把这七天的运动、睡眠和恢复连同问题写进交给 AI 的任务。
  */
-import { RouterLink } from 'vue-router';
-import { computed, onMounted } from 'vue';
-import { useFirstLoad } from '../composables/useFirstLoad';
+import { computed, onMounted, ref, shallowRef } from 'vue';
+import { RouterLink, useRouter } from 'vue-router';
+import GlassPopover from './GlassPopover.vue';
+import GlyphTile from './GlyphTile.vue';
+import Icon from './Icon.vue';
+import PushSwap from './PushSwap.vue';
+import RollingNumber from './RollingNumber.vue';
+import SegmentTrack from './SegmentTrack.vue';
 import SkeletonBlock from './SkeletonBlock.vue';
-import { useWeeklyReport } from '../composables/useWeeklyReport';
-import { useTrainingPlan } from '../composables/useTrainingPlan';
-import { useRevisionReload } from '../composables/useRevisionReload';
-import { today as currentToday } from '../lib/currentDay';
-import { dayKey } from '../lib/aiTask/bridgeScale';
-import { upcomingDays, type UpcomingDay } from '../lib/trainingPlan/upcoming';
-import { displayDateTimeFormatter, parseDisplayDate } from '../lib/dateTime';
-import { usePlanText } from './plan/usePlanText';
+import WeekBars from './WeekBars.vue';
 import PlanEasySwap from './plan/PlanEasySwap.vue';
-
-import type { InsightFact } from '../types';
+import { usePlanText } from './plan/usePlanText';
 import { useWeeklyFactText } from './weeklyFactText';
-import { changeArrow, reportTone as tone } from '../lib/changeTone';
+import { useHandsText } from './cards/hands.i18n';
+import { handQuestion, useHandDeal } from '../composables/useHandDeal';
+import { armPageMorph } from '../composables/usePageMorph';
+import { useFirstLoad } from '../composables/useFirstLoad';
+import { useRevisionReload } from '../composables/useRevisionReload';
+import { useSuggestCards } from '../composables/useSuggestCards';
+import { useTrainingPlan } from '../composables/useTrainingPlan';
+import { useWeeklyReport } from '../composables/useWeeklyReport';
+import { addDays, dayKey } from '../lib/aiTask/bridgeScale';
+import { backend, isDesktop } from '../lib/bridge';
+import { weekReview } from '../lib/cards/hands';
+import { today as currentToday } from '../lib/currentDay';
+import { displayDateTimeFormatter, parseDisplayDate } from '../lib/dateTime';
+import { formatDuration } from '../lib/format';
+import { indexSeries, shortDate } from '../lib/metricSeries';
 import { metricColor } from '../lib/metricTone';
-import { shortDate } from '../lib/metricSeries';
+import { afterMotion } from '../lib/motion/budget';
+import { upcomingDays, type UpcomingDay } from '../lib/trainingPlan/upcoming';
+import type { MetricSeries } from '../types';
 
-const { t, reasonText, metricLabel, formatNumber, formatValue } = useWeeklyFactText();
-
-/* 每一格都能点进对应的详情页：有悬停反馈的东西就该能点进去。有对应趋势卡的带上 ?focus=，
-   点进去直接停在那张卡上并圈一下（lib/motion/focusTarget.ts）——和置顶指标同一套。
-   概览顶上原来还有一份「这一周」摘要，和这张周报上下重叠，现在只留这一张。 */
-const DETAIL_ROUTE: Record<string, string> = {
-  'weekly.resting_hr': '/heart?focus=resting_hr',
-  'weekly.hrv': '/body?focus=hrv',
-  'weekly.stress': '/body?focus=stress',
-  'weekly.sleep_duration': '/sleep',
-  'weekly.sleep_start_regularity': '/sleep',
-  'weekly.workout_count': '/workouts',
-  'weekly.training_load': '/training?focus=training_load',
-};
-/** 没登记的事实按类型落到睡眠或运动列表。 */
-const detailRoute = (factId: string): string => DETAIL_ROUTE[factId] ?? (factId.includes('sleep') ? '/sleep' : '/workouts');
-
-/* 本地周报的共享数据（useWeeklyReport）：同步落地后自己重读。 */
+const { t, formatNumber, formatValue } = useWeeklyFactText();
 const { report, loading, error } = useWeeklyReport(() => t.value.loadFailed);
 const initialLoading = useFirstLoad(loading);
+const planText = usePlanText();
 
-/**
- * 只显示这一周真的有数的指标。
- *
- * 早先没有数据的项也会占一格，写上「未提供」。判断本来就在本机做完了，
- * 把结论摆出来就行——一整排「未提供」既不能让人多知道什么，又把有数的那
- * 几项挤到了后面。能比较的排前面，只有现状的排后面。
- */
-const facts = computed(() => (report.value?.facts ?? [])
-  .filter((fact) => fact.value !== null)
-  .sort((a, b) => Number(Boolean(b.comparison)) - Number(Boolean(a.comparison))));
+/* ---------- 看哪一项 ---------- */
+/** `step` 是这一项变了百分之几才算显眼（和后端每周那一件事同一组数）：各项自己的波动差很多，不能直接比百分比。 */
+const VIEWS = {
+  workout_count: { to: '/workouts', step: 35, color: metricColor('training_load') },
+  sleep_duration: { to: '/sleep', step: 7, color: metricColor('sleep_duration') },
+  resting_hr: { to: '/heart?focus=resting_hr', step: 4, color: metricColor('resting_hr') },
+  hrv: { to: '/body?focus=hrv', step: 10, color: metricColor('hrv') },
+  stress: { to: '/body?focus=stress', step: 10, color: metricColor('stress') },
+} as const;
+type View = keyof typeof VIEWS;
+const facts = computed(() => (Object.keys(VIEWS) as View[]).flatMap((view) => {
+  const fact = report.value?.facts.find((one) => one.fact_id === `weekly.${view}` && one.value !== null);
+  return fact ? [{ view, fact }] : [];
+}));
+const loudest = computed(() => [...facts.value].sort((a, b) => Math.abs(b.fact.comparison?.delta_percent ?? 0) / VIEWS[b.view].step - Math.abs(a.fact.comparison?.delta_percent ?? 0) / VIEWS[a.view].step)[0]?.view);
+const chosen = ref<View | null>(null);
+const shown = computed(() => facts.value.find((one) => one.view === (chosen.value ?? loudest.value)) ?? facts.value[0] ?? null);
+const tabs = computed(() => facts.value.map(({ view }) => ({ value: view, label: t.value.tab[view] })));
+const pickView = (view: View) => { day.value = null; chosen.value = view; };
 
-/**
- * 「本周 vs 你自己此前 28 天」画成两条并排的条。
- *
- * 一串「48 bpm −2.9%」要在脑子里换算才知道是变好还是变差；两条并排的条一眼
- * 就能看出谁长谁短、差多少。画的就是事实里已有的那两个数（本周值和基线值），
- * 没有插值，也没有编造逐日曲线——周报本来就只有这两个数。
- *
- * 只有拿得到比较的指标才画。证据不足的指标保持纯文字：与其画一根没有对照的
- * 孤条让人误以为「有对比」，不如老实说这周还比不了。
- */
-const BAR_MIN_PERCENT = 6;
-
-const chartFor = (fact: InsightFact) => {
-  if (!fact.comparison || fact.value === null) return null;
-  const recent = Math.abs(fact.value);
-  const baseline = Math.abs(fact.comparison.baseline_value);
-  const peak = Math.max(recent, baseline);
-  if (!Number.isFinite(peak) || peak <= 0) return null;
-  const scale = (value: number) => Math.max(BAR_MIN_PERCENT, Math.round((value / peak) * 100));
-  return {
-    recentPercent: scale(recent),
-    baselinePercent: scale(baseline),
-    baselineText: formatNumber(fact, fact.comparison.baseline_value),
-  };
+/* ---------- 逐天 ---------- */
+const deal = useHandDeal();
+const series = shallowRef<Record<string, MetricSeries>>({});
+const loadSeries = async () => {
+  if (!isDesktop()) return;
+  try { series.value = indexSeries(await backend.getMetricSeries(['resting_hr', 'hrv', 'stress'], 7)); } catch { /* 逐天读不到：大数字照样在，柱子空着。 */ }
 };
+const loadDays = (fresh = false) => { void loadSeries(); void deal.loadFacts(fresh); };
+onMounted(() => afterMotion(() => loadDays()));
+useRevisionReload(() => loadDays(true));
+const dates = computed(() => { const last = report.value?.recent_end ?? dayKey(currentToday()); return Array.from({ length: 7 }, (_, i) => addDays(last, i - 6)); });
+const daily = computed<(number | null)[]>(() => {
+  const view = shown.value?.view, from = deal.facts.value;
+  return dates.value.map((date) => {
+    if (view === 'workout_count') return from ? from.workouts.filter((one) => one.date === date).reduce((sum, one) => sum + one.duration_s / 60, 0) : null;
+    if (view === 'sleep_duration') return from?.nights.find((one) => one.date === date)?.duration_min ?? null;
+    return view ? series.value[view]?.points.find((point) => point.date === date)?.value ?? null : null;
+  });
+});
+const day = ref<number | null>(null);
+const weekday = (date: string, style: 'short' | 'long') => displayDateTimeFormatter({ weekday: style }).format(parseDisplayDate(date));
+const dayNames = computed(() => dates.value.map((date, index) => (index === 6 ? t.value.today : weekday(date, 'short'))));
+const dayValue = (index: number): string => {
+  const now = shown.value, value = daily.value[index];
+  if (!now || value == null) return '—';
+  if (now.view !== 'workout_count') return formatNumber(now.fact, value);
+  return value ? formatDuration(value) : planText.t.value.rest;
+};
+const spoken = computed(() => dates.value.map((date, index) => `${weekday(date, 'long')} ${dayValue(index)}`));
+
+/* ---------- 大数字和它下面那句 ---------- */
+/** 数字大、单位小：把排好的字按数字拆开。没有数字的（休息、—）整个当大字。 */
+const figure = computed(() => {
+  const text = day.value === null ? (shown.value ? formatValue(shown.value.fact) : '—') : dayValue(day.value);
+  const parts = text.match(/\d[\d.,]*|[^\d]+/g) ?? [text];
+  return parts.map((part) => ({ text: part.trim(), big: /\d/.test(part) || parts.length === 1 })).filter((part) => part.text);
+});
+const line = computed(() => {
+  const now = shown.value;
+  if (!now) return '';
+  if (day.value !== null) return `${weekday(dates.value[day.value]!, 'long')} ${shortDate(dates.value[day.value]!)}`;
+  const change = now.fact.comparison;
+  if (!change || change.delta_percent == null) return t.value.scope[now.view];
+  const percent = `${Math.round(Math.abs(change.delta_percent))}%`;
+  const counted = now.view === 'workout_count' || now.view === 'sleep_duration';
+  const versus = percent === '0%' ? t.value.versus.same : change.direction === 'higher' ? (counted ? t.value.versus.more(percent) : t.value.versus.higher(percent)) : counted ? t.value.versus.fewer(percent) : t.value.versus.lower(percent);
+  return `${t.value.scope[now.view]} · ${versus}`;
+});
+
+/* ---------- 问 AI、「?」 ---------- */
+const router = useRouter();
+const handsText = useHandsText();
+const suggest = useSuggestCards();
+const root = ref<HTMLElement | null>(null);
+const hand = computed(() => {
+  if (!deal.facts.value || !report.value || !suggest.enabled()) return null;
+  const dealt = weekReview(deal.facts.value, report.value.recent_start);
+  return dealt.ok ? dealt.hand : null;
+});
+const askAi = () => {
+  if (!hand.value) return;
+  deal.startTask(hand.value, handQuestion(hand.value, handsText.value));
+  if (root.value) armPageMorph(root.value, '/ai');
+  void router.push('/ai');
+};
+const about = ref(false);
+const aboutButton = ref<HTMLElement | null>(null);
 
 /* 「接下来」那三天：只认账本上发到手表的计划（state.sent），草稿不算——没发出去
    的排课出现在概览上，会让人以为已经排好了。三天里一条训练都没有时整行不画：
    分不清「排了休息」和「根本没排」，卡片就是原样。 */
 const plan = useTrainingPlan();
-const planText = usePlanText();
 onMounted(() => { void plan.load(); });
 useRevisionReload(() => { void plan.load(); });
 const nextDays = computed(() => upcomingDays(plan.state.value?.sent ?? [], dayKey(currentToday())));
-
-const weekdayOf = (date: string) => displayDateTimeFormatter({ weekday: 'short' }).format(parseDisplayDate(date));
-const dayText = (day: UpcomingDay) => {
-  if (day.rest) return planText.t.value.rest;
-  return day.minutes === null ? day.name : `${day.name} ${day.minutes}′`;
-};
-const dayAria = (day: UpcomingDay) => {
-  if (day.rest) return `${weekdayOf(day.date)} · ${planText.t.value.rest}`;
-  const body = day.minutes === null ? day.name : `${day.name} · ${planText.minutes(day.minutes)}`;
-  return `${weekdayOf(day.date)} · ${body}`;
-};
+const dayAria = (next: UpcomingDay) => [weekday(next.date, 'long'), next.rest ? planText.t.value.rest : next.name, next.rest || next.minutes === null ? '' : planText.minutes(next.minutes)].filter(Boolean).join(' · ');
 </script>
 
 <template>
-  <section class="weekly-card" aria-labelledby="weekly-title">
+  <section ref="root" class="weekly-card tone-card" data-morph-card aria-labelledby="weekly-title" :style="{ '--week-tone': shown ? VIEWS[shown.view].color : 'transparent' }">
     <header>
       <h2 id="weekly-title">{{ t.title }}</h2>
-      <span v-if="report" class="weekly-window">
-        {{ t.window(shortDate(report.recent_start), shortDate(report.recent_end), shortDate(report.baseline_start), shortDate(report.baseline_end)) }}
-      </span>
+      <button v-if="report" ref="aboutButton" type="button" class="weekly-about" :aria-label="t.aboutLabel" :title="t.aboutLabel" aria-haspopup="dialog" :aria-expanded="about" @click="about = true"><Icon name="help" :size="15" /></button>
+      <button v-if="hand" type="button" class="pill-button quiet weekly-ask" @click="askAi"><Icon name="spark" :size="14" />{{ t.askAi }}</button>
+      <RouterLink v-if="shown" class="panel-go" :to="VIEWS[shown.view].to" :aria-label="t.tab[shown.view]"><GlyphTile name="chevron-right" :size="16" /></RouterLink>
     </header>
+    <GlassPopover v-if="about && report" :anchor="aboutButton" labelledby="weekly-title" :width="320" @close="about = false">
+      <p v-for="text in [t.compared, t.window(shortDate(report.recent_start), shortDate(report.recent_end), shortDate(report.baseline_start), shortDate(report.baseline_end))]" :key="text" class="weekly-explain" data-pop-item>{{ text }}</p>
+    </GlassPopover>
 
-    <!-- 「静息心率 −3.4% 是绿的、压力 +1.6% 是红的」这件事必须解释一句：
-         数字的正负是事实，好坏是按指标含义判断的，两者不是一回事。 -->
-    <p v-if="report && facts.length" class="weekly-legend">
-      <span><i class="legend-dot good"></i>{{ t.legendGood }}</span>
-      <span><i class="legend-dot bad"></i>{{ t.legendBad }}</span>
-      <span>{{ t.legendNeutral }}</span>
-    </p>
-    <SkeletonBlock v-if="initialLoading" height="120px" />
-    <p v-else-if="error" class="weekly-error" role="alert">{{ error }}</p>
-    <p v-else-if="!report" class="weekly-note">{{ t.desktopOnly }}</p>
-
-    <p v-else-if="!facts.length" class="weekly-note">{{ t.nothingComparable }}</p>
-
+    <SkeletonBlock v-if="initialLoading" height="240px" />
+    <p v-else-if="error" class="weekly-note error" role="alert">{{ error }}</p>
+    <p v-else-if="!shown" class="weekly-note">{{ report ? t.nothingComparable : t.desktopOnly }}</p>
     <template v-else>
-      <!-- 一行一项：左边是哪一项，右边本周的数、此前 28 天的数和变化。 -->
-      <div class="weekly-rows">
-        <RouterLink v-for="fact in facts" :key="fact.fact_id" class="weekly-item" data-morph-card :to="detailRoute(fact.fact_id)">
-          <span class="weekly-label"><i :style="{ background: metricColor(fact.metric) }" aria-hidden="true" />{{ metricLabel(fact.fact_id, fact.metric) }}</span>
-          <span class="weekly-values"><strong>{{ formatValue(fact) }}</strong><small v-if="chartFor(fact)">{{ t.barBaseline }} {{ chartFor(fact)!.baselineText }}</small></span>
-          <span v-if="chartFor(fact)" :class="['weekly-delta', tone(fact)]">
-            <template v-if="tone(fact) === 'up' || tone(fact) === 'down'">{{ changeArrow(fact) }}&nbsp;</template>{{ fact.comparison!.delta_percent > 0 ? '+' : '' }}{{ fact.comparison!.delta_percent }}%
-          </span>
-          <span v-else class="weekly-delta muted">{{ reasonText(fact) }}</span>
-        </RouterLink>
-      </div>
+      <PushSwap :k="shown.view" :at="tabs.findIndex((tab) => tab.value === shown?.view)"><div class="weekly-figure">
+        <strong><template v-for="(part, index) in figure" :key="index"><RollingNumber v-if="part.big" :value="part.text" /><small v-else>{{ part.text }}</small></template></strong>
+        <span>{{ line }}</span>
+      </div></PushSwap>
+      <WeekBars v-model="day" class="weekly-bars" :values="daily" :days="dayNames" :spoken="spoken" :usual="shown.view === 'workout_count' ? null : shown.fact.comparison?.baseline_value ?? null"
+        :from-zero="shown.view === 'workout_count' || shown.view === 'sleep_duration'" :color="VIEWS[shown.view].color" :label="t.tab[shown.view]" />
+      <SegmentTrack v-if="tabs.length > 1" class="weekly-tabs" :items="tabs" :model-value="shown.view" :aria-label="t.title" compact fill @update:model-value="pickView" />
     </template>
 
     <!-- 早上恢复差、今天又排了间歇：一键换成轻松的（改成草稿，到周视图长按发出）。 -->
     <PlanEasySwap go-to-plan />
 
-    <!-- 接下来：账本上发到手表的计划里，明天起三天各是什么；一条都没有时整行不画。 -->
-    <footer v-if="nextDays" class="upcoming">
-      <span class="upcoming-label">{{ t.nextUp }}</span>
-      <div class="upcoming-days">
-        <RouterLink
-          v-for="day in nextDays"
-          :key="day.date"
-          :to="`/ai/plan/${day.date}`"
-          data-morph-card
-          :class="['upcoming-day', { rest: day.rest, interval: !day.rest && day.interval }]"
-          :aria-label="dayAria(day)"
-        >
-          <small class="upcoming-weekday">{{ weekdayOf(day.date) }}</small>
-          <i class="upcoming-shape" aria-hidden="true"></i>
-          <span class="upcoming-text">{{ dayText(day) }}</span>
-        </RouterLink>
-      </div>
+    <footer v-if="nextDays" class="upcoming" :aria-label="t.nextUp">
+      <RouterLink v-for="next in nextDays" :key="next.date" :to="`/ai/plan/${next.date}`" data-morph-card :class="['upcoming-day', { rest: next.rest, interval: !next.rest && next.interval }]" :aria-label="dayAria(next)">
+        <small>{{ weekday(next.date, 'short') }}</small>
+        <span><i aria-hidden="true" />{{ next.rest ? planText.t.value.rest : next.name }}</span>
+      </RouterLink>
     </footer>
   </section>
 </template>
 
 <style scoped>
-.weekly-card {
-  display: grid;
-  gap: 12px;
-  padding: 18px 20px 20px;
-  border-radius: var(--radius-lg);
-  background: var(--mat-card);
-  box-shadow: var(--mat-rim), var(--mat-shadow);
-}
-.weekly-card header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
-.weekly-card h2 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 600; }
-.weekly-window { color: var(--muted); font-size: var(--fs-xs); }
-.weekly-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: var(--muted); font-size: var(--fs-xs); }
-.weekly-legend span { display: inline-flex; align-items: center; gap: 5px; }
-
-/* 好/坏不能只靠绿/红：红绿色觉障碍下这两个状态完全一样。
-   统一加一个前置符号，颜色只作为强化。 */
-.legend-dot {
-  display: grid;
-  place-items: center;
-  width: 13px;
-  height: 13px;
-  flex: 0 0 13px;
-  border-radius: 3px;
-  color: var(--accent-ink);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-}
-.legend-dot.good { background: var(--accent); }
-.legend-dot.good::before { content: '✓'; }
-.legend-dot.bad { background: var(--danger); }
-.legend-dot.bad::before { content: '!'; }
-
-.weekly-rows { display: grid; margin: 0 -10px; }
-.weekly-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: center; gap: 4px 14px; min-height: 54px; padding: 7px 10px; border-radius: 12px; color: inherit; text-decoration: none; }
-.weekly-item + .weekly-item::before { content: ''; position: absolute; top: 0; right: 10px; left: 10px; height: 1px; background: var(--mat-line); }
-.weekly-item:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
-.weekly-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.weekly-label { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.weekly-label i { flex: none; width: 7px; height: 7px; border-radius: 50%; }
-.weekly-values { display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; text-align: right; }
-.weekly-values strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
-.weekly-values small { color: var(--subtle); font-size: var(--fs-2xs); }
-.weekly-delta { justify-self: end; padding: 1px 9px; border-radius: 999px; font-size: var(--fs-xs); line-height: 1.5; }
-.weekly-delta.good { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.weekly-delta.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); }
-.weekly-delta.muted { padding: 0; background: none; }
-.weekly-delta.good { color: var(--accent); }
-.weekly-delta.good::before { content: '✓\a0'; font-weight: 700; }
-.weekly-delta.bad { color: var(--danger); }
-.weekly-delta.bad::before { content: '!\a0'; font-weight: 700; }
-.weekly-delta.up { background: color-mix(in srgb, var(--accent) 10%, transparent); color: color-mix(in srgb, var(--accent) 80%, var(--ink)); font-weight: 600; }
-.weekly-delta.down { background: color-mix(in srgb, var(--danger) 10%, transparent); color: color-mix(in srgb, var(--danger) 80%, var(--ink)); font-weight: 600; }
-.weekly-delta.flat, .weekly-delta.muted { color: var(--muted); }
-
-.weekly-note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
-.weekly-error { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
-
-/* 「接下来」：细线隔开的一行，三个可点的日子。形状是训练类别色：实心圆＝有氧 /
-   轻松，三角＝间歇，空圈＝休息（和交给 AI 那张计划牌同一套读法）。 */
-.upcoming { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--mat-line); }
-.upcoming-label { color: var(--subtle); font-size: var(--fs-xs); }
-.upcoming-days { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.upcoming-day { display: inline-flex; min-width: 0; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); text-decoration: none; transition: color var(--dur-fast) ease; }
-.upcoming-day:hover { color: var(--ink); }
+/* 换一项时卡的颜色一路变过去，不跳。 */
+@property --week-tone { syntax: '<color>'; inherits: true; initial-value: transparent; }
+.weekly-card { --tone: var(--week-tone); transition: --week-tone 420ms ease; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 18px; }
+header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+h2 { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
+.weekly-about { display: grid; place-items: center; width: 26px; height: 26px; margin-right: auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--subtle); cursor: pointer; }
+.weekly-about:hover { color: var(--ink); }
+.weekly-about:focus-visible, .panel-go:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.weekly-ask { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; font-size: var(--fs-sm); }
+.panel-go:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+.weekly-explain { margin: 0 0 8px; font-size: var(--fs-sm); line-height: 1.6; }
+.weekly-figure { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; min-width: 0; }
+.weekly-figure strong { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink); font-family: var(--font-num); font-size: 38px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.weekly-figure small { color: var(--muted); font-family: var(--font-sans); font-size: var(--fs-md); font-weight: 400; }
+.weekly-figure > span { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.weekly-bars { --plot: calc(124px + var(--grow, 0px)); }
+.weekly-note { margin: 0; color: var(--subtle); font-size: var(--fs-sm); }
+.weekly-note.error { color: var(--danger); }
+/* 接下来三天：和日历一样并排三格，点进那一天。圆点是有氧，三角是间歇，空圈是休息。 */
+.upcoming { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.upcoming-day { display: grid; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); text-decoration: none; transition: background var(--dur-fast) ease; }
+.upcoming-day:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .upcoming-day:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.upcoming-weekday { color: var(--subtle); }
-.upcoming-text { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-.upcoming-shape { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--training); }
-.upcoming-day.interval .upcoming-shape {
-  width: 0; height: 0; border-radius: 0; background: none;
-  border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--training);
-}
-.upcoming-day.rest .upcoming-shape { background: none; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.upcoming-day small { color: var(--subtle); font-size: var(--fs-xs); }
+.upcoming-day span { display: flex; align-items: baseline; gap: 7px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.upcoming-day i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--training); }
+.upcoming-day.interval i { width: 0; height: 0; border-radius: 0; background: none; border-right: 5px solid transparent; border-bottom: 8px solid var(--training); border-left: 5px solid transparent; }
+.upcoming-day.rest { color: var(--muted); }
+.upcoming-day.rest i { background: none; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
 </style>

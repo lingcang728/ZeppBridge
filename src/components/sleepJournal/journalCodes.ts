@@ -42,11 +42,11 @@ export type MoodKey = 'sad' | 'drained' | 'sleepy' | 'calm' | 'great';
 export interface MoodLook { code: WakeMood; color: string; key: MoodKey }
 /** 显示顺序：难过 → 很好（编号是 Zepp 的 sf 码）。 */
 export const MOODS: MoodLook[] = [
-  { code: '5', color: '#7aa7f5', key: 'sad' },
-  { code: '1', color: '#a9b6c6', key: 'drained' },
-  { code: '2', color: '#aab5fb', key: 'sleepy' },
-  { code: '3', color: '#4cc38a', key: 'calm' },
-  { code: '4', color: '#ffc53d', key: 'great' },
+  { code: '5', color: '#7a86be', key: 'sad' },
+  { code: '1', color: '#799ce2', key: 'drained' },
+  { code: '2', color: '#f0be52', key: 'sleepy' },
+  { code: '3', color: '#96c05c', key: 'calm' },
+  { code: '4', color: '#3aa070', key: 'great' },
 ];
 export const MOOD_BY_CODE = new Map(MOODS.map((mood) => [mood.code, mood]));
 
@@ -59,20 +59,31 @@ export const tagSvg = (tag: BedtimeTag): string => tag.paths
   .replace(/class="s"/g, `fill="none" stroke="${tag.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`)
   .replace(/class="s2"/g, `fill="none" stroke="${tag.color}" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".6"`);
 
-const FACE_INK = '#3b2c20';
-const STROKE = `fill="none" stroke="${FACE_INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
-const FEATURES: Record<WakeMood, string> = {
-  '4': `<path ${STROKE} d="M13.5 20.5q3-3.6 6 0M28.5 20.5q3-3.6 6 0"/><path fill="${FACE_INK}" d="M15 27h18a9 9 0 0 1-18 0z"/><path fill="#ff7a7a" d="M19.5 32.6a4.6 3 0 0 1 9 0 9 9 0 0 1-9 0z"/><circle cx="12" cy="27" r="3" fill="#ff8a7a" opacity=".55"/><circle cx="36" cy="27" r="3" fill="#ff8a7a" opacity=".55"/>`,
-  '3': `<path ${STROKE} d="M13.5 21q3 3 6 0M28.5 21q3 3 6 0"/><path ${STROKE} d="M18 30q6 4.2 12 0"/><circle cx="12.5" cy="27" r="2.6" fill="#ff8a7a" opacity=".35"/><circle cx="35.5" cy="27" r="2.6" fill="#ff8a7a" opacity=".35"/>`,
-  // 困：眯着的眼、小嘴，右上两个「z」画成折线（不用文字：字体和语言都不影响）。
-  '2': `<path ${STROKE} d="M13.5 22.5h6M28.5 22.5h6"/><path fill="${FACE_INK}" opacity=".18" d="M12.5 19h8v3.5h-8zM27.5 19h8v3.5h-8z"/><ellipse cx="24" cy="31" rx="2.6" ry="3" fill="${FACE_INK}"/><path fill="none" stroke="#5b63c9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M35 6h5l-5 6h5M41.5 1.5h3.5l-3.5 4h3.5"/>`,
-  '1': `<path ${STROKE} d="M13.5 20.5l6 2M34.5 20.5l-6 2"/><circle cx="17" cy="25" r="1.9" fill="${FACE_INK}"/><circle cx="31" cy="25" r="1.9" fill="${FACE_INK}"/><path ${STROKE} d="M17 32.5q2.3-2 4.6 0t4.6 0t4.6 0"/>`,
-  '5': `<path ${STROKE} d="M13.5 18.5l6-2M34.5 18.5l-6-2"/><circle cx="17" cy="23.5" r="2.1" fill="${FACE_INK}"/><circle cx="31" cy="23.5" r="2.1" fill="${FACE_INK}"/><path ${STROKE} d="M17.5 33q6.5-5 13 0"/><path fill="#cfe4ff" stroke="#5a8fe6" stroke-width="1" d="M33 27.5q2.6 3.6 2.6 5.2a2.6 2.6 0 0 1-5.2 0q0-1.6 2.6-5.2z"/>`,
+/** 五档各自的样子：颜色、眼睛的半高和半宽、嘴的高低 / 半宽 / 弯度、眉毛露多少。两档之间按比例过渡。 */
+const FACES = [
+  [122, 134, 190, 4.6, 4.2, 57, 9, -9, 1],
+  [121, 156, 226, 2.8, 4.8, 55.5, 9, -4.5, 0],
+  [240, 190, 82, 1.4, 5.4, 54, 6.5, 0, 0],
+  [150, 192, 92, 4.6, 4.4, 52, 11, 7.5, 0],
+  [58, 160, 112, 5.6, 4.2, 50, 14, 13, 0],
+] as const;
+/** 滑杆位置上的颜色 [r, g, b]：滑杆轨道、心情的名字和脸是同一个颜色。 */
+export const moodTone = (level: number): [number, number, number] => {
+  const low = Math.min(FACES.length - 2, Math.max(0, Math.floor(level)));
+  const mix = (i: 0 | 1 | 2) => Math.min(255, Math.max(0, Math.round(FACES[low]![i] + (FACES[low + 1]![i] - FACES[low]![i]) * (level - low))));
+  return [mix(0), mix(1), mix(2)];
 };
-/** 心情小脸的 svg 内部（48×48）。 */
-export const faceSvg = (code: WakeMood): string => {
-  const mood = MOOD_BY_CODE.get(code)!;
-  return `<circle cx="24" cy="24" r="22" fill="${mood.color}"/><ellipse cx="17" cy="13.5" rx="9" ry="5.5" fill="#fff" opacity=".35"/>${FEATURES[code]}`;
+
+/** 滑杆位置 0（难过）– 4（很好）上的那张脸，画在 80×80 里。 */
+export const faceAt = (level: number) => {
+  const low = Math.min(FACES.length - 2, Math.max(0, Math.floor(level)));
+  const mix = (i: number) => FACES[low]![i]! + (FACES[low + 1]![i]! - FACES[low]![i]!) * (level - low);
+  const rgb = (lift: number) => `rgb(${[0, 1, 2].map((i) => Math.min(255, Math.round(mix(i) + lift))).join(' ')})`;
+  const [eyeRy, eyeRx, mouthY, mouthW, bend, brow] = [mix(3), mix(4), mix(5), mix(6), mix(7), mix(8)];
+  return {
+    light: rgb(48), base: rgb(0), eyeRx, eyeRy, brow,
+    mouth: `M${(40 - mouthW).toFixed(1)} ${mouthY.toFixed(1)}Q40 ${(mouthY + bend).toFixed(1)} ${(40 + mouthW).toFixed(1)} ${mouthY.toFixed(1)}`,
+  };
 };
 
 /** 按 Zepp 的编号排好、去重。 */

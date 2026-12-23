@@ -571,7 +571,6 @@ export default {
       },
       computedRestingNote: (days: number) =>
         `Gemiddelde van de ${days} dagen met gegevens in de laatste 30.`,
-      lead: "Verdeling van je hartslag tijdens trainingen, volgens de gekozen methode en referentiewaarden.",
       setupSummary: "Methode en referentiewaarden",
       weeklyTitle: 'Tijd per zone per week',
       weeklyAria: (model: string) => `Wekelijkse tijd per hartslagzone volgens ${model}`,
@@ -722,16 +721,10 @@ export default {
       title: 'Deze week',
       window: (recentStart: string, recentEnd: string, baseStart: string, baseEnd: string) =>
         `${recentStart} ~ ${recentEnd} · tegenover je eigen ${baseStart} ~ ${baseEnd}`,
-      legendGood: 'Groen = beter voor deze metriek',
-      legendBad: 'Rood = slechter',
-      legendNote:
-        'Alleen vergeleken met je eigen afgelopen 28 dagen, nooit met een populatiebasislijn',
       desktopOnly: 'Het weekrapport open je met de ZeppBridge desktop-app.',
       nothingComparable:
         'Nog geen vergelijkbare gegevens voor deze week; synchroniseer opnieuw.',
       loadFailed: 'Het lokale weekrapport kon niet worden opgebouwd',
-      barThisWeek: 'Deze week',
-      barBaseline: 'Afgelopen 28 dagen',
       nextUp: 'Hierna',
       noBaseline:
         'Onvoldoende eerdere gegevens, toont alleen het huidige cijfer.',
@@ -757,7 +750,6 @@ export default {
         'weekly.workout_count': 'Trainingen',
         'weekly.training_load': 'Trainingsbelasting',
       },
-      legendNeutral: '↑↓ = alleen een verandering, geen oordeel',
     },
     'components/WheelDatePicker': {
       day: 'Dag',
@@ -790,14 +782,11 @@ export default {
     'components/overview/RecentCard': {
       recentAria: 'Recente activiteiten',
       recentTitle: 'Recente activiteiten',
-      recentSub: 'Slaap, hardlopen en krachttraining',
       workoutsLink: 'Trainingen',
       linksAria: 'Naar de slaap- of trainingslijst',
       recentEmpty:
         'Nog niets vastgelegd. Synchroniseer een keer om gegevens te tonen.',
       sleepRecordTitle: 'Slaap',
-      sleepScore: (score: number) => `Slaapscore ${score}`,
-      avgHr: (value: number) => `Gem. hartslag ${value}`,
       timeUnknown: 'Tijd onbekend',
     },
     'components/overview/SleepCard': {
@@ -818,7 +807,6 @@ export default {
       edit: 'Aanpassen',
       emptyCta: 'Zet de 3–4 metrieken vast die jij het belangrijkst vindt',
       emptySub: 'Rusthartslag, HRV, gewicht… meteen zichtbaar bij elke start',
-      today: 'Vandaag',
       yesterday: 'Gisteren',
       measuredOn: (date: string) => `Gemeten op ${date}`,
       tileAria: (label: string, value: string) => `${label} ${value}, details openen`,
@@ -920,40 +908,10 @@ export default {
       sessionTitle: (what: string) => `Hoe gaan mijn recente ${what}-sessies?`,
       liftTitle: (what: string) => `Word ik sterker in ${what}?`,
       sportSub: {
-        bestRide: 'Alle ritten op deze afstand + PR-reeks',
-        bestSwim: 'Alle zwemsessies op deze afstand + PR-reeks',
-        routeRide: 'Alle ritten op deze route',
-        routeHike: 'Alle wandelingen op deze route',
       },
       sub: {
-        plan_tomorrow: 'Herstel en trainingen van de afgelopen 7 dagen',
-        sleep_review: 'Slaap en herstel van de afgelopen nachten',
-        review_workout: 'Deze training + recente vergelijkbare trainingen',
-        race_review: 'De wedstrijd + vier weken training en slaap',
-        distance_best: 'Alle hardloopsessies op deze afstand + de PR-reeks',
-        same_route: 'Alle hardloopsessies op deze route',
-        recovery_nights: 'Afwijkende nachten + trainingen van de dag ervoor',
-        comeback: 'Laatste trainingen vóór de pauze + twee weken herstel',
-        session_review: 'Recente sessies van hetzelfde type + herstel',
-        strength_exercise: 'Recente sessies met deze oefening + persoonlijke records',
       },
       week: {
-        aria: 'Vorige week',
-        cardCount: (range: string, count: number) =>
-          `${range} · ${count === 1 ? '1 kaart' : `${count} kaarten`}`,
-        fewer: (what: string, value: string, percent: string) =>
-          `${what} ${value}, ${percent} minder dan in de vier voorgaande weken`,
-        higher: (what: string, value: string, percent: string) =>
-          `${what} ${value}, ${percent} hoger dan in de vier voorgaande weken`,
-        lower: (what: string, value: string, percent: string) =>
-          `${what} ${value}, ${percent} lager dan in de vier voorgaande weken`,
-        minimize: 'Als kleine capsule naast de titel zetten',
-        more: (what: string, value: string, percent: string) =>
-          `${what} ${value}, ${percent} meer dan in de vier voorgaande weken`,
-        plain: (what: string, value: string) => `${what} ${value}`,
-        restore: 'Vorige week openen',
-        same: (what: string, value: string) =>
-          `${what} ${value}, ongeveer gelijk aan de vier voorgaande weken`,
       },
       swap: 'Wissel enkele kaarten',
       swapDone: 'Klaar met wisselen',
@@ -1872,13 +1830,13 @@ export default {
       score: (n: number) => `Score ${n}`, use: 'Deze gebruiken',
     },
     'components/today/daily/daily': {
-      about: (mg: string) => `ongeveer ${mg} mg`, addMl: (ml: string) => `+${ml} ml`, amount: 'Hoeveelheid', back: 'Terug',
+addMl: (ml: string) => `+${ml} ml`, amount: 'Hoeveelheid', back: 'Terug',
       bedtime: 'Voor het slapengaan', caffeine: 'Cafeïne', cardAria: (name: string, value: string) => value ? `${name}, ${value}` : `${name} vastleggen`,
       content: 'Cafeïne', customName: 'Wat heb je gedronken?', cycle: 'Menstruatie', cycleDayNo: (day: number) => `Dag ${day}`,
       cycleLength: 'Cyclus', cycleLikely: 'kan beginnen', cycleLog: 'Deze dag vastleggen', cycleNeed: (have: number, need: number) => `${have} keer vastgelegd; ${need} zijn nodig om de volgende te schatten`,
       cycleNext: (from: string, to: string) => `De volgende wordt verwacht tussen ${from} en ${to}`, cycleNote: 'Blijft op deze computer en wordt nooit met AI gedeeld.\nDit is alleen een schatting, niet geschikt als anticonceptie of om een zwangerschap vast te stellen.',
       cycleNow: 'Nu', cyclePeriod: 'Duur', cycleRuler: 'Sleep om elke dag te bekijken', cycleUnlog: 'Deze dag wissen', cycleUnsure: 'De intervallen verschillen te veel om al een schatting te maken',
-      dayCount: (withIt: number, without: number) => `${withIt} dagen wel, ${without} dagen niet`, dayTotal: 'Totaal vandaag', days: (count: number) => plural(count, { one: `${count} dag`, other: `${count} dagen` }),
+dayTotal: 'Totaal vandaag', days: (count: number) => plural(count, { one: `${count} dag`, other: `${count} dagen` }),
       devFalseAlarms: (count: number) => `Deze maand zei je ${count} keer dat het goed ging`, devFine: 'Het gaat goed', devLearning: 'Je gebruikelijke patroon wordt nog bepaald',
       devLearningHint: (have: number, need: number) => `${have} van de ${need} nachten tot nu toe`, devMarked: 'Vannacht weken meerdere signalen af van normaal', devMaybe: (list: string) => `Mogelijk houdt dit verband met: ${list}`,
       devNotMedical: 'Alleen vergeleken met je eigen patroon. Dit is geen diagnose.', devReasons: { alcohol: 'alcohol', late_meal: 'laat gegeten', late_night: 'laat naar bed', training_load: 'zware training', travel: 'op reis' },
@@ -1887,16 +1845,16 @@ export default {
       drinkAt: 'Tijdstip', drinks: { americano: 'Americano', cola: 'Cola', custom: 'Anders', energy: 'Energiedrank', espresso: 'Espresso', latte: 'Latte', milk_tea: 'Melkthee', tea: 'Thee', water: 'Water' },
       effort: 'Inspanning', effortNeed: (have: number, need: number) => `${have} trainingsdagen in de afgelopen 90 dagen; ${need} zijn nodig om te vergelijken`, effortScale: 'Vergeleken met je eigen afgelopen 90 dagen; 100% staat voor je zwaarste dagen',
       food: 'Eten', fromOthers: (liters: string) => `waarvan ${liters} l uit koffie, thee en andere dranken`, goal: 'Doel', halfLife: 'Halfwaardetijd', home: 'Dagboek van vandaag', hour: 'Uur', hours: (value: string) => `${value} uur`, howWasIt: 'Hoe voel je je vandaag?',
-      lateCaffeine: 'Cafeïne na 14.00 uur', left: (time: string) => `Naar verwachting nog aanwezig bij bedtijd om ${time}`, leftThen: (time: string) => `Om ${time} nog aanwezig`, less: 'Minder', links: 'Verbanden bekijken', linksEmpty: 'Nog niets om te vergelijken', linksEmptyHint: 'Leg een paar dagen cafeïne, water of bedtijdlabels vast om hier resultaten te zien.', linksIntro: 'Dagen waarop dit voorkwam min dagen waarop dit niet voorkwam.\nSamen voorkomen betekent niet dat het ene het andere veroorzaakt.', linksTitle: 'Wat je vastlegt en de volgende dag', listJoin: ', ', minute: 'Minuut', month: 'Maand', moods: ['Verschrikkelijk', 'Niet best', 'Gaat wel', 'Goed', 'Heel goed'], more: 'Meer', needBase: 'Gebruikelijk', needDays: (count: number) => `Minstens ${count} dagen aan beide kanten nodig`, needDebt: 'Slaaptekort deze week', needLoad: 'Vandaag zwaar getraind', needRough: 'Ruwe schatting', needTitle: 'Benodigde slaap vannacht', nextMonth: 'Volgende maand', noDifference: 'Geen duidelijk verschil', notePlaceholder: 'Een zin over vandaag…', outcomes: { readiness: 'Herstel', sleep_hrv: 'HRV tijdens slaap', sleep_rhr: 'Rusthartslag tijdens slaap', sleep_score: 'Slaapscore' }, prevMonth: 'Vorige maand', range: (low: string, high: string) => `bereik ${low} tot ${high}`, remove: (name: string) => `${name} verwijderen`, rest: 'Herstellen', save: 'Opslaan', saved: 'Opgeslagen', scrub: 'Bekijk hoeveel er op elk tijdstip nog aanwezig is', sick: 'Ziek', span: 'Periode', state: 'Hoe het met je gaat', stateSince: (date: string) => `Sinds ${date}`, strength: 'Kracht', tagCount: (count: number) => plural(count, { one: `${count} label`, other: `${count} labels` }), today: 'Vandaag', usual: 'Zoals gewoonlijk', water: 'Water', week: 'Week',
+      lateCaffeine: 'Cafeïne na 14.00 uur', left: (time: string) => `Naar verwachting nog aanwezig bij bedtijd om ${time}`, leftThen: (time: string) => `Om ${time} nog aanwezig`, less: 'Minder', links: 'Verbanden bekijken', linksEmpty: 'Nog niets om te vergelijken', linksEmptyHint: 'Leg een paar dagen cafeïne, water of bedtijdlabels vast om hier resultaten te zien.',listJoin: ', ', minute: 'Minuut',moods: ['Verschrikkelijk', 'Niet best', 'Gaat wel', 'Goed', 'Heel goed'], more: 'Meer', needBase: 'Gebruikelijk',needDebt: 'Slaaptekort deze week', needLoad: 'Vandaag zwaar getraind', needRough: 'Ruwe schatting', needTitle: 'Benodigde slaap vannacht', nextMonth: 'Volgende maand', noDifference: 'Geen duidelijk verschil', notePlaceholder: 'Een zin over vandaag…', outcomes: { readiness: 'Herstel', sleep_hrv: 'HRV tijdens slaap', sleep_rhr: 'Rusthartslag tijdens slaap', sleep_score: 'Slaapscore' }, prevMonth: 'Vorige maand',remove: (name: string) => `${name} verwijderen`, rest: 'Herstellen', save: 'Opslaan',scrub: 'Bekijk hoeveel er op elk tijdstip nog aanwezig is', sick: 'Ziek', span: 'Periode', state: 'Hoe het met je gaat', stateSince: (date: string) => `Sinds ${date}`, strength: 'Kracht', tagCount: (count: number) => plural(count, { one: `${count} label`, other: `${count} labels` }), today: 'Vandaag', usual: 'Zoals gewoonlijk', water: 'Water', week: 'Week',
     },
     'components/today/food/meal': {
       addDish: 'Nog iets toevoegen', addMore: 'Nog een maaltijd vastleggen', ate: (percent: string) => `${percent} gegeten`, back: 'Terug', badReply: 'Geen voedingswaarden herkend. Kopieer het volledige antwoord van de AI.', barcode: 'Barcodenummer',
       categories: { breakfast: 'Ontbijt', burger: 'Hamburger', dessert: 'Dessert', dumplings: 'Dumplings', fruit: 'Fruit', noodles: 'Noedels', pizza: 'Pizza', protein: 'Vlees en eieren', 'rice-bowl': 'Rijstgerecht', salad: 'Salade', snack: 'Tussendoortje', soup: 'Soep' },
-      category: 'Afbeelding wijzigen', changePhoto: 'Wijzigen', checkResult: 'Resultaat geplakt · controleer de portie', confirmRemove: 'Verwijderen bevestigen', copied: 'Gekopieerd. Plak het nu in je AI-chat.', copiedNoImage: 'Alleen de tekst is gekopieerd. Stuur de afbeelding zelf naar de AI.', cropArea: 'Te behouden deel', dayEmpty: 'Op deze dag is nog niets vastgelegd', dayIntake: 'Gegeten op die dag', dayTitle: 'Gegeten op deze dag', edit: 'Bewerken', editTitle: 'Maaltijd bewerken', eaten: 'Gegeten', favorite: 'Bewaren bij favorieten', favorites: 'Favorieten', fewer: 'Eén portie minder', fromHere: 'Hier vastgelegd', fromPhoto: 'Uit foto lezen', fromZepp: 'Van Zepp', grams: (name: string) => `Gram ${name}`, hide: 'Niet meetellen', hidden: 'Niet opgenomen in totaal', ingredientNone: 'Niet gevonden. Voer de voedingswaarden zelf in.', ingredientSearch: 'Ingrediënt zoeken', ingredients: 'Op basis van ingrediënten', localOnly: 'Blijft op deze computer', lookup: 'Opzoeken', lookupNote: 'Alleen online op het moment dat je op Opzoeken klikt; alleen de barcode wordt naar Open Food Facts gestuurd', lookingUp: 'Opzoeken…', lowConfidence: 'De AI twijfelt. Controleer dit goed.', mealLabel: 'Maaltijd', meals: { breakfast: 'Ontbijt', dinner: 'Avondeten', lunch: 'Lunch', snack: 'Tussendoortje' }, more: 'Meer', name: 'Naam', namePlaceholder: 'Wat heb je gegeten?', noBarcode: 'Geen barcode op de foto gevonden. Probeer een foto van dichterbij of voer de cijfers in.', noKcal: 'Geen energiewaarde', noQuick: 'Eerder vastgelegde gerechten verschijnen hier', oneServing: 'Eén portie', pasteReview: 'Controleresultaat plakken', photo: 'Schermafbeelding of foto', photoHint: 'Klik om te kiezen of plak met Ctrl+V', photoOptional: 'Geen afbeelding? Stuur die zelf naar de AI.', portion: 'Portiegrootte', privacy: 'Bezorgschermafbeeldingen kunnen je adres en telefoonnummer tonen. Snijd die gegevens eerst weg.', productSource: 'Open Food Facts', recent: 'Recent gegeten', remove: 'Verwijderen', removeDish: (name: string) => `${name || 'Dit gerecht'} verwijderen`, removeIngredient: (name: string) => `${name} verwijderen`, removePhoto: 'Afbeelding verwijderen', restore: 'Weer meetellen', review: 'Met AI controleren', reviewed: 'Door AI gecontroleerd. Kijk het na en sla dan op.', save: { breakfast: 'Ontbijt opslaan', dinner: 'Avondeten opslaan', lunch: 'Lunch opslaan', snack: 'Tussendoortje opslaan' }, saveEdit: 'Wijzigingen opslaan', saved: 'Opgeslagen', servingCount: (count: string) => `${count} ${count === '1' ? 'portie' : 'porties'}`, servings: 'Porties', sources: { ai_estimate: 'AI-schatting', ai_reviewed: 'Aangepast na AI-controle', database: 'Openbare gegevens', merchant: 'Op de verpakking', portioned: 'Naar gegeten hoeveelheid', user: 'Bewerkt' }, startOver: 'Opnieuw beginnen', stepCopy: 'Kopiëren voor AI', stepCopyHint: 'Plak dit in de AI-chat die je gebruikt', stepPaste: 'Antwoord van AI plakken', stepPasteHint: 'Kopieer daar eerst het volledige antwoord', tabs: { ai: 'AI vragen', barcode: 'Barcode', manual: 'Handmatig', quick: 'Favorieten' }, time: 'Tijd', title: 'Maaltijd vastleggen', todayIntake: 'Vandaag gegeten', todayTitle: 'Vandaag gegeten', total: 'Totaal', typed: 'Zelf ingevoerd', typeInstead: 'Zelf invoeren', undo: 'Ongedaan maken', undone: 'Ongedaan gemaakt', unfavorite: 'Uit favorieten verwijderen', unnamed: 'Naamloos', usePhoto: 'Dit deel gebruiken', when: 'Datum', whole: (kcal: string) => `Hele portie: ${kcal} kcal`, wholePack: 'Hele verpakking',
+      category: 'Afbeelding wijzigen', changePhoto: 'Wijzigen', checkResult: 'Resultaat geplakt · controleer de portie', confirmRemove: 'Verwijderen bevestigen', copied: 'Gekopieerd. Plak het nu in je AI-chat.', copiedNoImage: 'Alleen de tekst is gekopieerd. Stuur de afbeelding zelf naar de AI.', cropArea: 'Te behouden deel', dayEmpty: 'Op deze dag is nog niets vastgelegd', dayIntake: 'Gegeten op die dag', dayTitle: 'Gegeten op deze dag', edit: 'Bewerken', editTitle: 'Maaltijd bewerken', eaten: 'Gegeten', favorite: 'Bewaren bij favorieten', favorites: 'Favorieten', fewer: 'Eén portie minder', fromHere: 'Hier vastgelegd',fromZepp: 'Van Zepp', grams: (name: string) => `Gram ${name}`, hide: 'Niet meetellen', hidden: 'Niet opgenomen in totaal', ingredientNone: 'Niet gevonden. Voer de voedingswaarden zelf in.', ingredientSearch: 'Ingrediënt zoeken', ingredients: 'Op basis van ingrediënten', localOnly: 'Blijft op deze computer', lookup: 'Opzoeken', lookupNote: 'Alleen online op het moment dat je op Opzoeken klikt; alleen de barcode wordt naar Open Food Facts gestuurd', lookingUp: 'Opzoeken…', lowConfidence: 'De AI twijfelt. Controleer dit goed.', mealLabel: 'Maaltijd', meals: { breakfast: 'Ontbijt', dinner: 'Avondeten', lunch: 'Lunch', snack: 'Tussendoortje' }, more: 'Meer', name: 'Naam', namePlaceholder: 'Wat heb je gegeten?', noBarcode: 'Geen barcode op de foto gevonden. Probeer een foto van dichterbij of voer de cijfers in.', noKcal: 'Geen energiewaarde', noQuick: 'Eerder vastgelegde gerechten verschijnen hier', oneServing: 'Eén portie', pasteReview: 'Controleresultaat plakken', photo: 'Schermafbeelding of foto', photoHint: 'Klik om te kiezen of plak met Ctrl+V',portion: 'Portiegrootte', privacy: 'Bezorgschermafbeeldingen kunnen je adres en telefoonnummer tonen. Snijd die gegevens eerst weg.', productSource: 'Open Food Facts', recent: 'Recent gegeten', remove: 'Verwijderen', removeDish: (name: string) => `${name || 'Dit gerecht'} verwijderen`, removeIngredient: (name: string) => `${name} verwijderen`, removePhoto: 'Afbeelding verwijderen', restore: 'Weer meetellen', review: 'Met AI controleren', reviewed: 'Door AI gecontroleerd. Kijk het na en sla dan op.', save: { breakfast: 'Ontbijt opslaan', dinner: 'Avondeten opslaan', lunch: 'Lunch opslaan', snack: 'Tussendoortje opslaan' }, saveEdit: 'Wijzigingen opslaan', saved: 'Opgeslagen', servingCount: (count: string) => `${count} ${count === '1' ? 'portie' : 'porties'}`, servings: 'Porties', sources: { ai_estimate: 'AI-schatting', ai_reviewed: 'Aangepast na AI-controle', database: 'Openbare gegevens', merchant: 'Op de verpakking', portioned: 'Naar gegeten hoeveelheid', user: 'Bewerkt' }, startOver: 'Opnieuw beginnen',stepPaste: 'Antwoord van AI plakken',tabs: { ai: 'AI vragen', barcode: 'Barcode', manual: 'Handmatig', quick: 'Favorieten' }, time: 'Tijd', title: 'Maaltijd vastleggen', todayIntake: 'Vandaag gegeten', todayTitle: 'Vandaag gegeten', total: 'Totaal', typed: 'Zelf ingevoerd', typeInstead: 'Zelf invoeren', undo: 'Ongedaan maken', undone: 'Ongedaan gemaakt', unfavorite: 'Uit favorieten verwijderen', unnamed: 'Naamloos', usePhoto: 'Dit deel gebruiken', when: 'Datum', whole: (kcal: string) => `Hele portie: ${kcal} kcal`, wholePack: 'Hele verpakking',
       nutrients: { fiber_g: 'Vezels', intake_calories: 'Energie', intake_carbs_g: 'Koolhydraten', intake_fat_g: 'Vet', intake_protein_g: 'Eiwitten' },
     },
     'components/today/strength/strengthLog': {
-      add: 'Oefening toevoegen', all: (muscle: string) => `Alle oefeningen voor ${muscle} bekijken`, area: 'Spiergroepen', back: 'Terug', bodyweight: 'Eigen lichaamsgewicht', byReps: 'Herhalingen registreren', byTime: 'Tijd registreren', cancel: 'Annuleren', choose: (muscle: string) => `Kies een oefening voor ${muscle}`, clear: 'Selectie wissen', create: (name: string) => `‘${name}’ aanmaken`, done: 'Set afronden', edit: 'Bewerken', equipment: { band: 'Weerstandsband', barbell: 'Halterstang', bodyweight: 'Lichaamsgewicht', cable: 'Kabel', dumbbell: 'Halter', kettlebell: 'Kettlebell', machine: 'Toestel', rings: 'Turnringen', smith: 'Smith-machine' }, everything: 'Alle oefeningen', exercises: (n: number) => plural(n, { one: `${n} oefening`, other: `${n} oefeningen` }), failed: 'Opslaan mislukt. Probeer het opnieuw.', finish: 'Training beëindigen', fromEmpty: 'Eerste oefening toevoegen', imported: 'Geïmporteerd', lastTime: 'Vorige keer', loadFailed: 'De oefeningenlijst kon niet worden geladen', logged: 'Vandaag vastgelegd', minutes: 'Duur (minuten)', more: (muscle: string) => `Nog een oefening voor ${muscle}`, noMatch: 'Geen oefening met die naam', noWeight: 'Geen gewicht registreren', onImport: 'Samenvoegen met geïmporteerde training', onWatch: 'Samenvoegen met horlogetraining', pickMuscle: 'Tik op een spiergroep om oefeningen te vinden', primary: 'Primair', recent: 'Recent', remove: 'Verwijderen', removeExercise: 'Oefening verwijderen', removeSet: 'Set verwijderen', reps: 'Herhalingen', retry: 'Opnieuw proberen', review: 'Tijd controleren', sameAs: 'Tijd van bestaande registratie gebruiken', save: 'Opslaan', saveChanges: 'Wijzigingen opslaan', saveLog: 'Training opslaan', saveSet: 'Set bijwerken', saveTemplate: 'Als sjabloon opslaan', search: 'Oefeningen zoeken', seconds: 'Seconden', secs: (n: number) => `${n} sec`, secondary: 'Secundair', setNo: (n: number) => `Set ${n}`, setNoOf: (n: number, total: number) => `Set ${n} van ${total}`, sets: (n: number) => plural(n, { one: `${n} set`, other: `${n} sets` }), setsOf: (done: number, total: number) => `${done} / ${total} sets`, start: 'Start', templateName: 'Naam van sjabloon', templateSaved: 'Sjabloon opgeslagen', templates: 'Sjablonen', title: 'Krachttraining', trained: (muscle: string) => `${muscle} getraind in deze sessie`, until: (time: string) => `Eindigt om ${time}`, updateTemplate: 'Sjabloon bijwerken', volume: 'Totaalgewicht', watch: 'Horloge', weight: 'Gewicht', when: 'Tijdstip van training', whichMuscle: 'Welke spiergroep traint dit?', willMerge: 'Wordt aan deze registratie toegevoegd; de training telt maar één keer mee',
+      add: 'Oefening toevoegen',area: 'Spiergroepen', back: 'Terug', bodyweight: 'Eigen lichaamsgewicht', byReps: 'Herhalingen registreren', byTime: 'Tijd registreren',clear: 'Selectie wissen', create: (name: string) => `‘${name}’ aanmaken`, done: 'Set afronden', edit: 'Bewerken', equipment: { band: 'Weerstandsband', barbell: 'Halterstang', bodyweight: 'Lichaamsgewicht', cable: 'Kabel', dumbbell: 'Halter', kettlebell: 'Kettlebell', machine: 'Toestel', rings: 'Turnringen', smith: 'Smith-machine' }, everything: 'Alle oefeningen', exercises: (n: number) => plural(n, { one: `${n} oefening`, other: `${n} oefeningen` }), failed: 'Opslaan mislukt. Probeer het opnieuw.', finish: 'Training beëindigen',imported: 'Geïmporteerd', lastTime: 'Vorige keer', loadFailed: 'De oefeningenlijst kon niet worden geladen', logged: 'Vandaag vastgelegd', minutes: 'Duur (minuten)',noMatch: 'Geen oefening met die naam', noWeight: 'Geen gewicht registreren', onImport: 'Samenvoegen met geïmporteerde training', onWatch: 'Samenvoegen met horlogetraining', pickMuscle: 'Tik op een spiergroep om oefeningen te vinden', primary: 'Primair', recent: 'Recent', remove: 'Verwijderen', removeExercise: 'Oefening verwijderen', removeSet: 'Set verwijderen', reps: 'Herhalingen', retry: 'Opnieuw proberen', review: 'Tijd controleren', sameAs: 'Tijd van bestaande registratie gebruiken', save: 'Opslaan', saveChanges: 'Wijzigingen opslaan', saveLog: 'Training opslaan', saveSet: 'Set bijwerken', saveTemplate: 'Als sjabloon opslaan', search: 'Oefeningen zoeken', seconds: 'Seconden', secs: (n: number) => `${n} sec`, secondary: 'Secundair', setNo: (n: number) => `Set ${n}`, setNoOf: (n: number, total: number) => `Set ${n} van ${total}`, sets: (n: number) => plural(n, { one: `${n} set`, other: `${n} sets` }), setsOf: (done: number, total: number) => `${done} / ${total} sets`, start: 'Start', templateName: 'Naam van sjabloon', templateSaved: 'Sjabloon opgeslagen', templates: 'Sjablonen', title: 'Krachttraining',until: (time: string) => `Eindigt om ${time}`, updateTemplate: 'Sjabloon bijwerken', volume: 'Totaalgewicht', watch: 'Horloge', weight: 'Gewicht', when: 'Tijdstip van training', whichMuscle: 'Welke spiergroep traint dit?', willMerge: 'Wordt aan deze registratie toegevoegd; de training telt maar één keer mee',
     },
     'components/transfer/transfer': {
       ask: 'Wat wil je op deze computer doen?',
@@ -2377,8 +2335,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
     'views/BodyStatus': {
       vitalsGroupTitle: 'Herstel en vitale waarden',
       title: 'Lichaamsstatus',
-      intro:
-        'Lokale trends voor gereedheid, stress, bloedzuurstof, HRV, ademhalingsfrequentie, rusthartslag, lichaamssamenstelling en voeding. Volledig berekend uit gesynchroniseerde gegevens.',
       desktopOnly:
         'Deze browserpreview leest geen accountgegevens — open de desktop-app.',
       loadFailed: 'Lichaamsstatus nu niet beschikbaar',
@@ -2390,7 +2346,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       stressLabel: 'Stress',
       curveCardAria: 'Stress over 24 uur',
       curveTitle: 'Afgelopen 24 uur stress',
-      curveSub: 'Het horloge meet elke vijf minuten; individuele metingen in tijdvolgorde',
       curveChartAria: 'Stress over de afgelopen 24 uur',
       curveNoSamples:
         'Geen stressmetingen in de afgelopen 24 uur — geen curve. Zo ziet het eruit als het horloge niet werd gedragen of de heledag-stressmeting uitstaat.',
@@ -2441,11 +2396,8 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       unitKcal: 'kcal',
       unitGram: 'g',
       macroTitle: 'Voedingsbalans',
-      macroSub:
-        'Aandeel calorieën dat elke macronutriënt over deze periode bijdroeg',
       macroNote:
         'Aandelen afgeleid uit dagelijkse grammen met 4/9/4 kcal per gram (eiwit / vet / koolhydraten); geen cloudgetallen, dus een punt of twee verschil met de Zepp-app kan. Ontbreekt één van de drie, dan geen grafiek.',
-      gramsPerDay: (grams: number) => `${grams} g per dag gemiddeld`,
     },
     'views/DeviceDetail': {
       heroEyebrow: 'Apparaat',
@@ -2666,7 +2618,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       window24h: '24 u',
       window48h: '48 u',
       window7d: '7 d',
-      daySub: 'Individuele metingen, in tijdvolgorde',
       statLatest: 'Laatste',
       statAverage: 'Gem.',
       statLowest: 'Min',
@@ -2694,7 +2645,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         `${date}<br/>Piek <b>${max}</b> bpm<br/>Gemiddelde ${avg} bpm<br/>${samples} metingen`,
       dailyRangeTooltip: (date: string, max: number, avg: number, min: number, samples: number) =>
         `${date}<br/>Piek <b>${max}</b> bpm<br/>Gemiddelde ${avg} bpm<br/>Minimum <b>${min}</b> bpm<br/>${plural(samples, { one: `${samples} meting`, other: `${samples} metingen` })}`,
-      dailyMaxNote: '' as string,
     },
     'views/Overview': {
       overviewTitle: 'Overzicht',
@@ -2732,7 +2682,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       entrySparse: 'Afgelopen 90 dagen',
       focusLabel: 'Mijn focus',
           sideAria: "Welke kolom tonen",
-      askAria: "Wachten op je antwoord",
       dataAria: "Gegevens van vandaag",
       dataSleep: "Slaap",
       dataHeart: "Hartslag",
@@ -2840,8 +2789,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
         '7-daagse en 28-daagse trainingsbelasting met de acuut-chronisch-ratio',
       balanceEmpty:
         'Nog te weinig gegevens om de belastingbalans te tonen.',
-      acute7d: '7-daagse belasting',
-      chronicWeekly: '28-daags weekgem.',
       acuteChronic: 'Acuut:chronisch',
       ratioMissing: (days: number) =>
         `— (slechts ${days} dagen gegevens in het 28-daagse venster)`,
@@ -3899,27 +3846,16 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
     },
     'components/cards/cards': {
       pick: 'Dagen kiezen', pickTitle: (label: string) => `Dagen kiezen voor AI · ${label}`,
-      pickSubtitle: 'Dagen kiezen voor AI', aroundDay: (date: string) => `Rond ${date}`,
-      pickedHere: (count: number) => `${count} ${count === 1 ? 'dag' : 'dagen'} gekozen`,
-      tipDays: 'Tik op een kaart om hem om te draaien en tik op het vinkje om hem in de box te stoppen. Je kunt hem ook rechtstreeks in de box slepen, of op een andere stapelen en vasthouden om alles toe te voegen. Tik op lege ruimte om op te ruimen.',
-      hintGroups: 'Tik op een stapel om die uit te spreiden; houd ingedrukt om de hele stapel in de box te leggen; tik op een lege plek om terug te gaan.',
-      keyboardTip: 'Spatie draait een kaart om; druk nogmaals op Spatie om die in de box te leggen. Enter spreidt een stapel; Shift+Enter legt de hele groep erin; Esc gaat terug.',
-      inBox: 'In de box', putBack: 'Terugleggen', confirmAria: (date: string) => `${date}, druk nogmaals om in de box te leggen`,
-      boxedAria: (date: string) => `${date} ligt in de box; druk om die terug te halen`,
-      boxEmptyLabel: 'Verzamelbox · leeg',
-      boxDropHere: 'Laat los om toe te voegen',
+aroundDay: (date: string) => `Rond ${date}`,
       close: 'Kaarten opruimen', back: 'Eén niveau terug', range7: '7 dagen', range30: '1 maand', range180: '6 maanden', rangeAria: 'Kaartbereik',
       range365: '1 jaar', rangeAll: 'Alles', quarter: (q: number) => `K${q}`, yearTop: 'Hele jaar',
       notBackfilled: 'Nog niet opgehaald', cloudEmpty: 'Niets in de cloud',
-      span: 'Reeks', spanAria: 'Reeks kaarten kiezen: tik op de eerste en daarna op de laatste', spanFrom: 'Tik nu op de laatste kaart',
-      picked: 'Voor AI', noRecord: 'Geen registratie', recorded: 'Geregistreerd',
+noRecord: 'Geen registratie', recorded: 'Geregistreerd',
       noWorkouts: 'Geen trainingen in deze periode',
       recentWorkouts: 'Afgelopen week',
       recordedOf: (recorded: number, total: number) => `${recorded} van ${total} dagen geregistreerd`,
       workoutCount: (count: number) => plural(count, { one: `${count} training`, other: `${count} trainingen` }),
       average: (value: string) => `gem. ${value}`, pickedOf: (picked: number, total: number) => `${picked}/${total} gekozen`,
-      holdToPick: 'Houd ingedrukt om de hele stapel in de box te leggen', holdToUnpick: 'Houd ingedrukt om de hele stapel eruit te halen',
-      holdPile: 'Ingedrukt houden',
       weekRange: (start: string, end: string) => `${start}–${end}`,
       dayAria: (date: string, value: string, picked: boolean) => `${date}, ${value}${picked ? ', gekozen' : ''}`,
       groupAria: (label: string, summary: string) => `${label}, ${summary}`, boxTitle: 'Verzamelbox',
@@ -3966,10 +3902,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       comfortMild: 'Gematigd',
       comfortHumidHot: 'Warm/vochtig',
       comfortUnknown: 'Geen weergegevens',
-      tipPace: 'Tempo',
-      tipHr: 'Gem. hartslag',
-      tipWeather: 'Temperatuur',
-      tipDew: (val: string) => `Dauwpunt ${val}`,
       acwrSweetZone: 'Stabiel 0,8–1,3',
       acwrHighLine: '1,5: opletten',
       acwrTierLow: 'Licht',
@@ -4026,8 +3958,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       snooze: 'Deze week niet vragen',
       dismiss: 'Vandaag overslaan',
       beforeBed: 'Voor het slapengaan',
-      more: (count: number) => `Meer +${count}`,
-      less: 'Minder',
       save: 'Opslaan',
       edit: 'Bewerken',
       lastNight: 'Afgelopen nacht',
@@ -4086,7 +4016,6 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       bench: 'Reserve',
       benchEmpty: 'Geen reservekaarten meer',
       handEmpty: 'Alle kaarten zijn eruit. Wissel er een in vanuit de reserve.',
-      cardCount: (count: number) => plural(count, { one: `${count} kaart`, other: `${count} kaarten` }),
       drawOutAria: (label: string) => `${label}. Tik om naar de reserve te verplaatsen`,
       swapInAria: (label: string) => `${label}. Tik om die in deze hand te wisselen`,
       question: {
@@ -4706,11 +4635,6 @@ Regels:
       areaTraining: 'Training',
     },
     'lib/trainingLoadTier': {
-      low: 'laag',
-      medium: 'gemiddeld',
-      high: 'hoog',
-      veryHigh: 'zeer hoog',
-      reference: (band: string) => `${band} (referentie)`,
       aboveOptimal: 'Boven de optimale zone',
       belowOptimal: 'Onder de optimale zone',
       optimal: 'Optimale zone',
@@ -4819,7 +4743,6 @@ Regels:
       lactate_thresholdChart: 'Twee lijnen: hartslag en tempo (de tempo-as is omgekeerd zodat sneller omhoog wijst); wordt alleen bijgewerkt na een langere zware hardloopsessie.',
       lactate_thresholdHow: 'Geschat door het horloge na zware hardloopsessies, gesynchroniseerd via geavanceerde gegevens — de officiële API heeft geen lactaatdrempel.',
       training_balanceWhat: 'Trainingsbelastingsbalans: de belasting van de afgelopen 7 dagen vergeleken met het weekgemiddelde over 28 dagen — de acute-tot-chronische verhouding.',
-      training_balanceChart: 'Drie lijnen: belasting over 7 dagen, weekgemiddelde over 28 dagen en de verhouding; waar een lijn onderbreekt, was dat venster onvolledig — niet berekend, geen 0.',
       training_balanceHow: 'Hier berekend uit de belasting van elke training, opgeteld op de lokale startdatum (niet de voortschrijdende 7-daagse belasting van Zepp, anders telt elke training dubbel); acuut:chronisch = som over 7 dagen ÷ (som over 28 dagen ÷ 4). Een dag is alleen volledig als de trainingslijst helemaal via geavanceerde gegevens is gesynchroniseerd en elke training een geldige belasting heeft; alleen bevestigde dagen zonder training tellen als 0, en onvolledige vensters van 7 of 28 dagen blijven leeg. Trainingen van de officiële API hebben geen belasting, dus dagen die alleen via de officiële API zijn gesynchroniseerd tellen niet mee.',
       aerobic_efficiencyWhat: 'Aerobe efficiëntie (EF): afgelegde meters per hartslag (snelheid ÷ gemiddelde hartslag, in m/slag); geeft aan hoe efficiënt je hart een bepaald tempo ondersteunt. Hogere waarden wijzen op een betere aerobe conditie.',
       aerobic_efficiencyChart: 'Elke stip is een gemeten hardloopsessie van 20+ minuten, ingekleurd naar de gemeten warmtebeleving (koel, gematigd, warm/vochtig); de grijze lijn is de voortschrijdende mediaan over 28 dagen. Lagere waarden bij warmte en vochtigheid zijn normaal — vergelijk stippen met dezelfde kleur om echte vooruitgang te zien. Klik op een stip om die hardloopsessie te openen.',
@@ -5505,7 +5428,6 @@ Regels:
         sleepNote: (nights: number) => (nights === 1 ? 'over 1 nacht' : `over ${nights} nachten`),
       },
       fileStem: (year: number) => `ZeppBridge Jaarringen ${year}`,
-      ready: (year: number) => `Je jaarring voor ${year} is aangegroeid`,
     },
     'components/ai/hub/promptLibrary': {
       all: 'Alles',
@@ -5526,17 +5448,12 @@ Regels:
     'components/body/weighIn': {
       notNumber: (names: string) => `Deze waarden zijn geen getallen. Pas ze aan voordat je opslaat: ${names}`,
       title: 'Wegingen',
-      localOnly: 'Alleen lokaal',
       add: 'Noteren',
       day: 'Datum',
       when: 'Tijdstip',
       more: 'Meer',
-      save: 'Opslaan',
-      cancel: 'Annuleren',
-      manual: 'Handmatig',
       remove: 'Verwijderen',
       restore: 'Herstellen',
-      removed: 'Verwijderd',
       protein: 'Eiwitpercentage',
       failed: 'Opslaan mislukt. Probeer het opnieuw.',
       empty: 'Nog geen wegingen',

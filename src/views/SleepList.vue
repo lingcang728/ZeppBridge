@@ -341,7 +341,7 @@ useSectionTour('sleep');
 /* 左边是分期环和时长，右边那根细线占这一行的大半。
    行不在屏幕上就不排版不画：几百晚的列表，滚动和退出页面的形变都少画一大片。 */
 .sleep-records { --record-main: minmax(0, 1fr); --record-aside: minmax(120px, 1.6fr); }
-.sleep-records > :deep(.record-row) { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.sleep-records > :deep(.record-row) { content-visibility: auto; contain-intrinsic-size: auto 52px; }
 .night-ring { width: 46px; height: 46px; }
 /* 小格：时长不折行（「7 小时 44 分」拆成两行就读不出来了），放不下就缩一号字；中间一枚分期环、圈中评分。 */
 .tile-reading { overflow: hidden; color: var(--ink); font-size: clamp(var(--fs-xs), 11cqi, var(--fs-lg, 1.15rem)); font-weight: 700; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }

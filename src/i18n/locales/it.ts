@@ -351,7 +351,6 @@ export default {
     weeklyTitle: 'Tempo settimanale per zona',
     weeklyAria: (model: string) => `Tempo settimanale in ogni zona, ${model}`,
     weekOf: (date: string) => `Settimana del ${date}`,
-    lead: 'Distribuzione della frequenza cardiaca durante gli allenamenti, in base al metodo e ai valori di riferimento scelti.',
     setupSummary: 'Metodo e valori di riferimento',
   },
 
@@ -727,11 +726,6 @@ export default {
     title: 'Questa settimana',
     window: (recentStart: string, recentEnd: string, baseStart: string, baseEnd: string) =>
       `${recentStart} ~ ${recentEnd} · rispetto alla tua cronologia dal ${baseStart} ~ ${baseEnd}`,
-    legendGood: 'Verde = miglioramento per questa metrica',
-    legendBad: 'Rosso = peggioramento',
-    legendNote: 'Confrontato esclusivamente con i tuoi 28 giorni precedenti, mai con medie di popolazione',
-    barThisWeek: 'Questa settimana',
-    barBaseline: '28 gg prec.',
     nextUp: 'Da monitorare',
     metric: {
       'weekly.resting_hr': 'FC a riposo',
@@ -757,7 +751,6 @@ export default {
     notProvided: 'Non registrato',
     loadFailed: 'Impossibile generare il report settimanale locale',
     desktopOnly: 'Il report settimanale è disponibile nell’applicazione desktop ZeppBridge.',
-    legendNeutral: '↑↓ = semplice variazione, senza giudizio di merito',
   },
 
   'components/WheelDatePicker': {
@@ -1194,18 +1187,7 @@ export default {
     recentWorkouts: 'Ultimi 7 giorni',
     pick: 'Scegli giorni',
     pickTitle: (label: string) => `Scegli giorni da trasmettere all’IA · ${label}`,
-    pickSubtitle: 'Scegli giorni da trasmettere all’IA',
     aroundDay: (date: string) => `Intorno al ${date}`,
-    pickedHere: (count: number) => plural(count, { one: '1 giorno selezionato', other: `${count} giorni selezionati` }),
-    tipDays: 'Tocca una carta per girarla, poi tocca il segno di spunta per metterla nella scatola. Puoi anche trascinarla direttamente nella scatola, oppure sovrapporla a un’altra per creare una pila e tenerla premuta per raccogliere tutto. Tocca uno spazio vuoto per riporre le carte.',
-    hintGroups: 'Tocca una pila per aprirla; tieni premuto per mettere l’intera pila nella scatola; tocca uno spazio vuoto per tornare indietro.',
-    keyboardTip: 'Spazio gira la carta; premi di nuovo Spazio per metterla nella scatola. Invio apre una pila; Maiusc+Invio ripone l’intero gruppo; Esc torna indietro.',
-    inBox: 'Nella scatola',
-    putBack: 'Rimetti a posto',
-    confirmAria: (date: string) => `${date}, premi di nuovo per mettere nella scatola`,
-    boxedAria: (date: string) => `${date} è nella scatola; premi per riprenderla`,
-    boxEmptyLabel: 'Scatola di raccolta · vuota',
-    boxDropHere: 'Rilascia qui',
     close: 'Riponi le carte',
     back: 'Torna al livello precedente',
     range7: '7 giorni',
@@ -1217,20 +1199,13 @@ export default {
     yearTop: 'Anno',
     notBackfilled: 'Non recuperato',
     cloudEmpty: 'Assente nel cloud',
-    span: 'Intervallo',
-    spanAria: 'Selezione continua: tocca la prima carta, poi l’ultima',
-    spanFrom: 'Ora tocca l’ultima carta',
     rangeAria: 'Intervallo del tavolo',
-    picked: 'Per l’IA',
     noRecord: 'Nessun dato',
     recorded: 'Registrato',
     recordedOf: (recorded: number, total: number) => `${recorded} su ${total} giorni registrati`,
     workoutCount: (count: number) => plural(count, { one: '1 allenamento', other: `${count} allenamenti` }),
     average: (value: string) => `media ${value}`,
     pickedOf: (picked: number, total: number) => `${picked}/${total} selezionati`,
-    holdToPick: 'Tieni premuto per mettere l’intera pila nella scatola',
-    holdToUnpick: 'Tieni premuto per rimuovere l’intera pila',
-    holdPile: 'Tieni premuto',
     weekRange: (start: string, end: string) => `${start}–${end}`,
     dayAria: (date: string, value: string, picked: boolean) => `${date}, ${value}${picked ? ', selezionato' : ''}`,
     groupAria: (label: string, summary: string) => `${label}, ${summary}`,
@@ -1277,7 +1252,6 @@ export default {
     bench: 'Riserva',
     benchEmpty: 'Riserva vuota',
     handEmpty: 'Hai spostato tutte le carte. Scegline una dalla riserva.',
-    cardCount: (count: number) => (count === 1 ? '1 carta' : `${count} carte`),
     drawOutAria: (label: string) => `${label}. Premi per spostare in riserva.`,
     swapInAria: (label: string) => `${label}. Premi per aggiungerla a questa mano.`,
     question: {
@@ -1352,7 +1326,6 @@ export default {
     edit: 'Modifica',
     emptyCta: 'Fissa le 3–4 metriche a cui tieni di più',
     emptySub: 'FC a riposo, HRV, peso… visibili subito a ogni apertura',
-    today: 'Oggi',
     yesterday: 'Ieri',
     loadFailed: 'Impossibile leggere i dati al momento',
     measuredOn: (date: string) => `Rilevato il ${date}`,
@@ -1398,14 +1371,11 @@ export default {
 
   'components/overview/RecentCard': {
     recentTitle: 'Registrazioni recenti',
-    recentSub: 'Sonno, corsa e forza',
     recentAria: 'Registrazioni recenti',
     recentEmpty: 'Nessun dato per ora — una sincronizzazione li mostrerà qui.',
     sleepRecordTitle: 'Sonno',
     workoutsLink: 'Allenamenti',
     linksAria: 'Apri l’elenco del sonno o degli allenamenti',
-    sleepScore: (score: number) => `Punteggio del sonno ${score}`,
-    avgHr: (value: number) => `FC media ${value}`,
     timeUnknown: 'Ora sconosciuta',
   },
 
@@ -1477,34 +1447,10 @@ export default {
     liftTitle: (what: string) => `Il mio «${what}» sta migliorando?`,
     sessionTitle: (what: string) => `Come vanno le mie ultime sessioni di ${what}?`,
     sportSub: {
-      bestRide: 'Uscite a questa distanza + serie di PR',
-      bestSwim: 'Nuotate a questa distanza + serie di PR',
-      routeRide: 'Uscite in bici su questo percorso',
-      routeHike: 'Camminate su questo percorso',
     },
     sub: {
-      plan_tomorrow: 'Recupero e allenamenti degli ultimi 7 giorni',
-      sleep_review: 'Sonno e recupero delle ultime notti',
-      review_workout: 'Questo allenamento e i più recenti simili',
-      race_review: 'La gara e quattro settimane di allenamenti e sonno',
-      distance_best: 'Tutte le corse su questa distanza e la serie dei record personali',
-      same_route: 'Tutte le corse su questo percorso',
-      recovery_nights: 'Notti fuori dalla norma e allenamento del giorno prima',
-      comeback: 'Ultimi allenamenti prima della pausa e due settimane di recupero',
-      session_review: 'Sessioni recenti dello stesso tipo e recupero',
-      strength_exercise: 'Sessioni recenti di questo esercizio e i record',
     },
     week: {
-      aria: 'Settimana scorsa',
-      restore: 'Apri la settimana scorsa',
-      minimize: 'Riduci al badge accanto al titolo',
-      cardCount: (range: string, count: number) => `${range} · ${count === 1 ? '1 carta' : `${count} carte`}`,
-      higher: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} sopra il livello delle quattro settimane precedenti`,
-      lower: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} sotto il livello delle quattro settimane precedenti`,
-      more: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} in più rispetto alle quattro settimane precedenti`,
-      fewer: (what: string, value: string, percent: string) => `${what} ${value}, ${percent} in meno rispetto alle quattro settimane precedenti`,
-      same: (what: string, value: string) => `${what} ${value}, circa come nelle quattro settimane precedenti`,
-      plain: (what: string, value: string) => `${what} ${value}`,
     },
     swap: 'Scambia alcune carte',
     swapDone: 'Sostituzioni completate',
@@ -1584,10 +1530,6 @@ export default {
     comfortMild: 'Mite',
     comfortHumidHot: 'Caldo e umido',
     comfortUnknown: 'Meteo non disponibile',
-    tipPace: 'Passo',
-    tipHr: 'FC media',
-    tipWeather: 'Temperatura',
-    tipDew: (val: string) => `Punto di rugiada ${val}`,
     acwrSweetZone: 'Stabile 0,8–1,3',
     acwrHighLine: '1,5 attenzione',
     acwrTierLow: 'Basso',
@@ -1610,8 +1552,6 @@ export default {
     snooze: 'Non questa settimana',
     dismiss: 'Salta oggi',
     beforeBed: 'Prima di dormire',
-    more: (count: number) => count === 0 ? 'Nessun’altra' : count === 1 ? `Altra +${count}` : `Altre +${count}`,
-    less: 'Meno',
     save: 'Salva',
     edit: 'Modifica',
     lastNight: 'Ieri notte',
@@ -3084,8 +3024,6 @@ export default {
       "Stimato dall’orologio dopo corse impegnative, sincronizzato tramite i Dati avanzati; l’API ufficiale non include la soglia del lattato.",
     training_balanceWhat:
       "Bilanciamento del carico di allenamento: rapporto tra il carico degli ultimi 7 giorni e la media settimanale su 28 giorni (rapporto carico acuto/cronico).",
-    training_balanceChart:
-      "Tre curve: carico a 7 giorni, media settimanale a 28 giorni e rapporto; dove la linea si interrompe, l’intervallo era incompleto: non calcolato, non zero.",
     training_balanceHow:
       "Calcolato qui sommando il carico dei singoli allenamenti in base alla data locale di inizio (non il carico mobile a 7 giorni di Zepp, che conterebbe ciascun allenamento due volte); acuto:cronico = somma a 7 giorni ÷ (somma a 28 giorni ÷ 4). Un giorno è considerato completo solo se l’elenco degli allenamenti è stato interamente sincronizzato tramite i Dati avanzati e ogni allenamento presenta un carico valido; solo i giorni confermati senza allenamenti valgono 0, mentre gli intervalli di 7 o 28 giorni incompleti rimangono vuoti. Gli allenamenti dell’API ufficiale non contengono il carico, quindi i giorni sincronizzati esclusivamente tramite essa sono esclusi.",
   },
@@ -3351,15 +3289,10 @@ export default {
   },
 
   "lib/trainingLoadTier": {
-    low: "basso",
-    medium: "moderato",
-    high: "alto",
-    veryHigh: "molto alto",
     belowOptimal: "Sotto la fascia ottimale",
     optimal: "Fascia ottimale",
     aboveOptimal: "Sopra la fascia ottimale",
     overreaching: "Sovraccarico",
-    reference: (band: string) => `${band} (riferimento)`,
   },
 
   "lib/trainingPlan/issues": {
@@ -3629,8 +3562,6 @@ export default {
   "views/BodyStatus": {
     vitalsGroupTitle: "Preparazione e parametri vitali",
     title: "Stato del corpo",
-    intro:
-      "Tendenze locali di preparazione, stress, SpO₂, HRV, frequenza respiratoria, frequenza cardiaca a riposo, peso, composizione corporea e apporto nutrizionale: tutto proviene dai dati sincronizzati.",
     loadingAria: "Caricamento dello stato del corpo in corso",
     loadFailed: "Dati dello stato del corpo momentaneamente non disponibili",
     retry: "Riprovare",
@@ -3650,7 +3581,6 @@ export default {
     unitKcal: "kcal",
     unitKcalPerDay: "kcal/giorno",
     unitGrade: "livello",
-    gramsPerDay: (grams: number) => `${grams} g al giorno in media`,
 
     readinessLabel: "Preparazione",
     stressLabel: "Stress",
@@ -3668,8 +3598,6 @@ export default {
       "Pulsazioni durante la misurazione della pressione",
 
     curveTitle: "Stress nelle ultime 24 ore",
-    curveSub:
-      "L’orologio misura ogni cinque minuti; rilevazioni individuali in ordine cronologico",
     curveCardAria: "Stress nelle 24 ore",
     curveChartAria: "Grafico dello stress nelle ultime 24 ore",
     curveNoSamples:
@@ -3699,8 +3627,6 @@ export default {
       "I registri dei pasti provengono dalla connessione «Dati avanzati»; la sola autorizzazione ufficiale non li include.",
     intakeCaloriesLabel: "Calorie assunte",
     macroTitle: "Equilibrio nutrizionale",
-    macroSub:
-      "Percentuale di calorie fornite da ciascun macronutriente in questo intervallo",
     macroNote:
       "Quote calcolate qui a partire dai grammi giornalieri con 4/9/4 kcal per grammo (proteine / grassi / carboidrati): non sono valori inviati dal cloud, è possibile una differenza di uno o due punti percentuali rispetto all’app Zepp. Se manca anche uno solo dei tre elementi, il grafico non viene disegnato.",
     proteinLabel: "Proteine",
@@ -3935,7 +3861,6 @@ export default {
     window24h: "24 h",
     window48h: "48 h",
     window7d: "7 gg",
-    daySub: "Misurazioni individuali in ordine cronologico",
     dayCardAria: "Frequenza cardiaca continua",
     chartAria: "Curva della frequenza cardiaca nell’intervallo selezionato",
     bpmTooltip: (clock: string, value: number) =>
@@ -3955,7 +3880,6 @@ export default {
     dailyMaxLegendMax: "Picco",
     dailyMaxLegendAvg: "Media",
     dailyMaxLegendMin: "Minimo",
-    dailyMaxNote: "" as string,
     dailyMaxSparse: (days: number) =>
       plural(days, {
         one: '1 di questi giorni ha pochissimi campioni (meno di 60): picco e minimo sono solo gli estremi di quei pochi punti, non l’intervallo completo della giornata — indicati con punti vuoti.',
@@ -4009,7 +3933,6 @@ export default {
     entrySparse: "Ultimi 90 giorni",
     focusLabel: "I miei interessi",
       sideAria: "Quale colonna mostrare",
-    askAria: "In attesa della tua risposta",
     dataAria: "Dati di oggi",
     dataSleep: "Sonno",
     dataHeart: "Frequenza cardiaca",
@@ -4429,8 +4352,6 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
     balanceLabel: 'Bilanciamento del carico di allenamento',
     balanceChartAria: 'Carico di allenamento su 7 e 28 giorni con rapporto acuto/cronico',
     balanceEmpty: 'Dati del carico di allenamento non ancora sufficienti per tracciare questa curva.',
-    acute7d: 'Carico 7 giorni',
-    chronicWeekly: 'Media settimanale 28 giorni',
     acuteChronic: 'Acuto/cronico',
     acuteTooltip: (value: string, days: number) => `Carico 7 giorni <b>${value}</b> (${days}/7 giorni con dati)`,
     chronicTooltip: (value: string) => `Media settimanale 28 giorni <b>${value}</b>`,
@@ -5321,17 +5242,12 @@ Regole:
   'components/body/weighIn': {
     notNumber: (names: string) => `Questi valori non sono numeri. Correggili prima di salvare: ${names}`,
     title: 'Pesate',
-    localOnly: 'Solo in locale',
     add: 'Registra',
     day: 'Data',
     when: 'Ora',
     more: 'Altro',
-    save: 'Salva',
-    cancel: 'Annulla',
-    manual: 'Manuale',
     remove: 'Elimina',
     restore: 'Ripristina',
-    removed: 'Eliminata',
     protein: 'Proteine (%)',
     failed: 'Impossibile salvare. Riprova.',
     empty: 'Ancora nessuna pesata',
@@ -5551,7 +5467,6 @@ Regole:
       sleepNote: (nights: number) => (nights === 1 ? '1 notte registrata' : `${nights} notti registrate`),
     },
     fileStem: (year: number) => `ZeppBridge Anelli ${year}`,
-    ready: (year: number) => `Il tuo anello del ${year} è cresciuto`,
   },
 
   // Source: src/views/settings/sections/labs.i18n.ts
@@ -5678,14 +5593,14 @@ Regole:
     'components/overview/BodyWeekCard': { span: 'Media degli ultimi 7 giorni' },
     'components/overview/TodayJournalCard': { title: 'Diario di oggi', none: 'Ancora nessuna voce', logged: (count: number) => `${count} registrati`, openAria: 'Apri il diario di oggi', caffeine: 'Caffeina', food: 'Cibo', strength: 'Forza', water: 'Acqua', tileAria: (label: string, done: boolean) => (done ? `${label}, registrato oggi` : `Registra ${label.toLowerCase()}`) },
     'components/today/daily/daily': {
-      back: 'Indietro', home: 'Diario di oggi', today: 'Oggi', span: 'Giorni mostrati', week: '7 giorni', month: '30 giorni', caffeine: 'Caffeina', food: 'Cibo', strength: 'Forza', water: 'Acqua', bedtime: 'Prima di dormire', tagCount: (count: number) => `${count} tag`, cardAria: (name: string, value: string) => (value ? `${name}, ${value}` : `Registra ${name.toLowerCase()}`), howWasIt: 'Come ti senti oggi?', moods: ['Pessimo', 'Non bene', 'Così così', 'Bene', 'Ottimo'], notePlaceholder: 'Una frase sulla giornata…', save: 'Salva', saved: 'Salvato', links: 'Vedi correlazioni', state: 'Come stai in questi giorni', usual: 'Come al solito', sick: 'Malato', rest: 'In recupero', stateSince: (date: string) => `Dal ${date}`,
-      drinks: { americano: 'Americano', latte: 'Latte macchiato', espresso: 'Espresso', tea: 'Tè', milk_tea: 'Tè al latte', energy: 'Bevanda energetica', cola: 'Cola', custom: 'Personalizzato', water: 'Acqua' }, customName: 'Che bevanda era?', hour: 'Ora', minute: 'Minuto', drinkAt: 'Orario', amount: 'Quantità', content: 'Caffeina', about: (mg: string) => `circa ${mg} mg`, left: (time: string) => `Residua alle ${time}, ora di dormire`, leftThen: (time: string) => `Residua alle ${time}`, scrub: 'Vedi quanta caffeina resta a ogni ora', halfLife: 'Emivita', hours: (value: string) => `${value} h`, less: 'Meno', more: 'Più', dayTotal: 'Totale giornaliero', remove: (name: string) => `Rimuovi ${name.toLowerCase()}`,
-      goal: 'Obiettivo', addMl: (ml: string) => `+${ml} mL`, fromOthers: (liters: string) => `di cui ${liters} L da caffè, tè e altro`, linksTitle: 'Ciò che registri e il giorno dopo', linksIntro: 'Giorni con questa abitudine meno giorni senza.\nLa coincidenza non significa che una cosa causi l’altra.', linksEmpty: 'Ancora nulla da confrontare', linksEmptyHint: 'Registra per qualche giorno caffeina, acqua o abitudini serali per vedere i risultati.', dayCount: (withIt: number, without: number) => `${withIt} giorni con, ${without} senza`, range: (low: string, high: string) => `intervallo da ${low} a ${high}`, needDays: (count: number) => `Servono ${count} giorni per ciascun gruppo`, noDifference: 'Nessuna differenza chiara', lateCaffeine: 'Caffeina dopo le 14', outcomes: { sleep_score: 'Punteggio del sonno', sleep_hrv: 'HRV notturna', sleep_rhr: 'FC a riposo notturna', readiness: 'Prontezza' },
+      back: 'Indietro', home: 'Diario di oggi', today: 'Oggi', span: 'Giorni mostrati', week: '7 giorni',caffeine: 'Caffeina', food: 'Cibo', strength: 'Forza', water: 'Acqua', bedtime: 'Prima di dormire', tagCount: (count: number) => `${count} tag`, cardAria: (name: string, value: string) => (value ? `${name}, ${value}` : `Registra ${name.toLowerCase()}`), howWasIt: 'Come ti senti oggi?', moods: ['Pessimo', 'Non bene', 'Così così', 'Bene', 'Ottimo'], notePlaceholder: 'Una frase sulla giornata…', save: 'Salva',links: 'Vedi correlazioni', state: 'Come stai in questi giorni', usual: 'Come al solito', sick: 'Malato', rest: 'In recupero', stateSince: (date: string) => `Dal ${date}`,
+      drinks: { americano: 'Americano', latte: 'Latte macchiato', espresso: 'Espresso', tea: 'Tè', milk_tea: 'Tè al latte', energy: 'Bevanda energetica', cola: 'Cola', custom: 'Personalizzato', water: 'Acqua' }, customName: 'Che bevanda era?', hour: 'Ora', minute: 'Minuto', drinkAt: 'Orario', amount: 'Quantità', content: 'Caffeina',left: (time: string) => `Residua alle ${time}, ora di dormire`, leftThen: (time: string) => `Residua alle ${time}`, scrub: 'Vedi quanta caffeina resta a ogni ora', halfLife: 'Emivita', hours: (value: string) => `${value} h`, less: 'Meno', more: 'Più', dayTotal: 'Totale giornaliero', remove: (name: string) => `Rimuovi ${name.toLowerCase()}`,
+      goal: 'Obiettivo', addMl: (ml: string) => `+${ml} mL`, fromOthers: (liters: string) => `di cui ${liters} L da caffè, tè e altro`,linksEmpty: 'Ancora nulla da confrontare', linksEmptyHint: 'Registra per qualche giorno caffeina, acqua o abitudini serali per vedere i risultati.',noDifference: 'Nessuna differenza chiara', lateCaffeine: 'Caffeina dopo le 14', outcomes: { sleep_score: 'Punteggio del sonno', sleep_hrv: 'HRV notturna', sleep_rhr: 'FC a riposo notturna', readiness: 'Prontezza' },
       devWatch: 'Ieri notte un indicatore era fuori dal solito', devMarked: 'Ieri notte diversi indicatori erano fuori dal solito', devUsual: 'Ieri notte è stata nella norma', devLearning: 'Stiamo ancora imparando la tua norma', devLearningHint: (have: number, need: number) => `${have} notti su ${need}`, devSignals: { sleep_rhr: 'FC a riposo notturna', sleep_hrv: 'HRV notturna', respiratory_rate: 'Frequenza respiratoria', skin_temp_readiness: 'Punteggio temperatura cutanea', spo2_night_score: 'Punteggio SpO₂ notturna' }, devUsualValue: (value: string) => `di solito ${value}`, devTwoNights: 'due notti di fila', devReasons: { training_load: 'giornata di allenamento intensa', late_night: 'serata finita tardi', alcohol: 'alcol', late_meal: 'pasto tardivo', travel: 'viaggio' }, devMaybe: (list: string) => `Possibili cause: ${list}`, listJoin: ', ', devUnwell: 'Non mi sento bene', devFine: 'Sto bene', devThanks: 'Annotato', devFalseAlarms: (count: number) => `Questo mese hai detto «sto bene» ${count} volte`, devNotMedical: 'Confronto solo con la tua norma personale. Non è una diagnosi.',
       effort: 'Sforzo', effortScale: 'Rispetto agli ultimi 90 giorni; 100% indica le giornate più impegnative', effortNeed: (have: number, need: number) => `${have} giorni di allenamento negli ultimi 90; ne servono ${need} per confrontare`, needTitle: 'Sonno necessario stanotte', needBase: 'Abituale', needDebt: 'Debito di questa settimana', needLoad: 'Giornata intensa oggi', needRough: 'Stima approssimativa', cycle: 'Ciclo', cycleNext: (from: string, to: string) => `Il prossimo potrebbe iniziare tra ${from} e ${to}`, cycleNeed: (have: number, need: number) => `${have} registrazioni; ne servono ${need} per stimare il prossimo`, cycleUnsure: 'Gli intervalli variano troppo per fare una stima', cycleNow: 'Oggi', cycleDayNo: (day: number) => `Giorno ${day}`, cycleLength: 'Ciclo', cyclePeriod: 'Durata', cycleLikely: 'probabile inizio', cycleLog: 'Registra questo giorno', cycleUnlog: 'Rimuovi questo giorno', cycleRuler: 'Trascina per vedere ogni giorno', days: (count: number) => `${count} giorni`, prevMonth: 'Mese precedente', nextMonth: 'Mese successivo', cycleNote: 'Resta su questo computer e non viene mai incluso nei contenuti inviati all’IA.\nÈ solo una stima: non usarla come contraccettivo né per capire se sei incinta.'
     },
     'components/today/strength/strengthLog': {
-      title: 'Allenamento di forza', back: 'Indietro', area: 'Muscoli', primary: 'Principale', secondary: 'Secondario', pickMuscle: 'Tocca un muscolo per trovare gli esercizi', templates: 'Modelli', recent: 'Esercizi recenti', logged: 'Registrato oggi', onWatch: 'Unito all’allenamento dell’orologio', onImport: 'Unito all’allenamento importato', fromEmpty: 'Aggiungi il primo esercizio', exercises: (n: number) => plural(n, { one: `${n} esercizio`, other: `${n} esercizi` }), edit: 'Modifica', remove: 'Elimina', setNo: (n: number) => `Serie ${n}`, setNoOf: (n: number, total: number) => `Serie ${n} di ${total}`, sets: (n: number) => plural(n, { one: `${n} serie`, other: `${n} serie` }), setsOf: (done: number, total: number) => `${done} / ${total} serie`, weight: 'Peso', reps: 'Ripetizioni', seconds: 'Secondi', secs: (n: number) => `${n} s`, bodyweight: 'A corpo libero', noWeight: 'Senza peso', byTime: 'Registra la durata', byReps: 'Registra le ripetizioni', done: 'Completa la serie', saveSet: 'Aggiorna serie', removeSet: 'Elimina serie', cancel: 'Annulla', lastTime: 'Ultima volta', removeExercise: 'Rimuovi esercizio', add: 'Aggiungi esercizio', finish: 'Termina allenamento', review: 'Controlla orario', trained: (muscle: string) => `${muscle} in questo allenamento`, clear: 'Cancella', more: (muscle: string) => `Aggiungi un altro esercizio per ${muscle}`, choose: (muscle: string) => `Scegli un esercizio per ${muscle}`, all: (muscle: string) => `Vedi tutti gli esercizi per ${muscle}`, search: 'Cerca esercizi', everything: 'Tutti gli esercizi', create: (name: string) => `Crea «${name}»`, whichMuscle: 'Quale muscolo allena?', noMatch: 'Nessun esercizio con questo nome', equipment: { bodyweight: 'Corpo libero', dumbbell: 'Manubrio', barbell: 'Bilanciere', kettlebell: 'Kettlebell', band: 'Elastico', cable: 'Cavi', smith: 'Multipower', machine: 'Macchina', rings: 'Anelli' }, saveTemplate: 'Salva come modello', updateTemplate: 'Aggiorna modello', templateName: 'Nome del modello', templateSaved: 'Modello salvato', save: 'Salva', when: 'Orario dell’allenamento', start: 'Inizio', minutes: 'Durata (minuti)', until: (time: string) => `Termina alle ${time}`, sameAs: 'Usa l’orario di un record esistente', watch: 'Orologio', imported: 'Importato', willMerge: 'Verrà aggiunto a questo record: l’allenamento non verrà contato due volte', volume: 'Peso totale', saveLog: 'Salva allenamento', saveChanges: 'Salva modifiche', failed: 'Salvataggio non riuscito. Riprova.', loadFailed: 'Impossibile caricare l’elenco degli esercizi', retry: 'Riprova'
+      title: 'Allenamento di forza', back: 'Indietro', area: 'Muscoli', primary: 'Principale', secondary: 'Secondario', pickMuscle: 'Tocca un muscolo per trovare gli esercizi', templates: 'Modelli', recent: 'Esercizi recenti', logged: 'Registrato oggi', onWatch: 'Unito all’allenamento dell’orologio', onImport: 'Unito all’allenamento importato',exercises: (n: number) => plural(n, { one: `${n} esercizio`, other: `${n} esercizi` }), edit: 'Modifica', remove: 'Elimina', setNo: (n: number) => `Serie ${n}`, setNoOf: (n: number, total: number) => `Serie ${n} di ${total}`, sets: (n: number) => plural(n, { one: `${n} serie`, other: `${n} serie` }), setsOf: (done: number, total: number) => `${done} / ${total} serie`, weight: 'Peso', reps: 'Ripetizioni', seconds: 'Secondi', secs: (n: number) => `${n} s`, bodyweight: 'A corpo libero', noWeight: 'Senza peso', byTime: 'Registra la durata', byReps: 'Registra le ripetizioni', done: 'Completa la serie', saveSet: 'Aggiorna serie', removeSet: 'Elimina serie',lastTime: 'Ultima volta', removeExercise: 'Rimuovi esercizio', add: 'Aggiungi esercizio', finish: 'Termina allenamento', review: 'Controlla orario',clear: 'Cancella',search: 'Cerca esercizi', everything: 'Tutti gli esercizi', create: (name: string) => `Crea «${name}»`, whichMuscle: 'Quale muscolo allena?', noMatch: 'Nessun esercizio con questo nome', equipment: { bodyweight: 'Corpo libero', dumbbell: 'Manubrio', barbell: 'Bilanciere', kettlebell: 'Kettlebell', band: 'Elastico', cable: 'Cavi', smith: 'Multipower', machine: 'Macchina', rings: 'Anelli' }, saveTemplate: 'Salva come modello', updateTemplate: 'Aggiorna modello', templateName: 'Nome del modello', templateSaved: 'Modello salvato', save: 'Salva', when: 'Orario dell’allenamento', start: 'Inizio', minutes: 'Durata (minuti)', until: (time: string) => `Termina alle ${time}`, sameAs: 'Usa l’orario di un record esistente', watch: 'Orologio', imported: 'Importato', willMerge: 'Verrà aggiunto a questo record: l’allenamento non verrà contato due volte', volume: 'Peso totale', saveLog: 'Salva allenamento', saveChanges: 'Salva modifiche', failed: 'Salvataggio non riuscito. Riprova.', loadFailed: 'Impossibile caricare l’elenco degli esercizi', retry: 'Riprova'
     },
     'components/transfer/transfer': {
       title: 'Cambio computer o reinstallazione', rowSub: 'Porta con te i dati o ripristinali da un pacchetto di trasferimento', ask: 'Cosa vuoi fare su questo computer?', takeChoice: 'Esporta i dati da questo computer', takeChoiceSub: 'Intera raccolta e preferenze in un unico pacchetto', restoreChoice: 'Ripristina su questo computer', restoreChoiceSub: 'Scegli un pacchetto e controllalo prima di sostituire i dati', oneWay: 'Trasferimento unidirezionale: i due computer non si sincronizzano.', close: 'Chiudi', back: 'Archivio e spazio', modeAria: 'Esporta o ripristina', take: 'Esporta dati', restore: 'Ripristina dati', library: 'Intera raccolta', libraryHas: (workouts: string, nights: string) => `${workouts} allenamenti, ${nights} notti di sonno e tutto ciò che hai registrato`, photos: 'Foto dei pasti', photoCount: (n: string) => n, prefs: 'Preferenze', prefsSub: 'Tema, lingua, metriche fissate, preferiti e layout', signIn: 'Le credenziali non vengono trasferite. Dovrai accedere di nuovo sul nuovo computer.', notEncrypted: 'Il pacchetto di trasferimento non è cifrato. Conservalo in un luogo sicuro.', save: 'Scegli posizione ed esporta', saving: 'Creazione del pacchetto…', saved: (size: string) => `Pacchetto salvato, ${size}`, saveFailed: 'Impossibile scrivere il pacchetto. Prova un’altra posizione.', empty: 'Non ci sono ancora dati da trasferire', pick: 'Scegli pacchetto di trasferimento', pickAnother: 'Scegline un altro', checking: 'Verifica…', pickHint: 'Il pacchetto verrà verificato prima; i dati non saranno ancora sostituiti.', fromVersion: (version: string) => `ZeppBridge ${version}`, inPackage: 'Nel pacchetto', onThisPc: 'Questo computer', workouts: 'Allenamenti', nights: 'Sonno', since: 'Primo giorno', until: 'Ultimo giorno', replaceNote: 'Il ripristino sostituisce i dati su questo computer. Prima verrà creato uno snapshot, così potrai tornare indietro.', replace: 'Ripristina e riavvia', replacing: 'Ripristino…', readFailed: 'Impossibile leggere il file', newer: 'Il pacchetto proviene da una versione più recente di ZeppBridge. Aggiorna prima di ripristinare.', waiting: 'I nuovi dati saranno applicati al riavvio', waitingSub: 'I dati attuali sono salvati in uno snapshot.', restart: 'Riavvia ora', cancel: 'Annulla ripristino'
@@ -5695,8 +5610,8 @@ Regole:
       name: 'Nome', namePlaceholder: 'Che cosa hai mangiato?', category: 'Cambia immagine', categories: { breakfast: 'Colazione', 'rice-bowl': 'Riso in ciotola', noodles: "Pasta", dumplings: 'Ravioli', soup: 'Zuppa', salad: 'Insalata', protein: 'Carne e uova', burger: 'Hamburger', pizza: 'Pizza', fruit: 'Frutta', snack: 'Spuntino', dessert: 'Dessert' }, servings: 'Porzioni', fewer: 'Una porzione in meno', more: 'Una porzione in più', servingCount: (count: string) => `${count} ${count === '1' ? 'porzione' : 'porzioni'}`, whole: (kcal: string) => `${kcal} kcal in tutto`, portion: 'Dimensione della porzione', oneServing: 'Una porzione', wholePack: 'Confezione intera', eaten: 'Quantità consumata', favorite: 'Salva tra i preferiti', unfavorite: 'Rimuovi dai preferiti',
       nutrients: { intake_calories: 'Energia', intake_protein_g: 'Proteine', intake_carbs_g: 'Carboidrati', intake_fat_g: 'Grassi', fiber_g: 'Fibre' }, sources: { merchant: 'Da etichetta', ai_estimate: 'Stima IA', ai_reviewed: 'Corretto dall’IA', database: 'Dati pubblici', user: 'Modificato', portioned: 'In base alla quantità' }, typed: 'Inserito manualmente', favorites: 'Preferiti', recent: 'Recenti', noQuick: 'Gli alimenti registrati appariranno qui', noKcal: 'Valore energetico assente',
       ingredients: 'Per ingredienti', ingredientSearch: 'Cerca un ingrediente', ingredientNone: 'Ingrediente non trovato. Inserisci direttamente i valori nutrizionali.', grams: (name: string) => `Grammi di ${name}`, removeIngredient: (name: string) => `Rimuovi ${name}`,
-      barcode: 'Numero del codice a barre', lookup: 'Cerca', lookingUp: 'Ricerca…', fromPhoto: 'Leggi da una foto', noBarcode: 'Nessun codice a barre trovato. Prova con una foto più ravvicinata o inserisci le cifre.', lookupNote: 'La connessione avviene solo premendo «Cerca» e invia a Open Food Facts soltanto il codice a barre.', typeInstead: 'Inserisci manualmente', productSource: 'Open Food Facts',
-      photo: 'Screenshot o foto', photoHint: 'Fai clic per scegliere o incolla con Ctrl+V', photoOptional: 'Nessuna immagine? Inviala tu all’IA.', usePhoto: 'Usa questa parte', changePhoto: 'Cambia', removePhoto: 'Rimuovi immagine', cropArea: 'Parte da conservare', privacy: 'Gli screenshot degli ordini possono mostrare indirizzo e numero di telefono. Ritagliali prima.', stepCopy: 'Copia per l’IA', stepCopyHint: 'Incolla nella chat IA che usi', stepPaste: 'Incolla la risposta dell’IA', stepPasteHint: 'Copia prima la risposta completa', copied: 'Copiato. Incollalo nella chat IA.', copiedNoImage: 'È stato copiato solo il testo. Invia tu l’immagine all’IA.', badReply: 'Nessun valore nutrizionale trovato. Copia tutta la risposta dell’IA.', checkResult: 'Risultato incollato · controlla la porzione', lowConfidence: 'L’IA non è sicura. Controlla meglio.', review: 'Verifica con l’IA', pasteReview: 'Incolla la verifica', reviewed: 'Verificato dall’IA. Controlla e salva.',
+      barcode: 'Numero del codice a barre', lookup: 'Cerca', lookingUp: 'Ricerca…',noBarcode: 'Nessun codice a barre trovato. Prova con una foto più ravvicinata o inserisci le cifre.', lookupNote: 'La connessione avviene solo premendo «Cerca» e invia a Open Food Facts soltanto il codice a barre.', typeInstead: 'Inserisci manualmente', productSource: 'Open Food Facts',
+      photo: 'Screenshot o foto', photoHint: 'Fai clic per scegliere o incolla con Ctrl+V',usePhoto: 'Usa questa parte', changePhoto: 'Cambia', removePhoto: 'Rimuovi immagine', cropArea: 'Parte da conservare', privacy: 'Gli screenshot degli ordini possono mostrare indirizzo e numero di telefono. Ritagliali prima.',stepPaste: 'Incolla la risposta dell’IA',copied: 'Copiato. Incollalo nella chat IA.', copiedNoImage: 'È stato copiato solo il testo. Invia tu l’immagine all’IA.', badReply: 'Nessun valore nutrizionale trovato. Copia tutta la risposta dell’IA.', checkResult: 'Risultato incollato · controlla la porzione', lowConfidence: 'L’IA non è sicura. Controlla meglio.', review: 'Verifica con l’IA', pasteReview: 'Incolla la verifica', reviewed: 'Verificato dall’IA. Controlla e salva.',
       todayIntake: 'Consumato oggi', dayIntake: 'Consumato quel giorno', todayTitle: 'Cosa hai mangiato oggi', dayTitle: 'Cosa hai mangiato quel giorno', dayEmpty: 'Nessuna voce per questo giorno', saved: 'Salvato', undo: 'Annulla', undone: 'Annullato', addMore: 'Registra un altro pasto', fromZepp: 'Da Zepp', fromHere: 'Registrato qui', ate: (percent: string) => `consumato ${percent}`, hide: 'Escludi dal totale', restore: 'Includi nel totale', hidden: 'Escluso dal totale', edit: 'Modifica', remove: 'Elimina', confirmRemove: 'Eliminare?', total: 'Totale'
     },
     'demo/food': { bar: 'Barretta d’avena al sale marino', bowl: 'Riso con pollo teriyaki', bowlSpec: 'Porzione regolare · uovo morbido', brand: 'Alimenti d’esempio', dumplings: 'Ravioli di maiale e mais', noodles: 'Noodles al pomodoro e manzo', oatmeal: 'Porridge d’avena con uova sode', salad: 'Insalata di petto di pollo', soup: 'Zuppa di miso', toast: 'Toast con avocado e uovo', yogurt: 'Yogurt greco ai frutti di bosco' },

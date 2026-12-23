@@ -119,6 +119,9 @@ const copyFields = (from: HTMLElement, to: HTMLElement) => {
   });
 };
 
+/** cloneNode 带不过去的那些此刻的样子：画布上的像素、输入框里的字。 */
+export const copyLive = (from: HTMLElement, to: HTMLElement) => { copyCanvases(from, to); copyFields(from, to); };
+
 /**
  * 那张卡的一份拷贝：只是用来「看」的——去掉可交互性、固定成卡此刻的尺寸，放进窗口里跟着缩放。
  * 返回的 `el` 是外面那层（卡的大小、裁成卡的形状），动画动它。

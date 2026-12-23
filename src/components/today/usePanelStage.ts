@@ -1,9 +1,10 @@
 /**
  * 弹窗里换面板、面板自己变高：玻璃从旧的样子平滑走到新的样子。
  *
- * 换面板分三段，先后交替不叠影：旧内容淡掉 → 布局一次换到新面板，玻璃从旧框走到新框 → 新内容淡进来。
- * 内容从头到尾按最终位置排好、不缩放；动的只有垫底那层空玻璃（绝对定位、里面没有东西，改它的框不会让别处重排）。
- * 中途反悔（Esc / 又点了别处）从此刻的画面接着走：旧内容还没淡完就原样淡回来，已经换过去了就从此刻的框走回去。
+ * 换面板只有一段动作：旧内容拍一份照留在原处，底下先把新面板挂好、排稳（画面上还是旧面板，看不出在等），
+ * 然后玻璃直接走到新框，旧照同时淡掉、新内容淡进来。中间没有空玻璃，也没有「先收一下再展开」。
+ * 新内容从头到尾按最终位置排好、不缩放，长出旧框的部分跟着玻璃的边一起露出来（裁切框和玻璃同一段）。
+ * 中途反悔（Esc / 又点了别处）：此刻的画面就是下一段的旧照，从此刻的框接着走。
  *
  * 面板里点出一块、列表多一行：内容一帧里变高，玻璃从旧框走过去，内容从旧位置平移过来。
  * 自己带高度动画的小块（FoldTransition）每帧都在变，玻璃直接跟着走，不再叠一层动画。
@@ -12,10 +13,13 @@ import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { exemptFromSettle } from '../../lib/motion/interrupt';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { OPEN_EASE, paced } from '../../lib/motion/timing';
+import { copyLive } from '../../lib/motion/replica';
 
+const MOVE_MS = paced(380);
+/** 旧照淡掉、新内容淡进来：都落在玻璃刚开始走的那一段，前后挨着，不长时间叠影。 */
 const OUT_MS = paced(110);
-const MOVE_MS = paced(340);
 const IN_MS = paced(200);
+const IN_DELAY = paced(50);
 /** 两次变高隔得比这还近：是一段正在放的高度动画，跟着走就行。 */
 const CONTINUOUS_MS = 60;
 /** 新面板的数据没到齐时最多等这么久再动，免得走到一半又变高。 */
@@ -31,6 +35,7 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
   let run = 0;
   let glassMove: Animation | null = null;
   let contentMove: Animation | null = null;
+  let reveal: Animation | null = null;
   let resting: Box | null = null;
   /** 玻璃正按在这个框上，等新面板排稳。 */
   let pinned: Box | null = null;
@@ -59,15 +64,40 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
     void animation.finished.then(() => { if (glassMove === animation) glassMove = null; }, () => undefined);
     return animation;
   };
-  const fade = (to: 0 | 1, duration: number, delay = 0) => {
-    const el = stage.value;
-    if (!el) return Promise.resolve();
-    const from = Number(getComputedStyle(el).opacity);
-    contentMove?.cancel();
-    el.style.opacity = String(to);
-    if (Math.abs(from - to) < 0.02) return Promise.resolve();
-    contentMove = exemptFromSettle(el.animate([{ opacity: from }, { opacity: to }], { duration, delay, easing: 'ease', fill: 'backwards' }));
-    return contentMove.finished.then(() => undefined, () => undefined);
+  /** 旧面板此刻的样子：盖在新面板上面，等新面板排稳了再淡掉。`box` 是它在屏幕上的位置。 */
+  let ghost: { el: HTMLElement; box: Box } | null = null;
+  const dropGhost = () => { ghost?.el.remove(); ghost = null; };
+  /** 旧照钉在屏幕上原来的地方：面板换了大小、挪了位置，它不跟着走。 */
+  const pinGhost = () => {
+    const host = panel();
+    if (!host || !ghost) return;
+    const now = boxOf(host);
+    ghost.el.style.left = `${ghost.box.left - now.left - host.clientLeft}px`;
+    ghost.el.style.top = `${ghost.box.top - now.top - host.clientTop}px`;
+  };
+  const photograph = (host: HTMLElement, el: HTMLElement, box: Box) => {
+    const layer = document.createElement('div');
+    layer.className = 'window-replica';
+    layer.inert = true;
+    layer.setAttribute('aria-hidden', 'true');
+    Object.assign(layer.style, { position: 'absolute', zIndex: '4', width: `${box.width}px`, height: `${box.height}px`, overflow: 'clip', borderRadius: 'inherit', pointerEvents: 'none' });
+    const place = (node: HTMLElement, at: Box, opacity: number) => {
+      Object.assign(node.style, { position: 'absolute', margin: '0', left: `${at.left - box.left}px`, top: `${at.top - box.top}px`, width: `${at.width}px`, height: `${at.height}px`, opacity: String(opacity) });
+      layer.append(node);
+    };
+    // 上一张还没淡完就又换：它此刻的样子也留在这一张里。
+    const before = ghost;
+    if (before) {
+      const at = boxOf(before.el), opacity = Number(getComputedStyle(before.el).opacity);
+      for (const animation of before.el.getAnimations()) animation.cancel();
+      place(before.el, at, opacity);
+    }
+    const copy = el.cloneNode(true) as HTMLElement;
+    copyLive(el, copy);
+    place(copy, boxOf(el), Number(getComputedStyle(el).opacity));
+    ghost = { el: layer, box };
+    host.append(layer);
+    pinGhost();
   };
   /** 新面板的高度连着两帧不变（数据都到了）才动。 */
   const settled = async (mine: number) => {
@@ -82,39 +112,58 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
     }
   };
 
+  /** 裁切框和玻璃同一段：新内容只从玻璃里露出来。 */
+  const revealWithin = (from: Box) => {
+    const scroller = stage.value?.closest<HTMLElement>('.dialog-scroll');
+    if (!scroller) return;
+    reveal?.cancel();
+    const box = boxOf(scroller);
+    const start = `inset(${[from.top - box.top, box.left + box.width - from.left - from.width, box.top + box.height - from.top - from.height, from.left - box.left]
+      .map((side) => `${Math.max(0, side).toFixed(1)}px`).join(' ')} round 26px)`;
+    reveal = exemptFromSettle(scroller.animate(
+      [{ clipPath: start }, { clipPath: 'inset(0px 0px 0px 0px round 26px)' }],
+      { duration: MOVE_MS, easing: OPEN_EASE },
+    ));
+  };
+
   /** 换面板。`change` 真正换掉内容；返回这一次有没有走完（中途被下一次顶掉就是 false）。 */
   const swap = async (change: () => unknown): Promise<boolean> => {
     const mine = ++run;
     pinned = null;
-    if (lessMotion() || !glass()) { await change(); await nextTick(); return true; }
+    const host = panel();
+    const el = stage.value;
+    if (lessMotion() || !glass() || !host || !el) { await change(); await nextTick(); return true; }
     moving.value = true;
-    await fade(0, OUT_MS);
-    if (mine !== run) return false;
     const from = boxOf(glass()!);
-    glassMove?.cancel();
+    photograph(host, el, from);
+    contentMove?.cancel();
+    el.style.opacity = '0';
     await change();
     await nextTick();
     if (mine !== run) return false;
     pinned = from;
     moveGlass(from, true);
-    const scroller = stage.value?.closest<HTMLElement>('.dialog-scroll');
+    pinGhost();
+    const scroller = el.closest<HTMLElement>('.dialog-scroll');
     if (scroller) scroller.scrollTop = 0;
     await settled(mine);
     if (mine !== run) return false;
     pinned = null;
-    moveGlass(from);
-    await fade(1, IN_MS, MOVE_MS * 0.42);
+    pinGhost();
+    const glide = moveGlass(from);
+    revealWithin(from);
+    const leaving = ghost;
+    if (leaving) {
+      void exemptFromSettle(leaving.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT_MS, easing: 'ease-out', fill: 'forwards' }))
+        .finished.then(() => { if (ghost === leaving) dropGhost(); }, () => undefined);
+    }
+    el.style.opacity = '';
+    contentMove = exemptFromSettle(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN_MS, delay: IN_DELAY, easing: 'ease-out', fill: 'backwards' }));
+    await Promise.all([glide?.finished, contentMove.finished].map((done) => done?.catch(() => undefined)));
     if (mine !== run) return false;
     moving.value = false;
-    const host = panel();
-    resting = host ? boxOf(host) : null;
+    resting = boxOf(host);
     return true;
-  };
-  /** 旧内容还没淡完就反悔：原样淡回来。 */
-  const stay = async () => {
-    const mine = ++run;
-    await fade(1, OUT_MS);
-    if (mine === run) moving.value = false;
   };
 
   const onResize = () => {
@@ -128,7 +177,7 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
     resting = now;
     if (!before || flying() || lessMotion()) return;
     // 新面板的数据陆续到：玻璃仍按在旧框上，不跟着面板挪。
-    if (pinned) { moveGlass(pinned, true); return; }
+    if (pinned) { moveGlass(pinned, true); pinGhost(); return; }
     if (continuous && !moving.value) { glassMove?.cancel(); glassMove = null; return; }
     if (Math.abs(before.height - now.height) < 2) return;
     // 窗口大小变了，不是内容变了。
@@ -147,5 +196,5 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
   }, { flush: 'post', immediate: true });
   onBeforeUnmount(() => { run += 1; observer?.disconnect(); });
 
-  return { moving, swap, stay };
+  return { moving, swap };
 };

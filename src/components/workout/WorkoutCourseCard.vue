@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router';
 import GlyphTile from '../GlyphTile.vue';
 import type { CourseSession } from '../../types';
 import { CHART_THEME, VChart, chartPalette } from '../../lib/echartsSetup';
+import type { HoverParam } from '../../lib/chartHover';
 import { paceSecondsPerBigUnit, paceUnitLabel } from '../../lib/units';
 import { intlLocale } from '../../i18n';
 import { useSegmentsText } from './segments.i18n';
@@ -73,6 +74,7 @@ const buildChart = (
 
   const option = {
     animation: false,
+    hover: { clickable: (param: HoverParam) => (param.data as { workoutId?: string }).workoutId !== props.workoutId },
     grid: { left: 6, right: 12, top: 14, bottom: 4, containLabel: true },
     xAxis: {
       type: 'category',
@@ -105,13 +107,6 @@ const buildChart = (
     },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: palette.tooltipBg,
-      borderColor: palette.tooltipBorder,
-      borderWidth: 1,
-      padding: [7, 11],
-      textStyle: { color: palette.tooltipText, fontSize: 13 },
-      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgb(var(--drop) / calc(.18 * var(--drop-k)));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
-      axisPointer: { type: 'line', lineStyle: { color: palette.axis, width: 1, opacity: 0.45 } },
       formatter: (params: Array<{ data?: { value: number; dateText: string } }>) => {
         const point = Array.isArray(params) ? params[0] : params;
         const item = point?.data;
@@ -145,7 +140,6 @@ const buildChart = (
           ],
         },
       },
-      emphasis: { scale: 1.35 },
     }],
   };
 
@@ -247,7 +241,7 @@ void router;
 .pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .pane-title { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
 .pane-value { font-family: var(--font-num); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
-.course-chart { width: 100%; height: 136px; cursor: pointer; }
+.course-chart { width: 100%; height: 136px; }
 
 @container (max-width: 600px) {
   .charts { grid-template-columns: minmax(0, 1fr); }

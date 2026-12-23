@@ -1,9 +1,11 @@
 <script setup lang="ts">
-/* 交给 AI：放图、裁掉隐私、复制过去、把回复粘回来。应用自己不发任何请求。 */
-import { onBeforeUnmount, ref, shallowRef } from 'vue';
+/* 交给 AI 的前两步：把问题（带图）复制过去，再把回答粘回来。应用自己不发任何请求。
+ * 从 AI 那边切回来时看一眼剪贴板，已经复制了回答就直接认出来，不用再点一下。 */
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import Icon from '../../Icon.vue';
 import CropFrame from './CropFrame.vue';
 import ImageButton from './ImageButton.vue';
+import Swap from '../daily/Swap.vue';
 import { FULL_BOX, type CropBox } from '../../../lib/food/photo';
 import { useMealText } from './meal.i18n';
 import { useMeal } from './useMeal';
@@ -25,66 +27,71 @@ const use = async () => {
   await meal.setPhoto(image.value, box.value);
   if (!meal.error) drop();
 };
-onBeforeUnmount(drop);
+const returned = () => { void meal.peekReply(); };
+onMounted(() => window.addEventListener('focus', returned));
+onBeforeUnmount(() => { window.removeEventListener('focus', returned); drop(); });
 </script>
 
 <template>
-  <div class="ai">
-    <div class="shot">
-      <template v-if="image">
-        <CropFrame :key="`${image.width}x${image.height}`" v-model="box" :image="image" />
-        <div class="shot-actions">
-          <button type="button" class="pill-button" :disabled="meal.busy !== null" @click="use"><Icon name="circle-check" :size="15" />{{ t.usePhoto }}</button>
-          <ImageButton class="pill-button quiet" :disabled="meal.busy !== null" @picked="open">{{ t.changePhoto }}</ImageButton>
-        </div>
-      </template>
-      <template v-else-if="meal.photo">
-        <img class="preview" :src="meal.photo.url" :alt="t.photo">
-        <div class="shot-actions">
-          <ImageButton class="pill-button quiet" :disabled="meal.busy !== null" @picked="open">{{ t.changePhoto }}</ImageButton>
-          <button type="button" class="pill-button quiet" @click="meal.dropPhoto()">{{ t.removePhoto }}</button>
-        </div>
-      </template>
-      <ImageButton v-else class="drop" :disabled="meal.busy !== null" @picked="open">
-        <svg viewBox="0 0 48 40" width="54" height="45" aria-hidden="true"><rect x="2" y="2" width="44" height="36" rx="8" /><circle cx="15" cy="14" r="4" /><path d="M4 33l12-11 9 8 8-7 11 9" /></svg>
-        <b>{{ t.photo }}</b><span>{{ t.photoHint }}</span>
-      </ImageButton>
-      <p class="privacy"><Icon name="info" :size="15" />{{ t.privacy }}</p>
+  <Swap :id="meal.handed ? 1 : 0" :back="!meal.handed">
+    <div v-if="!meal.handed" class="ai">
+      <div class="shot">
+        <template v-if="image">
+          <CropFrame :key="`${image.width}x${image.height}`" v-model="box" :image="image" />
+          <p class="hint">{{ t.privacy }}</p>
+          <div class="actions">
+            <button type="button" class="pill-button" :disabled="meal.busy !== null" @click="use"><Icon name="circle-check" :size="15" />{{ t.usePhoto }}</button>
+            <ImageButton class="pill-button quiet" :disabled="meal.busy !== null" @picked="open">{{ t.changePhoto }}</ImageButton>
+          </div>
+        </template>
+        <template v-else-if="meal.photo">
+          <img class="preview" :src="meal.photo.url" :alt="t.photo">
+          <div class="actions">
+            <ImageButton class="pill-button quiet" :disabled="meal.busy !== null" @picked="open">{{ t.changePhoto }}</ImageButton>
+            <button type="button" class="pill-button quiet" @click="meal.dropPhoto()">{{ t.removePhoto }}</button>
+          </div>
+        </template>
+        <ImageButton v-else class="drop" :disabled="meal.busy !== null" @picked="open">
+          <svg viewBox="0 0 48 40" width="54" height="45" aria-hidden="true"><rect x="2" y="2" width="44" height="36" rx="8" /><circle cx="15" cy="14" r="4" /><path d="M4 33l12-11 9 8 8-7 11 9" /></svg>
+          <b>{{ t.photo }}</b><span>{{ t.photoHint }}</span>
+        </ImageButton>
+      </div>
+      <div class="side">
+        <p class="say">{{ meal.photo ? t.askWithPhoto(meal.assistant.label) : t.askNoPhoto(meal.assistant.label) }}</p>
+        <button type="button" class="button button-primary main" :disabled="meal.busy !== null || image !== null" @click="meal.copyForAi(true)"><Icon name="copy" :size="17" />{{ t.copyAndOpen(meal.assistant.label) }}</button>
+        <button type="button" class="pill-button quiet" :disabled="meal.busy !== null || image !== null" @click="meal.copyForAi()">{{ t.copyOnly }}</button>
+      </div>
     </div>
-    <ol class="steps">
-      <li>
-        <button type="button" class="step" :disabled="meal.busy !== null || image !== null" @click="meal.copyForAi()">
-          <Icon name="copy" :size="20" /><span><b>{{ t.stepCopy }}</b><span>{{ meal.photo ? t.stepCopyHint : t.photoOptional }}</span></span><Icon name="chevron-right" :size="16" />
-        </button>
-      </li>
-      <li>
-        <button type="button" class="step" :disabled="meal.busy !== null || image !== null" @click="meal.pasteFromAi()">
-          <Icon name="spark" :size="20" /><span><b>{{ t.stepPaste }}</b><span>{{ t.stepPasteHint }}</span></span><Icon name="chevron-right" :size="16" />
-        </button>
-      </li>
-    </ol>
-  </div>
+    <div v-else class="paste">
+      <span class="logo"><img :src="meal.assistant.localIcon" alt="" width="34" height="34"></span>
+      <ol>
+        <li>{{ t.pasteThere(meal.assistant.label) }}</li>
+        <li>{{ t.copyReply }}</li>
+        <li>{{ t.comeBack }}</li>
+      </ol>
+      <button type="button" class="button button-primary main" :disabled="meal.busy !== null" @click="meal.pasteFromAi()"><Icon name="download" :size="17" />{{ t.stepPaste }}</button>
+    </div>
+  </Swap>
 </template>
 
 <style scoped>
-.ai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; min-width: 0; }
+.ai { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 28px; min-width: 0; }
 .shot { display: grid; gap: 10px; min-width: 0; }
-.drop { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; min-height: 240px; padding: 20px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--mat-inset); color: var(--ink); font: inherit; text-align: center; cursor: pointer; transition: border-color var(--dur-fast) ease; }
-.drop:hover { border-color: var(--accent); }
+.drop { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; min-height: 260px; padding: 20px; border: 0; border-radius: var(--radius-md); background: var(--mat-inset); color: var(--ink); font: inherit; text-align: center; cursor: pointer; transition: background var(--dur-fast) ease; }
+.drop:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.drop:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .drop svg { margin-bottom: 6px; fill: none; stroke: var(--subtle); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.drop span, .step span span { color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
-b { font-size: var(--fs-sm); font-weight: 600; }
+.drop b { font-size: var(--fs-md); font-weight: 700; }
+.drop span, .hint { color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
+.hint { margin: 0; text-align: center; }
 .preview { display: block; max-width: 100%; max-height: 260px; margin: auto; border-radius: var(--radius-sm); box-shadow: 0 0 0 1px var(--mat-line); object-fit: contain; }
-.shot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.privacy { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
-.privacy :deep(svg) { flex: none; margin-top: 3px; color: var(--warning); }
-.steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.step { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px; align-items: center; gap: 14px; width: 100%; min-height: 88px; padding: 14px 16px; border: 0; border-radius: var(--radius-md); background: var(--mat-raised); box-shadow: var(--mat-raised-rim); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-fast) var(--ease-out); }
-.step:hover:not(:disabled) { background: var(--mat-raised-hover); }
-.step:active:not(:disabled) { transform: scale(.985); }
-.step:disabled { opacity: .5; cursor: default; }
-.step > span { display: grid; gap: 3px; min-width: 0; }
-.step > :deep(svg:first-child) { color: var(--accent); }
-.step > :deep(svg:last-child) { color: var(--subtle); }
-@media (max-width: 640px) { .ai { grid-template-columns: minmax(0, 1fr); } }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.side { display: grid; justify-items: center; gap: 12px; min-width: 0; }
+.say { margin: 0 0 6px; font-size: var(--fs-lg); font-weight: 700; line-height: 1.45; text-align: center; text-wrap: balance; }
+.main { width: 100%; max-width: 320px; min-height: 48px; border-radius: 999px; }
+.paste { display: grid; justify-items: center; align-content: center; gap: 22px; min-height: 280px; padding: 24px; border-radius: var(--radius-md); background: var(--mat-inset); }
+.logo { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: #fff; box-shadow: var(--mat-raised-rim); }
+ol { display: grid; gap: 8px; margin: 0; padding: 0 0 0 1.3em; font-size: var(--fs-md); line-height: 1.5; }
+li::marker { color: var(--subtle); font-weight: 700; }
+@media (max-width: 640px) { .ai { grid-template-columns: minmax(0, 1fr); gap: 18px; } .drop { min-height: 190px; } }
 </style>

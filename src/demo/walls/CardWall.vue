@@ -4,12 +4,11 @@ import PlayingCard from '../../components/cards/PlayingCard.vue';
 import { backend } from '../../lib/bridge';
 import { intlLocale } from '../../i18n';
 import { metricColor } from '../../lib/metricTone';
-import { flipCard } from '../../lib/motion/cards/flip';
 import type { MetricSeries } from '../../types/health';
 
 /**
  * 宣传片的「牌墙」：三排真牌反向滚动，读数取自演示数据（合成示例，不是谁的真记录）；
- * 每项指标一种颜色、跟着主题走；时不时有一张翻到背面「交给 AI ✓」再翻回来。
+ * 每项指标一种颜色、跟着主题走；时不时有一张被选上、再放下。
  * 只在演示 iframe 里由 presentation.wall('cards') 挂上。
  */
 const METRICS = [
@@ -21,7 +20,7 @@ const METRICS = [
 
 interface Face { key: string; top: string; title: string; value: string; unit: string; corner: string; tint: string }
 const series = ref<MetricSeries[]>([]);
-const confirm = ref(new Set<string>());
+const picked = ref(new Set<string>());
 
 const weekday = (date: string) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' }).format(new Date(`${date}T12:00:00`));
 const facesOf = (metric: string, unit: string): Face[] => {
@@ -50,9 +49,8 @@ onMounted(async () => {
     const el = cards[Math.floor(Math.random() * cards.length)];
     const key = el?.dataset.key;
     if (!el || !key) return;
-    void flipCard(el, () => { confirm.value = new Set([...confirm.value, key]); }).then(() => window.setTimeout(() => {
-      void flipCard(el, () => { const next = new Set(confirm.value); next.delete(key); confirm.value = next; });
-    }, 900));
+    picked.value = new Set([...picked.value, key]);
+    window.setTimeout(() => { const next = new Set(picked.value); next.delete(key); picked.value = next; }, 1500);
   }, 1300);
 });
 onBeforeUnmount(() => clearInterval(timer));
@@ -64,7 +62,7 @@ onBeforeUnmount(() => clearInterval(timer));
       <div class="wall-track">
         <div v-for="pass in 2" :key="pass" class="wall-pass">
           <PlayingCard v-for="face in row" :key="`${pass}-${face.key}`" :data-key="`${pass}-${face.key}`" kind="day" :top="face.top" :title="face.title"
-            :value="face.value" :unit="face.unit" :corner="face.corner" :tint="face.tint" :state="confirm.has(`${pass}-${face.key}`) ? 'confirm' : 'front'" />
+            :value="face.value" :unit="face.unit" :corner="face.corner" :tint="face.tint" selectable :picked="picked.has(`${pass}-${face.key}`) ? 'all' : null" />
         </div>
       </div>
     </div>
