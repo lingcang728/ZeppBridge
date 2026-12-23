@@ -1,4 +1,5 @@
 import { backend, isDesktop, toUserMessage } from '../../lib/bridge';
+import { isWebMode } from '../../lib/webMode';
 import type { OfficialStatus, SyncReport } from '../../types';
 import { readyOnReport, readyOnStart } from '../../lib/dataReady';
 import { failedStreamKeys, isCancelledSyncError, isDeferredSyncError } from '../../lib/syncDeferred';
@@ -97,6 +98,8 @@ export const runSync = (
   days?: number,
   opts?: { silent?: boolean; waited?: boolean; quick?: boolean; skipProbe?: boolean },
 ): Promise<SyncReport | null> => {
+  // 网页版只读：启动、定时和补拉都走到这里，一律不跑。
+  if (isWebMode()) return Promise.resolve(null);
   const waited = opts?.waited ?? !opts?.silent;
   if (runningSync) {
     // 后台同步正跑着，用户又点了一下：他现在就是在等这一次，跑完照样喊他。

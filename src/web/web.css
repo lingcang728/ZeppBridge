@@ -1,0 +1,7 @@
+/* 网页版没有的页面（lib/webMode.ts 的 READY_ROUTES 之外）：指过去的卡照样显示数据，
+   但不装作能点——箭头收掉、不接指针。 */
+a:is([href^="/settings"], [href^="/ai"], [href^="/devices"], [href^="/letters"], [href^="/sleep"], [href^="/workouts"], [href^="/rings"], [href^="/heart"], [href^="/activity"], [href^="/body"], [href^="/training"], [href^="/health-check"]) { pointer-events: none; }
+a:is([href^="/settings"], [href^="/ai"], [href^="/devices"], [href^="/letters"], [href^="/sleep"], [href^="/workouts"], [href^="/rings"], [href^="/heart"], [href^="/activity"], [href^="/body"], [href^="/training"], [href^="/health-check"]) :is(.panel-go, .rs-go, .entry-go) { display: none; }
+
+/* 提示照说，但「立即同步」「补拉」「去连接」在这里都做不了。 */
+.coverage-notice :is(.button, .text-action), .official-note .pill-button { display: none !important; }

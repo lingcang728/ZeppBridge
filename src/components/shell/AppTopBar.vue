@@ -22,6 +22,7 @@ import { shownLocale } from '../../lib/motion/localeTarget';
 import type { Locale } from '../../i18n';
 import type { ThemeMode } from '../../composables/useTheme';
 import { backend } from '../../lib/bridge';
+import { isWebMode } from '../../lib/webMode';
 import { useBridgeText } from '../ai/bridge/bridge.i18n';
 import { syncControllerMessages } from '../../composables/useSyncController.i18n';
 import { openAuthorCompose, prefetchAuthorCompose } from '../../composables/useAuthorCompose';
@@ -123,6 +124,8 @@ const messages = defineMessages(
 const t = useMessages(messages);
 
 defineOptions({ name: 'AppTopBar' });
+/* 网页版只读：同步胶囊只报状态、不能点，写信的入口不出现。 */
+const web = isWebMode();
 
 const props = defineProps<{
   items: { to: string; label: string }[];
@@ -598,6 +601,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
       <span v-if="statusError" class="sr-only" role="status">{{ statusError }}</span>
       <!-- 信件总入口：短按圆图标直接丝滑展开成写信信纸；长按展开信匣；有新回信 / 第一封来信时亮红点。 -->
       <button
+        v-if="!web"
         ref="mailBtn"
         type="button"
         :class="['write-pill', 'glass-control', 'is-lens-host', 'has-rim', { 'has-mail': hasMail }]"
@@ -622,7 +626,7 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
         data-arrival-origin
         :class="['sync-pill', 'glass-control', 'is-lens-host', 'has-rim', `tone-${statusTone}`, { syncing: isSyncing, 'is-ready': readyToHand, 'ready-glow': readyToHand }]"
         type="button"
-        :disabled="demoLibrary || (!readyToHand && !isSyncing && !canIncrementalSync && !needsConnection)"
+        :disabled="web || demoLibrary || (!readyToHand && !isSyncing && !canIncrementalSync && !needsConnection)"
         :title="syncTitle"
         :aria-label="syncTitle"
         @click="onSyncClick"

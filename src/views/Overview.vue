@@ -31,6 +31,7 @@ import { useRevisionReload } from '../composables/useRevisionReload';
 import { useFocusAreas, focusChoiceItems } from '../composables/useFocusAreas';
 import { today as currentToday } from '../lib/currentDay';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
+import { isWebMode } from '../lib/webMode';
 import { createLoadSeq } from '../lib/loadSeq';
 import { holdInPlace } from '../lib/motion/holdInPlace';
 import { indexSeries, latestValue } from '../lib/metricSeries';
@@ -46,6 +47,8 @@ import { trainingLoadTierText } from '../lib/trainingLoadTier';
 import { pickLatestMainSleep } from '../lib/sleepMain';
 import type { HealthOverview, HeartRatePoint, MetricSeries, SleepSession, Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
+
+const web = isWebMode();
 
 const messages = defineMessages(
   {
@@ -475,10 +478,11 @@ useSectionTour('home');
     <!-- 早安打卡：今天醒来的那一晚睡前做了什么、醒来感觉怎么样；和 Zepp App 里那两项是同一份。 -->
     <SleepJournalCard />
     <FeedbackCard />
-    <CoachInboxCard />
+    <CoachInboxCard v-if="!web" />
     <!-- 建议卡：刚练完 / 昨晚睡得差 / 很久没动 + 「帮我排明天」，点了发好牌交给 AI。 -->
     <!-- 每周卡和今日一问并排（各占半行，和上面四格指标的两格对齐）；只剩一张时铺满一行。 -->
-    <div class="ask-pair">
+    <!-- 网页版还没有「交给 AI」：发出去的牌没有地方接，整组先不出。 -->
+    <div v-if="!web" class="ask-pair">
       <SuggestCards kind="week" />
       <SuggestCards kind="today" />
     </div>

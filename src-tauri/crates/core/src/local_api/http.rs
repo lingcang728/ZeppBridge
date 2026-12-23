@@ -207,11 +207,62 @@ pub(super) fn read_request(stream: &mut TcpStream) -> Result<ParsedRequest, Stri
     parse_request(&mut reader)
 }
 
+/// 请求行和全部 header，按到达顺序。
+#[derive(Debug, Clone)]
+pub(super) struct RequestHead {
+    pub(super) method: String,
+    pub(super) target: String,
+    headers: Vec<(String, String)>,
+}
+
+impl RequestHead {
+    pub(super) fn headers<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> {
+        self.headers
+            .iter()
+            .filter(move |(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+    }
+
+    pub(super) fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+    }
+
+    pub(super) fn path(&self) -> &str {
+        self.target
+            .split_once('?')
+            .map_or(self.target.as_str(), |(path, _)| path)
+    }
+
+    pub(super) fn query_value(&self, name: &str) -> Option<String> {
+        web::form_value(self.target.split_once('?')?.1, name)
+    }
+}
+
 /// 有上限的请求行 + header 解析。
 ///
 /// 拒绝：超长请求行、超长单条 header、超过条数上限、header 总字节超限，以及
 /// 重复且取值冲突的 `Authorization`（避免用两条 header 制造解析歧义）。
 pub fn parse_request<R: BufRead>(reader: &mut R) -> Result<ParsedRequest, String> {
+    let head = read_head(reader)?;
+    let authorization = head.header("authorization").map(str::to_string);
+    if head
+        .headers("authorization")
+        .any(|value| Some(value) != authorization.as_deref())
+    {
+        return Err("重复且取值冲突的 Authorization 请求头".to_string());
+    }
+    Ok(ParsedRequest {
+        method: head.method,
+        target: head.target,
+        authorization,
+    })
+}
+
+/// 读请求行和 header，每一项都有上限。网页版和只读 REST 共用。
+pub(super) fn read_head<R: BufRead>(reader: &mut R) -> Result<RequestHead, String> {
     let mut line = String::new();
     let bytes = read_capped_line(reader, &mut line, MAX_REQUEST_LINE_BYTES)
         .map_err(|_| "无法读取 HTTP 请求".to_string())?;
@@ -228,7 +279,7 @@ pub fn parse_request<R: BufRead>(reader: &mut R) -> Result<ParsedRequest, String
     let method = method.to_string();
     let target = target.to_string();
 
-    let mut authorization: Option<String> = None;
+    let mut headers = Vec::new();
     let mut header_lines = 0usize;
     let mut header_bytes = 0usize;
     loop {
@@ -256,21 +307,13 @@ pub fn parse_request<R: BufRead>(reader: &mut R) -> Result<ParsedRequest, String
         let Some((name, value)) = trimmed.split_once(':') else {
             return Err("HTTP 请求头格式无效".to_string());
         };
-        if name.eq_ignore_ascii_case("authorization") {
-            let value = value.trim().to_string();
-            match &authorization {
-                Some(existing) if existing != &value => {
-                    return Err("重复且取值冲突的 Authorization 请求头".to_string());
-                }
-                _ => authorization = Some(value),
-            }
-        }
+        headers.push((name.to_string(), value.trim().to_string()));
     }
 
-    Ok(ParsedRequest {
+    Ok(RequestHead {
         method,
         target,
-        authorization,
+        headers,
     })
 }
 

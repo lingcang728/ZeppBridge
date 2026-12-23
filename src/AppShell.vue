@@ -23,6 +23,7 @@ import { loadAuthorCompose, useAuthorCompose } from './composables/useAuthorComp
 import { useLetterBoxSheet } from './composables/useLetterBoxSheet';
 import { useUiScale } from './composables/useUiScale';
 import { backend, backendLate, isDesktop, whenBackendReady } from './lib/bridge';
+import { isWebMode, webRouteReady } from './lib/webMode';
 import { locale, useMessages } from './i18n';
 import { messages } from './App.i18n';
 import { FALLBACK_APP_VERSION } from './lib/appVersion';
@@ -51,6 +52,7 @@ const t = useMessages(messages);
 const BUILD_STAMP = __BUILD_STAMP__;
 const APP_VERSION = ref(FALLBACK_APP_VERSION);
 const desktopRuntime = isDesktop();
+const web = isWebMode();
 /* 后端就绪以前（迁移备份、排队恢复那一小段）顶栏挂一条说明，
    不然那几秒里窗口画了壳却所有数字都是空的，看起来像卡死。
    浏览器预览没有后端，直接当真就绪。 */
@@ -104,7 +106,7 @@ const navigation = computed(() => [
   { to: '/', label: t.value.navOverview, icon: 'overview' as DesignIconName },
   { to: '/ai', label: t.value.navHandoff, icon: 'handoff' as DesignIconName },
   { to: '/settings', label: t.value.navSettings, icon: 'settings' as DesignIconName },
-]);
+].filter((item) => !web || webRouteReady(item.to)));
 
 /* 只在内容真的滚到顶栏下面时才显示滚动边缘效果。只在越过阈值时写一次 ref，
    滚动本身不触发渲染。 */
@@ -353,7 +355,7 @@ onUnmounted(() => {
 <template>
   <LifeEventEditor />
   <CollectionBox v-if="backendReady" />
-  <TourLayer v-if="backendReady" />
+  <TourLayer v-if="backendReady && !web" />
   <UpdateNotice v-if="backendReady" />
   <ConfirmHost />
   <AuthorComposeLayer v-if="authorWriting" />

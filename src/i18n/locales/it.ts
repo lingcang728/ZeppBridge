@@ -5922,6 +5922,8 @@ Regole:
   'err.local_api.port_in_use':
     'La porta dell’API locale è già utilizzata da un altro programma',
   'err.local_api.bind_failed': 'Impossibile avviare l’API locale',
+  'err.web.unsupported': 'Non disponibile nel browser: usa l’app desktop',
+  'err.web.bad_arguments': 'Richiesta non valida: ricarica la pagina e riprova',
   'err.local_api.thread_failed':
     'Impossibile avviare il thread dell’API locale',
   'err.local_api.state_write_failed':

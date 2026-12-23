@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { isLandingMode } from '../lib/landingMode';
+import { isWebMode, webRouteReady } from '../lib/webMode';
 import { installReturnScroll } from '../lib/returnScroll';
 
 /*
@@ -135,6 +136,8 @@ const router = createRouter({
     return { top: 0 };
   },
 });
+
+if (isWebMode()) router.beforeEach((to) => webRouteReady(to.path) || (router.currentRoute.value.matched.length ? false : '/'));
 
 // 滚动区是 #main-content：前进回到顶部，后退回到离开时的位置（见 lib/returnScroll.ts）。
 installReturnScroll(router);

@@ -1,4 +1,5 @@
 import { isDesktop } from './bridge';
+import { isWebMode } from './webMode';
 
 /**
  * 这一次页面加载显示的是不是落地页：浏览器里打开、且没带 `?app-preview`。
@@ -9,4 +10,4 @@ import { isDesktop } from './bridge';
  * App.vue 据此决定渲染落地页还是桌面外壳。
  */
 export const isLandingMode = (): boolean =>
-  !isDesktop() && !new URLSearchParams(window.location.search).has('app-preview') && window.__ZB_DEMO__?.demo !== true;
+  !isDesktop() && !isWebMode() && !new URLSearchParams(window.location.search).has('app-preview') && window.__ZB_DEMO__?.demo !== true;

@@ -15,6 +15,7 @@ import { metricTrust } from '../lib/metricInfo/trust';
 import GlassSwitch from './GlassSwitch.vue';
 import { isDesktop } from '../lib/bridge';
 import { useMetricExclusions } from '../composables/useMetricExclusions';
+import { isWebMode } from '../lib/webMode';
 import { useMetricInfoText } from './MetricInfo.i18n';
 import { sentencesOf } from '../lib/readableText';
 
@@ -92,7 +93,7 @@ const titleId = computed(() => `metric-info-${props.metric}`);
       <h3>{{ t.sectionTrust }}</h3>
       <p v-for="(line, i) in sentencesOf(trustText)" :key="i">{{ line }}</p>
     </section>
-    <section v-if="isDesktop()" class="info-section use-row" data-pop-item>
+    <section v-if="!isWebMode() && isDesktop()" class="info-section use-row" data-pop-item>
       <div class="use-copy">
         <h3>{{ t.useInAnalysis }}</h3>
         <p v-for="(line, i) in sentencesOf(t.useInAnalysisHint)" :key="i">{{ line }}</p>

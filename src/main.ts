@@ -7,6 +7,7 @@ import { initializeLocale } from "./i18n";
 import { initializeTheme } from "./composables/useTheme";
 import { initializeEffects } from "./composables/useEffects";
 import { isLandingMode } from "./lib/landingMode";
+import { isWebMode } from "./lib/webMode";
 import { applyLandingTheme } from "./views/landing/theme";
 import { prepareUpdateNotice } from "./services/updateNotice";
 import "./styles/fonts.css";
@@ -53,12 +54,15 @@ const mountOnce = () => {
   mount();
 };
 // 演示模式要先装好假运行时（动态 import 的 chunk），再定主题 / 语言，最后才能挂载；兜底时间也放宽。
+// 网页版同理：运行时没装上就挂载，页面会以为自己没有后端。
 const ready = demo
   ? import("./demo/runtime")
     .then((module) => module.installDemoRuntime())
     .then(() => import("./demo/bootstrap"))
     .then((module) => module.prepareDemoAppearance())
-  : Promise.resolve();
+  : isWebMode()
+    ? import("./web/runtime").then((module) => module.installWebRuntime())
+    : Promise.resolve();
 if (tourSandbox) {
   // 沙盒不走兜底挂载：演示运行时没装上就绝不挂载应用。
   void ready.then(() => {
@@ -67,7 +71,7 @@ if (tourSandbox) {
   }, abandonSandbox);
 } else {
   void ready.then(() => initializeLocale()).then(mountOnce, mountOnce);
-  window.setTimeout(mountOnce, demo ? 6000 : 800);
+  window.setTimeout(mountOnce, demo || isWebMode() ? 6000 : 800);
 }
 
 /* 窗口真的看不见（最小化 / 被完全挡住）时给 <html> 挂一个类，material.css 据此暂停动画。

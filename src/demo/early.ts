@@ -46,6 +46,11 @@ const applyRouteParam = () => {
   }
 };
 
+/* 网页版（zeppbridge-cli web）的首页里有这一行；见 lib/webMode.ts。 */
+if (typeof document !== 'undefined' && document.querySelector('meta[name="zeppbridge-runtime"][content="web"]')) {
+  window.__ZB_WEB__ = true;
+}
+
 if (typeof window !== 'undefined' && window.__ZB_DEMO__ === undefined) {
   applyRouteParam();
   const flags = read();

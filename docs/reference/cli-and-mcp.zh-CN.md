@@ -255,6 +255,14 @@ zeppbridge-cli races delete --id 2 --json
 管理存着的那个，它和桌面端的本机 API token 是两把钥匙。请求和返回的契约见
 [自托管拉取](../guides/self-hosted-pull.zh-CN.md)。
 
+### web
+
+`web` 在浏览器里只读显示桌面应用的页面，直到被停止。不设 `ZEPPBRIDGE_WEB_LISTEN` 就只听
+`127.0.0.1:43922`；无论听哪个地址都必须有 `ZEPPBRIDGE_WEB_TOKEN`（至少 32 个字符），
+登录用的就是它。只有带 `web-ui` 特性的构建才有页面：先 `npm run build`，再
+`cargo build -p zeppbridge-cli --features web-ui`。传输是明文 HTTP：从别的设备访问请用
+SSH 隧道或 HTTPS 反向代理。
+
 ### probe
 
 `probe` 检查候选端点有没有返回内容，不导入数据：`--streams`（默认 `blood_pressure`；

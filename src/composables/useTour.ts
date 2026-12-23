@@ -10,6 +10,7 @@
 import { computed, getCurrentInstance, onActivated, onMounted, ref, shallowRef } from 'vue';
 import router from '../router';
 import { TOUR_STEPS, type SectionId, type TourChapterId, type TourStep } from '../lib/tour/chapters';
+import { isWebMode } from '../lib/webMode';
 import { chaptersToMark, presentSteps, type TourEnd } from '../lib/tour/progress';
 import {
   enterSandbox, introPending, leaveSandbox, letterPillSeen, markLetterPillSeen, markSeen, sandboxFlags, seenChapters,
@@ -309,7 +310,7 @@ let offering = 0;
     沙盒里、别的引导正在跑时不插队；落地页的演示（也是演示模式）不出——整屏的引导层会挡住那边自己编排的演示。
     更新后的作者来信还开着、或马上要载入进总览时也不出（下次打开这一页再讲）。 */
 export const offerInline = async (chapter: SectionId): Promise<void> => {
-  if (active.value || window.__ZB_DEMO__?.demo || welcomeOpen.value) return;
+  if (active.value || window.__ZB_DEMO__?.demo || isWebMode() || welcomeOpen.value) return;
   if (updateNotice.receipt || introPending() || seenChapters().has(chapter)) return;
   const run = ++offering;
   const path = router.currentRoute.value.path;
@@ -330,7 +331,7 @@ export const offerInline = async (chapter: SectionId): Promise<void> => {
 
 /** 老用户首次见到改版后的右上角信件圆钮时，单步聚光提示一次（「知道了」收起，不影响信匣章节本体）。 */
 export const offerLetterPillTip = async (): Promise<boolean> => {
-  if (active.value || window.__ZB_DEMO__?.demo || welcomeOpen.value) return false;
+  if (active.value || window.__ZB_DEMO__?.demo || isWebMode() || welcomeOpen.value) return false;
   if (updateNotice.receipt || introPending() || letterPillSeen()) return false;
   const started = performance.now();
   while (!isVisible('[data-tour="letter-pill"]') && performance.now() - started < OFFER_WAIT_MS) {

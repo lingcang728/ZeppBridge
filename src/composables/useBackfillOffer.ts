@@ -7,6 +7,7 @@ import { computed, ref, type Ref } from 'vue';
 import { useHistoryBackfill } from './useHistoryBackfill';
 import { useSyncController } from './useSyncController';
 import { backend, isDesktop } from '../lib/bridge';
+import { isWebMode } from '../lib/webMode';
 import type { BackfillChoice } from '../lib/backfillRange';
 import type { UserPrefs } from '../types';
 
@@ -42,7 +43,7 @@ export const useBackfillOffer = (place: string) => {
   /** 本机最早一天明显晚于 `start`，账本也还没往那么早问过：值得问一句。 */
   const shortOf = (start: string): boolean => {
     const first = earliest.value;
-    if (!isDesktop() || !first || dayNumber(first) - dayNumber(start) <= SLACK_DAYS) return false;
+    if (!isDesktop() || isWebMode() || !first || dayNumber(first) - dayNumber(start) <= SLACK_DAYS) return false;
     const asked = backfill.ledger.value?.requested_from;
     return !asked || asked > start;
   };

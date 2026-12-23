@@ -7021,6 +7021,7 @@ name = "zeppbridge-cli"
 version = "3.4.1"
 dependencies = [
  "chrono",
+ "flate2",
  "serde_json",
  "tokio",
  "zeppbridge-core",

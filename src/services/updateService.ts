@@ -11,6 +11,7 @@
  */
 import { reactive, ref } from 'vue';
 import { demoIpcActive, invoke, listen } from '../lib/bridge/ipc';
+import { isWebMode } from '../lib/webMode';
 import { toUserMessage } from '../lib/bridge';
 import { pendingUpdateNotice, rememberUpdate, restoreUpdateNotice } from './updateNotice';
 
@@ -49,7 +50,7 @@ export const updateState = reactive<UpdateUiState>({ ...initial(), currentVersio
 export const downloadRatio = (view: Pick<UpdateView, 'downloaded' | 'total'>): number | null =>
   view.total && view.total > 0 ? Math.min(1, Math.max(0, view.downloaded / view.total)) : null;
 
-const isDesktopRuntime = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && !demoIpcActive();
+const isDesktopRuntime = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && !demoIpcActive() && !isWebMode();
 
 /* 上一次点「更新」失败的那句话，到重新查 / 重新下 / 下好新包时就过时了：不清掉，「已就绪」旁边还挂着旧红字。 */
 const MOVED_ON: ReadonlySet<UpdatePhase> = new Set(['checking', 'downloading', 'ready', 'up_to_date']);

@@ -325,6 +325,15 @@ revoke` manages the stored token, which is separate from the desktop app's
 local API token. The request and response contract is in
 [self-hosted pull](../guides/self-hosted-pull.md).
 
+### web
+
+`web` shows the desktop app's pages in a browser, read-only, until it is stopped.
+It listens on `127.0.0.1:43922` unless `ZEPPBRIDGE_WEB_LISTEN` says otherwise and
+always needs `ZEPPBRIDGE_WEB_TOKEN` (at least 32 characters), which is what you
+sign in with. Only builds with the `web-ui` feature carry the pages: `npm run build`,
+then `cargo build -p zeppbridge-cli --features web-ui`. The transport is plain
+HTTP: use an SSH tunnel or an HTTPS reverse proxy from another device.
+
 ### probe
 
 `probe` checks whether candidate endpoints return anything, without importing

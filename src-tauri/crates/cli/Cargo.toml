@@ -8,6 +8,14 @@ edition = "2021"
 name = "zeppbridge-cli"
 path = "src/main.rs"
 
+[features]
+# 把构建好的前端（仓库根的 dist/）打包进程序，`zeppbridge-cli web` 才有界面可给。
+# 默认关：普通的命令行构建不需要先跑 npm，也不该大出十几 MB。
+web-ui = ["dep:flate2"]
+
+[build-dependencies]
+flate2 = { workspace = true, optional = true }
+
 [dependencies]
 zeppbridge-core = { workspace = true }
 serde_json = { workspace = true }

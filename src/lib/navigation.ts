@@ -1,5 +1,8 @@
+import { isWebMode } from './webMode';
+
 /** Detail routes keep the tab they were opened from. */
 export const navigationBranch = (path: string): string => {
+  if (isWebMode()) return '/'; // 网页版只有概览这一个入口
   if (path === '/ai' || path.startsWith('/ai/')) return '/ai';
   if (path === '/settings' || path.startsWith('/settings/') || path === '/health-check' || path.startsWith('/devices')) return '/settings';
   return '/';

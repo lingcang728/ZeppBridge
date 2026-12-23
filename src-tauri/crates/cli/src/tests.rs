@@ -256,6 +256,7 @@ fn the_help_text_names_every_command_that_can_be_run() {
         "contract",
         "shoes",
         "races",
+        "web",
     ] {
         assert!(HELP.contains(command), "帮助里没有 {command}");
     }

@@ -4,6 +4,8 @@
  * 侧栏撤掉之后这块信息不能消失：它是「我现在靠哪些设备出数」的唯一常驻
  * 回答。收进概览的一条横带，每台设备一个 chip，最后一枚是 Zepp Cloud
  * 账户状态；点进去落到对应设备页或设置。 */
+import { isWebMode } from '../../lib/webMode';
+import { healthCheckMessages } from '../../views/HealthCheck.i18n';
 import { computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import GlyphTile from '../GlyphTile.vue';
@@ -55,6 +57,9 @@ const t = useMessages(messages);
 
 const { currentModels: deviceModels, loading: devicesLoading, error: devicesError, load: loadDevices } = useDevices();
 const { appStatus } = useSyncController();
+/* 网页版没有设置页：这一条的去处换成数据健康检查。 */
+const web = isWebMode();
+const healthText = useMessages(healthCheckMessages);
 
 const accountRecognized = computed(() =>
   ['connected', 'configured'].includes(String(appStatus.value?.connection_state || '')));
@@ -80,7 +85,7 @@ const chips = computed(() => [
     kind: 'cloud' as const,
     name: dataProviderLabel(),
     state: accountRecognized.value ? ('account' as const) : ('unknown' as const),
-    to: '/settings/account',
+    to: web ? '/health-check' : '/settings/account',
   },
 ]);
 </script>
@@ -103,9 +108,9 @@ const chips = computed(() => [
       </RouterLink>
     </div>
     <!-- 「管理」不放进会折行的那一排：它永远钉在最右边，设备再多、译文再长也不会被挤出去。 -->
-    <RouterLink class="source-chip manage" to="/settings/account">
-      <Icon name="sliders" :size="14" />
-      <span>{{ t.manage }}</span>
+    <RouterLink class="source-chip manage" :to="web ? '/health-check' : '/settings/account'">
+      <Icon :name="web ? 'database' : 'sliders'" :size="14" />
+      <span>{{ web ? healthText.title : t.manage }}</span>
     </RouterLink>
   </section>
 </template>
