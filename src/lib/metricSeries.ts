@@ -196,7 +196,7 @@ export const coverageLabel = (series?: MetricSeries | null): string => {
 
 // 刻意不缓存成模块级常量：那样会把语言钉死在模块加载的那一刻，
 // 切到英文之后坐标轴上的日期还是中文格式。
-const shortDate = (value: string): string => {
+export const shortDate = (value: string): string => {
   // 纯日历日期按本地年月日解析：本地构造会把 2026-02-30 滚成 3 月 2 日，
   // parseDisplayDate 对不上就返回 Invalid Date，这里原样返回，不画假日子。
   const date = parseDisplayDate(value);
@@ -228,8 +228,12 @@ export interface SeriesChartOptions {
   /** Format a value for the tooltip; defaults to a fixed-decimal number. */
   format?: (value: number) => string;
   unit?: string;
-  /** Bars instead of a line. For values that are counted per day, not sampled. */
-  chart?: 'line' | 'bar';
+  /**
+   * `bar`: values counted per day. Bars start at zero, because their length is the reading.
+   * `dot`: a value measured once or a few times a day (blood pressure). A dot for the day's
+   * average with a thin bar from its lowest to its highest reading; the axis need not start at zero.
+   */
+  chart?: 'line' | 'bar' | 'dot';
   /**
    * Put every calendar day between the first and last reading on the axis,
    * including the ones with no reading.
@@ -293,6 +297,9 @@ export const buildSeriesOption = (
   const decimals = options.decimals ?? 0;
   const format = options.format ?? ((value: number) => value.toFixed(decimals));
   const bar = options.chart === 'bar';
+  const dot = options.chart === 'dot';
+  /** 刻度上不写多余的零：12.00 → 12。 */
+  const tick = (value: number) => (decimals > 0 ? format(value).replace(/([.,]\d*?)0+$/, '$1').replace(/[.,]$/, '') : format(value));
 
   const byDate = new Map<string, MetricSeriesPoint>(
     series.points.map((point) => [point.date, point]),
@@ -326,9 +333,9 @@ export const buildSeriesOption = (
     animationEasing: 'cubicOut' as const,
     animationDurationUpdate: 360,
     animationEasingUpdate: 'cubicInOut' as const,
-    // 右边留够半个日期标签的宽度：最后一个日期居中在最右那一点上，留 14px 时「28/09」会被
-    // 画布裁成「28/0」。（不用 alignMaxLabel 贴边：贴边以后会和前一个标签叠在一起。）
-    grid: { left: 42, right: 24, top: 16, bottom: 26 },
+    // 左边按最长的刻度字留宽。右边留够半个日期标签的宽度：最后一个日期居中在最右那一点上，留 14px 时
+    // 「28/09」会被画布裁成「28/0」。（不用 alignMaxLabel 贴边：贴边以后会和前一个标签叠在一起。）
+    grid: { left: Math.min(64, Math.max(30, 12 + 8 * Math.max(0, ...values.map((value) => (value === null ? 0 : format(value).length))))), right: 24, top: 16, bottom: 28 },
     tooltip: {
       trigger: 'axis',
       formatter: (params: Array<{ axisValue: string }>) => {
@@ -350,18 +357,26 @@ export const buildSeriesOption = (
     xAxis: {
       type: 'category',
       data: dates,
-      boundaryGap: bar,
-      axisLabel: { formatter: shortDate, hideOverlap: true, fontSize: 11 },
+      boundaryGap: bar || dot,
+      axisLabel: { formatter: shortDate, hideOverlap: true, fontSize: 13 },
       splitLine: { show: false },
     },
     yAxis: {
       type: 'value',
-      scale: true,
+      // 柱子的长度就是读数，必须从 0 起；线和点看的是位置，可以只画有读数的那一段。
+      scale: !bar,
       splitNumber: 3,
-      axisLabel: { fontSize: 11, formatter: (value: number) => format(value) },
+      // 刻度不细过显示的小数位，免得取整后出现两个一样的「55」。
+      minInterval: 10 ** -decimals,
+      axisLabel: { fontSize: 13, formatter: tick },
     },
     series: [
-      ...(hasSpread
+      ...(hasSpread && dot
+        ? [
+            { type: 'bar', data: spreadBase, stack: 'spread', barMaxWidth: 6, silent: true, itemStyle: { color: 'transparent' } },
+            { type: 'bar', data: spreadHeight, stack: 'spread', barMaxWidth: 6, silent: true, itemStyle: { color: hexToRgba(options.color, 0.34), borderRadius: 3 } },
+          ]
+        : hasSpread
         ? [
             {
               type: 'line',
@@ -391,10 +406,24 @@ export const buildSeriesOption = (
             barMaxWidth: 14,
             itemStyle: { color: options.color, borderRadius: [4, 4, 1, 1] },
           }
+        : dot
+        ? {
+            type: 'line',
+            data: values,
+            showSymbol: true,
+            // 默认会跟着日期标签一起抽稀，隔几天才画一个点。
+            showAllSymbol: true,
+            symbol: 'circle',
+            symbolSize: values.length > 60 ? 4 : 7,
+            itemStyle: { color: options.color },
+            lineStyle: { width: 0 },
+          }
         : {
             type: 'line',
             data: values,
+            // 单调平滑：曲线不越过相邻两天的读数，不画出没测到过的高点和低点。
             smooth: 0.2,
+            smoothMonotone: 'x',
             connectNulls: false,
             showSymbol: series.points.length <= 14,
             symbolSize: 5,

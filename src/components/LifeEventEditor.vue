@@ -6,7 +6,8 @@ import ModalDialog from './ModalDialog.vue';
 import SegmentTrack from './SegmentTrack.vue';
 import { useLifeEvents } from '../composables/useLifeEvents';
 import { backend } from '../lib/bridge';
-import { eventCategories, lifeEventMessages, validLifeEvent } from '../lib/lifeEvents';
+import ObjectArt from './art/ObjectArt.vue';
+import { eventArt, eventCategories, lifeEventMessages, validLifeEvent } from '../lib/lifeEvents';
 import { useMessages } from '../i18n';
 const t = useMessages(lifeEventMessages);
 const { draft, session, origin, reload } = useLifeEvents();
@@ -69,7 +70,7 @@ async function remove() {
 <template>
   <ModalDialog v-if="draft" :key="session" labelledby="life-event-editor-title" :origin="origin" @close="close">
     <form novalidate class="event-form" @submit.prevent="save">
-      <h2 id="life-event-editor-title">{{ draft.id ? t.edit : t.add }}</h2>
+      <h2 id="life-event-editor-title"><Transition name="event-art" mode="out-in"><ObjectArt :key="draft.category" :name="eventArt(draft.category)" :size="56" flat /></Transition>{{ draft.id ? t.edit : t.add }}</h2>
       <fieldset :disabled="busy">
         <label>{{ t.name }}<input ref="titleInput" v-model="draft.title" required maxlength="120" :placeholder="t.placeholder" :aria-invalid="error === 'invalid' || undefined" :aria-describedby="error === 'invalid' ? 'event-name-error' : undefined" data-event-title @input="error = ''"><span v-if="error === 'invalid'" id="event-name-error" class="field-error" role="alert">{{ t.invalid }}</span></label>
         <div class="field">
@@ -114,7 +115,8 @@ async function remove() {
 /* 标题钉在顶上、按钮钉在底下，中间那段才滚：窗口矮的时候也是「顾头又顾尾」——以前整张一起滚，
    往下滑露出保存，标题就被顶出去了。两条钉住的边各带一层和面板同色的底，滚过去的内容不会透出来。 */
 .event-form { display:grid; gap:12px; }.event-form h2,.event-form p { margin:0; }
-.event-form h2 { position:sticky; top:-20px; z-index:2; margin:-20px -20px 0; padding:18px 20px 8px; border-radius:var(--radius-lg) var(--radius-lg) 0 0; background:var(--mat-glass-strong); -webkit-backdrop-filter:var(--mat-glass-blur); backdrop-filter:var(--mat-glass-blur); font-size:var(--fs-xl); }
+.event-art-enter-active, .event-art-leave-active { transition:opacity 140ms ease; } .event-art-enter-from, .event-art-leave-to { opacity:0; }
+.event-form h2 { display:flex; align-items:center; gap:12px; position:sticky; top:-20px; z-index:2; margin:-20px -20px 0; padding:18px 20px 8px; border-radius:var(--radius-lg) var(--radius-lg) 0 0; background:var(--mat-glass-strong); -webkit-backdrop-filter:var(--mat-glass-blur); backdrop-filter:var(--mat-glass-blur); font-size:var(--fs-xl); }
 fieldset { border:0; padding:0; margin:0; min-width:0; display:grid; gap:12px; }
 label, .field { display:grid; gap:6px; font-size:var(--fs-sm); color:var(--muted); }
 /* 输入框和页面上的胶囊同一种凹槽：没有描边，焦点时一圈品牌色。 */

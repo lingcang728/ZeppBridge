@@ -105,7 +105,8 @@ const setState = async (value: 'usual' | StateModeKind) => {
 
     <div ref="strip" :class="['dates', { long: span === '30' }]" @scrollend="stripAt = strip?.scrollLeft ?? 0">
       <button v-for="day in dates" :key="day" type="button" :class="{ on: day === date }" :aria-pressed="day === date" @click="emit('update:date', day)">
-        <span>{{ day === today ? t.today : weekday.format(parseDisplayDate(day)) }}</span>
+        <span v-if="day === today" class="today">{{ t.today }}</span>
+        <span :class="{ 'today-short': day === today }">{{ weekday.format(parseDisplayDate(day)) }}</span>
         <strong>{{ Number(day.slice(8)) }}</strong>
         <i><b v-for="category in DAY_CATEGORIES.filter((each) => days?.get(day)?.has(each))" :key="category" :style="{ background: TONES[category] }" /></i>
       </button>
@@ -123,12 +124,12 @@ const setState = async (value: 'usual' | StateModeKind) => {
         <strong>{{ t.cycle }}</strong>
         <span v-if="cycle?.cycle_day" class="value">{{ t.cycleDayNo(cycle.cycle_day) }}</span>
         <span v-else class="add"><Icon name="plus" :size="20" /></span>
-        <svg class="drawn" viewBox="0 0 104 104" aria-hidden="true"><path class="petal" d="M52 12c17 19 29 34 29 50a29 29 0 0 1-58 0c0-16 12-31 29-50Z" /><path class="shine" d="M36 62a16 16 0 0 0 13 16" /></svg>
+        <ObjectArt name="log-cycle" :size="104" />
       </button>
       <button v-else type="button" class="kind" :aria-label="t.links" @click="emit('open', 'links')">
         <strong>{{ t.links }}</strong>
         <span class="add"><Icon name="chevron-right" :size="20" /></span>
-        <svg class="drawn" viewBox="0 0 104 104" aria-hidden="true"><path class="tie" d="M28 70C40 30 62 84 78 34" /><circle cx="28" cy="70" r="13" /><circle cx="78" cy="34" r="17" /></svg>
+        <ObjectArt name="log-links" :size="104" />
       </button>
     </div>
 
@@ -160,6 +161,7 @@ h2 { flex: 1; margin: 0; font-size: var(--fs-xl); font-weight: 750; }
 .dates button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 8px 2px; border: 0; border-radius: 18px; background: none; color: var(--muted); font: inherit; cursor: pointer; transition: background var(--dur-fast) ease; }
 .dates strong { color: var(--ink); font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .dates span { max-width: 100%; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.dates .today-short { display: none; }
 .dates i { display: flex; justify-content: center; gap: 3px; height: 6px; margin-top: 3px; }
 .dates b { width: 6px; height: 6px; border-radius: 50%; }
 .dates button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
@@ -173,12 +175,9 @@ h2 { flex: 1; margin: 0; font-size: var(--fs-xl); font-weight: 750; }
 .kind:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .kind.done:hover { background: color-mix(in srgb, var(--tone) 42%, var(--mat-card-solid)); }
 .kind strong { font-size: var(--fs-md); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
-.kind :deep(.object-art), .drawn { position: absolute; right: -8px; bottom: -12px; width: 104px; height: 104px; rotate: -7deg; transition: rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
+.kind :deep(.object-art) { position: absolute; right: -8px; bottom: -12px; width: 104px; height: 104px; rotate: -7deg; transition: rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
 .kind:not(.done) :deep(.object-art) { opacity: .8; }
-.kind:hover :deep(.object-art), .kind:hover .drawn { rotate: -11deg; scale: 1.05; }
-.drawn { fill: var(--tone, var(--accent)); }
-.drawn .shine { fill: none; stroke: #fff; stroke-linecap: round; stroke-opacity: .5; stroke-width: 6; }
-.drawn .tie { fill: none; stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 7; stroke-linecap: round; }
+.kind:hover :deep(.object-art) { rotate: -11deg; scale: 1.05; }
 .add { display: grid; min-height: 30px; place-items: center; color: var(--muted); }
 .value { max-width: 100%; font-size: 25px; font-weight: 780; font-variant-numeric: tabular-nums; line-height: 30px; white-space: nowrap; }
 .value small { margin-left: 4px; font-size: .56em; font-weight: 600; }
@@ -194,7 +193,17 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); font-size: var(--fs-sm); }
 @media (max-width: 720px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 一格只有一百多像素宽：名字横着铺满，东西缩小待在右下角，不去挤名字。 */
+  .kind { min-height: 128px; padding: 14px 14px 13px 16px; }
+  .kind :deep(.object-art) { right: -8px; bottom: -8px; width: 68px; height: 68px; }
+  .kind strong { overflow-wrap: break-word; hyphens: auto; }
+  .kind strong, .value, .add { position: relative; z-index: 1; }
+  .value { font-size: 19px; }
+  .value small { margin-left: 3px; }
+  /* 一天只有四十像素宽，「今天」在多数语言里放不下：写星期几，今天靠那块底色认。 */
+  .dates .today { display: none; }
+  .dates .today-short { display: block; }
   .dates { gap: 5px; }
 }
-@media (prefers-reduced-motion: reduce) { .kind, .drawn, .kind :deep(.object-art) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .kind, .kind :deep(.object-art) { transition: none; } }
 </style>

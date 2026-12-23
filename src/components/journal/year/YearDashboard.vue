@@ -82,10 +82,10 @@ const detail = shallowRef<{ kind: HighlightKind; origin: HTMLElement } | null>(n
 <style scoped>
 .year-dashboard { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .nebula-slot { grid-column: span 4; }
-.calendar-card { grid-column: span 8; display: grid; align-content: space-between; gap: 14px; padding: 20px 24px; border-radius: var(--radius-lg); background: var(--mat-card); box-shadow: var(--mat-rim), var(--mat-shadow); min-width: 0; }
+.calendar-card { grid-column: span 8; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 14px; padding: 20px 24px; border-radius: var(--radius-lg); background: var(--mat-card); box-shadow: var(--mat-rim), var(--mat-shadow); min-width: 0; }
 .calendar-card.empty { place-items: center; color: var(--muted); }
 .calendar-card.placeholder { min-height: 184px; }
-.calendar-card header { display: flex; align-items: center; gap: 10px; }
+.calendar-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .calendar-card h2 { margin: 0 auto 0 0; font-size: var(--fs-lg); font-weight: 600; }
 .calendar-card :deep(svg) { max-width: none !important; }
 /* 年份胶囊浮在卡上：和顶栏导航同一种液态玻璃（SegmentTrack 的 glass），字用等宽数字，翻年时镜片滑过去。 */

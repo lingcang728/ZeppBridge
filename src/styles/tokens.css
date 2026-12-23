@@ -44,7 +44,7 @@
   /* 训练 / 准备度：和品牌青柠同一家族，不再用荧光绿。 */
   --training: #A3CC5C;
   --readiness: #A3CC5C;
-  --sleep-deep: #3F4FB8;
+  --sleep-deep: #5463D0;
   --sleep-light: #7C9CF5;
   --sleep-rem: #2EC4B6;
   --sleep-awake: #E8833A;
@@ -95,6 +95,7 @@
   --tone-wash: 20%;
   --tone-edge: 20%;
   --object-shadow: rgba(0, 0, 0, .38);
+  --object-plate: #2B2F37;
   /* 磨砂卡：半透明，靠身后一层静态模糊出效果（设置大卡）。 */
   --mat-card-frost: rgba(25, 28, 34, .86);
   --mat-line: rgba(226, 234, 242, .085);
@@ -184,6 +185,8 @@
 
   --font-sans: 'MiSans', 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
   --font-mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  /* 读数用的数字字体：指标磁贴、趋势卡、运动明细里的数都是它。等宽字体只留给代码、条码和编号。 */
+  --font-num: 'Inter', var(--font-sans);
   /* 字号阶梯（设计系统 v5）：默认界面缩放为 100%，通过 token 统一抬高 DOM 字号和图表文字。
      用户仍可在界面缩放中调整整体大小，半像素值也会随所选缩放一起变化。 */
   --fs-2xs: 13px;
@@ -313,6 +316,7 @@ html[data-theme="light"] {
   --tone-wash: 13%;
   --tone-edge: 24%;
   --object-shadow: rgba(60, 48, 32, .2);
+  --object-plate: #F1F2F4;
   --mat-card-frost: rgba(255, 255, 255, .9);
   --mat-line: rgba(28, 27, 25, .10);
   --mat-line-hover: rgba(28, 27, 25, .22);

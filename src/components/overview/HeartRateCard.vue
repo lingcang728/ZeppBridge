@@ -8,7 +8,7 @@ import { HR_GAP_BREAK_MS } from '../../lib/chartGaps';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
 import { formatMetric, formatWhen, isFiniteNumber } from '../../lib/format';
 import type { HeartRatePoint } from '../../types';
-import GlyphTile from '../GlyphTile.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import Icon from '../Icon.vue';
 import RollingNumber from '../RollingNumber.vue';
 import HrMiniChart from './HrMiniChart.vue';
@@ -151,7 +151,7 @@ const clock = (value: number) =>
 <template>
   <RouterLink class="metric-panel hr-panel" data-morph-card to="/heart" :aria-label="t.hrPanelAria">
     <div class="panel-head">
-      <span class="panel-title"><span class="chart-icon"><GlyphTile name="heart-rate" :size="38" /></span><span><strong>{{ t.hrTitle }}</strong><small>{{ t.hrWindow(OVERVIEW_HR_WINDOW_HOURS) }}</small></span></span>
+      <span class="panel-title"><span><strong>{{ t.hrTitle }}</strong><small>{{ t.hrWindow(OVERVIEW_HR_WINDOW_HOURS) }}</small></span></span>
       <span class="panel-go" :title="t.hrMore" aria-hidden="true"><Icon name="chevron-right" :size="16" /></span>
     </div>
     <p class="panel-figure">
@@ -168,7 +168,7 @@ const clock = (value: number) =>
       <li v-for="zone in HR_ZONES" :key="zone.key">{{ zone.label }}</li>
     </ul>
     <div v-else class="panel-empty">
-      <GlyphTile name="heart-rate" :size="56" />
+      <ObjectArt name="body-heart" :size="84" flat />
       <span v-if="latestWhen" class="empty-copy"><span>{{ t.hrStale(OVERVIEW_HR_WINDOW_HOURS, latestWhen) }}</span><small>{{ t.cloudLag }}</small></span>
       <span v-else>{{ t.hrEmpty }}</span>
     </div>

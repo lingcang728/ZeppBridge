@@ -29,6 +29,7 @@ import NightJournalMark from '../components/sleepJournal/NightJournalMark.vue';
 import MoodFace from '../components/sleepJournal/MoodFace.vue';
 import { useSleepJournal } from '../composables/useSleepJournal';
 import StageRing from '../components/album/StageRing.vue';
+import ArtTile from '../components/art/ArtTile.vue';
 import { albumMessages } from '../components/album/album.i18n';
 import { useRecordAlbum } from '../composables/useRecordAlbum';
 import { useAlbumNav } from '../composables/useAlbumNav';
@@ -219,6 +220,7 @@ const scoreOf = (id: string): number | null => {
   return isFiniteNumber(score) && score > 0 ? Math.round(score) : null;
 };
 const stagesOf = (s: SleepSession) => ({ deep: s.deep_minutes, light: s.light_minutes, rem: s.rem_minutes, awake: s.awake_minutes });
+const hasStages = (s: SleepSession) => Object.values(stagesOf(s)).some((minutes) => typeof minutes === 'number' && minutes > 0);
 const yearAnalysis = (year: number) => sleepYearAnalysis((months.value ?? []) as SleepMonth[], String(year));
 
 useRevisionReload(() => { void loadList(); album.invalidate(); });
@@ -255,14 +257,12 @@ useSectionTour('sleep');
     <HiddenNapsDialog v-if="hiddenOpen && hiddenNaps.items.length" :items="hiddenNaps.items" :busy="hiddenNaps.busy" :error="hiddenNaps.error" :origin="hiddenButton" @close="hiddenOpen = false" @restore="restoreNap" />
 
     <div v-if="initialLoading" class="surface-card" aria-live="polite">
-      <SkeletonBlock height="56px" />
-      <SkeletonBlock height="56px" />
-      <SkeletonBlock height="56px" />
+      <SkeletonBlock v-for="index in 9" :key="index" row />
     </div>
-    <EmptyState v-else-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error">
+    <EmptyState v-else-if="error" tone="error" :title="t.loadFailedTitle" :message="error">
       <button class="button button-secondary" type="button" @click="loadList">{{ t.retry }}</button>
     </EmptyState>
-    <EmptyState v-else-if="!sessions.length" icon="moon" :title="t.emptyTitle" :message="t.emptyMessage" />
+    <EmptyState v-else-if="!sessions.length" art="night-moon" :title="t.emptyTitle" :message="t.emptyMessage" />
     <div v-else ref="stage" class="album-stage">
       <AlbumGrid v-if="zoom === 'year'" data-album-body kind="sleep" view="year" :tiles="tiles" @day="openDay">
         <template #tile="{ tile }"><b>{{ tile.reading }}</b></template>
@@ -294,15 +294,16 @@ useSectionTour('sleep');
           :data-timeline="timelineKey(session.start_time)"
           :to="{ name: 'SleepDetail', params: { sleepId: session.sleep_id } }"
           category="sleep"
-          design-icon="sleep"
-          :kicker="formatDate(session.start_time, 'auto')"
-          :time="formatTime(session.start_time)"
           :title="formatDuration(session.duration_minutes)"
-          :fact="`${formatTime(session.start_time)} – ${formatTime(session.end_time)}`"
+          :detail="`${formatDate(session.start_time, 'auto')} ${formatTime(session.start_time)} – ${formatTime(session.end_time)}`"
         >
+          <template #mark>
+            <StageRing v-if="scoreOf(session.sleep_id) !== null || hasStages(session)" class="night-ring" :stages="stagesOf(session)" :value="scoreOf(session.sleep_id)" :stroke="4.6"
+              :label="scoreOf(session.sleep_id) !== null ? albumText.scoreLabel(scoreOf(session.sleep_id)!) : undefined" />
+            <ArtTile v-else name="night-moon" />
+          </template>
           <template #aside>
-            <SleepNightMark v-bind="nightOf(session)" :axis="axis" :score="session.score" :stages="stagesOf(session)"
-              :score-label="scoreOf(session.sleep_id) !== null ? albumText.scoreLabel(scoreOf(session.sleep_id)!) : undefined">
+            <SleepNightMark v-bind="nightOf(session)" :axis="axis">
               <!-- 睡前日志钉在横线正中：不占位置，各行横线的起止照样对齐。 -->
               <NightJournalMark v-if="isMainSleep(session)" :date="wakeDay(session)"
                 :label="`${formatDate(session.start_time, 'auto')} · ${formatDuration(session.duration_minutes)}`" />
@@ -337,13 +338,11 @@ useSectionTour('sleep');
 .load-more { display: flex; justify-content: center; margin-top: 12px; }
 /* 换档时的幽灵板（lib/album/albumMotion.ts）绝对定位在这一层里。 */
 .album-stage { position: relative; }
-/* 睡前日志的小标记排在那根细线左边。 */
-.sleep-records :deep(.record-aside) { align-items: center; gap: 10px; }
-/* 左边大字时长 + 入睡–醒来，右边那根细线占这一行的大半。
+/* 左边是分期环和时长，右边那根细线占这一行的大半。
    行不在屏幕上就不排版不画：几百晚的列表，滚动和退出页面的形变都少画一大片。 */
-.sleep-records { --record-main: max-content; --record-aside: minmax(120px, 1fr); }
-.sleep-records > :deep(.record-row) { content-visibility: auto; contain-intrinsic-size: auto 52px; }
-.sleep-records :deep(.record-card strong) { font-size: var(--fs-lg, 1.15rem); font-variant-numeric: tabular-nums; }
+.sleep-records { --record-main: minmax(0, 1fr); --record-aside: minmax(120px, 1.6fr); }
+.sleep-records > :deep(.record-row) { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.night-ring { width: 46px; height: 46px; }
 /* 小格：时长不折行（「7 小时 44 分」拆成两行就读不出来了），放不下就缩一号字；中间一枚分期环、圈中评分。 */
 .tile-reading { overflow: hidden; color: var(--ink); font-size: clamp(var(--fs-xs), 11cqi, var(--fs-lg, 1.15rem)); font-weight: 700; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .tile-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }

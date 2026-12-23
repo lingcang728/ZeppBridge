@@ -120,7 +120,7 @@ const {
 .estimate-table th, .estimate-table td { padding: 6px 0; border-top: 1px solid var(--mat-line); text-align: left; font-weight: 400; }
 .estimate-table th { width: 30%; color: var(--ink); }
 .estimate-table td { color: var(--subtle); }
-.estimate-table td.num { color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.estimate-table td.num { color: var(--muted); font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .estimate .s-note { margin-top: 8px; padding: 0; }
 .actions-row { min-height: 0; padding-block: 12px; }
 </style>

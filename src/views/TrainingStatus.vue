@@ -35,6 +35,7 @@ import {
   indexSeries,
   sliceByDate,
   sliceIndexed,
+  shortDate,
 } from '../lib/metricSeries';
 import { trackRangeSwap } from '../lib/chartSwap';
 import { buildAerobicEfficiency, detectAcwrRisk, injurySpansInRange } from '../lib/trainingSignals';
@@ -177,7 +178,7 @@ const thresholdOption = computed(() => {
       top: 0,
       itemWidth: 14,
       itemHeight: 8,
-      textStyle: { fontSize: 12.5 },
+      textStyle: { fontSize: 13 },
     },
     tooltip: {
       trigger: 'axis',
@@ -190,23 +191,25 @@ const thresholdOption = computed(() => {
           .map((item) => (item.seriesIndex === 1
             ? t.value.thresholdPaceTooltip(formatPaceSeconds(item.value), paceUnitLabel())
             : t.value.thresholdHrTooltip(Math.round(item.value as number))));
-        return [params[0].axisValue, ...lines].join('<br>');
+        return [shortDate(params[0].axisValue), ...lines].join('<br>');
       },
     },
-    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { fontSize: 12, hideOverlap: true } },
+    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { formatter: shortDate, fontSize: 13, hideOverlap: true } },
     yAxis: [
       // 两根轴刻度对齐（alignTicks）：左右两列数字落在同一条网格线上，不再一边 5 格一边 4 格。
-      { type: 'value', scale: true, splitNumber: 3, alignTicks: true, axisLabel: { fontSize: 12, color: chartPalette.value.series.heart } },
+      // 两头各留一点余量：阈值几个月不变时，自动刻度会给出 50–300 这种没有意义的范围。
+      { type: 'value', min: (e: { min: number }) => Math.floor((e.min - 8) / 5) * 5, max: (e: { max: number }) => Math.ceil((e.max + 8) / 5) * 5, splitNumber: 3, alignTicks: true, axisLabel: { fontSize: 13, formatter: (value: number) => String(Math.round(value)), color: chartPalette.value.series.heart } },
       {
         type: 'value',
-        scale: true,
+        min: (e: { min: number }) => Math.floor((e.min - 20) / 30) * 30,
+        max: (e: { max: number }) => Math.ceil((e.max + 20) / 30) * 30,
         splitNumber: 3,
         alignTicks: true,
         // Faster is a smaller number of seconds, so the axis is inverted to
         // keep "better" pointing up like every other chart here.
         inverse: true,
         splitLine: { show: false },
-        axisLabel: { fontSize: 12, color: chartPalette.value.series.pace, formatter: (value: number) => formatPaceSeconds(value) },
+        axisLabel: { fontSize: 13, color: chartPalette.value.series.pace, formatter: (value: number) => formatPaceSeconds(value) },
       },
     ],
     series: [
@@ -268,7 +271,7 @@ const balanceOption = computed(() => {
         const chronic = chronicWeeklyOf(point);
         const activeInjury = injuryMarkers.find((item) => point.date >= item.startDate && point.date <= item.endDate);
         const rows = [
-          point.date,
+          shortDate(point.date),
           t.value.acuteTooltip(
             acute === null ? t.value.notProvided : String(Math.round(acute)),
             point.acute_days_with_data,
@@ -280,7 +283,7 @@ const balanceOption = computed(() => {
         return rows.join('<br>');
       },
     },
-    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { fontSize: 13, hideOverlap: true } },
+    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { formatter: shortDate, fontSize: 13, hideOverlap: true } },
     yAxis: [
       { type: 'value', scale: true, splitNumber: 3, axisLabel: { fontSize: 13 } },
       {
@@ -448,7 +451,6 @@ useRevisionReload(() => { void load(); });
     <PageHeader
       title-id="training-title"
       :title="t.title"
-      :intro="t.intro"
     >
       <AskAiButton v-if="isDesktop()" metric="training_load" :label="t.title" />
     </PageHeader>

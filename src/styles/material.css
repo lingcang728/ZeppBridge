@@ -312,24 +312,26 @@ html.is-backgrounded :is(.spinning, .ring-arc, .indeterminate) { animation-play-
 .record-list {
   position: relative;
   display: grid;
-  gap: 6px;
-  padding: 18px 20px 22px;
+  padding: 8px;
   border-radius: var(--radius-lg);
   background: var(--mat-card);
   box-shadow: var(--mat-rim), var(--mat-shadow);
 }
-.record-list::before {
+/* 行和行之间一根细线，从名字那一列开始，不从图标下面切过去。 */
+.record-list > :not(:first-child)::before {
   content: '';
   position: absolute;
-  top: 30px;
-  bottom: 30px;
-  left: calc(20px + 112px + 10px + 21px);
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 16%, transparent), color-mix(in srgb, var(--ink) 4%, transparent));
+  z-index: 1;
+  top: 0;
+  right: 12px;
+  left: 76px;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
 }
 @media (max-width: 640px) {
-  .record-list::before { left: calc(20px + 72px + 10px + 19px); }
+  .record-list { padding: 6px 8px; }
+  .record-list > :not(:first-child)::before { right: 6px; left: 68px; }
 }
 
 /* ── 卡片入场 ──

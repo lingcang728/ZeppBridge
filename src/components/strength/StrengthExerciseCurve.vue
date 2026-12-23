@@ -187,7 +187,7 @@ watch(() => tiles.value.map((tile) => `${tile.key}:${tile.value}:${tile.record.d
 .record-tiles a:hover { background: color-mix(in srgb, var(--tone) 10%, var(--mat-inset)); }
 .record-tiles a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .record-tiles small { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; overflow-wrap: anywhere; }
-.record-tiles b { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.record-tiles b { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .record-tiles span { display: flex; flex-wrap: wrap; gap: 0 10px; color: var(--subtle); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .record-tiles i { font-style: normal; }
 </style>

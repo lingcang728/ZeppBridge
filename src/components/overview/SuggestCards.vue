@@ -604,7 +604,7 @@ onDeactivated(() => {
               </span>
               <span v-if="onWeek" :ref="setStack" class="ask-week" aria-hidden="true">
                 <span v-for="mini in weekMinis" :key="mini.date" :class="['week-day', { empty: !mini.icon }]" :style="{ '--day-tone': mini.tone, '--level': mini.level }">
-                  <i><Icon v-if="mini.icon" :name="mini.icon" :size="17" /></i><b>{{ mini.day }}</b>
+                  <Icon v-if="mini.icon" :name="mini.icon" :size="16" /><i /><b>{{ mini.day }}</b>
                 </span>
               </span>
               <span v-else :ref="setStack" class="ask-fan" aria-hidden="true" :style="{ '--n': face.icons.length + (journalMini ? 1 : 0) }">
@@ -659,7 +659,7 @@ onDeactivated(() => {
   background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ask-tone) 18%, transparent), transparent 62%), var(--mat-card);
   box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, 0 24px 40px -28px rgb(0 0 0 / .6)); }
 .ask-face { position: relative; }
-.ask-main { display: flex; width: 100%; min-height: calc(132px + var(--lift, 0px)); padding: 22px 26px 22px 24px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ask-main { display: flex; width: 100%; min-height: calc(132px + var(--grow, 0px)); padding: 22px 26px 22px 24px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ask-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: var(--radius-lg); }
 .ask-body { display: flex; flex: 1; align-items: center; gap: 20px; min-width: 0; }
 .ask-text { display: grid; flex: 1; gap: 6px; align-content: center; min-width: 0; padding-right: 64px; }
@@ -681,10 +681,10 @@ onDeactivated(() => {
   transform-origin: 50% 120%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * 24deg / var(--n)); }
 /* 上一周：七天七格，从底往上灌。 */
 .ask-week { display: flex; flex: 0 1 392px; gap: 8px; min-width: 0; margin-right: 34px; }
-.week-day { display: grid; flex: 1 1 0; justify-items: center; gap: 7px; min-width: 0; }
-.week-day i { position: relative; display: grid; align-items: end; justify-items: center; width: 100%; height: 72px; padding-bottom: 9px; overflow: hidden; border-radius: 13px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: #fff; }
+.week-day { display: grid; flex: 1 1 0; align-content: end; justify-items: center; gap: 7px; min-width: 0; }
+.week-day i { position: relative; display: grid; align-items: end; justify-items: center; width: 8px; height: 46px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .week-day i::before { content: ''; position: absolute; inset: auto 0 0; height: var(--level); border-radius: inherit; background: var(--day-tone); }
-.week-day :deep(svg) { position: relative; }
+.week-day :deep(svg) { color: var(--muted); }
 .week-day b { color: var(--muted); font: 650 var(--fs-xs) / 1 var(--font-sans); }
 .week-day.empty b { color: var(--subtle); }
 /* 睡前牌：睡眠的蓝，右上角一个小点。 */

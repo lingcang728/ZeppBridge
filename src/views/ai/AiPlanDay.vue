@@ -168,7 +168,7 @@ const title = computed(() => (/^\d{4}-\d{2}-\d{2}$/.test(date.value)
 <style scoped>
 .day-nav { display: flex; gap: 6px; }
 /* 换一天：新的一天从前进方向滑进来、旧的往反方向让一小段淡掉（和换顶栏入口同一种节奏）。两天叠在同一格里，不撑高。 */
-.day-stage { display: grid; }
+.day-stage { display: grid; grid-template-columns: minmax(0, 1fr); }
 .day-body { grid-area: 1 / 1; min-width: 0; }
 .day-next-enter-active, .day-prev-enter-active { transition: opacity 320ms cubic-bezier(.2, .7, .2, 1), transform 520ms cubic-bezier(.2, .8, .2, 1); }
 .day-next-leave-active, .day-prev-leave-active { transition: opacity 180ms ease-in, transform 260ms ease-in; pointer-events: none; }

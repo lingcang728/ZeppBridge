@@ -1,6 +1,7 @@
 /* 年度回顾的像素画法：大数字由很小的等宽字拼成，图案一格一格点亮。牌面、牌背和海报共用。
  * `lit` 是点亮的进度（0–1）：没点亮的格子留着淡淡的底，图形从一开始就看得见。 */
-import { LAND_COLUMNS, LAND_ROWS, landDots, litCells } from './landDots';
+import { CELL_DOTS, cellCentre, coarseLand, fineLand, LAND_COLUMNS, LAND_ROWS, litCells, SPLIT } from './landDots';
+import type { Camera } from './mapCamera';
 import { BITMAP_SIZE, BITMAPS, DIGITS, type BitmapName } from './bitmaps';
 import type { RecapCell } from '../../types/recap';
 import type { DayPart } from './view';
@@ -87,24 +88,90 @@ export const drawBack = (ctx: Ctx, width: number, height: number, name: BitmapNa
   drawBitmap(ctx, name, left * cell, top * cell, cell, ink);
 };
 
-/** 点阵世界地图。陆地细到约 1.5°；去过的地方仍是后端给的 3° 粗格，看不出具体位置。 */
-export const drawMap = (ctx: Ctx, cells: readonly RecapCell[], x: number, y: number, width: number, colors: { land: string; spot: string }, lit = 1) => {
-  const step = width / LAND_COLUMNS;
-  const size = step * 0.72;
-  const box = (column: number, row: number, side: number) => ctx.fillRect(x + (column + 0.5) * step - side / 2, y + (row + 0.5) * step - side / 2, side, side);
+interface MapColors { land: string; spot: string }
+const SPLIT_FROM = 100;
+const SPLIT_TO = 52;
+const DOT = 0.72;
+
+/** 点阵世界地图。推近时每个粗点裂成 3×3 个细点，海岸线跟着变细；去过的地方仍是后端给的 3° 粗格，看不出具体位置。
+ *  `camera` 不给就是整个世界；`home` 是要框起来的那一格，`framed` 是取景角收拢的进度。 */
+export const drawMap = (ctx: Ctx, cells: readonly RecapCell[], x: number, y: number, width: number, colors: MapColors, view: { height?: number; camera?: Camera; lit?: number; home?: RecapCell | null; framed?: number } = {}) => {
+  const camera = view.camera ?? { x: LAND_COLUMNS / 2, y: LAND_ROWS / 2, span: LAND_COLUMNS };
+  const { lit = 1, home = null, framed = 0 } = view;
+  const step = width / camera.span;
+  const height = view.height ?? LAND_ROWS * step;
+  /** 裂开了多少：0 是一整个粗点，1 是九个细点。 */
+  const split = Math.min(1, Math.max(0, (SPLIT_FROM - camera.span) / (SPLIT_FROM - SPLIT_TO)));
+  /** 经纬度直接当横竖坐标，离赤道越远越被压扁；推近以后按所在纬度拉回来。 */
+  const latitude = 81 - camera.y * 360 / LAND_COLUMNS;
+  const tall = 1 + (Math.min(1.45, 1 / Math.cos(latitude * Math.PI / 180)) - 1) * split;
+  const rise = step * tall;
+  const toX = (column: number) => x + width / 2 + (column - camera.x) * step;
+  const toY = (row: number) => y + height / 2 + (row - camera.y) * rise;
+  const west = Math.floor(camera.x - camera.span / 2);
+  const east = Math.ceil(camera.x + camera.span / 2);
+  const north = Math.max(0, Math.floor(camera.y - height / rise / 2));
+  const south = Math.min(LAND_ROWS, Math.ceil(camera.y + height / rise / 2));
+  const big = step * DOT;
+  const spread = (1 / SPLIT) * (DOT + (1 - DOT) * split);
+  const small = (step / SPLIT) * DOT;
+  const wrap = (column: number) => ((column % LAND_COLUMNS) + LAND_COLUMNS) % LAND_COLUMNS;
+
+  const spots = new Map(litCells(cells).map((spot) => [spot.row * LAND_COLUMNS + spot.column, spot]));
   ctx.save();
-  ctx.fillStyle = colors.land;
-  for (const [column, row] of landDots()) box(column, row, size);
-  ctx.fillStyle = colors.spot;
-  for (const { column, row, heat, order } of litCells(cells)) {
-    const shade = level(order * 0.75, lit);
-    ctx.globalAlpha = shade * 0.22;
-    box(column, row, step * (3.4 + heat * 3));
-    ctx.globalAlpha = shade;
-    box(column, row, step * (1 + heat * 0.35));
+  if (view.height) { ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip(); }
+  for (let row = north; row < south; row += 1) for (let column = west; column < east; column += 1) {
+    const at = wrap(column);
+    const spot = spots.get(row * LAND_COLUMNS + at);
+    const land = coarseLand(at, row);
+    const left = toX(column + 0.5);
+    const top = toY(row + 0.5);
+    let alpha = 1;
+    if (spot) {
+      const shade = level(spot.order * 0.75, lit);
+      ctx.fillStyle = colors.spot;
+      // 远看时去过的地方只有一两个点，垫一层光晕才找得到；推近就不用了。
+      if (split < 1) {
+        const halo = step * (3.4 + spot.heat * 3);
+        ctx.globalAlpha = shade * 0.22 * (1 - split);
+        ctx.fillRect(left - halo / 2, top - halo / 2, halo, halo);
+      }
+      alpha = shade * (1 - split * 0.5 * (1 - spot.heat));
+    } else ctx.fillStyle = colors.land;
+    if (!split) {
+      if (!land && !spot) continue;
+      const side = spot ? step * (1 + spot.heat * 0.35) : big;
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(left - side / 2, top - side / 2, side, side);
+      continue;
+    }
+    for (let dy = 0; dy < SPLIT; dy += 1) for (let dx = 0; dx < SPLIT; dx += 1) {
+      const real = fineLand(at * SPLIT + dx, row * SPLIT + dy) || (spot && !land);
+      if (!real && !land) continue;
+      ctx.globalAlpha = alpha * (real && (land || spot) ? 1 : real ? split : 1 - split);
+      ctx.fillRect(left + (dx - 1) * step * spread - small / 2, top + (dy - 1) * rise * spread - small / 2, small, small);
+    }
+  }
+  if (home && framed > 0) {
+    // 取景角：从外面收拢到这一格。
+    const centre = cellCentre(home);
+    const loose = 1 + (1 - framed) * 0.5;
+    const halfX = (CELL_DOTS / 2 + 0.5) * step * loose;
+    const halfY = (CELL_DOTS / 2) * rise * loose + 0.5 * step;
+    const [middle, centreY] = [toX(centre.x + Math.round((camera.x - centre.x) / LAND_COLUMNS) * LAND_COLUMNS), toY(centre.y)];
+    const thick = small;
+    const arm = step * 0.9;
+    ctx.fillStyle = colors.spot;
+    ctx.globalAlpha = framed;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const cornerX = middle + sx * halfX;
+      const cornerY = centreY + sy * halfY;
+      ctx.fillRect(sx < 0 ? cornerX : cornerX - arm, sy < 0 ? cornerY : cornerY - thick, arm, thick);
+      ctx.fillRect(sx < 0 ? cornerX : cornerX - thick, sy < 0 ? cornerY : cornerY - arm, thick, arm);
+    }
   }
   ctx.restore();
-  return LAND_ROWS * step;
+  return height;
 };
 
 const SKY: Record<DayPart, string[]> = {

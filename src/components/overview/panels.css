@@ -42,7 +42,6 @@
 .panel-title > span { display: grid; gap: 1px; }
 .panel-title strong { color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
 .panel-title small { color: var(--subtle); font-size: var(--fs-xs); }
-.chart-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; }
 .panel-empty {
   display: flex;
   min-height: 190px;
@@ -74,7 +73,7 @@
 .panel-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 18px 0 14px; }
 .figure-value {
   color: var(--ink);
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-size: 34px;
   font-weight: 650;
   letter-spacing: -.01em;

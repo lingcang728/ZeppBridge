@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { busiestWindow } from '../view';
 import { longestStreak } from '../trait';
 import { recapSeason, recapYear } from '../season';
-import { LAND_COLUMNS, LAND_ROWS, landDots } from '../landDots';
+import { cellCentre, coarseLand, litCells } from '../landDots';
+import { planTour } from '../mapCamera';
 
 const hours = (counts: Record<number, number>) => Array.from({ length: 24 }, (_, hour) => counts[hour] ?? 0);
 
@@ -24,9 +25,26 @@ describe('年度回顾', () => {
     expect([recapYear('2026-12-14'), recapYear('2026-12-15'), recapYear('2027-01-31')]).toEqual([2025, 2026, 2026]);
   });
 
-  it('点阵地图的格子都在图里', () => {
-    const dots = landDots();
-    expect(dots.length).toBeGreaterThan(1000);
-    expect(dots.every(([x, y]) => x >= 0 && x < LAND_COLUMNS && y >= 0 && y < LAND_ROWS)).toBe(true);
+  it('陆地点阵和后端的粗格对得上', () => {
+    const at = (lon: number, lat: number) => coarseLand(Math.floor((lon + 180) / 1.5), Math.floor((81 - lat) / 1.5));
+    expect([at(104, 30), at(-100, 40), at(25, 0), at(135, -25)]).toEqual([true, true, true, true]);
+    expect([at(-30, 30), at(-140, 0), at(80, -30)]).toEqual([false, false, false]);
+    // 后端的格子：经度 (lon + 180) / 3、纬度 (90 - lat) / 3。
+    expect(litCells([{ column: 94, row: 20, count: 3 }]).every(({ column, row }) => coarseLand(column, row))).toBe(true);
+  });
+
+  it('镜头从整个世界开始，停在去得最多的那一格；跨过 180° 也不绕远', () => {
+    const near = [{ column: 100, row: 19, count: 9 }, { column: 94, row: 20, count: 4 }];
+    const far = [...near, { column: 35, row: 16, count: 2 }];
+    const dateline = [{ column: 118, row: 42, count: 5 }, { column: 1, row: 36, count: 2 }];
+    for (const cells of [near, far, dateline]) {
+      const tour = planTour(cells, 1.42);
+      const home = cellCentre(cells[0]!);
+      expect(tour.camera(0)).toMatchObject({ x: 120, span: 240 });
+      expect(tour.camera(1)).toMatchObject(home);
+      expect([tour.lit(0), tour.lit(1), tour.settled(1)]).toEqual([0, 1, 1]);
+    }
+    expect(planTour([], 1.42).camera(1).span).toBe(240);
+    expect(planTour(dateline, 1.42).ms).toBeGreaterThan(planTour(far, 1.42).ms);
   });
 });

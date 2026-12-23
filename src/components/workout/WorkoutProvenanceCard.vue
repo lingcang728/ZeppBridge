@@ -86,7 +86,7 @@ const imported = (workout: WorkoutMetrics) => workout.type_source === 'imported'
 .meta-card { padding: 16px 18px 18px; border-radius: var(--radius-lg); }
 .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
 dl { display: grid; gap: 8px; margin: 0; }
 dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
 dt { color: var(--muted); font-size: var(--fs-sm); }

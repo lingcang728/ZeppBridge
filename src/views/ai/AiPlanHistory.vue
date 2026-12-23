@@ -154,8 +154,8 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .entry-summary { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
 .entry-cols-head {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 240px 64px;
-  align-items: center;
+  grid-template-columns: 112px minmax(0, 1fr) 340px 64px;
+  align-items: end;
   gap: 12px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--mat-line);
@@ -165,15 +165,16 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 }
 .head-exec {
   display: grid;
-  grid-template-columns: 76px 68px 72px;
+  grid-template-columns: 92px 92px 132px;
+  align-items: end;
   gap: 12px;
+  line-height: 1.3;
   text-align: right;
-  white-space: nowrap;
 }
 .entry-workouts { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .entry-workouts li {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 240px 64px;
+  grid-template-columns: 112px minmax(0, 1fr) 340px 64px;
   align-items: center;
   gap: 12px;
   padding: 8px 0;
@@ -186,7 +187,7 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .w-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .w-name b { overflow: hidden; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .w-name small { color: var(--subtle); font-size: var(--fs-2xs); }
-.w-shape-cell { display: flex; justify-content: flex-end; width: 240px; }
+.w-shape-cell { display: flex; justify-content: flex-end; }
 .w-shape { width: 120px; }
 .w-exec { justify-self: end; }
 .w-rating { justify-self: end; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
@@ -197,6 +198,6 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
   .entry-cols-head { display: none; }
   .entry-workouts li { grid-template-columns: 92px minmax(0, 1fr) 56px; }
   .w-shape-cell { display: none; }
-  .w-exec { grid-column: 1 / -1; justify-self: start; }
+  .w-exec { grid-row: 2; grid-column: 2 / -1; justify-self: start; }
 }
 </style>

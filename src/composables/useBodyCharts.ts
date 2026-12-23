@@ -172,7 +172,8 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
       // 量程钉死在 0–100。压力分数只有放在整条刻度上才有意义：自动缩放会
       // 把一个安稳的下午画成剧烈起伏的锯齿。
       yAxis: {
-        type: 'value', min: 0, max: 100, splitNumber: 4,
+        // 每 20 分一格，正好落在 Zepp 的分档线上（40 / 60 / 80）。
+        type: 'value', min: 0, max: 100, interval: 20,
         axisLabel: { color: chartPalette.value.axis, fontSize: 14.5 },
         axisLine: { show: false }, axisTick: { show: false },
         splitLine: { lineStyle: { color: chartPalette.value.gridSoft, type: 'dashed' } },
@@ -181,6 +182,7 @@ export const useBodyCharts = (series: Readonly<Ref<Record<string, MetricSeries>>
         type: 'line',
         data,
         smooth: 0.18,
+        smoothMonotone: 'x',
         showSymbol: false,
         lineStyle: { width: 1.6, color: chartPalette.value.series.calories },
         areaStyle: { color: `${chartPalette.value.series.calories}1F` },

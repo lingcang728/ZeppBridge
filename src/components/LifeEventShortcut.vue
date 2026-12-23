@@ -53,7 +53,7 @@ onMounted(reload);
 
 <style scoped>
 .event-shortcut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.event-chip { display: inline-flex; max-width: 280px; min-height: 30px; align-items: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 999px;
+.event-chip { display: inline-flex; max-width: min(100%, 420px); min-height: 30px; align-items: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 999px;
   background: color-mix(in srgb, var(--event-tone) 14%, transparent); color: var(--ink); font-size: var(--fs-xs); cursor: pointer; }
 .event-chip i { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--event-tone); }
 .event-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

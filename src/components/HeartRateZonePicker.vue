@@ -350,6 +350,7 @@ watch(() => props.revision, () => { void load(); });
    而是胶囊 + 淡底的行；区间表按列等宽对齐，数字列右对齐。 */
 .zone-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   align-content: start;
   min-width: 0;
@@ -402,7 +403,7 @@ watch(() => props.revision, () => { void load(); });
 }
 .zone-name { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); white-space: nowrap; }
 .zone-name b { display: inline-grid; min-width: 30px; height: 22px; place-items: center; border-radius: 999px; color: #0B0D10; font-size: var(--fs-2xs); font-weight: 800; }
-.zone-range, .zone-time { color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.zone-range, .zone-time { color: var(--muted); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .zone-time { text-align: right; white-space: nowrap; }
 .zone-bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .zone-bar i { display: block; height: 100%; border-radius: 999px; }
@@ -413,6 +414,7 @@ watch(() => props.revision, () => { void load(); });
 .zone-weekly-chart { width: 100%; height: 180px; }
 @media (max-width: 720px) {
   .zone-card { padding: var(--space-4); }
+  .zone-head, .zone-summary { flex-wrap: wrap; gap: 8px 16px; }
   .zone-list { grid-template-columns: minmax(0, 1fr) auto; }
   .zone-bar, .zone-range { display: none; }
 }

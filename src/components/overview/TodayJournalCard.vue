@@ -54,7 +54,7 @@ const openPanel = (panel: RecordPanel, event: MouseEvent) => journal.open(panel,
 <template>
   <section class="today-journal tone-card">
     <button type="button" class="tj-main" :aria-label="t.openAria" @click="openPanel('home', $event)">
-      <span class="tj-icon" aria-hidden="true"><Icon name="book" :size="20" /></span>
+      <ObjectArt name="log-notebook" :size="58" />
       <span class="tj-copy"><strong>{{ t.title }}</strong><small>{{ logged.size ? t.logged(logged.size) : t.none }}</small></span>
     </button>
     <div class="tj-tiles">
@@ -70,8 +70,7 @@ const openPanel = (panel: RecordPanel, event: MouseEvent) => journal.open(panel,
 
 <style scoped>
 .today-journal { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; }
-.tj-main { display: flex; flex: 1 1 180px; align-items: center; gap: 13px; min-width: 0; min-height: calc(64px + var(--lift, 0px)); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.tj-icon { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.tj-main { display: flex; flex: 1 1 180px; align-items: center; gap: 13px; min-width: 0; min-height: calc(64px + var(--grow, 0px)); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tj-copy { display: grid; gap: 3px; min-width: 0; }
 .tj-copy strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
 .tj-copy small { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }

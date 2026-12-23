@@ -79,8 +79,8 @@ const tiles = computed<PinTileData[]>(() => pins.value.flatMap((id) => {
     unit: unitText(metric),
     when: dayText(pinLatestDate(data)),
     spark: pinSparkValues(data),
-    // 读失败和「真的没有记录」是两回事：前者不能写成「近 30 天无记录」。
-    coverage: !data && loadFailed.value ? t.value.loadFailed : coverageLabel(data),
+    // 还没读到、读失败、真的没有记录是三回事：前两种都不能写成「无记录」。
+    coverage: data || loadedOnce.value ? (!data && loadFailed.value ? t.value.loadFailed : coverageLabel(data)) : '',
     tone: metricColor(id),
     locked: Boolean(fullSeries.value[id]) && needsAdvanced(id, appStatus.value?.data_source, fullSeries.value[id].points.length > 0),
   }];
@@ -102,6 +102,8 @@ const AVOID = { mode: 'repel', radius: 110, max: 7, lift: 2 } as const;
 let loadSeq = 0;
 /** 上一次读取失败了。已经显示着的数据保留，没有数据的磁贴说「读不出来」而不是「无记录」。 */
 const loadFailed = ref(false);
+/** 第一次读取有结果了（成功或失败）。在那之前磁贴只有名字，不下「没有记录」的结论。 */
+const loadedOnce = ref(false);
 /** 读失败返回 null：调用方保留上一次的结果，概览其余部分照常。 */
 const fetchSeries = async (ids: string[]): Promise<Record<string, MetricSeries> | null> => {
   if (!isDesktop() || !ids.length) return {};
@@ -115,6 +117,7 @@ const load = async () => {
   const seq = ++loadSeq;
   const next = await fetchSeries(pins.value);
   if (seq !== loadSeq) return;
+  loadedOnce.value = true;
   loadFailed.value = next === null;
   if (next) fullSeries.value = next;
 };
@@ -199,5 +202,5 @@ const apply = async (next: string[]) => {
 /* 去掉的磁贴直接让位（它在挑选面板里已经退过场），剩下的滑到新位置。磁贴自己的样式在 PinTile.vue。 */
 .pin-leave-active { display: none; }
 
-@container (max-width: 380px) { .pins-grid { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 300px) { .pins-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

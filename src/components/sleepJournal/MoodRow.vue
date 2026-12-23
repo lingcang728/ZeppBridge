@@ -38,7 +38,8 @@ const t = useSleepJournalText();
 .picked .mood-pick:not(.on) :deep(.mood-face) { filter: grayscale(.85) opacity(.45); }
 .mood-pick.on :deep(.mood-face) { transform: scale(1.14); }
 .labeled .mood-pick.on { background: var(--mat-raised, var(--mat-card)); box-shadow: 0 2px 10px rgb(0 0 0 / .08); }
-.mood-name { max-width: 100%; overflow: hidden; font-size: var(--fs-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mood-name { max-width: 100%; font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; text-align: center; overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 520px) { .mood-row.labeled { grid-template-columns: repeat(5, minmax(min-content, 1fr)); gap: 4px; } .labeled .mood-pick { padding-inline: 0; } .mood-name { font-size: var(--fs-2xs); } }
 .mood-pick.on .mood-name { color: var(--ink); }
 .mood-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .mood-pick:disabled { cursor: default; }

@@ -44,9 +44,9 @@ const endLabel = computed(() => r.value.atEnd('\u0001').replace('\u0001', '').tr
 .steps li + li { overflow: visible; }
 .when { overflow: hidden; color: var(--muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 5px; min-width: 0; }
-.reading strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: 19px; font-weight: 650; line-height: 1.1; }
+.reading strong { color: var(--ink); font-family: var(--font-num); font-size: 19px; font-weight: 650; line-height: 1.1; }
 .reading small { color: var(--subtle); font-size: var(--fs-xs); }
-.reading em { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--training) 16%, transparent); color: var(--training); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-style: normal; font-weight: 650; }
+.reading em { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--training) 16%, transparent); color: var(--training); font-family: var(--font-num); font-size: var(--fs-xs); font-style: normal; font-weight: 650; }
 .reading em.up { background: color-mix(in srgb, var(--heart) 16%, transparent); color: var(--heart); }
 .is-end strong { color: var(--heart); }
 

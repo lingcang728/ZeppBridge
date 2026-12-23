@@ -369,7 +369,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     if (!window.localStorage.getItem('zeppbridge-overview-pins')) {
       window.localStorage.setItem('zeppbridge-overview-pins', JSON.stringify(['resting_hr', 'hrv_rmssd', 'sleep_score', 'steps']));
     }
-    /* 身体年龄当作以前拉过：概览直接有数字，进去提示能再拉一次。 */
+    /* 身体年龄当作以前揭晓过：概览直接有数字。 */
     if (!window.localStorage.getItem('zeppbridge-body-age-played')) window.localStorage.setItem('zeppbridge-body-age-played', 'demo');
   } catch { /* 存不了就让访客自己固定 */ }
 

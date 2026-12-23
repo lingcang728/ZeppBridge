@@ -1,3 +1,4 @@
+import { boardSide } from './boardSide';
 import { lessMotion } from './motion/lessMotion';
 /**
  * 回到概览后，把「这一周」周报（components/WeeklyReportCard.vue）带进视野。
@@ -8,6 +9,8 @@ import { lessMotion } from './motion/lessMotion';
  * 以前带去的是第一屏的「这一周」摘要，它和这张周报重复，2026-10-04 删了。
  */
 export const revealWeeklyReport = (): void => {
+  // 窄窗口一次只看一列，周报在「长期」那一列。
+  boardSide.value = 'long';
   const started = performance.now();
   const tick = () => {
     const report = document.querySelector<HTMLElement>('.weekly-card');

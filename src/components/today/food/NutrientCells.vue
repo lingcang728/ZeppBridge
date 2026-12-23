@@ -48,7 +48,7 @@ const unit = (key: NutrientKey) => (key === 'intake_calories' ? 'kcal' : 'g');
 .cell + .cell { border-left: 1px solid var(--line); }
 .cell-name { color: var(--muted); font-size: var(--fs-xs); }
 .cell-value { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
-.cell-input { width: auto; min-width: 0; max-width: 100%; padding: 1px 4px; margin-left: -5px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink); font-family: var(--font-mono); font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; field-sizing: content; }
+.cell-input { width: auto; min-width: 0; max-width: 100%; padding: 1px 4px; margin-left: -5px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink); font-family: var(--font-num); font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; field-sizing: content; }
 .cell-input:hover { background: var(--mat-inset); }
 .cell-input:focus { border-color: var(--focus); outline: none; background: var(--mat-inset); }
 .cell-input.bad { border-color: var(--danger); }

@@ -290,7 +290,7 @@ table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-va
 th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; background: var(--mat-inset); color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; text-align: left; white-space: nowrap; }
 th small { color: var(--subtle); opacity: .75; font-weight: 500; }
 td { padding: 6px 12px; border-top: 1px solid var(--mat-line, var(--line)); color: var(--ink); white-space: nowrap; }
-th.num, td.num { text-align: right; font-family: 'Inter', var(--font-sans); }
+th.num, td.num { text-align: right; font-family: var(--font-num); }
 td.muted { color: var(--muted); }
 td:first-child { color: var(--muted); font-weight: 600; }
 td.part { font-size: var(--fs-xs); }
@@ -312,7 +312,7 @@ tr.rest td.pace-val { font-weight: 500; }
 .phase { display: inline-flex; align-items: center; gap: 8px; }
 .phase-bar { width: 3px; height: 14px; border-radius: 2px; background: var(--mat-line); }
 tr.work .phase-bar { background: var(--heart); }
-.phase-num { min-width: 1.4em; color: var(--subtle); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-weight: 600; }
+.phase-num { min-width: 1.4em; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 600; }
 .phase-name { color: var(--muted); font-weight: 500; }
 tr.work .phase-name { color: var(--ink); font-weight: 650; }
 
@@ -327,7 +327,7 @@ tr.work .phase-name { color: var(--ink); font-weight: 650; }
   background: var(--pace);
   opacity: var(--alpha);
 }
-.pace-bar b { flex: none; margin-left: 10px; color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-sm); font-weight: 650; }
+.pace-bar b { flex: none; margin-left: 10px; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-sm); font-weight: 650; }
 tr.fastest td:first-child,
 tr.fastest .pace-bar b { color: var(--pace); }
 .fast-dot { flex: none; width: 5px; height: 5px; margin-left: 5px; border-radius: 50%; background: var(--pace); }

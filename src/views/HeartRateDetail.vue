@@ -36,7 +36,7 @@ import { cached, peekAll } from '../lib/readCache';
 import { afterMotion, motionBusy } from '../lib/motion/budget';
 import { chartPalette } from '../lib/echartsSetup';
 import { metricColor } from '../lib/metricTone';
-import { indexSeries, sliceByDate, sliceIndexed } from '../lib/metricSeries';
+import { indexSeries, shortDate, sliceByDate, sliceIndexed } from '../lib/metricSeries';
 import { trackRangeSwap } from '../lib/chartSwap';
 import { formatTime, formatWhen, isFiniteNumber } from '../lib/format';
 import { metricInfo } from '../lib/metricInfo';
@@ -182,6 +182,7 @@ const dayChartOption = computed(() => {
       type: 'line',
       data,
       smooth: 0.18,
+      smoothMonotone: 'x',
       showSymbol: false,
       lineStyle: { width: 1.6, color: chartPalette.value.series.heart },
       areaStyle: { color: `${chartPalette.value.series.heart}1F` },
@@ -262,81 +263,60 @@ const load = async (opts?: { trendsOnly?: boolean }) => {
   }
 };
 
-/* 样本稀疏的那一天画成空心点。用不同的标记而不是干脆不画：那一天确实有
-   读数，只是不足以称为「这一天的最高」——把它藏起来会让曲线看着更完整，
-   而那正是这条功能要避免的事。 */
+/* 每天一根竖条，从最低到最高，中间一个点是平均：这是一天的范围，不是三条会互相追赶的线。
+   样本稀疏的那一天画淡：那一天确实有读数，只是不足以称为「这一天的最高」。 */
 const dailyMaxChartOption = computed(() => {
   const rows = dailyExtremes.value;
-  const minColor = chartPalette.value.series.pace;
+  const palette = chartPalette.value;
+  const heart = palette.series.heart;
+  const barMaxWidth = 12;
   return {
-    grid: { left: 40, right: 12, top: 28, bottom: 26 },
-    legend: {
-      data: [t.value.dailyMaxLegendMax, t.value.dailyMaxLegendAvg, t.value.dailyMaxLegendMin],
-      top: 0,
-      textStyle: { color: chartPalette.value.axis, fontSize: 14.5 },
-    },
+    animationDuration: 0,
+    grid: { left: 40, right: 24, top: 16, bottom: 28 },
     tooltip: {
       trigger: 'axis',
       formatter: (params: Array<{ dataIndex: number }>) => {
         const row = rows[params?.[0]?.dataIndex ?? -1];
         if (!row) return '';
-        return t.value.dailyRangeTooltip(row.date, row.max, row.average, row.min, row.samples);
+        return t.value.dailyRangeTooltip(shortDate(row.date), row.max, row.average, row.min, row.samples);
       },
     },
     xAxis: {
       type: 'category',
-      data: rows.map((row) => row.date.slice(5)),
-      axisLabel: { color: chartPalette.value.axis, fontSize: 14.5, hideOverlap: true },
+      data: rows.map((row) => row.date),
+      axisLabel: { formatter: shortDate, color: palette.axis, fontSize: 14.5, hideOverlap: true },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: chartPalette.value.grid } },
+      axisLine: { lineStyle: { color: palette.grid } },
     },
     yAxis: {
       type: 'value',
       scale: true,
-      axisLabel: { color: chartPalette.value.axis, fontSize: 14.5 },
+      minInterval: 1,
+      axisLabel: { color: palette.axis, fontSize: 14.5 },
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: chartPalette.value.grid, type: 'dashed' } },
+      splitLine: { lineStyle: { color: palette.gridSoft, type: 'dashed' } },
     },
     series: [
+      { type: 'bar', stack: 'range', silent: true, barMaxWidth, itemStyle: { color: 'transparent' }, data: rows.map((row) => row.min) },
       {
-        name: t.value.dailyMaxLegendMax,
-        type: 'line',
-        data: rows.map((row) => row.max),
-        showSymbol: true,
-        symbolSize: 6,
-        lineStyle: { width: 2.2, color: chartPalette.value.series.heart },
-        itemStyle: {
-          color: (params: { dataIndex: number }) =>
-            (rows[params.dataIndex]?.samples ?? 0) < SPARSE_SAMPLE_THRESHOLD
-              ? 'transparent'
-              : chartPalette.value.series.heart,
-          borderColor: chartPalette.value.series.heart,
-          borderWidth: 1.6,
-        },
+        type: 'bar',
+        stack: 'range',
+        barMaxWidth,
+        data: rows.map((row) => ({
+          value: row.max - row.min,
+          itemStyle: { color: `${heart}${row.samples < SPARSE_SAMPLE_THRESHOLD ? '2E' : '73'}`, borderRadius: 6 },
+        })),
       },
       {
-        name: t.value.dailyMaxLegendAvg,
         type: 'line',
         data: rows.map((row) => row.average),
-        showSymbol: false,
-        lineStyle: { width: 1.4, type: 'dashed', color: chartPalette.value.mark },
-      },
-      {
-        name: t.value.dailyMaxLegendMin,
-        type: 'line',
-        data: rows.map((row) => row.min),
         showSymbol: true,
-        symbolSize: 5.5,
-        lineStyle: { width: 1.8, color: minColor },
-        itemStyle: {
-          color: (params: { dataIndex: number }) =>
-            (rows[params.dataIndex]?.samples ?? 0) < SPARSE_SAMPLE_THRESHOLD
-              ? 'transparent'
-              : minColor,
-          borderColor: minColor,
-          borderWidth: 1.5,
-        },
+        showAllSymbol: true,
+        symbol: 'circle',
+        symbolSize: rows.length > 60 ? 3 : 6,
+        lineStyle: { width: 0 },
+        itemStyle: { color: palette.tooltipText },
       },
     ],
   };
@@ -354,7 +334,6 @@ afterMotion(() => { belowCharts.value = true; });
 onMounted(() => { if (preloaded) afterMotion(() => { void load(); }); else void load(); });
 watch(dataRevision, () => { void load(); });
 
-const trendsSummary = computed(() => trendCards.value.map((card) => card.label).join(' · '));
 /* 近 6 个月一条读数都没有的趋势收成一行（U09）；按整段定，切范围时卡片不增减。 */
 const everMeasured = (metric: string) => (fullSeries.value[metric]?.points.length ?? 0) > 0;
 const shownTrendCards = computed(() => (trendsError.value
@@ -382,7 +361,6 @@ const daySpan = computed(() => {
     <PageHeader
       title-id="hr-title"
       :title="t.title"
-      :intro="t.intro"
     />
 
     <div v-if="error" class="inline-alert" role="alert">
@@ -445,6 +423,10 @@ const daySpan = computed(() => {
               <div>
                 <h2>{{ t.dailyMaxTitle }}<MetricInfoButton metric="daily_max_hr" :label="t.dailyMaxTitle" /></h2>
               </div>
+              <span v-if="dailyExtremes.length" class="range-key" aria-hidden="true">
+                <span><i class="key-bar" />{{ t.dailyMaxLegendMin }} – {{ t.dailyMaxLegendMax }}</span>
+                <span><i class="key-dot" />{{ t.dailyMaxLegendAvg }}</span>
+              </span>
             </header>
             <SwapChart
               v-if="dailyExtremes.length"
@@ -463,7 +445,7 @@ const daySpan = computed(() => {
             </p>
             <p class="daily-max-note">{{ t.dailyMaxNote }}</p>
           </section>
-        <SectionGroup :title="t.trendsTitle" :summary="trendsSummary" icon="resting-heart-rate" tone="heart">
+        <SectionGroup :title="t.trendsTitle">
           <p v-if="trendsError" class="inline-alert" role="alert">
             <Icon name="warning" :size="14" />{{ trendsError }}
           </p>

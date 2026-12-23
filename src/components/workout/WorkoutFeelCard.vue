@@ -162,7 +162,7 @@ const RPE_MARKS = [1, 5, 10] as const;
 .rpe-scale { display: grid; gap: 8px; width: 100%; max-width: 680px; }
 .rpe { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .rpe button { aspect-ratio: 1; min-width: 0; max-width: 46px; justify-self: center; width: 100%; padding: 0; border: 0; border-radius: 50%; background: var(--cap-track); box-shadow: var(--cap-track-shadow);
-  color: var(--muted); font: inherit; font-family: 'Inter', var(--font-sans); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+  color: var(--muted); font: inherit; font-family: var(--font-num); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
   transition: background .16s ease, color .16s ease, scale .2s var(--ease-spring); }
 .rpe button:active { scale: .9; }
 .rpe button.on { scale: 1.08; }

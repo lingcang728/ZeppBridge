@@ -38,7 +38,7 @@ const { load, mapRow, mapShape, mapShapes, hoverOn, pin } = props.detail;
 .strength-map-card { display: grid; gap: 12px; padding: 16px 16px 14px; border-radius: var(--radius-lg); container-type: inline-size; }
 .section-head { display: flex; align-items: center; gap: 10px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .muscle-figure { padding: 10px 6px 8px; border-radius: var(--radius-md); background: var(--mat-inset); }
 /* 自己一张卡时人形跟着卡宽长大（以前拼在力量卡里每面最多 132px）。 */
 .muscle-figure :deep(.figure) { max-width: 200px; }

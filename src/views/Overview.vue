@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 defineOptions({ name: 'Overview' });
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, type Component } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { RouterLink } from 'vue-router';
 import CoverageNotice from '../components/CoverageNotice.vue';
@@ -9,6 +9,7 @@ import BackfillOffer from '../components/BackfillOffer.vue';
 import { addDays, dayKey } from '../lib/aiTask/bridgeScale';
 import OfficialOnlyNote from '../components/OfficialOnlyNote.vue';
 import GlyphTile from '../components/GlyphTile.vue';
+import ObjectArt from '../components/art/ObjectArt.vue';
 import Icon from '../components/Icon.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
 /* 心率曲线是 SVG（HrMiniChart），首页不再加载 ECharts，所以这张卡可以静态引入。 */
@@ -18,7 +19,10 @@ import SleepCard from '../components/overview/SleepCard.vue';
 import StepsCard from '../components/overview/StepsCard.vue';
 import StatusEntryCard, { type EntryFact } from '../components/overview/StatusEntryCard.vue';
 import SegmentTrack from '../components/SegmentTrack.vue';
-import OverviewMore from '../components/overview/OverviewMore.vue';
+import CardStack from '../components/overview/CardStack.vue';
+import RingsSeasonCard from '../components/overview/RingsSeasonCard.vue';
+import SourcesStrip from '../components/overview/SourcesStrip.vue';
+import WeeklyReportCard from '../components/WeeklyReportCard.vue';
 import PinnedMetrics from '../components/overview/PinnedMetrics.vue';
 import FeedbackCard from '../components/feedback/FeedbackCard.vue';
 import SleepJournalCard from '../components/sleepJournal/SleepJournalCard.vue';
@@ -47,10 +51,10 @@ import { metricColor } from '../lib/metricTone';
 import { CONNECT_ROUTE, needsAdvanced } from '../lib/advancedOnly';
 import { advancedLockMessages } from '../components/overview/advancedLock.i18n';
 import { vTilt } from '../lib/tilt';
-import { vReveal } from '../lib/motion/scrollReveal';
 import { formatMetric, isFiniteNumber } from '../lib/format';
 import { displayDateTimeFormatter } from '../lib/dateTime';
-import { focusSplit, type FocusChoice, type FocusModule } from '../lib/focusAreas';
+import { boardSide } from '../lib/boardSide';
+import type { FocusChoice } from '../lib/focusAreas';
 import { trainingLoadTierText } from '../lib/trainingLoadTier';
 import { pickLatestMainSleep } from '../lib/sleepMain';
 import type { HealthOverview, HeartRatePoint, MetricSeries, SleepSession, Workout } from '../types';
@@ -61,6 +65,12 @@ const messages = defineMessages(
     overviewTitle: '概览',
     todayTitle: '今天',
     longTitle: '长期',
+    sideAria: '看哪一列',
+    askAria: '等你回应',
+    dataAria: '今天的数据',
+    dataSleep: '睡眠',
+    dataHeart: '心率',
+    dataSteps: '步数',
     record: '记录',
     unrecognizedSuffix: ' 还没有识别出型号',
     unrecognizedCta: '点这里指认',
@@ -89,13 +99,17 @@ const messages = defineMessages(
     focusQuestion: '你最关注什么？',
     focusDone: '好了',
     focusSkip: '跳过',
-    showAllModules: '查看全部',
-    collapseModules: '收起',
   },
   {
     overviewTitle: 'Overview',
     todayTitle: 'Today',
     longTitle: 'Long term',
+    sideAria: 'Which column to show',
+    askAria: 'Waiting for your reply',
+    dataAria: "Today's data",
+    dataSleep: 'Sleep',
+    dataHeart: 'Heart rate',
+    dataSteps: 'Steps',
     record: 'Log',
     unrecognizedSuffix: ' has no model identified yet',
     unrecognizedCta: 'Pick it by hand',
@@ -124,13 +138,17 @@ const messages = defineMessages(
     focusQuestion: 'What do you care about most?',
     focusDone: 'Done',
     focusSkip: 'Skip',
-    showAllModules: 'Show all',
-    collapseModules: 'Collapse',
   },
   {
     overviewTitle: 'Resumen',
     todayTitle: 'Hoy',
     longTitle: 'A largo plazo',
+    sideAria: 'Qué columna mostrar',
+    askAria: 'Esperan tu respuesta',
+    dataAria: 'Datos de hoy',
+    dataSleep: 'Sueño',
+    dataHeart: 'Frecuencia',
+    dataSteps: 'Pasos',
     record: 'Anotar',
     unrecognizedSuffix: ' aún no tiene un modelo identificado',
     unrecognizedCta: 'Toca aquí para indicarlo',
@@ -159,8 +177,6 @@ const messages = defineMessages(
     focusQuestion: '¿Qué es lo que más te interesa?',
     focusDone: 'Listo',
     focusSkip: 'Omitir',
-    showAllModules: 'Mostrar todo',
-    collapseModules: 'Reducir',
   },
   'views/Overview',
 );
@@ -296,9 +312,15 @@ const bodyWeek = computed(() => ({
   caption: hasDays('readiness', 'stress', 'spo2') ? null : bodyEntry.value.caption,
 }));
 
+const board = ref<HTMLElement | null>(null);
 const todayColumn = ref<HTMLElement | null>(null);
 const longColumn = ref<HTMLElement | null>(null);
-useBoardBalance(todayColumn, longColumn);
+useBoardBalance(board, [todayColumn, longColumn]);
+const sideItems = computed(() => [{ value: 'today', label: t.value.todayTitle }, { value: 'long', label: t.value.longTitle }]);
+
+/* 等人回一句话的几张叠在一起；睡眠、心率、步数叠在一起。 */
+const ASKS = [{ key: 'deviation' }, { key: 'journal' }, { key: 'feedback' }, { key: 'coach' }] as const;
+const dataCards = computed(() => [{ key: 'sleep', label: t.value.dataSleep }, { key: 'heart', label: t.value.dataHeart }, { key: 'steps', label: t.value.dataSteps }]);
 
 const journal = useDayJournal();
 const openRecord = (event: MouseEvent) => journal.open('home', { origin: event.currentTarget as HTMLElement });
@@ -331,42 +353,10 @@ const distanceToday = computed(() => {
   return latest.value;
 });
 
-/* 「我关注」：选中的区块把对应模块排到最上面，其余收在「查看全部」后面；
-   一个没选（或三个全选）时页面就是原样。跨区块的模块（最近记录、这一周、
-   生活事件、数据来源）不属于任何一个区块，不参与排序。 */
-const { areas: focusAreas, asked: focusAsked, choice: focusChoice, setChoice: setFocusChoice, skipPrompt: skipFocusPrompt } = useFocusAreas();
-const showAllModules = ref(false);
-const focusSplitView = computed(() => focusSplit(focusAreas.value));
-const focusMode = computed(() => focusSplitView.value !== null);
-const focusCells = computed(() => {
-  const split = focusSplitView.value;
-  if (!split) return null;
-  const ids = showAllModules.value ? [...split.matched, ...split.folded] : split.matched;
-  return ids.map((id): { id: FocusModule; component: Component; props: Record<string, unknown> } => {
-    switch (id) {
-      case 'heart': return {
-        id, component: HeartRateCard,
-        props: { points: heartRateSeries.value, currentHr: overview.value?.current_hr ?? null, latestAt: overview.value?.latest_heart_rate_at ?? null },
-      };
-      case 'steps': return {
-        id, component: StepsCard,
-        props: { steps: stepsToday.value, distanceMeters: distanceToday.value, goal: overview.value?.steps_goal ?? null, latestAt: overview.value?.latest_heart_rate_at ?? null, week: stepsWeek.value },
-      };
-      case 'sleep': return { id, component: SleepCard, props: { sleep: lastSleep.value } };
-      case 'body': return {
-        id, component: StatusEntryCard,
-        props: { to: bodyEntry.value.to, tone: 'body', icon: 'recovery', title: t.value.bodyTitle, 'aria-label': bodyEntry.value.aria, facts: bodyEntry.value.facts, caption: bodyEntry.value.caption },
-      };
-      default: return {
-        id: 'training', component: StatusEntryCard,
-        props: {
-          to: trainingEntry.value.to, tone: 'training', icon: 'training-load', title: t.value.trainingTitle, 'aria-label': trainingEntry.value.aria,
-          facts: trainingEntry.value.facts, caption: trainingEntry.value.caption,
-        },
-      };
-    }
-  });
-});
+/* 「我关注」只决定谁在最上面：今天那一叠先摆哪张，长期那一列哪张排第一。卡一张不少，也不另起一套布局。 */
+const { asked: focusAsked, choice: focusChoice, setChoice: setFocusChoice, skipPrompt: skipFocusPrompt } = useFocusAreas();
+const firstData = computed(() => (focusChoice.value === 'daily' ? 'heart' : 'sleep'));
+const firstLong = computed(() => ({ all: null, sleep: null, daily: 'body', training: 'training' })[focusChoice.value]);
 
 /* 首次提问：还没答过、又已经连上并读出概览时，页面顶上问一次「你最关注什么」。
    回答过或跳过就再也不出现（记在 localStorage，和选择本身同一处）。 */
@@ -459,13 +449,12 @@ useSectionTour('home');
     <header class="page-header overview-header">
       <div class="overview-title">
         <h1 id="overview-title">{{ t.overviewTitle }}</h1>
-        <RecapChip class="overview-recap" />
         <p class="overview-date">{{ todayLabel }}</p>
       </div>
       <!-- 「我关注」随时在这里改：以前只在首次提问里问一次，答过以后只能去设置里找。 -->
       <div v-if="!focusPromptOpen" class="overview-focus">
         <span class="overview-focus-label">{{ t.focusLabel }}</span>
-        <SegmentTrack :model-value="focusChoice" :items="focusChoiceItems" :aria-label="t.focusLabel" compact no-wrap @update:model-value="setFocusChoice" />
+        <SegmentTrack :model-value="focusChoice" :items="focusChoiceItems" :aria-label="t.focusLabel" compact @update:model-value="setFocusChoice" />
       </div>
     </header>
 
@@ -500,111 +489,85 @@ useSectionTour('home');
     <!-- 补拉入口（3.0.4）：本机不满一年时就地问一句，不只藏在设置页深处。说过「先不用」就不再出现。 -->
     <BackfillOffer place="overview" :start="addDays(dayKey(), -364)" class="overview-backfill" />
     <OfficialOnlyNote topic="overview" :empty="officialCameBackEmpty" />
-    <!-- 年度回顾只在年底年初出现，自己点开看。 -->
-    <RecapInvite />
-
     <div v-if="partialWarning" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ partialWarning }}</div>
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
 
-    <PinnedMetrics />
-
-    <!-- 两栏：左边「今天」——昨晚怎么样、今天记了什么、该问什么；右边「长期」——身体年龄、身体和训练状态。 -->
-    <div class="board">
-      <section ref="todayColumn" class="board-column" aria-labelledby="today-title">
+    <!-- 整页就是两列：左边「今天」，右边「长期」，中间一条分割线，每一列都按一块手机屏来排。
+         窄窗口放不下两列，换成一次看一列，用上面这条滑块切换。 -->
+    <SegmentTrack v-model="boardSide" class="board-switch" :items="sideItems" :aria-label="t.sideAria" fill />
+    <div ref="board" class="board" :data-side="boardSide">
+      <section ref="todayColumn" class="board-column is-today" aria-labelledby="today-title">
         <header class="board-head">
           <h2 id="today-title">{{ t.todayTitle }}</h2>
-          <span class="board-chips"><SuggestChip /><SuggestChip kind="week" /></span>
+          <span class="board-chips"><SuggestChip /></span>
           <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
         </header>
-        <!-- 昨晚的身体信号偏离平时才出现，回过话就收起。 -->
-        <DeviationCard />
-        <!-- 早安打卡：今天醒来的那一晚睡前做了什么、醒来感觉怎么样；和 Zepp App 里那两项是同一份。记好后飞进下面的今日一问。 -->
-        <SleepJournalCard />
-        <TodayJournalCard />
-        <SuggestCards kind="today" />
-        <SuggestCards kind="week" />
+        <!-- 昨晚的信号偏离平时、早安打卡、练完打分、AI 想记住的事：各自有话要问才出现，回过就从这一叠里拿走。 -->
+        <CardStack :items="ASKS" :label="t.askAria">
+          <template #deviation><DeviationCard /></template>
+          <template #journal><SleepJournalCard /></template>
+          <template #feedback><FeedbackCard /></template>
+          <template #coach><CoachInboxCard /></template>
+        </CardStack>
+        <PinnedMetrics />
+        <Transition name="skeleton-out" @before-leave="holdInPlace">
+          <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria"><SkeletonBlock height="360px" /></div>
+        </Transition>
+        <div v-if="showLoadError" class="empty-wrap">
+          <div class="empty-state" role="alert"><ObjectArt name="state-unplugged" :size="112" /><strong>{{ t.loadFailedTitle }}</strong><span>{{ error }}</span><button class="button button-secondary" type="button" @click="loadOverview">{{ t.retry }}</button></div>
+        </div>
+        <CardStack v-if="!showSkeleton && !showLoadError" class="data-stack" data-elastic :items="dataCards" :first="firstData" :label="t.dataAria">
+          <template #sleep><SleepCard v-tilt :sleep="lastSleep" /></template>
+          <template #heart><HeartRateCard v-tilt :points="heartRateSeries" :current-hr="overview?.current_hr ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" /></template>
+          <template #steps><StepsCard v-tilt :steps="stepsToday" :distance-meters="distanceToday" :goal="overview?.steps_goal ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" :week="stepsWeek" /></template>
+        </CardStack>
+        <TodayJournalCard data-elastic />
+        <SuggestCards kind="today" data-elastic />
+        <RecentCard v-if="!showSkeleton && !showLoadError" v-tilt :sleep="recentSleep" :workouts="recentWorkouts" />
       </section>
-      <section ref="longColumn" class="board-column board-long" aria-labelledby="long-title">
-        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2></header>
-        <BodyAgeCard class="long-age" />
-        <BodyWeekCard class="long-body" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
-        <StatusEntryCard class="long-training" stretch :to="trainingEntry.to" tone="training" icon="training-load" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
+      <i class="board-rule" aria-hidden="true" />
+      <section ref="longColumn" class="board-column is-long" aria-labelledby="long-title">
+        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip /><SuggestChip kind="week" /></span></header>
+        <!-- 年度回顾只在年底年初出现，自己点开看。 -->
+        <RecapInvite />
+        <BodyAgeCard data-elastic />
+        <BodyWeekCard :class="{ 'is-first': firstLong === 'body' }" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
+        <StatusEntryCard :class="['long-training', { 'is-first': firstLong === 'training' }]" data-elastic stretch :to="trainingEntry.to" tone="training" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
           :facts="trainingEntry.facts" :caption="trainingEntry.caption" />
+        <SuggestCards kind="week" data-elastic />
+        <WeeklyReportCard />
+        <RingsSeasonCard />
+        <SourcesStrip />
       </section>
     </div>
-    <!-- 练完推到手表的计划后问一句，最多一张、48 小时后自己消失；AI 想记住的事等人点头。 -->
-    <FeedbackCard />
-    <CoachInboxCard />
-
-    <Transition name="skeleton-out" @before-leave="holdInPlace">
-      <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria">
-        <div class="skeleton-grid"><SkeletonBlock v-for="index in 6" :key="index" height="188px" /></div>
-      </div>
-    </Transition>
-    <div v-if="showLoadError" class="empty-wrap">
-      <div class="empty-state" role="alert"><GlyphTile name="cloud-output" :size="72" /><strong>{{ t.loadFailedTitle }}</strong><span>{{ error }}</span><button class="button button-secondary" type="button" @click="loadOverview">{{ t.retry }}</button></div>
-    </div>
-
-    <!-- 「我关注」选了区块时，选中的模块排到最上面、每张占半行；其余收在下面那枚胶囊后面。
-         一个没选时整块走原路：和原来一模一样，不给一套没人要的伪布局。 -->
-    <div v-if="!showSkeleton && !showLoadError" :class="['dashboard-grid', { 'is-focus': focusMode }]">
-      <template v-if="!focusMode">
-        <!-- 心率卡的格子由外壳持有：卡片是异步 chunk，骨架与本体占同一个格子。 -->
-        <div v-reveal class="hr-card-slot">
-          <HeartRateCard v-tilt :points="heartRateSeries" :current-hr="overview?.current_hr ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" />
-        </div>
-        <StepsCard v-tilt v-reveal :steps="stepsToday" :distance-meters="distanceToday" :goal="overview?.steps_goal ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" :week="stepsWeek" />
-        <SleepCard v-tilt v-reveal :sleep="lastSleep" />
-      </template>
-      <template v-else>
-        <div
-          v-for="(cell, index) in focusCells"
-          :key="cell.id"
-          v-reveal
-          :class="['focus-cell', { 'is-wide': (focusCells?.length ?? 0) % 2 === 1 && index === (focusCells?.length ?? 0) - 1 }]"
-        >
-          <component :is="cell.component" v-bind="cell.props" v-tilt />
-        </div>
-      </template>
-      <RecentCard v-tilt v-reveal :sleep="recentSleep" :workouts="recentWorkouts" />
-    </div>
-
-    <!-- 收起来的模块都在这枚胶囊后面：不是删掉，一键摊回来；摊开后再收回去。 -->
-    <div v-if="focusMode" class="fold-row">
-      <button type="button" class="pill-button quiet" @click="showAllModules = !showAllModules">
-        {{ showAllModules ? t.collapseModules : t.showAllModules }}
-      </button>
-    </div>
-
-    <OverviewMore />
   </section>
 </template>
 
 <style scoped>
 .overview-backfill { margin: 0; }
-/* 两栏不套外框，卡片直接落在页面上。高低由 useBoardBalance 对齐：右栏的余量交给年龄和训练两张。 */
-.board { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: start; gap: 18px; }
-.board-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* 两列一样宽，中间一条从头到尾的分割线。高低由 useBoardBalance 对齐：差额摊给标了 data-elastic 的几张（--grow）。 */
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr); column-gap: 30px; margin-top: 6px; }
+.board-rule { border-radius: 2px; background: var(--mat-line-hover); }
+.board-column { display: flex; flex-direction: column; align-self: start; gap: 16px; min-width: 0; container-type: inline-size; }
 .board-column > * { flex: none; }
-.board-head { display: flex; align-items: center; gap: 8px 12px; min-height: 34px; }
-.board-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
-.board-chips { display: inline-flex; flex: 1 1 auto; flex-wrap: wrap; gap: 8px; }
-.board-record { min-height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
-.board-column > .long-age { flex: 1 1 auto; }
-.board-column > .long-training { flex: 3 1 auto; height: auto; min-height: 0; }
-/* 左边东西太少：上下排，右边三张横着放。 */
-.board.slim { grid-template-columns: minmax(0, 1fr); }
-.board.slim .board-long { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.board.slim .board-long > .board-head { grid-column: 1 / -1; }
-@media (max-width: 1080px) {
-  .board, .board.slim .board-long { grid-template-columns: minmax(0, 1fr); }
-  .board .board-long { min-height: 0 !important; }
+.board-head { display: flex; align-items: center; gap: 8px 12px; min-height: 40px; order: -2; }
+.board-head h2 { margin: 0; color: var(--ink); font-size: 26px; font-weight: 700; line-height: 1.2; }
+.board-chips { display: inline-flex; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 8px; }
+/* 名字长的语言在手机上放不下：让中间的小胶囊缩短，「记录」不许被挤出屏幕。 */
+.board-record { flex: none; min-height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
+.board-column > .is-first { order: -1; }
+.board-column > .long-training { height: auto; min-height: calc(300px + var(--grow, 0px)); }
+.overview-page > .board-switch { display: none; }
+@media (max-width: 1020px) {
+  .overview-page > .board-switch { display: flex; }
+  .board { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  .board-rule, .board[data-side='today'] > .is-long, .board[data-side='long'] > .is-today { display: none; }
 }
-.overview-page { display: grid; gap: 18px; align-content: start; max-width: 1540px; margin: 0 auto; }
+.overview-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; max-width: 1540px; margin: 0 auto; }
 .overview-header { flex-wrap: wrap; min-height: 58px; align-items: center; margin-bottom: 0; }
 .overview-header h1 { margin-bottom: 0; }
-.overview-title { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 2px 14px; }
-.overview-date { grid-column: 1 / -1; margin: 0; color: var(--subtle); font-size: var(--fs-sm); white-space: nowrap; }
+.overview-title { display: grid; gap: 2px; }
+.overview-date { margin: 0; color: var(--subtle); font-size: var(--fs-sm); white-space: nowrap; }
 
 /* 页面级的提示条：细线描边、无底无投影。卡片材质只给主信息区，一条提示
    抬着一块卡板的厚度，会把视线从上面的卡上抢走。 */
@@ -618,43 +581,9 @@ useSectionTour('home');
 .overview-focus { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; }
 .overview-focus-label { color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .focus-actions { display: inline-flex; gap: 8px; margin-left: auto; }
-.overview-skeleton { display: grid; gap: 16px; }
-.skeleton-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .empty-wrap { display: grid; min-height: 300px; place-items: center; }
 .empty-state { display: grid; max-width: 360px; justify-items: center; gap: 9px; padding: 32px; color: var(--muted); text-align: center; }
 .empty-state strong { color: var(--ink); font-size: var(--fs-2xl); }
-/* 主卡的排布按这一页自己的宽度走（容器查询），不按窗口宽度：界面缩放、窗口无级拖动时
-   档位都跟着真实可用的宽度变。以前各张卡各写各的媒体查询，断点对不上——1000px 宽时
-   心率占 8 格、步数 4 格，睡眠被挤到下一行只剩 3 格，标题都折成两行。
-     宽：心率 6 + 步数 3 + 睡眠 3 一行；
-     中：心率占满一行，步数和睡眠对半；
-     窄：一张一行。
-   最近记录永远占满一行。 */
-.dashboard-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; container-type: inline-size; }
-.dashboard-grid > * { min-width: 0; }
-/* 异步心率卡的网格位置由这个外壳占位：骨架和加载完成的卡片落在同一个格子里。 */
-.hr-card-slot { grid-column: span 6; }
-.dashboard-grid > .steps-panel, .dashboard-grid > .sleep-panel { grid-column: span 3; }
-.dashboard-grid > .recent-panel { grid-column: 1 / -1; }
-@container (max-width: 1080px) {
-  .hr-card-slot { grid-column: 1 / -1; }
-  .dashboard-grid > .steps-panel, .dashboard-grid > .sleep-panel { grid-column: span 6; }
-}
-@container (max-width: 540px) {
-  .hr-card-slot, .dashboard-grid > .steps-panel, .dashboard-grid > .sleep-panel { grid-column: 1 / -1; }
-}
-/* 「我关注」筛过之后每张卡占半行；只剩一张时占满整行，半行空着比硬撑宽更难看。
-   入口卡在原布局里本来就是对半的两张，挪进格子只是同一个宽度。 */
-.dashboard-grid.is-focus .focus-cell { display: grid; grid-column: span 6; }
-.dashboard-grid.is-focus .focus-cell.is-wide { grid-column: 1 / -1; }
-@container (max-width: 540px) {
-  .dashboard-grid.is-focus .focus-cell, .dashboard-grid.is-focus .focus-cell.is-wide { grid-column: 1 / -1; }
-}
-
-/* 「查看全部 / 收起」：次要动作一律胶囊按钮（quiet 这一档不带底），排在格子的下沿。 */
-.fold-row { display: flex; }
-.fold-row .pill-button { justify-self: start; }
-
 /* 未识别设备提醒是唯一一块有意的琥珀色——它是提示条，不是装饰。 */
 .unrecognized-row { display: flex; gap: 8px; align-items: stretch; }
 .unrecognized-banner {
@@ -689,6 +618,7 @@ useSectionTour('home');
 
 @media (max-width: 820px) {
   .overview-page { padding-inline: 16px; }
-  .skeleton-grid { grid-template-columns: minmax(0, 1fr); }
+  /* 手机宽度：四个选项在多数语言里和标签排不成一行，标签自己占一行，选项放不下就折行。 */
+  .overview-focus { flex: 1 1 100%; flex-wrap: wrap; gap: 6px 10px; margin-left: 0; }
 }
 </style>

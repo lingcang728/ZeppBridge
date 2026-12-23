@@ -142,7 +142,7 @@ const poolNote = computed(() => (props.swim?.pool_length_m ? t.value.pool(number
 .swim-card { container-type: inline-size; padding: 22px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
 .pool-note { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--pace) 12%, var(--mat-inset)); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 
 /* 汇总：凹槽读数格，四格一行（窄了自动折）。 */
@@ -150,7 +150,7 @@ const poolNote = computed(() => (props.swim?.pool_length_m ? t.value.pool(number
 .swim-tile { display: grid; gap: 6px; min-width: 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .swim-tile dt { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; overflow-wrap: anywhere; }
 .swim-tile dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin: 0; font-variant-numeric: tabular-nums; }
-.swim-tile strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.01em; }
+.swim-tile strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.01em; }
 .swim-tile small { color: var(--subtle); font-size: var(--fs-xs); }
 
 .sub-head { margin: 22px 0 10px; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
@@ -162,7 +162,7 @@ const poolNote = computed(() => (props.swim?.pool_length_m ? t.value.pool(number
 .by-stroke ul { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
 .by-stroke li { display: inline-flex; align-items: baseline; gap: 8px; color: var(--muted); }
 .by-stroke .dot { width: 8px; height: 8px; align-self: center; border-radius: 50%; background: var(--tone); }
-.by-stroke strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-weight: 650; font-variant-numeric: tabular-nums; }
+.by-stroke strong { color: var(--ink); font-family: var(--font-num); font-weight: 650; font-variant-numeric: tabular-nums; }
 .by-stroke strong small { margin-left: 2px; color: var(--subtle); font-size: var(--fs-xs); font-weight: 500; }
 .by-stroke em { color: var(--subtle); font-size: var(--fs-xs); font-style: normal; font-variant-numeric: tabular-nums; }
 
@@ -180,7 +180,7 @@ const poolNote = computed(() => (props.swim?.pool_length_m ? t.value.pool(number
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 th { position: sticky; top: 0; z-index: 1; padding: 9px 14px; background: var(--mat-inset); color: var(--muted); font-size: var(--fs-xs); font-weight: 600; text-align: left; white-space: nowrap; }
 td { padding: 7px 14px; border-top: 1px solid var(--mat-line, var(--line)); color: var(--ink); white-space: nowrap; }
-th.num, td.num { text-align: right; font-family: 'Inter', var(--font-sans); }
+th.num, td.num { text-align: right; font-family: var(--font-num); }
 td:first-child, th:first-child { width: 2.5em; color: var(--subtle); }
 .stroke-cell { display: inline-flex; align-items: center; gap: 8px; }
 .stroke-cell .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }

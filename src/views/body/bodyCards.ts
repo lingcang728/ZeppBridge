@@ -22,7 +22,7 @@ export interface BodyCard {
   decimals?: number;
   showSpread?: boolean;
   emptyText?: string;
-  chart?: 'line' | 'bar';
+  chart?: 'line' | 'bar' | 'dot';
   calendarAxis?: boolean;
   /**
    * 显示前的换算。只有体重系需要：库里一律是千克和厘米（导出契约不变），
@@ -91,9 +91,9 @@ export const groupOf = (metric: string): CardGroup => {
 };
 
 export const buildBodyCards = (t: BodyStatusText): BodyCard[] => [
-  { metric: 'blood_pressure_systolic', label: t.systolicLabel, color: metricColor('blood_pressure_systolic'), unit: 'mmHg', showSpread: true, chart: 'bar', calendarAxis: true },
-  { metric: 'blood_pressure_diastolic', label: t.diastolicLabel, color: metricColor('blood_pressure_diastolic'), unit: 'mmHg', showSpread: true, chart: 'bar', calendarAxis: true },
-  { metric: 'blood_pressure_pulse', label: t.bloodPressurePulseLabel, color: metricColor('blood_pressure_pulse'), unit: 'bpm', showSpread: true, chart: 'bar', calendarAxis: true },
+  { metric: 'blood_pressure_systolic', label: t.systolicLabel, color: metricColor('blood_pressure_systolic'), unit: 'mmHg', showSpread: true, chart: 'dot', calendarAxis: true },
+  { metric: 'blood_pressure_diastolic', label: t.diastolicLabel, color: metricColor('blood_pressure_diastolic'), unit: 'mmHg', showSpread: true, chart: 'dot', calendarAxis: true },
+  { metric: 'blood_pressure_pulse', label: t.bloodPressurePulseLabel, color: metricColor('blood_pressure_pulse'), unit: 'bpm', showSpread: true, chart: 'dot', calendarAxis: true },
   {
     metric: 'readiness',
     label: t.readinessLabel,

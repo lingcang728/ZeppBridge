@@ -111,7 +111,7 @@ h3 { margin: 0; font-size: var(--fs-lg); font-weight: 750; letter-spacing: -.01e
 .days:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .days:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .days ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.days li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 76px; align-items: center; gap: 10px; min-height: 52px; }
+.days li { display: grid; grid-template-columns: minmax(40px, auto) minmax(0, 1fr) 76px; align-items: center; gap: 10px; min-height: 52px; }
 .days li + li { border-top: 1px solid color-mix(in srgb, var(--mat-line) 70%, transparent); }
 .date { display: grid; justify-items: start; line-height: 1.1; }
 .date b { font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; }

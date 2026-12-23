@@ -86,6 +86,14 @@ export const eventIcon = (category: string): 'heart' | 'map' | 'moon' | 'run' | 
   training: 'run' as const,
 }[category] ?? 'star');
 
+/** 编辑器里分类旁边那张实物图（src/assets/objects 的名字）。 */
+export const eventArt = (category: string): string => ({
+  health: 'log-unwell',
+  travel: 'log-travel',
+  routine: 'log-week',
+  training: 'log-race',
+}[category] ?? 'log-notebook');
+
 export const overlapsEvent =(event: LifeEventInput, start: string, end: string): boolean =>
   event.startDate <= end && (event.endDate === null || event.endDate >= start);
 

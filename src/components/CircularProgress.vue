@@ -116,7 +116,7 @@ onBeforeUnmount(() => run?.cancel());
 }
 .progress-label {
   fill: var(--ink);
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-weight: 600;
 }
 .progress-slot {

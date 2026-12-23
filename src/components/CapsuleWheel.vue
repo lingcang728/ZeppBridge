@@ -92,6 +92,8 @@ const GAP = 12;
 const reducedMotion = () => lessMotion();
 
 const measure = () => {
+  // 藏着的时候（display: none）每一项都量成 0：留着上次的宽度，不然再出现时先窄成一小条，顶栏会误判成放得下。
+  if (sizes.value.length === itemEls.value.length && !root.value?.offsetParent && !root.value?.offsetWidth) return;
   sizes.value = itemEls.value.map((el) => (vertical.value ? el.offsetHeight : el.offsetWidth));
 };
 /* 选项沿圆柱表面按各自的宽度排开（弧长布局）：长标签不会把短标签挤出视野。

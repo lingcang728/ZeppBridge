@@ -4,33 +4,35 @@ import { buildDemoData } from '../../../demo/dataset';
 import { createDemoBodyAge } from '../../../demo/bodyAge';
 import { shownYears, signedYears, wholeAge } from '../ageNumbers';
 import { LAB_FIELDS, parseLab, shownLab, storedLab } from '../bloodUnits';
-import { brightness, FACTORS } from '../factorColors';
-import { MARK_ROW, reelDigits, restRow, spinRows, stripOf } from '../reel';
+import { FACTORS } from '../factors';
+import { ageDomain } from '../ageScale';
+import { reelDigits, reelPath } from '../reel';
 
 const factor = (key: AgeFactor, years: number | null): AgeFactorReport => ({
   factor: key, status: years === null ? 'no_data' : 'counted', years, parts: [], daysUsed: 90, daysFull: 90, daysNeeded: 0, coverage: 1, lastDate: null, curve: [],
 });
 const reportOf = (years: Array<number | null>) => ({ factors: FACTORS.map((key, index) => factor(key, years[index] ?? null)) } as BodyAgeReport);
 
-describe('slot machine reels', () => {
+describe('age wheels', () => {
   it('stop on the real estimate for every age, wherever they start from', () => {
     for (let age = 10; age < 130; age += 1) {
       const digits = reelDigits(age);
       expect(Number(digits.join(''))).toBe(age);
       for (const digit of digits) {
-        for (const from of [MARK_ROW, 0, 7, 33.6]) {
-          const { start, end } = spinRows(from, digit);
-          expect(stripOf('?')[end]).toBe(String(digit));
-          expect(start - end).toBeGreaterThan(30);
-          if (from < MARK_ROW) expect((start - from) % 10).toBeCloseTo(0, 6);
+        for (const from of [null, 0, 7, 3.6, 23.6]) {
+          const { start, rows } = reelPath(from, digit);
+          expect(rows[0]).toBe(digit);
+          expect(start).toBeGreaterThanOrEqual(10);
+          expect(rows.length).toBeGreaterThan(start);
+          if (from === null) expect(rows[start]).toBeNull();
+          else expect((((digit + start - from) % 10) + 10.5) % 10).toBeCloseTo(0.5, 6);
         }
       }
     }
-    expect(stripOf('–')[restRow(null)]).toBe('–');
   });
 });
 
-describe('years on the six faces', () => {
+describe('years on the six factors', () => {
   it('add up to the shown total after rounding', () => {
     const report = reportOf([-1.24, -0.44, 0.35, null, -2.34, -0.14]);
     const shown = shownYears(report);
@@ -44,9 +46,14 @@ describe('years on the six faces', () => {
     expect(signedYears(-0.04)).toMatch(/^0[.,]0$/);
     expect(wholeAge(35.9)).toBe(35);
   });
-  it('makes a younger face brighter than an older one', () => {
-    expect(brightness(-1)).toBeGreaterThan(brightness(0));
-    expect(brightness(0)).toBeGreaterThan(brightness(1));
+  it('keeps both ages and the whole range inside the scale', () => {
+    for (const values of [[35, 29, 27, 31], [79, 88, 84, 93], [20, 20, 20, 20]]) {
+      const { low, high, ticks } = ageDomain(values);
+      expect(Math.min(...values)).toBeGreaterThan(low);
+      expect(Math.max(...values)).toBeLessThan(high);
+      expect(ticks.length).toBeGreaterThan(1);
+      expect(ticks.length).toBeLessThan(12);
+    }
   });
 });
 

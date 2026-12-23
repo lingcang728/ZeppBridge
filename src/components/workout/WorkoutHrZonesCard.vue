@@ -45,14 +45,14 @@ const t = useMessages(workoutDetailMessages);
 .hr-zone-card { padding: 22px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
 .route-note { margin-left: auto; color: var(--subtle); font-size: var(--fs-xs); }
 .hr-zone-bar { display: flex; overflow: hidden; height: 15px; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .hr-zone-fill { min-width: 0; }
 .hr-zone-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 24px; margin: 20px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .hr-zone-list li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto 4.5em; align-items: center; gap: 10px; font-size: var(--fs-sm); }
 .hr-zone-range { color: var(--muted); }
-.hr-zone-list strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-weight: 600; white-space: nowrap; }
+.hr-zone-list strong { color: var(--ink); font-family: var(--font-num); font-weight: 600; white-space: nowrap; }
 .hr-zone-list em { min-width: 46px; color: var(--subtle); font-style: normal; text-align: right; }
 .hr-zone-dot { width: 9px; height: 9px; border-radius: 3px; }
 /* 六段由凉到热（lib/metricTone.ts 的 hrZoneColor），和心率本身的强度方向一致。 */

@@ -85,6 +85,7 @@ export type IconName =
   | 'contact'
   | 'oscillation'
   | 'ratio'
+  | 'dumbbell'
   | 'x';
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number; stroke?: number }>(), {
@@ -94,6 +95,34 @@ const props = withDefaults(defineProps<{ name: IconName; size?: number; stroke?:
 
 // Keep the local icon family optically consistent while retaining the public
 // `stroke` prop for callers that need a slightly lighter/heavier outline.
+/** 健康和运动类图标是同一套单线画法：不填色、不分深浅、不带装饰，整个图标就是一条路径。 */
+const LINES: Partial<Record<IconName, string>> = {
+  run: 'M17.2 4.7a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM7.2 10.8l2.7-2.9 4 1.1-2.5 4.6 3.2 2.6-.7 4.5M11.4 13.6l-1.5 3.6H5.8M13.9 9l1.9 2.8h3.3',
+  bars: 'M4 19.5h16M6.5 16v-3M12 16V9M17.5 16V5',
+  flame: 'M12.3 3.5c.6 3.2 4.9 5 4.9 9.9a5.2 5.2 0 0 1-10.4 0c0-2 .9-3.4 2.1-4.7.3 1.5.9 2.3 1.8 2.7-.2-3 .1-5.6 1.6-7.9Z',
+  heart: 'M12 19.8s-8.3-4.9-8.3-10.6A4.5 4.5 0 0 1 12 6.8a4.5 4.5 0 0 1 8.3 2.4c0 5.7-8.3 10.6-8.3 10.6Z',
+  'heart-rest': 'M12 19.8s-8.3-4.9-8.3-10.6A4.5 4.5 0 0 1 12 6.8a4.5 4.5 0 0 1 8.3 2.4c0 5.7-8.3 10.6-8.3 10.6ZM9.2 12.2h5.6',
+  'heart-max': 'M12 19.8s-8.3-4.9-8.3-10.6A4.5 4.5 0 0 1 12 6.8a4.5 4.5 0 0 1 8.3 2.4c0 5.7-8.3 10.6-8.3 10.6Zm-2.7-6.3 2.7-2.7 2.7 2.7',
+  moon: 'M20 14.4A8.2 8.2 0 1 1 9.6 4 6.6 6.6 0 0 0 20 14.4Z',
+  spo2: 'M12 3.5c2 2.9 5.8 6.3 5.8 10.3a5.8 5.8 0 0 1-11.6 0c0-4 3.8-7.4 5.8-10.3ZM12 16.8a3 3 0 0 0 3-3',
+  steps: 'M3.5 16.8V8.2c0-.7.9-1 1.3-.4.9 1.3 2.7 1.5 3.9.5l.9-.7 5.1 5.2c.6.6 1.3.9 2.1 1l1.7.2c1.2.2 2.1 1.2 2.1 2.4v.4a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3ZM3.7 14.8h16.4M10.4 11.2l1.5-1.3M12.7 13.2l1.4-1.3',
+  stress: 'M3 12c1.5-4.5 3-4.5 4.5 0s3 4.5 4.5 0 3-4.5 4.5 0 3 4.5 4.5 0',
+  vo2: 'M12 3.5v7l-2.5 2M12 10.5l2.5 2M9.5 7.9c-.9-.7-2-.3-2.7.7-1.9 2.8-3.3 6-3.3 8.9 0 1.9 1.3 2.7 3 2.2l1.5-.4c.9-.3 1.5-1.1 1.5-2.1ZM14.5 7.9c.9-.7 2-.3 2.7.7 1.9 2.8 3.3 6 3.3 8.9 0 1.9-1.3 2.7-3 2.2l-1.5-.4c-.9-.3-1.5-1.1-1.5-2.1Z',
+  watch: 'M9.5 6.5a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3v-5a3 3 0 0 0-3-3ZM9 6.5l.5-3h5l.5 3M9 17.5l.5 3h5l.5-3M12 9.8V12l1.6 1',
+  'battery-heart': 'M6 7h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 16 17H6a2.5 2.5 0 0 1-2.5-2.5v-5A2.5 2.5 0 0 1 6 7ZM21 10.5v3M7 10.2v3.6M10 10.2v3.6M13 10.2v3.6',
+  wrench: 'M15.2 4.4a4.4 4.4 0 0 0-5.3 5.6L4.6 15.3a1.9 1.9 0 0 0 2.7 2.7l5.3-5.3a4.4 4.4 0 0 0 5.6-5.3l-2.6 2.6-2.4-.5-.5-2.4 2.5-2.7Z',
+  'week-bars': 'M4 19.5h16M5.5 16v-3M8.7 16v-5M11.9 16v-2.5M15.1 16v-6M18.3 16V6',
+  'timeline-flag': 'M3.5 19h17M12 19V5M12 5.5h6l-1.8 2.6 1.8 2.6h-6',
+  bolt: 'M13.4 2.6 6.2 13h4.4l-1.2 8.4 8.4-11.6h-4.6l.2-7.2Z',
+  stride: 'M4.5 6v12M19.5 6v12M8 12h8M10.5 9.5 8 12l2.5 2.5M13.5 9.5 16 12l-2.5 2.5',
+  contact: 'M4 19.5h16M7.5 15.5h9M12 3.5V12M8.8 8.8 12 12l3.2-3.2',
+  oscillation: 'M12 4v16M9 7l3-3 3 3M9 17l3 3 3-3M4.5 12h3.5M16 12h3.5',
+  ratio: 'M4 19.5h16M7 16.5V5.5h3v11M14 16.5v-6h3v6',
+  dumbbell: 'M8.6 12h6.8M6.6 7H7a1.6 1.6 0 0 1 1.6 1.6v6.8A1.6 1.6 0 0 1 7 17h-.4A1.6 1.6 0 0 1 5 15.4V8.6A1.6 1.6 0 0 1 6.6 7ZM17 7h.4A1.6 1.6 0 0 1 19 8.6v6.8a1.6 1.6 0 0 1-1.6 1.6H17a1.6 1.6 0 0 1-1.6-1.6V8.6A1.6 1.6 0 0 1 17 7ZM2.5 10.2v3.6M21.5 10.2v3.6',
+  activity: 'M17.2 4.7a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM7.2 10.8l2.7-2.9 4 1.1-2.5 4.6 3.2 2.6-.7 4.5M11.4 13.6l-1.5 3.6H5.8M13.9 9l1.9 2.8h3.3',
+  'training-load': 'M4 19.5h16M6.5 16v-3M12 16V9M17.5 16V5',
+};
+
 const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
 </script>
 
@@ -107,18 +136,9 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     aria-hidden="true"
     focusable="false"
   >
-    <g v-if="name === 'activity' || name === 'run'" fill="currentColor" stroke="none">
-      <circle cx="15.8" cy="4.7" r="1.8" />
-      <path d="M11.3 7.3c.4-.7 1.3-1 2-.6l3.1 1.8 2.2-.3c.9-.1 1.6.5 1.7 1.3.1.8-.5 1.6-1.3 1.7l-2.8.4-1.5-.8 1.3 2.1 2.3 2.8c.5.6.4 1.5-.2 2-.6.5-1.5.4-2-.2l-2.5-3-1.2 2.4 2.2 3.1c.5.7.3 1.6-.4 2.1-.7.5-1.6.3-2.1-.4l-2.7-3.9c-.3-.5-.3-1.1 0-1.6l2.1-4.3-1.6.8-1.1 2.3c-.4.8-1.3 1.1-2.1.7-.8-.4-1.1-1.3-.7-2.1l1.6-3.4c.1-.2.3-.4.5-.5l3.5-2.1Z" />
-    </g>
+    <path v-if="LINES[name]" :d="LINES[name]" :stroke-width="stroke" />
     <path v-else-if="name === 'arrow-left'" d="M19 12H5m6-6-6 6 6 6" :stroke-width="stroke" />
     <path v-else-if="name === 'arrow-right'" d="M5 12h14m-6-6 6 6-6 6" :stroke-width="stroke" />
-    <g v-else-if="name === 'bars' || name === 'training-load'" fill="currentColor" stroke="none">
-      <rect x="4" y="13" width="4" height="7" rx="1" />
-      <rect x="10" y="9" width="4" height="11" rx="1" />
-      <rect x="16" y="5" width="4" height="15" rx="1" />
-      <path d="m4.6 10.8 3.5-2.7 3 1.5 5.8-5" fill="none" stroke="currentColor" :stroke-width="stroke" />
-    </g>
     <path v-else-if="name === 'book'" d="M12 6.2C10.4 4.9 7.6 4.4 4 4.6v13.2c3.6-.2 6.4.3 8 1.6 1.6-1.3 4.4-1.8 8-1.6V4.6c-3.6-.2-6.4.3-8 1.6Zm0 0v13.2" :stroke-width="stroke" />
     <path v-else-if="name === 'check'" d="m5 12 4 4L19 6" :stroke-width="stroke" />
     <path v-else-if="name === 'chevron-down'" d="m6 9 6 6 6-6" :stroke-width="stroke" />
@@ -145,7 +165,6 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     <path v-else-if="name === 'export'" d="M12 15V4m0 0 4 4M12 4 8 8M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" :stroke-width="stroke" />
     <path v-else-if="name === 'external'" d="M14 5h5v5m0-5-8 8M17 13v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" :stroke-width="stroke" />
     <path v-else-if="name === 'file'" d="M6 3.5h8l4 4V20H6V3.5Zm8 0v4h4M9 12h6m-6 3h6" :stroke-width="stroke" />
-    <path v-else-if="name === 'flame'" d="M12 3s5 5.2 5 9.2A5 5 0 0 1 7 12c0-2.2 1.5-4.2 3-5.6-.2 1.8.4 3-1 4.2 2.4-.2 4.6-2 3-7.6Z" fill="currentColor" stroke="none" />
     <path v-else-if="name === 'fit'" d="M4.5 9V6.2c0-.9.8-1.7 1.7-1.7H9m6 0h2.8c.9 0 1.7.8 1.7 1.7V9m0 6v2.8c0 .9-.8 1.7-1.7 1.7H15m-6 0H6.2c-.9 0-1.7-.8-1.7-1.7V15" :stroke-width="stroke" />
     <path v-else-if="name === 'folder'" d="M3.5 7.5h6l1.6 2h9.4v7.8a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2V7.5Zm0 2h17" :stroke-width="stroke" />
     <g v-else-if="name === 'gear'">
@@ -154,11 +173,6 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     </g>
     <path v-else-if="name === 'sliders'" d="M4 6h16M4 12h16M4 18h16M8 4v4M15 10v4M10 16v4" :stroke-width="stroke" />
     <path v-else-if="name === 'grid'" d="M4.5 4.5h6v6h-6Zm9 0h6v6h-6Zm-9 9h6v6h-6Zm9 0h6v6h-6Z" :stroke-width="stroke" />
-    <path v-else-if="name === 'heart' || name === 'heart-rest'" d="M20.6 8.8c0 5-8.6 10-8.6 10s-8.6-5-8.6-10A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.6 2.5Z" fill="currentColor" stroke="none" />
-    <g v-else-if="name === 'heart-max'" stroke="none">
-      <path d="M20.6 8.8c0 5-8.6 10-8.6 10s-8.6-5-8.6-10A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.6 2.5Z" fill="currentColor" />
-      <path d="M17.4 3.8v4.4m-2.2-2.2h4.4" fill="none" stroke="currentColor" :stroke-width="stroke" />
-    </g>
     <path v-else-if="name === 'hrv'" d="M3 13h3l2-5 3 10 2.5-6H21" :stroke-width="stroke" />
     <g v-else-if="name === 'info'">
       <circle cx="12" cy="12" r="8.5" :stroke-width="stroke" />
@@ -173,11 +187,6 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
       <rect x="3.5" y="5" width="17" height="11" rx="2" :stroke-width="stroke" />
       <path d="M8 20h8M12 16v4" :stroke-width="stroke" />
     </g>
-    <g v-else-if="name === 'moon'">
-      <path d="M16.8 13.6A6.4 6.4 0 0 1 8.6 5.2a6.8 6.8 0 1 0 9.4 9.6 6.2 6.2 0 0 1-1.2-1.2Z" fill="currentColor" stroke="none" />
-      <path d="M16.4 5.2l.55 1.35L18.3 7.1l-1.35.55-.55 1.35-.55-1.35-1.35-.55 1.35-.55L16.4 5.2Z" fill="currentColor" stroke="none" />
-      <path d="M20.2 9.1l.35.85.85.35-.85.35-.35.85-.35-.85-.85-.35.85-.35.35-.85Z" fill="currentColor" stroke="none" />
-    </g>
     <g v-else-if="name === 'pace'">
       <circle cx="12" cy="13" r="7.2" :stroke-width="stroke" />
       <path d="M12 13 8.8 8.4M12 6V4" :stroke-width="stroke" />
@@ -185,19 +194,6 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     <path v-else-if="name === 'refresh'" d="M20 11a8 8 0 0 0-13.7-4.9L4 8.4M4 4v4.4h4.4M4 13a8 8 0 0 0 13.7 4.9l2.3-2.3m0 4.4v-4.4h-4.4" :stroke-width="stroke" />
     <path v-else-if="name === 'shield'" d="M12 3.5 19 6v5.3c0 4.2-2.8 7.8-7 9.2-4.2-1.4-7-5-7-9.2V6l7-2.5Z" :stroke-width="stroke" />
     <path v-else-if="name === 'spark'" d="m12 3 1.2 5.8L19 10l-5.8 1.2L12 17l-1.2-5.8L5 10l5.8-1.2L12 3Zm6 13 .5 2.5L21 19l-2.5.5L18 22l-.5-2.5L15 19l2.5-.5L18 16Z" :stroke-width="stroke" />
-    <g v-else-if="name === 'spo2'" stroke="none">
-      <path d="M12 3.8c1.8 2.7 5.4 6.1 5.4 9.6a5.4 5.4 0 1 1-10.8 0c0-3.5 3.6-6.9 5.4-9.6Z" fill="currentColor" />
-      <path d="M9.3 14.2c1.3 1.1 4.1 1.1 5.4 0" fill="none" stroke="currentColor" :stroke-width="stroke" />
-    </g>
-    <!-- 一左一右两只脚印：后面那只淡一档（双色），小尺寸也看得出是「走」。 -->
-    <g v-else-if="name === 'steps'" fill="currentColor" stroke="none">
-      <path d="M7.6 4.6c1.7 0 2.7 1.8 2.7 4.3 0 2.1-.8 3.4-1 4.8-.2 1.3.6 2.3.6 3.6a2.1 2.1 0 0 1-4.2.3c-.2-1.9-1.3-3.5-1.3-6.6 0-3.4 1.5-6.4 3.2-6.4Z" opacity=".38" />
-      <path d="M16.4 2.6c-1.7 0-2.7 1.8-2.7 4.3 0 2.1.8 3.4 1 4.8.2 1.3-.6 2.3-.6 3.6a2.1 2.1 0 0 0 4.2.3c.2-1.9 1.3-3.5 1.3-6.6 0-3.4-1.5-6.4-3.2-6.4Z" />
-    </g>
-    <g v-else-if="name === 'stress'" fill="currentColor" stroke="none">
-      <circle cx="12" cy="7" r="2.2" />
-      <path d="M5.8 19c.4-3.9 2.5-6.1 6.2-6.1s5.8 2.2 6.2 6.1H5.8Z" />
-    </g>
     <g v-else-if="name === 'sun'">
       <circle cx="12" cy="12" r="3.5" :stroke-width="stroke" />
       <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" :stroke-width="stroke" />
@@ -205,19 +201,7 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     <path v-else-if="name === 'sync'" d="M20 7v4h-4M4 17v-4h4m11.1-2A7.5 7.5 0 0 0 6.2 7L4 9m16 6-2.2 2a7.5 7.5 0 0 1-12.9-4" :stroke-width="stroke" />
     <path v-else-if="name === 'terminal'" d="m5 7 5 5-5 5m7 0h7" :stroke-width="stroke" />
     <path v-else-if="name === 'trash'" d="M5 7h14m-9 4v5m4-5v5M9 7V4h6v3m-9 0 1 13h10l1-13" :stroke-width="stroke" />
-    <g v-else-if="name === 'vo2'">
-      <path d="M3.8 7.1h2l2.1 8.2L10 7.1h2l-3 10H6.8l-3-10Z" fill="currentColor" stroke="none" />
-      <circle cx="16.7" cy="13.8" r="3.1" :stroke-width="stroke" />
-    </g>
     <path v-else-if="name === 'warning'" d="m12 3 9 16H3L12 3Zm0 6v4m0 3v.1" :stroke-width="stroke" />
-    <!-- 手表（2026-10-12）：双色填充带高光——表带浅、表身实、表盘压暗，指针和左上角一道高光。 -->
-    <g v-else-if="name === 'watch'" stroke="none">
-      <path d="M8.7 3.4h6.6l.7 3.4H8Zm-.7 13.8h8l-.7 3.4H8.7Z" fill="currentColor" opacity=".42" />
-      <rect x="6.2" y="6" width="11.6" height="12" rx="3.2" fill="currentColor" />
-      <rect x="8" y="7.8" width="8" height="8.4" rx="2" fill="#000" opacity=".3" />
-      <path d="M12 9.6V12l1.7 1.1" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M7.5 9.4a2.6 2.6 0 0 1 2.1-2.2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round" />
-    </g>
     <path v-else-if="name === 'wifi'" d="M3.5 8.8a13.4 13.4 0 0 1 17 0M6.5 12a8.6 8.6 0 0 1 11 0M9.4 15.2a4 4 0 0 1 5.2 0M12 18.7v.1" :stroke-width="stroke" />
     <path v-else-if="name === 'chevron-right'" d="m9 6 6 6-6 6" :stroke-width="stroke" />
     <g v-else-if="name === 'swim'">
@@ -233,63 +217,6 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
       <path d="M4.2 17.5a8.5 8.5 0 1 1 15.6 0" :stroke-width="stroke" />
       <path d="m12 13.5 4-5" :stroke-width="stroke" />
       <circle cx="12" cy="13.8" r="1.4" fill="currentColor" stroke="none" />
-    </g>
-    <!-- 身体状态：电量里一颗心——「恢复了多少」，不是刷新。 -->
-    <g v-else-if="name === 'battery-heart'">
-      <rect x="3.5" y="7" width="15" height="10" rx="2.6" :stroke-width="stroke" />
-      <path d="M21 10.4v3.2" :stroke-width="stroke" />
-      <rect x="5.6" y="9.1" width="10.8" height="5.8" rx="1.3" fill="currentColor" stroke="none" opacity=".28" />
-      <path d="M11 14.2s-2.5-1.4-2.5-3.2A1.35 1.35 0 0 1 11 10.3a1.35 1.35 0 0 1 2.5.7c0 1.8-2.5 3.2-2.5 3.2Z" fill="currentColor" stroke="none" />
-    </g>
-    <!-- 高级与维护：扳手（维护）+ 一个小加号（更多选项）；设置本身仍是齿轮。 -->
-    <g v-else-if="name === 'wrench'">
-      <path d="M15.2 4.4a4.4 4.4 0 0 0-5.3 5.6L4.6 15.3a1.9 1.9 0 0 0 2.7 2.7l5.3-5.3a4.4 4.4 0 0 0 5.6-5.3l-2.6 2.6-2.4-.5-.5-2.4 2.5-2.7Z" fill="currentColor" stroke="none" opacity=".28" />
-      <path d="M15.2 4.4a4.4 4.4 0 0 0-5.3 5.6L4.6 15.3a1.9 1.9 0 0 0 2.7 2.7l5.3-5.3a4.4 4.4 0 0 0 5.6-5.3l-2.6 2.6-2.4-.5-.5-2.4 2.5-2.7Z" :stroke-width="stroke" />
-      <path d="M17 15.5v5m-2.5-2.5h5" :stroke-width="stroke" />
-    </g>
-    <!-- 这一周：七根柱子，最后一根（今天）实色加粗、顶上一个点。 -->
-    <g v-else-if="name === 'week-bars'">
-      <path d="M4.5 19.6h15" :stroke-width="stroke" />
-      <path d="M5.5 17v-3M8 17v-5M10.5 17v-2.4M13 17v-6M15.5 17v-4" :stroke-width="stroke" opacity=".55" />
-      <path d="M18.5 17V6.5" stroke-width="2.2" />
-      <circle cx="18.5" cy="4.2" r=".9" fill="currentColor" stroke="none" />
-    </g>
-    <!-- 生活事件：时间线上立起一面小旗。 -->
-    <g v-else-if="name === 'timeline-flag'">
-      <path d="M3.5 18h17M12 18V5.5" :stroke-width="stroke" />
-      <circle cx="6" cy="18" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="18" r="1.5" fill="currentColor" stroke="none" />
-      <path d="M12 6h5.2l-1.6 2.3 1.6 2.3H12" fill="currentColor" stroke="none" opacity=".28" />
-      <path d="M12 6h5.2l-1.6 2.3 1.6 2.3H12" :stroke-width="stroke" />
-    </g>
-    <!-- 功率：一道闪电，淡填充加实线，和扳手同一套双色。 -->
-    <g v-else-if="name === 'bolt'">
-      <path d="M13.4 2.6 6.2 13h4.4l-1.2 8.4 8.4-11.6h-4.6l.2-7.2Z" fill="currentColor" opacity=".28" stroke="none" />
-      <path d="M13.4 2.6 6.2 13h4.4l-1.2 8.4 8.4-11.6h-4.6l.2-7.2Z" :stroke-width="stroke" stroke-linejoin="round" />
-    </g>
-    <!-- 步幅：后脚淡、前脚实，底下一条尺。 -->
-    <g v-else-if="name === 'stride'">
-      <path d="M6.4 5.2c1.35 0 2.15 1.4 2.15 3.3 0 1.6-.65 2.6-.85 3.7-.15 1 .4 1.7.4 2.65a1.55 1.55 0 0 1-3.1.2c-.15-1.4-1-2.6-1-4.9 0-2.55 1.15-4.95 2.4-4.95Z" fill="currentColor" opacity=".38" stroke="none" />
-      <path d="M16.8 3.4c-1.55 0-2.45 1.6-2.45 3.75 0 1.85.75 3 .95 4.2.2 1.1-.5 2-.5 3.15a1.85 1.85 0 0 0 3.7.25c.2-1.65 1.2-3.05 1.2-5.75 0-2.95-1.4-5.6-2.9-5.6Z" fill="currentColor" stroke="none" />
-      <path d="M5.2 20.6h13.6M5.2 19.1v1.5M18.8 19.1v1.5" :stroke-width="stroke" stroke-linecap="round" />
-    </g>
-    <!-- 触地：地上一条线、淡一块接触面、上面一只实心脚。 -->
-    <g v-else-if="name === 'contact'">
-      <path d="M3.6 19.2h16.8" :stroke-width="stroke" stroke-linecap="round" />
-      <ellipse cx="12.2" cy="17.5" rx="5.4" ry="1.45" fill="currentColor" opacity=".28" stroke="none" />
-      <path d="M14.8 3.6c-1.6 0-2.55 1.65-2.55 3.9 0 1.95.75 3.1.95 4.4.18 1.15-.55 2.1-.55 3.25a1.95 1.95 0 0 0 3.9.28c.2-1.7 1.2-3.15 1.2-5.95 0-3.05-1.4-5.88-2.95-5.88Z" fill="currentColor" stroke="none" />
-    </g>
-    <!-- 垂直振幅：淡的竖轴、实心的双箭头和中点。 -->
-    <g v-else-if="name === 'oscillation'">
-      <path d="M12 5.4v13.2" :stroke-width="stroke" opacity=".4" stroke-linecap="round" />
-      <path d="M12 3.2 9.3 6.1M12 3.2l2.7 2.9M12 20.8 9.3 17.9M12 20.8l2.7-2.9" :stroke-width="stroke" stroke-linecap="round" stroke-linejoin="round" />
-      <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none" />
-    </g>
-    <!-- 垂直比：基线上两根柱，高的淡、矮的实。 -->
-    <g v-else-if="name === 'ratio'">
-      <path d="M3.8 19.4h16.4" :stroke-width="stroke" stroke-linecap="round" />
-      <rect x="6.2" y="5.4" width="4.4" height="14" rx="1.5" fill="currentColor" opacity=".32" stroke="none" />
-      <rect x="13.2" y="10.6" width="4.4" height="8.8" rx="1.5" fill="currentColor" stroke="none" />
     </g>
     <path v-else-if="name === 'x'" d="m6 6 12 12M18 6 6 18" :stroke-width="stroke" />
     <path v-else-if="name === 'undo'" d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" :stroke-width="stroke" />

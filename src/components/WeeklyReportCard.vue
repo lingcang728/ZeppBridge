@@ -7,11 +7,8 @@
  * 这里不做诊断、治疗或风险预测。
  */
 import { RouterLink } from 'vue-router';
-import { trendGridStyle } from '../lib/trendGrid';
 import { computed, onMounted } from 'vue';
 import { useFirstLoad } from '../composables/useFirstLoad';
-import Icon from './Icon.vue';
-import ComparisonBars from './ComparisonBars.vue';
 import SkeletonBlock from './SkeletonBlock.vue';
 import { useWeeklyReport } from '../composables/useWeeklyReport';
 import { useTrainingPlan } from '../composables/useTrainingPlan';
@@ -27,6 +24,7 @@ import type { InsightFact } from '../types';
 import { useWeeklyFactText } from './weeklyFactText';
 import { changeArrow, reportTone as tone } from '../lib/changeTone';
 import { metricColor } from '../lib/metricTone';
+import { shortDate } from '../lib/metricSeries';
 
 const { t, reasonText, metricLabel, formatNumber, formatValue } = useWeeklyFactText();
 
@@ -110,9 +108,9 @@ const dayAria = (day: UpcomingDay) => {
 <template>
   <section class="weekly-card" aria-labelledby="weekly-title">
     <header>
-      <h2 id="weekly-title"><Icon name="week-bars" :size="15" />{{ t.title }}</h2>
+      <h2 id="weekly-title">{{ t.title }}</h2>
       <span v-if="report" class="weekly-window">
-        {{ t.window(report.recent_start, report.recent_end, report.baseline_start, report.baseline_end) }}
+        {{ t.window(shortDate(report.recent_start), shortDate(report.recent_end), shortDate(report.baseline_start), shortDate(report.baseline_end)) }}
       </span>
     </header>
 
@@ -122,7 +120,6 @@ const dayAria = (day: UpcomingDay) => {
       <span><i class="legend-dot good"></i>{{ t.legendGood }}</span>
       <span><i class="legend-dot bad"></i>{{ t.legendBad }}</span>
       <span>{{ t.legendNeutral }}</span>
-      <span class="legend-note">{{ t.legendNote }}</span>
     </p>
     <SkeletonBlock v-if="initialLoading" height="120px" />
     <p v-else-if="error" class="weekly-error" role="alert">{{ error }}</p>
@@ -131,20 +128,14 @@ const dayAria = (day: UpcomingDay) => {
     <p v-else-if="!facts.length" class="weekly-note">{{ t.nothingComparable }}</p>
 
     <template v-else>
-      <div class="weekly-grid" :style="trendGridStyle(facts.length)">
+      <!-- 一行一项：左边是哪一项，右边本周的数、此前 28 天的数和变化。 -->
+      <div class="weekly-rows">
         <RouterLink v-for="fact in facts" :key="fact.fact_id" class="weekly-item" data-morph-card :to="detailRoute(fact.fact_id)">
-          <span class="weekly-label">{{ metricLabel(fact.fact_id, fact.metric) }}</span>
-          <strong>{{ formatValue(fact) }}</strong>
-
-          <template v-if="chartFor(fact)">
-            <ComparisonBars :current="fact.value!" :baseline="fact.comparison!.baseline_value" :uncertain="fact.confidence === 'low'"
-              :current-label="t.barThisWeek" :baseline-label="t.barBaseline"
-              :current-text="formatValue(fact)" :baseline-text="chartFor(fact)!.baselineText" :tone="tone(fact)" :color="metricColor(fact.metric)" />
-            <span :class="['weekly-delta', tone(fact)]">
-              <template v-if="tone(fact) === 'up' || tone(fact) === 'down'">{{ changeArrow(fact) }}&nbsp;</template>{{ fact.comparison!.delta_percent > 0 ? '+' : '' }}{{ fact.comparison!.delta_percent.toFixed(1) }}%
-            </span>
-          </template>
-
+          <span class="weekly-label"><i :style="{ background: metricColor(fact.metric) }" aria-hidden="true" />{{ metricLabel(fact.fact_id, fact.metric) }}</span>
+          <span class="weekly-values"><strong>{{ formatValue(fact) }}</strong><small v-if="chartFor(fact)">{{ t.barBaseline }} {{ chartFor(fact)!.baselineText }}</small></span>
+          <span v-if="chartFor(fact)" :class="['weekly-delta', tone(fact)]">
+            <template v-if="tone(fact) === 'up' || tone(fact) === 'down'">{{ changeArrow(fact) }}&nbsp;</template>{{ fact.comparison!.delta_percent > 0 ? '+' : '' }}{{ fact.comparison!.delta_percent }}%
+          </span>
           <span v-else class="weekly-delta muted">{{ reasonText(fact) }}</span>
         </RouterLink>
       </div>
@@ -207,24 +198,18 @@ const dayAria = (day: UpcomingDay) => {
 .legend-dot.good::before { content: '✓'; }
 .legend-dot.bad { background: var(--danger); }
 .legend-dot.bad::before { content: '!'; }
-.legend-note { color: var(--subtle); }
 
-/* 每格里现在有「上一个 28 天」这种长标签加进度条，210px 一行挤六个放不下，
-   标签会顶到进度条上。加宽下限，常见窗口宽度下自然落成五列。 */
-/* 一行几格按张数挑（7 格排成 4 + 3），最后一行的格子拉宽把行铺满——以前 auto-fit 排成 5 + 2，
-   第二行右边空出三格宽的一大块。 */
-.weekly-grid { --cols: 4; display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-.weekly-grid > .weekly-item { flex: 1 1 calc((100% - (var(--cols) - 1) * 10px) / var(--cols)); min-width: min(100%, 220px); }
-/* 每一项是一块凸起的小板（以前是凹下去的平面磁贴）：亮一点的底、顶边高光、柔和投影，
-   悬停时浮起来一点。 */
-.weekly-item { display: grid; gap: 2px; color: inherit; text-decoration: none; align-content: start; padding: 12px 14px; border-radius: var(--radius-md);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), color-mix(in srgb, var(--ink) 2.5%, transparent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent), inset 0 -1px 0 rgba(0, 0, 0, .18), 0 6px 16px -10px rgba(0, 0, 0, .5);
-  transition: translate var(--dur-base) var(--ease-out), box-shadow var(--dur-base) ease; }
-.weekly-item:hover { translate: 0 -2px; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 11%, transparent), inset 0 -1px 0 rgba(0, 0, 0, .18), 0 12px 22px -12px rgba(0, 0, 0, .55); }
-.weekly-label { color: var(--muted); font-size: var(--fs-xs); }
-.weekly-item strong { color: var(--ink); font-size: var(--fs-2xl); font-weight: 600; }
-.weekly-delta { justify-self: start; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: var(--fs-xs); line-height: 1.5; }
+.weekly-rows { display: grid; margin: 0 -10px; }
+.weekly-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: center; gap: 4px 14px; min-height: 54px; padding: 7px 10px; border-radius: 12px; color: inherit; text-decoration: none; }
+.weekly-item + .weekly-item::before { content: ''; position: absolute; top: 0; right: 10px; left: 10px; height: 1px; background: var(--mat-line); }
+.weekly-item:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.weekly-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.weekly-label { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.weekly-label i { flex: none; width: 7px; height: 7px; border-radius: 50%; }
+.weekly-values { display: grid; justify-items: end; gap: 1px; font-variant-numeric: tabular-nums; text-align: right; }
+.weekly-values strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
+.weekly-values small { color: var(--subtle); font-size: var(--fs-2xs); }
+.weekly-delta { justify-self: end; padding: 1px 9px; border-radius: 999px; font-size: var(--fs-xs); line-height: 1.5; }
 .weekly-delta.good { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .weekly-delta.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); }
 .weekly-delta.muted { padding: 0; background: none; }

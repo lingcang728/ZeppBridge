@@ -107,7 +107,7 @@ button { font: inherit; color: inherit; }
 .cd-name { grid-column: 1; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
 .cd-meta { grid-column: 1; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .cd-days { grid-column: 2; grid-row: 1 / span 3; display: grid; justify-items: end; align-content: center; }
-.cd-days b { color: var(--training); font-family: var(--font-mono); font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd-days b { color: var(--training); font-family: var(--font-num); font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
 .cd-days small { color: var(--muted); font-size: var(--fs-xs); }
 .pending, .medals { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .race-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding-block: 8px; }
@@ -132,7 +132,7 @@ button { font: inherit; color: inherit; }
 .medal.gold .coin { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--warning) 70%, white), color-mix(in srgb, var(--warning) 60%, var(--surface)) 72%);
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--warning) 80%, black 10%), inset 0 0 0 6px color-mix(in srgb, white 30%, transparent), var(--mat-shadow); }
 .coin small { color: var(--muted); font-size: var(--fs-2xs); max-width: 74px; line-height: 1.2; }
-.coin b { color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.coin b { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .medal.gold .coin small, .medal.gold .coin b { color: color-mix(in srgb, black 78%, var(--warning)); }
 .m-name { margin-top: 6px; color: var(--ink); font-size: var(--fs-sm); line-height: 1.35; overflow-wrap: anywhere; }
 .m-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; color: var(--subtle); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }

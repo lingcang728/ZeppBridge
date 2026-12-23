@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="cover-bar">
-      <div class="cover-caption glass-control" aria-live="polite">
+      <div :class="['cover-caption glass-control', { slim: bare }]" aria-live="polite">
         <strong>{{ centerCard?.title }}</strong>
         <span>{{ t.position(centered + 1, cards.length) }}</span>
       </div>
@@ -398,6 +398,10 @@ onBeforeUnmount(() => {
 }
 .cover-caption strong { color: var(--ink); font-size: var(--fs-md); font-weight: 650; }
 .cover-caption span { color: var(--subtle); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+/* 卡面自己就有标题，下面只要一枚小胶囊报到第几张。 */
+.cover-caption.slim { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 14px; }
+.cover-caption.slim strong { font-size: var(--fs-sm); }
 
 /* 卡面自己画：舞台多高、卡什么比例都由外面给。 */
 .bare { height: var(--stage-height); min-height: 0; -webkit-mask-image: none; mask-image: none; }

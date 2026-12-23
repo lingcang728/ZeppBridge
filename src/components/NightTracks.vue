@@ -116,7 +116,7 @@ const band = computed(() => {
 .track-label { display: flex; max-width: 9em; flex-direction: column; align-items: flex-end; justify-content: center; justify-self: end; gap: 3px; min-width: 0; text-align: end; }
 .track-name { color: var(--ink); font-size: var(--fs-sm); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .track-name i { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; }
-.track-value { display: grid; justify-items: end; color: var(--muted); font-family: 'Inter', var(--font-sans); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.track-value { display: grid; justify-items: end; color: var(--muted); font-family: var(--font-num); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
 .track-value > * { grid-area: 1 / 1; transition: opacity .18s ease; }
 .track-value small { margin-inline-start: 3px; color: var(--subtle); font-size: var(--fs-2xs); font-weight: 500; }
 .track-now, .reading .track-range { opacity: 0; }

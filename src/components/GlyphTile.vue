@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/* 图标底座：所有类别图标共用同一种材质（渐变底 + 顶边高光 + 内阴影），
- * 只有图形颜色按数据类别区分。
+/* 图标底座：所有类别图标共用同一种平底：类别色的一层淡底，没有描边、高光和投影，
+ * 只有颜色按数据类别区分。
  *
  * 以前这里是 31 张各自配色的 3D PNG：红褐底的心、墨绿底的仪表盘、青蓝底的
  * 跑步小人，每张一套光影，放在一起像三套图标。现在底座一样、颜色走 token，
@@ -56,21 +56,13 @@ const glyphSize = computed(() => (bare.value ? props.size : Math.round(props.siz
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--tile-tone) 26%, var(--mat-line));
   border-radius: var(--tile-radius, 12px);
-  background:
-    radial-gradient(120% 90% at 30% 0%, color-mix(in srgb, var(--tile-tone) 22%, transparent), transparent 70%),
-    linear-gradient(160deg, var(--mat-tile-top), var(--mat-tile-bottom));
-  box-shadow: var(--mat-tile-rim), 0 4px 12px -6px color-mix(in srgb, var(--tile-tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tile-tone) 12%, transparent);
   color: var(--tile-tone);
 }
 .glyph-tile.role-max { color: color-mix(in srgb, var(--tile-tone) 55%, var(--ink)); }
 .glyph-tile.role-min { color: color-mix(in srgb, var(--tile-tone) 40%, var(--subtle)); }
-.glyph-tile.is-bare {
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
+.glyph-tile.is-bare { background: none; }
 .tone-neutral { --tile-tone: var(--glyph-neutral); }
 .tone-accent { --tile-tone: var(--accent); }
 .tone-heart { --tile-tone: var(--heart); }

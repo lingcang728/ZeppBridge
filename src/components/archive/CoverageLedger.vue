@@ -113,7 +113,7 @@ const share = (count: number, total: number) => (total > 0 ? `${(count / total) 
 .ledger-stats { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: start; gap: 4px 14px; margin: 0; }
 .ledger-stats > div { display: grid; gap: 1px; min-width: 0; }
 .ledger-stats dt { color: var(--subtle); font-size: var(--fs-2xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ledger-stats dd { margin: 0; color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.ledger-stats dd { margin: 0; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .ledger-stats .bad dt, .ledger-stats .bad dd { color: var(--danger); }
 .ledger-bar { display: flex; height: 5px; overflow: hidden; border-radius: 999px; background: var(--mat-inset); }
 .ledger-bar i { display: block; height: 100%; }

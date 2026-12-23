@@ -65,7 +65,7 @@ const answer = async (verdict: DeviationVerdict) => {
 </template>
 
 <style scoped>
-.deviation { --tone: var(--sleep-rem); display: grid; gap: 12px; padding: 16px 18px; }
+.deviation { --tone: var(--sleep-rem); display: grid; align-content: start; gap: 12px; padding: 16px 18px; }
 .deviation.watch, .deviation.marked { --tone: var(--warning); }
 header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
 h2 { margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
@@ -79,7 +79,7 @@ p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 footer .quiet { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--muted); font-size: var(--fs-sm); }
 /* 概览上：左边是哪一项、多少，右边是可能的原因和两枚回话，两列上下对齐。 */
-@media (min-width: 720px) {
+@container (min-width: 600px) {
   .brief { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 28px; }
   .brief > ul { grid-row: 2 / span 2; }
   .brief > header { grid-column: 1 / -1; }

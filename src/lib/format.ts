@@ -95,6 +95,17 @@ export const formatWhen = (value?: string | null, now = currentToday()): string 
   return `${day} ${time}`;
 };
 
+/** 一个日历日的短说法：今天、昨天，更早的写月日星期（不是今年才带年份）。 */
+export const formatDay = (value: string, now = currentToday()): string => {
+  const date = parseDisplayDate(value);
+  if (Number.isNaN(date.getTime())) return copy().dateUnknown;
+  const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((dayStart(now) - dayStart(date)) / 86_400_000);
+  if (days === 0) return copy().today;
+  if (days === 1) return copy().yesterday;
+  return formatDate(value, 'auto', now);
+};
+
 export const formatDateTime = (value?: string, empty = copy().noUpdates): string => {
   if (!value) return empty;
   const date = parseDisplayDate(value);

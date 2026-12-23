@@ -40,7 +40,7 @@ export const zeppSemanticColors: ZeppSemanticColors = {
   vo2: '#A3CC5C',
   readiness: '#A3CC5C',
   sleep: {
-    deep: '#3F4FB8',
+    deep: '#5463D0',
     light: '#7C9CF5',
     rem: '#2EC4B6',
     awake: '#E8833A',

@@ -23,7 +23,7 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
 <template>
   <RouterLink class="body-week tone-card" data-morph-card :to="to">
     <span class="bw-head">
-      <GlyphTile name="recovery" :size="34" /><strong>{{ title }}</strong>
+      <strong>{{ title }}</strong>
       <small>{{ caption ?? t.span }}</small><GlyphTile class="bw-go" name="chevron-right" :size="16" />
     </span>
     <span class="bw-figures">
@@ -50,6 +50,6 @@ const text = computed(() => (figure: BodyWeekFigure) => (figure.values.length ? 
 .bw-figure small { color: var(--muted); font-size: var(--fs-sm); }
 @container body-week (max-width: 330px) { .bw-figure small { font-size: var(--fs-xs); } .bw-figure i { width: 6px; height: 6px; margin-right: 4px; } }
 .bw-figure i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--dot); vertical-align: 1px; }
-.bw-figure b { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.bw-figure b { color: var(--ink); font-family: var(--font-num); font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .bw-figure em { margin-left: 2px; color: var(--muted); font-size: var(--fs-sm); font-style: normal; font-weight: 500; }
 </style>

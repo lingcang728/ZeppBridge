@@ -35,9 +35,9 @@ const installEmbed = (): void => {
   document.documentElement.classList.add('demo-embed');
   const style = document.createElement('style');
   style.textContent = 'html.demo-embed,html.demo-embed :is(body,#app,.app-body){background:transparent!important}html.demo-embed .app-body::before{display:none}'
-    + 'html.demo-embed :is(.shell-head,.bottom-nav,.skip-link,.recap-page>.page-header-wrap){display:none!important}'
+    + 'html.demo-embed :is(.shell-head,.bottom-nav,.skip-link,.recap-page>.page-header-wrap,.recap-page .share){display:none!important}'
     + 'html.demo-embed .main-content{overflow:hidden;padding:0}'
-    + 'html.demo-embed .recap-page{--card-w:min(464px,72vw,calc((100vh - 90px)*.8));padding-top:12px}';
+    + 'html.demo-embed .recap-page{--card-w:min(464px,72vw,calc((100vh - 106px)*.8));padding-top:12px}';
   document.head.append(style);
 };
 

@@ -272,14 +272,14 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .strength-card { display: grid; gap: 14px; padding: 16px 18px 16px; border-radius: var(--radius-lg); overflow: clip; container-type: inline-size; }
 .section-head { display: flex; align-items: center; gap: 10px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 
 /* 四格一样宽；哪一格的字放不下就自己多占一点，再不够才换行。 */
 .summary-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .stat-cell { flex: 1 1 0; padding: 10px 12px; border: 1px solid var(--mat-line); border-radius: var(--radius-md); background: var(--mat-inset); min-width: max-content; }
 .stat-cell dt { color: var(--subtle); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
 .stat-cell dt.has-hint { width: fit-content; max-width: 100%; text-decoration: underline dotted color-mix(in srgb, var(--subtle) 70%, transparent); text-underline-offset: 3px; cursor: help; }
-.stat-cell dd { margin: 4px 0 0; color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-cell dd { margin: 4px 0 0; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .detail-col { display: grid; gap: 12px; align-content: start; min-width: 0; }
 
@@ -331,7 +331,7 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .ex-code { padding: 0 6px; border-radius: 5px; background: var(--mat-inset); color: var(--subtle); font-size: var(--fs-2xs); cursor: help; }
 .ex-muscle { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--mat-line); background: var(--mat-inset); color: var(--muted); font-size: var(--fs-2xs); white-space: nowrap; }
 .num { text-align: right !important; white-space: nowrap; }
-.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .fallback-note { margin: 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.55; }
 

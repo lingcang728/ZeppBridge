@@ -298,6 +298,9 @@ h1 { font-size: 26.5px; font-weight: 700; color: var(--ink); }
 .alert button:disabled { cursor: progress; opacity: .6; }
 
 .card-copy { display: grid; flex: 1 1 auto; min-width: 0; gap: 2px; }
+/* 卡包里每张只露出卡头那一段：名字折成两行时放不下摘要，摘要整行让掉，不露半截字。 */
+.card-copy:not(:has(h2)) { display: flex; flex-flow: column wrap; justify-content: center; height: calc(var(--fs-lg) * 1.3 + var(--fs-sm) * 1.6 + 4px); overflow: hidden; }
+.card-copy:not(:has(h2)) > * { flex: none; width: 100%; }
 .card-title { margin: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 650; line-height: 1.3; }
 .card-summary { overflow: hidden; color: var(--subtle); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .card-body { display: grid; gap: 22px; min-width: 0; }

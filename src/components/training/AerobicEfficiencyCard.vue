@@ -248,13 +248,14 @@ const onChartClick = (params: { data?: unknown }) => {
 .ef-chip i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .ef-latest {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 5px;
-  white-space: nowrap;
+  min-width: 0;
 }
 .ef-latest b {
   color: var(--ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 24px;
   font-variant-numeric: tabular-nums;
 }

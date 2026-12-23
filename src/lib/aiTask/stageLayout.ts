@@ -40,7 +40,8 @@ export const stageLayout = (width: number, height: number): StageLayout => {
   const lockY = cloudH + 64;
   const cardW = Math.round(Math.min(width - 2 * PAD, 420));
   // 锁下面还有滚轮和就绪度两行（约 110px），再往下才是模板分段和右牌。
-  const cardTop = lockY + r + 110 + TEMPLATE_H;
+  // 锁下面依次是滚轮和就绪度那枚小玻璃；长语言在窄屏上要折成四行，得放得下。
+  const cardTop = lockY + r + 150 + TEMPLATE_H;
   const cardH = 380;
   return {
     mode: 'column', width, height: cardTop + cardH + PAD,

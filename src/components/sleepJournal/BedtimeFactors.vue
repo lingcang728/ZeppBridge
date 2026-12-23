@@ -164,7 +164,7 @@ const dotsOf = (n: number) => Math.min(n, 9);
 
 <style scoped>
 /* 收起时是一条轻板（和列表行一样高），不抢下面每一晚的记录；展开才是一张卡的分量。 */
-.bedtime-factors { display: grid; margin-bottom: 14px; padding: 6px 8px; border-radius: var(--radius-lg);
+.bedtime-factors { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 14px; padding: 6px 8px; border-radius: var(--radius-lg);
   background: var(--mat-card); box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, none); }
 .bedtime-factors.open { padding: 8px 12px 14px; }
 .bf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -214,7 +214,11 @@ const dotsOf = (n: number) => Math.min(n, 9);
 @container (max-width: 560px) {
   .bf-row { grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) auto; }
   .bf-n { display: none; }
-  .bf-summary { display: none; }
+  .bf-toggle { flex-wrap: wrap; }
+  .bf-toggle h3 { flex: 1; min-width: 0; }
+  .bf-summary { order: 1; flex: 1 0 100%; margin: 0 0 4px; }
+  .bf-pill { max-width: 100%; }
+  .bf-sub { margin-left: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .bf-bar > span, .bf-chev { transition: none; } }
 </style>

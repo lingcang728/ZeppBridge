@@ -3,7 +3,7 @@
    只有这一觉是今天早上醒来的才叫「昨晚」；两天没同步时写那一觉醒来的日期，不冒充昨晚。 */
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
-import GlyphTile from '../GlyphTile.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import Icon from '../Icon.vue';
 import RollingNumber from '../RollingNumber.vue';
 import { isFiniteNumber } from '../../lib/format';
@@ -21,7 +21,6 @@ const messages = defineMessages(
     sleepPanelAria: '打开睡眠详情',
     sleepTitle: '昨晚睡眠',
     sleepTitleOn: (day: string) => `${day}的睡眠`,
-    sleepSub: '睡眠结构简介',
     sleepBarAria: '睡眠阶段比例',
     sleepEmpty: '同步后展示昨晚睡眠。',
     seeMore: '看更多',
@@ -34,7 +33,6 @@ const messages = defineMessages(
     sleepPanelAria: 'Open sleep detail',
     sleepTitle: 'Last night',
     sleepTitleOn: (day: string) => `Sleep · ${day}`,
-    sleepSub: 'Sleep structure at a glance',
     sleepBarAria: 'Sleep stage share',
     sleepEmpty: "Last night's sleep shows up here after a sync.",
     seeMore: 'See more',
@@ -47,7 +45,6 @@ const messages = defineMessages(
     sleepPanelAria: 'Abrir el detalle de sueño',
     sleepTitle: 'Anoche',
     sleepTitleOn: (day: string) => `Sueño · ${day}`,
-    sleepSub: 'Estructura del sueño de un vistazo',
     sleepBarAria: 'Proporción de fases del sueño',
     sleepEmpty: 'El sueño de anoche aparece aquí después de sincronizar.',
     seeMore: 'Ver más',
@@ -132,7 +129,7 @@ const hoverStage = (event: PointerEvent) => {
 <template>
   <RouterLink class="metric-panel sleep-panel" data-morph-card :to="sleep ? `/sleep/${sleep.sleep_id}` : '/sleep'" :aria-label="t.sleepPanelAria">
     <div class="panel-head">
-      <span class="panel-title"><GlyphTile name="sleep" :size="38" /><span><strong>{{ title }}</strong><small>{{ t.sleepSub }}</small></span></span>
+      <span class="panel-title"><strong>{{ title }}</strong></span>
       <span class="panel-head-end">
         <span v-if="sleep && isFiniteNumber(sleep.score)" class="sleep-score">{{ sleep.score }}</span>
         <span class="panel-go" :title="t.seeMore" aria-hidden="true"><Icon name="chevron-right" :size="16" /></span>
@@ -147,7 +144,7 @@ const hoverStage = (event: PointerEvent) => {
         <div><dt>{{ t.windowWoke }}</dt><dd>{{ sleepWindow.end }}</dd></div>
       </dl>
     </template>
-    <div v-else class="panel-empty compact"><GlyphTile name="sleep" :size="50" /><span>{{ t.sleepEmpty }}</span></div>
+    <div v-else class="panel-empty compact"><ObjectArt name="night-moon" :size="84" flat /><span>{{ t.sleepEmpty }}</span></div>
   </RouterLink>
 </template>
 
@@ -156,7 +153,7 @@ const hoverStage = (event: PointerEvent) => {
   --tone: var(--sleep);
   display: flex; flex-direction: column;
   height: 100%;
-  min-height: 286px;
+  min-height: calc(340px + var(--grow, 0px));
   padding: 18px;
 }
 .sleep-score {
@@ -170,12 +167,14 @@ const hoverStage = (event: PointerEvent) => {
 }
 .sleep-bar { display: flex; gap: 3px; height: 7px; overflow: hidden; border-radius: 999px; }
 .sleep-bar span { min-width: 3px; border-radius: 999px; }
-.sleep-stages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin: 14px 0 0; padding: 0; list-style: none; }
+.sleep-stages { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 auto; align-content: space-evenly; gap: 9px; margin: 14px 0 12px; padding: 0; list-style: none; }
 .sleep-stages li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; color: var(--subtle); font-size: var(--fs-sm); }
 .sleep-stages i { width: 6px; height: 6px; border-radius: 50%; }
 .sleep-stages strong { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sleep-window { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: auto 0 0; padding-top: 16px; }
-.sleep-window div { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
+.sleep-window { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: auto 0 0; padding-top: 14px; }
+/* 不再各装一只小盒子（卡里套卡），和上面隔一条细线。 */
+.sleep-window { border-top: 1px solid var(--mat-line); }
+.sleep-window div { display: grid; gap: 2px; }
 .sleep-window dt { color: var(--subtle); font-size: var(--fs-2xs); }
 .sleep-window dd { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sleep-bar-hit { position: relative; padding: 8px 0; margin: -8px 0; }

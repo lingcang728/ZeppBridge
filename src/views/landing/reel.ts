@@ -332,6 +332,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
   } else if (id === 'normal') {
     await go('/'); const pins = await find('.pins'); await scrollTo(pins);
     await focus(pins, 1.4); stage.beat('normal-range'); await wait(2200); await focus(null);
+    await tap('.data-stack .stack-names .segment-item:nth-of-type(2)', 700);
     await tap('a.hr-panel[href]', 1100); await find('.main-content .page');
     const help = await find('[data-tour="metric-info"]'); await tap(help, 300);
     stage.beat('metric-note'); await wait(2400); api.escape(); await wait(700); await focus(null);
@@ -372,11 +373,12 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
       if (tabs[index]) { await tap(tabs[index]!, 1700); stage.beat(`tab-${index}`); }
     }
   } else if (id === 'overview') {
-    await go('/'); await find('.dashboard-grid'); stage.beat('trends'); await wait(1200);
+    await go('/'); await find('.board'); stage.beat('trends'); await wait(1200);
     const choices = doc.querySelectorAll('.overview-focus .segment-item');
     for (const index of [1, 2, 0]) if (choices[index]) await tap(choices[index]!, 1000);
     await scroll(500); await wait(1500); await scroll(1050); await wait(1500);
     await scroll(0); await wait(900);
+    await tap('.data-stack .stack-names .segment-item:nth-of-type(2)', 700);
     await tap('a.hr-panel[href]', 1100); stage.beat('detail');
     await find('.main-content .page'); await scroll(520); await wait(1700);
     await scroll(1050); await wait(1500); await scroll(0); await wait(900);

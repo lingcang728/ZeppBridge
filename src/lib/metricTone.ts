@@ -100,15 +100,6 @@ export const muscleColor = (group: string): string => {
   return toneColor(MUSCLE_TONES[group] ?? 'brand', colors);
 };
 
-/** 身体年龄的六项。六种颜色拼在一起，要一眼分得开：步数和最大摄氧量平时都是绿，这里最大摄氧量用蓝；
- *  睡眠的蓝紫往紫里偏一点，和它隔开。 */
-export const ageFaceColor = (factor: string): string => {
-  const colors = chartPalettes[resolvedTheme.value].series;
-  if (factor === 'sleep') return mixHex(colors.sleep.light, colors.heart, 0.78);
-  const tones: Record<string, MetricTone> = { steps: 'brand', aerobic: 'stride', strength: 'power', vo2max: 'pace', resting_hr: 'heart' };
-  return toneColor(tones[factor] ?? 'brand', colors);
-};
-
 /**
  * 心率区间色：Z0 → Z5 由凉到热（蓝、薄荷绿、黄绿、黄、橙、红）。运动详情的心率图和区间卡、运动列表每行的细条、
  * 训练状态页的区间（那一页是 Z1–Z5）全从这里取，同一个 Zn 在哪儿都是同一个颜色。

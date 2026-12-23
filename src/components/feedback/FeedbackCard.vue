@@ -139,9 +139,9 @@ const lighten = async () => {
    液态玻璃就没了。玻璃感来自滑块本身——它一开始就停在中间档（未选），见 SegmentTrack 的 placeholder。 */
 .feedback-card { display: grid; gap: 12px; padding: 14px 16px; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
-.fb-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.fb-ask { flex: 1; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
-.fb-tools { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.fb-ask { flex: 1 1 180px; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
+.fb-tools { display: inline-flex; margin-left: auto; align-items: center; gap: 4px; flex: none; }
 .fb-close { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
 .fb-close:hover { background: var(--glass-press); color: var(--ink); }
 

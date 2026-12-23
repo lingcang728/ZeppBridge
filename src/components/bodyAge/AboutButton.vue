@@ -18,7 +18,7 @@ const STUDIES = ['Windred 2024 (Sleep)', 'Paluch 2022 (Lancet Public Health)', '
   <GlassPopover v-if="open" :anchor="button" labelledby="body-age-about" :width="400" @close="open = false">
     <h2 id="body-age-about" data-pop-item>{{ t.aboutLabel }}</h2>
     <section data-pop-item><p v-for="(line, index) in sentencesOf(t.aboutHow)" :key="index">{{ line }}</p></section>
-    <section data-pop-item><h3>{{ t.aboutLimitsLabel }}</h3><p v-for="(line, index) in sentencesOf(t.aboutLimits)" :key="index">{{ line }}</p></section>
+    <section data-pop-item><h3>{{ t.aboutLimitsLabel }}</h3><p v-for="(line, index) in [...sentencesOf(t.aboutLimits), t.blood.separate]" :key="index">{{ line }}</p></section>
     <section data-pop-item><h3>{{ t.sources }}</h3><p v-for="study in STUDIES" :key="study" class="study">{{ study }}</p></section>
   </GlassPopover>
 </template>

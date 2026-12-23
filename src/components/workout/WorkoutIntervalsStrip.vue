@@ -105,7 +105,7 @@ const items = computed(() => props.rhythm.items.map((item) => {
 .rep-strip { display: grid; gap: 6px; }
 .rep-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .rep-title { color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
-.rep-summary { color: var(--muted); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; font-weight: 600; }
+.rep-summary { color: var(--muted); font-family: var(--font-num); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .rep-rail {
   display: grid;
@@ -166,21 +166,21 @@ const items = computed(() => props.rhythm.items.map((item) => {
 .rep-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .rep-range {
   color: var(--subtle);
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1.1;
 }
 .rep-cell b {
   color: var(--ink);
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-size: var(--fs-md);
   font-weight: 650;
   line-height: 1.2;
 }
 .rep-sub {
   color: var(--muted);
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.15;

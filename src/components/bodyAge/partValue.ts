@@ -13,7 +13,7 @@ export const partValue = (part: AgePartKey, value: number | null | undefined): s
     case 'aerobic_volume': return `${formatMetric(value, 1)} ${units.met}`;
     case 'vigorous_share': return `${formatMetric(value)}%`;
     case 'strength_minutes': return `${formatMetric(value)} ${units.minutes}`;
-    case 'vo2max': return formatMetric(value, 1);
+    case 'vo2max': return `${formatMetric(value, 1)} ${units.vo2}`;
     case 'resting_hr': return `${formatMetric(value)} ${units.bpm}`;
   }
 };

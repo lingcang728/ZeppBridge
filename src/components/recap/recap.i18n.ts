@@ -9,6 +9,8 @@ export const recapMessages = defineMessages(
     inviteSub: '做成了一叠牌，一张张翻开看',
     dismiss: '收成标题旁的小胶囊',
     empty: (year: number) => `${year} 年没有数据`,
+    loadFailed: '没能读出年度回顾',
+    retry: '重试',
 
     places: '去过的地方',
     placeUnit: (_one: boolean) => '个地方',
@@ -71,6 +73,8 @@ export const recapMessages = defineMessages(
     inviteSub: 'A deck of cards, one for each part of your year',
     dismiss: 'Tuck away beside the title',
     empty: (year: number) => `No data for ${year}`,
+    loadFailed: 'Couldn’t load your year in review',
+    retry: 'Try again',
 
     places: 'Where you went',
     placeUnit: (one: boolean) => (one ? 'place' : 'places'),
@@ -133,6 +137,8 @@ export const recapMessages = defineMessages(
     inviteSub: 'Una baraja, una carta por cada parte de tu año',
     dismiss: 'Minimizar junto al título',
     empty: (year: number) => `Sin datos de ${year}`,
+    loadFailed: 'No se pudo cargar tu resumen del año',
+    retry: 'Reintentar',
 
     places: 'Dónde estuviste',
     placeUnit: (one: boolean) => (one ? 'lugar' : 'lugares'),

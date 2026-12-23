@@ -121,6 +121,7 @@ const toggleMore = async () => {
 /* 首页打卡：按列铺满整行（和上面五张脸同宽），胶囊高一号、字大一号。 */
 .tag-chips.large { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px; }
 .large .tag-chip { justify-content: flex-start; min-height: 46px; padding: 7px 14px 7px 10px; gap: 9px; border-radius: 14px; font-size: var(--fs-md); }
+.large .tag-chip > span { line-height: 1.25; text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .large .tag-chip.more { justify-content: center; padding: 7px 14px; }
 .tag-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tag-chip:disabled { cursor: default; opacity: .6; }

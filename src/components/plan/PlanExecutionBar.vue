@@ -51,10 +51,10 @@ const delta = computed(() => {
 <style scoped>
 .exec-cols {
   display: grid;
-  grid-template-columns: 76px 68px 72px;
+  grid-template-columns: 92px 92px 132px;
   align-items: baseline;
   gap: 12px;
-  width: 240px;
+  width: 340px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -62,7 +62,7 @@ const delta = computed(() => {
 .c-actual,
 .c-delta {
   text-align: right;
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-size: var(--fs-xs);
 }
 .c-target { color: var(--subtle); font-weight: 500; }
@@ -73,4 +73,8 @@ const delta = computed(() => {
 .c-delta.is-hot { color: var(--heart); }
 .c-delta.is-muted { color: var(--muted); }
 .c-delta.is-dim { color: var(--subtle); font-weight: 500; }
+/* 窄屏没有表头，三个数排成一句，紧跟在课名下面。 */
+@media (max-width: 760px) {
+  .exec-cols { display: flex; flex-wrap: wrap; gap: 2px 14px; width: auto; }
+}
 </style>

@@ -98,7 +98,7 @@ const how = computed(() => {
 .climbs-card { padding: 16px 18px 14px; border-radius: var(--radius-lg); }
 .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
 .overview { margin: 4px 0 12px; }
 .flat { margin: 0 2px 6px; padding-top: 10px; border-top: 1px solid var(--mat-line); color: var(--muted); font-size: var(--fs-sm); }
 .overview + .climb-list { border-top: 1px solid var(--mat-line); }
@@ -110,12 +110,12 @@ const how = computed(() => {
 .up .kind { color: var(--altitude); }
 .slope { transform: rotate(40deg); }
 .up .slope { transform: rotate(-40deg); }
-.range { color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
-.change { color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.range { color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
+.change { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 12px; margin: 0; }
 .facts div { min-width: 0; }
 .facts dt { color: var(--subtle); font-size: var(--fs-2xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.facts dd { margin: 1px 0 0; color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.facts dd { margin: 1px 0 0; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .how { margin-top: 8px; color: var(--muted); font-size: var(--fs-2xs); }
 .how summary { width: max-content; min-height: 24px; padding: 4px 2px; cursor: pointer; color: var(--subtle); }
 .how p { margin: 4px 2px 2px; line-height: 1.6; }

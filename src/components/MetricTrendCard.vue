@@ -2,10 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useLifeEvents } from '../composables/useLifeEvents';
 import { useQueuedOption } from '../composables/useQueuedOption';
-import { eventChartTone, layoutEpochLabels, lifeEventMessages, validEventDate, overlapsEvent } from '../lib/lifeEvents';
+import { eventChartTone, layoutEpochLabels, validEventDate, overlapsEvent } from '../lib/lifeEvents';
 const { open: openEvent, events: lifeEvents, chipFocus, chartFocus, ensureLoaded } = useLifeEvents();
 ensureLoaded();
-const eventWords = useMessages(lifeEventMessages);
 type ChartEvent = { name?: string; data?: unknown; componentType?: string };
 const eventIdOf = (event: ChartEvent): number | null => {
   const id = event.data && typeof event.data === 'object' && 'eventId' in event.data ? event.data.eventId : null;
@@ -24,7 +23,7 @@ const chartClick = (event: ChartEvent) => {
 };
 import { chartPalette } from '../lib/echartsSetup';
 import { chartFontFamily } from '../lib/echartsTheme';
-import { formatMetric } from '../lib/format';
+import { formatDay, formatMetric } from '../lib/format';
 import { buildSeriesOption, coverageLabel } from '../lib/metricSeries';
 import { rangeLabel, type RangeDays } from '../lib/rangeOptions';
 import { useTrendRange } from '../composables/useTrendRange';
@@ -40,8 +39,6 @@ import { defineMessages, useMessages } from '../i18n';
 
 const messages = defineMessages(
   {
-    latestTag: '最新',
-    measuredOn: (date: string) => `测于 ${date}`,
     widened: (asked: string, shown: string) => `${asked}内记录不足 · 这里显示 ${shown}`,
     trendAria: (label: string) => `${label}趋势曲线`,
     onlyOneDay: '这段范围只有 1 天记录，画不出趋势。',
@@ -51,8 +48,6 @@ const messages = defineMessages(
     maximum: '最高',
   },
   {
-    latestTag: 'Latest',
-    measuredOn: (date: string) => `measured ${date}`,
     widened: (asked: string, shown: string) => `Too few records in ${asked} · showing ${shown}`,
     trendAria: (label: string) => `${label} trend line`,
     onlyOneDay: 'Only one day of data in this range — no trend to draw yet.',
@@ -62,8 +57,6 @@ const messages = defineMessages(
     maximum: 'Max',
   },
   {
-    latestTag: 'Último',
-    measuredOn: (date: string) => `medido el ${date}`,
     widened: (asked: string, shown: string) => `Pocos registros en ${asked} · mostrando ${shown}`,
     trendAria: (label: string) => `Línea de tendencia de ${label}`,
     onlyOneDay: 'Solo hay 1 día de datos en este rango; no hay tendencia que trazar.',
@@ -92,9 +85,11 @@ onMounted(() => {
   resize.observe(card.value);
 });
 onBeforeUnmount(() => resize?.disconnect());
-const EPOCH_FONT_PX = 10;
+const EPOCH_FONT_PX = 13;
 /** 图区上沿外每行纪元名占的高。 */
-const EPOCH_LANE_PX = 14;
+const EPOCH_LANE_PX = 18;
+/** 卡宽到这个数才在图上写纪元名。一排几张小卡时不写：同一句话一页重复十几遍，页头那排胶囊和悬停读数里已经有了。 */
+const EPOCH_MIN_CARD_PX = 640;
 let measureContext: CanvasRenderingContext2D | null = null;
 const measureEpoch = (text: string): number => {
   measureContext ??= document.createElement('canvas').getContext('2d');
@@ -132,7 +127,7 @@ const props = withDefaults(defineProps<{
   /** Shown in place of the chart when nothing has been measured. */
   emptyText?: string;
   /** Bars instead of a line, for values counted per day rather than sampled. */
-  chart?: 'line' | 'bar';
+  chart?: 'line' | 'bar' | 'dot';
   /** Keep the days with no reading on the axis. See `buildSeriesOption`. */
   calendarAxis?: boolean;
   /** Leave out the average / min / max row (a card whose chart has more than one series). */
@@ -162,8 +157,10 @@ const latest = computed(() => {
   const value = props.series?.latest?.value;
   return typeof value === 'number' && Number.isFinite(value) ? render.value(value) : '—';
 });
-const latestDate = computed(() => props.series?.latest?.date ?? null);
-const coverage = computed(() => coverageLabel(props.series));
+/** 这个读数是哪天的（今天 / 昨天 / 日期）：跟在数字后面，一眼看得出它是最近一次，不是这段范围的汇总。 */
+const latestDay = computed(() => (props.series?.latest?.date ? formatDay(props.series.latest.date) : null));
+/** 天天都有记录就不说；缺了才写有几天，别让人把几个点当成整段的趋势。 */
+const coverage = computed(() => (props.series && props.series.days_with_data < props.series.window_days ? coverageLabel(props.series) : null));
 /* 页面范围里画不出曲线、自动换成了更长一档（lib/metricSeries.ts 的 sliceIndexed）：写明这里是哪一段，
    别让人以为它跟着页面的范围。 */
 const range = useTrendRange();
@@ -207,12 +204,13 @@ const option = computed(() => {
   /* 纪元名先统一排位（两行、不重叠、不超出自己的区带），下面画区带时按序号取。 */
   const axisIndex = new Map(axisDates.map((date, index) => [date, index]));
   const epochSpans = lifeEvents.value.flatMap((event) => {
-    if (!event.epoch) return [];
+    if (!event.epoch || cardWidth.value < EPOCH_MIN_CARD_PX) return [];
     const covered = axisDates.filter((date) => overlapsEvent(event, date, date));
     if (covered.length < 2) return [];
     return [{ id: event.id, from: axisIndex.get(covered[0]) ?? 0, to: axisIndex.get(covered[covered.length - 1]) ?? 0, text: event.title }];
   });
-  const plotWidth = Math.max(0, cardWidth.value - 42 - 24);
+  const { left, right } = result.grid as { left: number; right: number };
+  const plotWidth = Math.max(0, cardWidth.value - left - right);
   const epochSlots = new Map(layoutEpochLabels(epochSpans, axisDates.length, plotWidth, measureEpoch)
     .map((slot, index) => [epochSpans[index].id, slot]));
   /* 纪元名写在图区上沿外面的一两行里（图区往下让出这几行），不压在曲线上：写在区带里面时，
@@ -278,14 +276,6 @@ const option = computed(() => {
 });
 /* 切范围时十来张图同时换数据：排队，一帧只换一张（见 useQueuedOption）。 */
 const shownOption = useQueuedOption(option);
-/* 图上有事件区带时，覆盖行末尾给一个图例（颜色跟着分类，这里只说明「色带 = 生活事件」）。 */
-const hasEventMarks = computed(() => {
-  const points = props.series?.points ?? [];
-  if (points.length < 2) return false;
-  const first = points[0].date;
-  const last = points[points.length - 1].date;
-  return lifeEvents.value.some((event) => overlapsEvent(event, first, last));
-});
 </script>
 
 <template>
@@ -295,22 +285,21 @@ const hasEventMarks = computed(() => {
        右边却空着一大块。现在标题独占一行、读数在它下面；解释挪进了标题旁的「?」浮层。 -->
   <section ref="card" class="trend-card" :style="{ '--tone': color }" :aria-label="label" :data-focus-key="series?.metric">
     <header v-avoid="ACTIONS_AVOID" class="trend-head">
-      <!-- 第一行锁死：标题在左、省略号截断；右边永远是三枚图标（?、挑日子、问 AI）。
-           长语言的全文留在按钮自己的 title / aria-label 里。 -->
+      <!-- 标题在左，放不下折成两行（收缩压和舒张压只差后半截，截掉就分不清）；
+           三枚图标（?、挑日子、问 AI）永远锁在第一行右边。 -->
       <div class="trend-top">
-        <strong class="trend-title">{{ label }}</strong>
+        <strong class="trend-title" :title="label">{{ label }}</strong>
         <span class="trend-actions"><MetricInfoButton v-if="info" :metric="info" :label="label" /><PickDaysButton :metric="series?.metric" :label="label" :tint="color" :format="renderRaw" :unit="unit" /><AskAiButton :metric="series?.metric" :label="label" /></span>
       </div>
       <!-- 这个大数字是**最近一次读数**，不是这个范围的汇总，所以切 7 天 / 1 个月
-           / 6 个月时它本来就不该变（最近一次还是同一次）。跟着范围变的是下面
-           的平均/最低/最高和覆盖天数。以前它没有标签，读起来像「这个范围的
-           值」，于是看着就像坏了。 -->
+           / 6 个月时它本来就不该变（最近一次还是同一次）。后面写明是哪天的；
+           跟着范围变的是下面的平均/最低/最高。 -->
       <span class="trend-latest">
-        <em class="trend-latest-tag">{{ t.latestTag }}</em>
         <slot name="latest">
-          <strong :style="{ color }">{{ latest }}</strong>
+          <strong>{{ latest }}</strong>
           <small v-if="unit">{{ unit }}</small>
         </slot>
+        <span v-if="latestDay" class="trend-day">{{ latestDay }}</span>
         <!-- 「比平时高 / 低」说的是这个读数，跟在它后面（只和自己比，精修批次 6）。 -->
         <BaselineTag class="trend-baseline" :metric="series?.metric" :format="renderRaw" :unit="unit" />
       </span>
@@ -320,11 +309,9 @@ const hasEventMarks = computed(() => {
          「9/20：110 克」，两处说同一件事。 -->
     <p class="trend-meta">
       <span v-if="widened" class="trend-widened">{{ widened }}</span>
-      <span v-if="hasPoints">{{ coverage }}</span>
-      <span v-if="latestDate" class="trend-date">{{ t.measuredOn(latestDate) }}</span>
+      <span v-if="hasPoints && coverage">{{ coverage }}</span>
       <span v-if="band" class="trend-band">{{ band }}</span>
       <UsualRange range-only :metric="series?.metric" :format="renderRaw" />
-      <span v-if="hasEventMarks" class="trend-event-key"><i aria-hidden="true"></i>{{ eventWords.chartKey }}</span>
     </p>
 
     <div v-if="$slots.chart" class="trend-slot"><slot name="chart" /></div>
@@ -374,8 +361,10 @@ const hasEventMarks = computed(() => {
 }
 .trend-head { display: grid; align-content: start; gap: 4px; min-width: 0; }
 /* 标题一列、按钮一列。按钮不许换行到标题上或下一张卡里。 */
-.trend-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
-.trend-actions { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.trend-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; min-width: 0; }
+.trend-actions { display: inline-flex; align-items: center; gap: 2px; min-width: 0; margin-right: -6px; }
+/* 三枚都留在外面（常用），只是平时不带底：一页十几张卡，每张三个圆底会盖过读数。 */
+.trend-actions :deep(:is(.metric-info, .pick-days, .ask-ai):not(:hover, .lit, .open, [aria-expanded='true'])) { background: none; box-shadow: none; }
 .trend-actions :deep(.metric-info),
 .trend-actions :deep(.pick-days),
 .trend-actions :deep(.ask-ai) { position: relative; width: 30px; height: 30px; padding: 0; justify-content: center; gap: 0; }
@@ -383,12 +372,14 @@ const hasEventMarks = computed(() => {
 .trend-actions :deep(.ask-ai span) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .trend-actions :deep(.pick-days:has(b)) { width: auto; padding: 0 6px 0 7px; gap: 4px; }
 .trend-baseline { align-self: center; margin-left: 4px; }
-.trend-title { min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-md); font-weight: 700; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.trend-title { min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-md); font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-top: 5px; overflow-wrap: break-word; hyphens: auto; }
 .trend-latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
-.trend-latest :deep(strong), .trend-latest strong { font-family: var(--font-mono); font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.trend-latest :deep(small), .trend-latest small { color: var(--subtle); font-size: var(--fs-xs); }
+/* 和概览磁贴（overview/PinTile.vue）同一种读数：同一个数在两处长得一样。 */
+.trend-latest > strong { color: var(--ink); }
+.trend-latest :deep(strong), .trend-latest strong { font-family: var(--font-num); font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.12; }
+.trend-latest :deep(small), .trend-latest small { color: var(--muted); font-size: var(--fs-sm); }
 .trend-latest :deep(small + strong) { margin-left: 8px; }
-.trend-latest-tag { margin-right: 2px; color: var(--subtle); font-size: var(--fs-xs); font-style: normal; }
+.trend-day { margin-left: 6px; color: var(--muted); font-size: var(--fs-sm); }
 .trend-meta {
   display: flex;
   flex-wrap: wrap;
@@ -398,11 +389,8 @@ const hasEventMarks = computed(() => {
   color: var(--subtle);
   font-size: var(--fs-xs);
 }
-.trend-date { font-variant-numeric: tabular-nums; }
 .trend-band { color: var(--muted); }
 .trend-widened { color: var(--muted); font-weight: 600; }
-.trend-event-key { display: inline-flex; align-items: center; gap: 5px; color: var(--subtle); }
-.trend-event-key i { width: 7px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--subtle) 45%, transparent); }
 /* 图表行随这一行的剩余高度伸展（同一行别的卡高一点，它也跟着高，不在底下空一截）。 */
 .trend-chart, .trend-slot { width: 100%; height: auto; min-height: 150px; align-self: stretch; }
 .trend-slot > :deep(*) { width: 100%; height: 100%; }
@@ -428,11 +416,10 @@ const hasEventMarks = computed(() => {
 .trend-stats dt { color: var(--subtle); font-size: var(--fs-xs); }
 .trend-stats dd {
   margin: 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
+  color: var(--ink);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 .trend-stats > div { white-space: nowrap; }
-.trend-stats-unit { margin-left: 3px; color: var(--subtle); font-family: var(--font-sans); font-size: var(--fs-2xs); white-space: nowrap; }
+.trend-stats-unit { margin-left: 3px; color: var(--subtle); font-size: var(--fs-2xs); white-space: nowrap; }
 </style>

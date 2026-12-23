@@ -10,7 +10,6 @@
  *
  * 只给数字和形状——解读留给卡片背后的页面和用户自选的 AI。没有采样的那一项不画线（不编数据）。 */
 import { RouterLink } from 'vue-router';
-import type { DesignIconName } from '../DesignIcon.vue';
 import GlyphTile from '../GlyphTile.vue';
 import Sparkline from '../Sparkline.vue';
 import UsualRange from '../ask/UsualRange.vue';
@@ -40,7 +39,6 @@ export type EntryFact = {
 
 withDefaults(defineProps<{
   to: string;
-  icon: DesignIconName;
   title: string;
   /** 只列有值的项；一项都没有时卡片靠 caption 交代。 */
   facts: EntryFact[];
@@ -56,7 +54,6 @@ withDefaults(defineProps<{
   <!-- 调用方传的 :aria-label 作为透传属性落在这张卡的根 <a> 上。 -->
   <RouterLink :class="['metric-panel', 'entry-panel', `tone-${tone}`, { stretch }]" data-morph-card :to="to">
     <div class="entry-head">
-      <GlyphTile :name="icon" :size="38" />
       <p class="entry-label">{{ title }}</p>
       <GlyphTile class="entry-go" name="chevron-right" :size="18" />
     </div>
@@ -116,7 +113,7 @@ withDefaults(defineProps<{
 .fact-main { display: grid; gap: 1px; min-width: 0; }
 .fact-usual { justify-content: flex-start; }
 .fact-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; min-width: 0; }
-.fact-value strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-2xl); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.fact-value strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-2xl); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .fact-value small { color: var(--muted); font-size: var(--fs-xs); }
 .fact-value em { margin-left: 5px; color: var(--muted); font-size: var(--fs-xs); font-style: normal; }
 .fact-spark { height: 34px; }

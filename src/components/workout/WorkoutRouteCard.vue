@@ -199,7 +199,7 @@ const onConsentKey = (event: KeyboardEvent) => {
 .series-card { display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: var(--radius-lg); container-type: inline-size; }
 .section-head { display: flex; flex: none; align-items: center; gap: 10px; margin-bottom: 13px; }
 .section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
 .route-note { margin-left: auto; color: var(--subtle); font-size: var(--fs-xs); }
 .route-mode { flex: none; margin-left: auto; }
 .route-note + .route-mode { margin-left: 4px; }

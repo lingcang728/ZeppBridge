@@ -58,7 +58,7 @@ const segments = computed<ShareSegment[] | null>(() => (props.slope ? [
 .cells div + div { border-left: 1px solid var(--mat-line); }
 .cells dt { overflow: hidden; color: var(--subtle); font-size: var(--fs-2xs); text-overflow: ellipsis; white-space: nowrap; }
 .cells dd { display: flex; align-items: baseline; gap: 3px; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cells strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-2xl); font-weight: 600; line-height: 1.2; }
+.cells strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-2xl); font-weight: 600; line-height: 1.2; }
 .cells em { color: var(--subtle); font-size: var(--fs-2xs); font-style: normal; }
 @container (max-width: 420px) {
   .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }

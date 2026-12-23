@@ -182,6 +182,6 @@ const wind = computed(() => {
   opacity: .5;
 }
 .wx-icon { width: 20px; height: 20px; flex: none; }
-.wx b { color: var(--ink); font-family: 'Inter', var(--font-sans); font-weight: 650; }
+.wx b { color: var(--ink); font-family: var(--font-num); font-weight: 650; }
 .wx em { color: var(--muted); font-size: var(--fs-xs); font-style: normal; }
 </style>

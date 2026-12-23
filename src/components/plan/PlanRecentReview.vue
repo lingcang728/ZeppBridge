@@ -137,7 +137,7 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 </template>
 
 <style scoped>
-.recent-review { display: grid; gap: 12px; }
+.recent-review { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rev-head {
   display: flex;
   flex-wrap: wrap;
@@ -196,8 +196,8 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .rev-table { display: grid; }
 .rev-cols-head {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 240px;
-  align-items: center;
+  grid-template-columns: 96px minmax(0, 1fr) 340px;
+  align-items: end;
   gap: 12px;
   padding: 0 10px 7px;
   border-bottom: 1px solid var(--mat-line);
@@ -207,16 +207,17 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 }
 .head-right {
   display: grid;
-  grid-template-columns: 76px 68px 72px;
+  grid-template-columns: 92px 92px 132px;
+  align-items: end;
   gap: 12px;
+  line-height: 1.3;
   text-align: right;
-  white-space: nowrap;
 }
 .rev-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .rev-list li + li { border-top: 1px solid color-mix(in srgb, var(--mat-line) 65%, transparent); }
 .rev-row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 240px;
+  grid-template-columns: 96px minmax(0, 1fr) 340px;
   align-items: center;
   gap: 12px;
   padding: 9px 10px;
@@ -230,9 +231,14 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .rev-day { color: var(--subtle); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rev-name { color: var(--ink); font-size: var(--fs-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .rev-cols-head { display: none; }
-  .rev-row { grid-template-columns: 82px minmax(0, 1fr); }
-  .rev-row > :last-child { grid-column: 1 / -1; width: 100%; }
+  .rev-row { grid-template-columns: 82px minmax(0, 1fr); gap: 3px 12px; padding-inline: 0; }
+  .rev-day { grid-row: 1 / span 2; align-self: start; line-height: 1.5; white-space: normal; }
+  .rev-name { overflow-wrap: anywhere; white-space: normal; }
+  .rev-row > :last-child { grid-column: 2; }
+  .rev-alert { flex-wrap: wrap; padding: 8px 12px 8px 8px; border-radius: 14px; text-align: start; }
+  .rev-alert-text { flex: 1 1 180px; overflow: visible; white-space: normal; }
+  .rev-alert-cta { padding-left: 24px; border-left: 0; text-align: start; white-space: normal; }
 }
 </style>

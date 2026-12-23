@@ -58,7 +58,7 @@ const asInput = (shoe: ShoeSummary): ShoeInput => {
 .shoe { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
 .s-name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
 .s-name em { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--pace) 16%, transparent); color: var(--muted); font-size: var(--fs-2xs); font-style: normal; font-weight: 500; }
-.s-km { color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.s-km { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .s-bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--cap-track); box-shadow: var(--cap-track-shadow); overflow: hidden; }
 .s-bar i { display: block; height: 100%; border-radius: inherit; background: var(--pace); }
 .wear-near .s-bar i { background: var(--warning); }
@@ -74,7 +74,7 @@ const asInput = (shoe: ShoeSummary): ShoeInput => {
 .gear p { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 .gear ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .gear li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.g-id { color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-sm); }
+.g-id { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-sm); }
 .g-meta { flex: 1; min-width: 0; color: var(--subtle); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 /* 鞋与鞋之间不画分隔线，靠行距分开；悬停仍是那块圆角高亮。 */
 .row-list > li + li::before { content: none; }

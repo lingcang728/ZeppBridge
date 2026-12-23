@@ -8,7 +8,7 @@ import ModalDialog from '../ModalDialog.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import WheelColumn from '../WheelColumn.vue';
 import FactorIcon from './FactorIcon.vue';
-import { FACTORS } from './factorColors';
+import { FACTORS } from './factors';
 import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{ settings: BodyAgeSettings; birthYearHint: number | null; canSync: boolean; origin?: HTMLElement | null }>();

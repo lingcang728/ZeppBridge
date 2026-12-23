@@ -20,6 +20,9 @@ OBJECTS_OUT = ROOT / "src" / "assets" / "objects"
 POSES_OUT = ROOT / "src" / "lib" / "strength" / "poses.ts"
 
 OBJECT_SIDE = 320
+# 这几类在界面上最大只显示 84px，两倍就够，不必和 104px 以上的图用同一个尺寸。
+SMALL_SIDE = 192
+SMALL = re.compile(r"^(sport-|body-|log-(week|race|unwell|travel)$)")
 OBJECT_LIMIT = 20 * 1024
 POSE_VIEW = 512
 
@@ -28,6 +31,7 @@ def build_object(source: Path) -> int:
     image = Image.open(source).convert("RGBA")
     box = image.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     image = image.crop(box)
+    shown = SMALL_SIDE if SMALL.match(source.stem) else OBJECT_SIDE
     side = round(max(image.size) * 1.04)
     canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     canvas.alpha_composite(image, ((side - image.width) // 2, (side - image.height) // 2))
@@ -35,7 +39,7 @@ def build_object(source: Path) -> int:
     pixels = np.asarray(canvas, dtype=np.float32) / 255
     pixels = np.dstack([pixels[..., :3] * pixels[..., 3:], pixels[..., 3]])
     bands = [
-        Image.fromarray(pixels[..., i]).resize((OBJECT_SIDE, OBJECT_SIDE), Image.LANCZOS)
+        Image.fromarray(pixels[..., i]).resize((shown, shown), Image.LANCZOS)
         for i in range(4)
     ]
     small = np.clip(np.dstack([np.asarray(b) for b in bands]), 0, 1)
@@ -43,8 +47,9 @@ def build_object(source: Path) -> int:
     small[..., :3] = np.where(alpha > 1e-3, small[..., :3] / np.maximum(alpha, 1e-3), 0)
     result = Image.fromarray((np.clip(small, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
     target = OBJECTS_OUT / f"{source.stem}.webp"
-    for quality in (86, 80, 74, 68, 62, 56):
-        result.save(target, "WEBP", quality=quality, method=6, alpha_quality=90)
+    # 羽毛这类细碎边缘的大头在透明通道里：颜色压到底还放不下，再降透明通道的质量。
+    for quality, alpha_quality in ((86, 90), (80, 90), (74, 90), (68, 90), (62, 90), (56, 90), (62, 60), (56, 40), (50, 20)):
+        result.save(target, "WEBP", quality=quality, method=6, alpha_quality=alpha_quality)
         if target.stat().st_size <= OBJECT_LIMIT:
             break
     else:

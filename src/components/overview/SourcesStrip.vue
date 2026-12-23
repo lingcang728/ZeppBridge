@@ -141,8 +141,9 @@ const chips = computed(() => [
 .sources-feedback.error { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
 .source-chip {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 7px;
   padding: 5px 10px 5px 6px;
@@ -178,11 +179,11 @@ const chips = computed(() => [
   background: transparent;
 }
 .chip-icon :deep(.device-visual img) { padding: 2px; }
-.chip-name { max-width: 130px; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; }
+.chip-name { flex: none; max-width: 200px; overflow: hidden; color: var(--ink); font-weight: 600; text-overflow: ellipsis; }
 .dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--subtle); }
 .dot.on { background: var(--accent); }
-.chip-state { color: var(--subtle); }
-.source-chip.manage { padding: 5px 12px; color: var(--muted); gap: 6px; }
+.chip-state { min-width: 0; overflow: hidden; color: var(--subtle); text-overflow: ellipsis; }
+.source-chip.manage { flex: none; padding: 5px 12px; color: var(--muted); gap: 6px; }
 .source-chip.manage:hover { color: var(--accent); }
 @media (max-width: 760px) {
   .sources-strip { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px 14px; }

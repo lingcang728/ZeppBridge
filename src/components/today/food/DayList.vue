@@ -87,7 +87,7 @@ onBeforeUnmount(() => { alive = false; for (const url of Object.values(thumbs.va
 .day { display: grid; align-content: start; gap: 14px; min-width: 0; }
 .totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 14px 18px; border-radius: var(--radius-md); background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 dt { color: var(--muted); font-size: var(--fs-xs); }
-dd { margin: 0; font-family: var(--font-mono); font-size: var(--fs-3xl); font-weight: 600; }
+dd { margin: 0; font-family: var(--font-num); font-size: var(--fs-3xl); font-weight: 600; }
 small { color: var(--muted); font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 400; }
 .list { display: grid; margin: 0; padding: 0; list-style: none; }
 .item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 2px; }
@@ -98,7 +98,7 @@ small { color: var(--muted); font-family: var(--font-sans); font-size: var(--fs-
 .text { display: grid; gap: 2px; min-width: 0; }
 .text b { font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
 .text span { color: var(--muted); font-size: var(--fs-xs); }
-.energy { font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
+.energy { font-family: var(--font-num); font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 76px; }
 .icon { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--subtle); cursor: pointer; }
 .icon:hover { background: var(--mat-inset); color: var(--ink); }

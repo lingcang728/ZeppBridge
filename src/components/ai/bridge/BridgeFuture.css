@@ -26,7 +26,7 @@
 .held-mark small { color: var(--ink); font-size: var(--fs-2xs); font-weight: 650; }
 
 .day-name { display: -webkit-box; overflow: hidden; min-height: 2.8em; color: var(--ink); font-size: var(--fs-xs); font-weight: 650; line-height: 1.4; text-align: center;
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  -webkit-line-clamp: 3; -webkit-box-orient: vertical; hyphens: auto; overflow-wrap: anywhere; }
 .rest .day-name { color: var(--muted); font-weight: 550; }
 .day-name .more { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--muted); font-size: var(--fs-2xs); font-style: normal; font-weight: 700; vertical-align: 1px; }
@@ -61,3 +61,5 @@
 @keyframes stamp-in { from { opacity: 0; transform: scale(1.6) rotate(-15deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .future-days, .stamp { animation: none; } .future-day { transition: none; } }
 @media (max-width: 900px) { .future-days { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 手机上一格只有七十多像素：两侧少留一点，「今天」不再把自己推到右边。 */
+@media (max-width: 480px) { .future-day { padding-inline: 6px; } .today-tag { margin-left: 0; padding-inline: 5px; } .day-name, .day-head small { font-size: var(--fs-2xs); } .day-name { margin-inline: -5px; } .day-art { min-width: 0; } .rest .day-art :deep(svg) { max-width: 100%; height: auto; } }

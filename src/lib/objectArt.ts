@@ -1,6 +1,6 @@
 /**
  * 实物图（杯子、饭菜、哑铃……）的地址表。图由 scripts/assets/build-object-art.py 生成：
- * 透明 WebP、320px、不带投影。只有真正显示出来的那几张会被下载。
+ * 透明 WebP、192 或 320px、不带投影。只有真正显示出来的那几张会被下载。
  */
 const modules = import.meta.glob('../assets/objects/*.webp', { eager: true, import: 'default', query: '?url' }) as Record<string, string>;
 

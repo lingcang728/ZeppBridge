@@ -1,5 +1,5 @@
 /* TrainingStatus.vue 的样式（scoped，经 <style scoped src> 引入，只作用于这个组件）。 */
-.training-page.page { display: grid; gap: var(--space-4); align-content: start; }
+.training-page.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
 
 /* 与 MetricTrendCard 同一种有厚度的板：不描边、同样的圆角、内边距和卡头高度。 */
 .chart-card {
@@ -62,7 +62,7 @@
 .chart-title strong { color: var(--ink); font-size: var(--fs-md); font-weight: 700; }
 .chart-title small { color: var(--subtle); font-size: var(--fs-xs); }
 .chart-latest { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.chart-latest b { color: var(--ink); font-family: var(--font-mono); font-size: 24px; font-variant-numeric: tabular-nums; }
+.chart-latest b { color: var(--ink); font-family: var(--font-num); font-size: 24px; font-variant-numeric: tabular-nums; }
 .chart-latest b.hr { color: var(--heart); }
 /* 乳酸阈卡（MetricTrendCard 的 #latest / #chart 插槽）：心率红、配速蓝，没有曲线时的说明撑满曲线那一格。 */
 .hr { color: var(--heart); }
@@ -110,3 +110,4 @@
 @media (max-width: 720px) {
   .chart-card.wide { padding: var(--space-4); }
 }
+.chart-title strong :deep(.metric-info) { margin-inline-start: 6px; }

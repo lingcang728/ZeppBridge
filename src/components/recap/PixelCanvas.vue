@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/* 一块像素画布：尺寸跟着外面的盒子走。`play` 第一次变成 true 时从头点亮一遍，之后一直亮着。 */
+/* 一块像素画布：尺寸跟着外面的盒子走，铺满最近的定位祖先，自己不占排版——
+   以前它在文档流里，取整多出的那一点会把盒子撑高，盒子变高又让画布再长一点，某些窗口高度下永远停不下来，
+   长到浏览器的上限就整块变白。
+  `play` 第一次变成 true 时从头点亮一遍，之后一直亮着。 */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { paced } from '../../lib/motion/timing';
@@ -10,6 +13,7 @@ const props = withDefaults(defineProps<{
   play?: boolean | null;
   ms?: number;
 }>(), { play: null, ms: 1000 });
+const emit = defineEmits<{ /** 点亮放完了；不用放的话一挂上就算放完。 */ done: [] }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 let lit = props.play === null || lessMotion() ? 1 : 0;
 let raf = 0;
@@ -33,11 +37,12 @@ const paint = () => {
 const light = () => {
   if (lit >= 1) return;
   const from = performance.now();
-  const span = paced(props.ms);
+  const span = Math.max(1, paced(props.ms));
   const step = (now: number) => {
     lit = Math.min(1, Math.max(0, (now - from) / span));
     paint();
     if (lit < 1) raf = requestAnimationFrame(step);
+    else emit('done');
   };
   raf = requestAnimationFrame(step);
 };
@@ -47,13 +52,14 @@ onMounted(() => {
   paint();
   observer = new ResizeObserver(paint);
   if (canvas.value) observer.observe(canvas.value);
-  if (props.play) light();
+  if (lit >= 1) emit('done');
+  else if (props.play) light();
 });
 onBeforeUnmount(() => { cancelAnimationFrame(raf); observer?.disconnect(); });
 </script>
 
-<template><canvas ref="canvas" class="pixel-canvas" aria-hidden="true" /></template>
+<template><canvas ref="canvas" class="pixel-canvas" aria-hidden="true" @contextrestored="paint" /></template>
 
 <style scoped>
-.pixel-canvas { display: block; width: 100%; height: 100%; }
+.pixel-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 </style>

@@ -422,8 +422,8 @@ const overlaps = (): boolean => {
     return el.getBoundingClientRect();
   };
   const outer = root.getBoundingClientRect();
-  // 返回键和品牌都常驻（见模板里的 .lead）：量看得见的那一个。
-  const left = box('.lead > :not(.is-off)');
+  // 返回键和品牌叠在同一格里、宽度不同：按宽的那个量，首页和详情页才会定在同一档。
+  const left = box('.lead');
   const nav = box('.pill-nav');
   const actions = box('.topbar-actions');
   const wheelEl = localeWheel.value?.$el;
@@ -464,8 +464,11 @@ const settleLayout = async () => {
   await nextTick();
 };
 let fitting = false;
+let fitAgain = false;
 const refit = async () => {
-  if (fitting || !bar.value) return;
+  if (!bar.value) return;
+  // 正在量的时候又有东西变了（字体刚到、窗口还在变）：记下来，量完接着再量一次，不能丢。
+  if (fitting) { fitAgain = true; return; }
   fitting = true;
   // 量的时候关掉宽度过渡：半路量到的是动画中间的宽度，会误判成「放得下」。
   // 从当前档位就地升降档，不再无条件重置为 0（避免切页或微变时把已收起的导航闪回顶栏再收走）。
@@ -494,6 +497,7 @@ const refit = async () => {
     bar.value?.classList.remove('is-measuring');
     fitting = false;
   }
+  if (fitAgain) { fitAgain = false; scheduleFit(); }
 };
 let fitObserver: ResizeObserver | null = null;
 let fitFrame = 0;

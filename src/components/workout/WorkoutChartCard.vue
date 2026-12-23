@@ -395,7 +395,7 @@ const clearCursor = () => {
   border-radius: 50%;
   background: var(--heart);
   color: #fff;
-  font-family: 'Inter', var(--font-sans);
+  font-family: var(--font-num);
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
@@ -433,7 +433,7 @@ const clearCursor = () => {
 .chart-stats div:first-child { padding-left: 2px; }
 .chart-stats div + div { border-left: 1px solid var(--mat-line); }
 .chart-stats dt { overflow: hidden; color: var(--subtle); font-size: var(--chart-label, var(--fs-2xs)); text-overflow: ellipsis; white-space: nowrap; }
-.chart-stats dd { margin: 0; color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--chart-num, var(--fs-3xl)); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.chart-stats dd { margin: 0; color: var(--ink); font-family: var(--font-num); font-size: var(--chart-num, var(--fs-3xl)); font-weight: 600; line-height: 1.2; white-space: nowrap; }
 @container (max-width: 440px) {
   .chart-stats { grid-template-columns: repeat(min(var(--stat-count), 3), minmax(0, 1fr)); row-gap: 8px; }
   .chart-stats dd { font-size: min(var(--chart-num, var(--fs-xl)), var(--fs-xl)); }

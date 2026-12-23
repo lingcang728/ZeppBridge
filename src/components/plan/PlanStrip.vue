@@ -52,8 +52,8 @@ const bars = computed(() => {
 const ticks = computed(() => {
   const minutes = total.value / 60;
   const step = minutes <= 30 ? 5 : minutes <= 60 ? 10 : minutes <= 120 ? 20 : 30;
-  const out: { left: number; label: string; end?: boolean }[] = [{ left: 0, label: '0' }];
-  for (let m = step; m < minutes - step * 0.45; m += step) out.push({ left: (m / minutes) * 100, label: String(m) });
+  const out: { left: number; label: string; end?: boolean; near?: boolean }[] = [{ left: 0, label: '0' }];
+  for (let m = step; m < minutes - step * 0.45; m += step) out.push({ left: (m / minutes) * 100, label: String(m), near: m / minutes > 0.78 });
   const end = t.value.minutes(Math.round(minutes));
   out.push({ left: 100, label: props.profile.approx ? t.value.totalAbout(end) : end, end: true });
   return out;
@@ -88,7 +88,7 @@ const leave = () => {
       </component>
     </div>
     <div class="ticks" aria-hidden="true">
-      <span v-for="tick in ticks" :key="tick.left" :class="{ end: tick.end, start: tick.left === 0 }" :style="{ left: `${tick.left}%` }">{{ tick.label }}</span>
+      <span v-for="tick in ticks" :key="tick.left" :class="{ end: tick.end, near: tick.near, start: tick.left === 0 }" :style="{ left: `${tick.left}%` }">{{ tick.label }}</span>
     </div>
     <Transition name="tip">
       <div v-if="tip" class="tip" role="tooltip" :style="{ left: `${tip.left}%` }">{{ tip.text }}</div>
@@ -109,9 +109,11 @@ button.bar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
 .bar.on .fill { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent); }
 .band { position: absolute; right: 0; left: 0; border-block: 1px solid color-mix(in srgb, var(--c) 80%, var(--ink)); border-radius: 2px;
   background: color-mix(in srgb, var(--c) 26%, transparent); pointer-events: none; }
-.ticks { position: relative; height: 14px; color: var(--subtle); font-size: 11px; line-height: 14px; font-variant-numeric: tabular-nums; }
+.ticks { container-type: inline-size; position: relative; height: 14px; color: var(--subtle); font-size: 11px; line-height: 14px; font-variant-numeric: tabular-nums; }
 .ticks span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
 .ticks span.start { translate: 0 0; }
+/* 窄的时候，挨着末尾总时长的那一格让位。 */
+@container (max-width: 480px) { .ticks span.near { display: none; } }
 .ticks span.end { translate: -100% 0; color: var(--muted); font-weight: 600; }
 .tip { position: absolute; bottom: calc(100% - 12px); z-index: 2; padding: 6px 11px; border: 1px solid var(--mat-glass-line); border-radius: 12px; background: var(--mat-glass-strong);
   -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur); box-shadow: var(--mat-glass-shadow); color: var(--ink);

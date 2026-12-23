@@ -199,8 +199,8 @@ export const demoTrainingBalance = (data: DemoData, days: number): TrainingBalan
   return Array.from({ length: Math.min(days, 337) }, (_, i, ) => {
     const end = at(data.now, i - Math.min(days, 337) + 1);
     const sum = (n: number) => Array.from({ length: n }, (_, j) => loads.get(dayKey(at(end, -j))) ?? 0).reduce((a, b) => a + b, 0);
-    const acute = sum(7), chronic = sum(28) / 4;
-    return { date: dayKey(end), acute_7d: acute, chronic_28d: chronic, acute_days_with_data: 7, chronic_days_with_data: 28, acute_chronic_ratio: chronic ? round(acute / chronic, 2) : null };
+    const acute = sum(7), chronic = sum(28);
+    return { date: dayKey(end), acute_7d: acute, chronic_28d: chronic, acute_days_with_data: 7, chronic_days_with_data: 28, acute_chronic_ratio: chronic ? round(acute / (chronic / 4), 2) : null };
   });
 };
 

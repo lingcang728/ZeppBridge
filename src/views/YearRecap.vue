@@ -11,6 +11,8 @@ import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted,
 import { useRoute } from 'vue-router';
 import PageHeader from '../components/PageHeader.vue';
 import DeckCoverflow from '../components/deck/DeckCoverflow.vue';
+import EmptyState from '../components/EmptyState.vue';
+import SkeletonBlock from '../components/SkeletonBlock.vue';
 import RecapBack from '../components/recap/RecapBack.vue';
 import RecapFace from '../components/recap/RecapFace.vue';
 import { recapMessages } from '../components/recap/recap.i18n';
@@ -179,8 +181,11 @@ const reveal = async () => {
       <span v-if="view" class="recap-range">{{ view.range }}</span>
     </PageHeader>
     <i ref="probe" class="probe" aria-hidden="true" />
-    <p v-if="error" class="recap-empty" role="alert">{{ error }}</p>
-    <p v-else-if="loaded && !view" class="recap-empty">{{ t.empty(year) }}</p>
+    <EmptyState v-if="error" tone="error" :title="t.loadFailed" :message="error">
+      <button type="button" class="button button-secondary" @click="load()">{{ t.retry }}</button>
+    </EmptyState>
+    <EmptyState v-else-if="loaded && !view" :title="t.empty(year)" message="" />
+    <div v-else-if="!view" class="recap-waiting" aria-hidden="true"><SkeletonBlock height="100%" /></div>
 
     <template v-if="view">
       <DeckCoverflow :class="['deck', { opened: open }]" :style="flip" :cards="cards" :model-value="current" :width="cardWidth" :label="t.deck" finite bare
@@ -188,7 +193,7 @@ const reveal = async () => {
         <template #face="{ card }">
           <div :class="['recap-card', { up: opened(card.id) }]" :style="lookVars(card.look)">
             <div class="turner">
-              <div class="side front" :aria-hidden="!opened(card.id)">
+              <div class="side front" :aria-hidden="!opened(card.id)" :data-stacked="opened(card.id) ? undefined : ''">
                 <canvas v-if="card.id === 'poster'" :ref="holdPoster" class="poster" :width="POSTER_WIDTH" :height="POSTER_HEIGHT" :aria-label="t.poster" role="img" />
                 <RecapFace v-else :id="card.id" :view="view" :t="t" :play="seen.has(card.id)" />
               </div>
@@ -196,22 +201,25 @@ const reveal = async () => {
             </div>
           </div>
         </template>
+        <template #actions>
+          <div :class="['share', { on: opened('poster') }]" :inert="!opened('poster')">
+            <button type="button" class="button secondary" :disabled="busy" @click="copy">{{ copied ? t.copied : t.copy }}</button>
+            <button v-if="savedPath" type="button" class="button secondary" @click="reveal">{{ t.openFolder }}</button>
+            <button v-else type="button" class="button primary" :disabled="busy" @click="save">{{ busy ? t.saving : t.save }}</button>
+            <span v-if="shareError" class="share-note bad" role="alert">{{ shareError }}</span>
+            <span v-else-if="savedPath" class="share-note" role="status">{{ t.saved }}</span>
+          </div>
+        </template>
       </DeckCoverflow>
-      <div :class="['share', { on: opened('poster') }]" :inert="!opened('poster')">
-        <button type="button" class="button secondary" :disabled="busy" @click="copy">{{ copied ? t.copied : t.copy }}</button>
-        <button v-if="savedPath" type="button" class="button secondary" @click="reveal">{{ t.openFolder }}</button>
-        <button v-else type="button" class="button primary" :disabled="busy" @click="save">{{ busy ? t.saving : t.save }}</button>
-        <span v-if="shareError" class="share-note bad" role="alert">{{ shareError }}</span>
-        <span v-else-if="savedPath" class="share-note" role="status">{{ t.saved }}</span>
-      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-.recap-page { --card-w: min(464px, 78vw, calc((100vh - 356px) * .8)); display: grid; justify-items: stretch; align-content: start; gap: 18px; overflow: clip; }
+.recap-page { --card-w: min(640px, 86vw, calc((100vh - var(--around, 272px)) * .8)); display: grid; justify-items: stretch; align-content: start; gap: 18px; overflow: clip; }
 .recap-range { color: var(--muted); font-size: var(--fs-md); }
-.recap-empty { margin: 60px 0; color: var(--muted); text-align: center; }
+/* 读的时候先摆一张空牌，位置和大小就是封面那张。 */
+.recap-waiting { display: grid; width: var(--card-w); aspect-ratio: 4 / 5; margin: 18px auto 0; }
 .probe { width: var(--card-w); height: 0; margin-bottom: -18px; }
 
 .deck { --stage-height: calc(var(--card-w) * 1.25 + 8px); --card-ratio: 4 / 5; }
@@ -228,8 +236,15 @@ const reveal = async () => {
 .back { transform: rotateY(180deg); }
 .poster { display: block; width: 100%; height: 100%; }
 
-.share { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 40px; opacity: 0; transition: opacity 240ms ease; }
+/* 翻页胶囊始终在正中，按钮在它右边；窄屏放不下才另起一行。 */
+.deck :deep(.cover-bar) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px 14px; align-items: start; }
+.deck :deep(.cover-caption) { grid-column: 2; margin-top: 4px; }
+.share { display: flex; align-items: center; gap: 10px; min-height: 40px; opacity: 0; transition: opacity 240ms ease; }
 .share.on { opacity: 1; transition-delay: 420ms; }
 .share-note { color: var(--accent); font-size: var(--fs-sm); }
 .share-note.bad { color: var(--danger); }
+@media (max-width: 1100px) {
+  .recap-page { --around: 324px; }
+  .share { grid-column: 1 / -1; flex-wrap: wrap; justify-content: center; }
+}
 </style>

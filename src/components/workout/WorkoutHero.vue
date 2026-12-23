@@ -174,7 +174,7 @@ watch(() => primaryMetrics.value.map((metric) => metric.label).join('|'), measur
 .metric-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .metric-label { margin: 0; overflow: hidden; color: var(--muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .metric-value { display: flex; align-items: baseline; gap: 5px; margin: 0; flex-wrap: wrap; }
-.metric-value strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-2xl); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.metric-value strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-2xl); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .metric-value span { color: var(--muted); font-size: var(--fs-xs); }
 
 /* 次级指标：居中连贯、用细竖线分段，消除右侧大片黑空。 */
@@ -212,7 +212,7 @@ watch(() => primaryMetrics.value.map((metric) => metric.label).join('|'), measur
 }
 .sec-item dt { max-width: 100%; overflow: hidden; color: var(--subtle); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .sec-item dd { display: inline-flex; align-items: baseline; justify-content: center; gap: 3px; margin: 0; }
-.sec-item strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-md); font-weight: 650; letter-spacing: -.01em; }
+.sec-item strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-md); font-weight: 650; letter-spacing: -.01em; }
 .sec-item span { color: var(--subtle); font-size: var(--fs-2xs); }
 
 @container (max-width: 640px) {

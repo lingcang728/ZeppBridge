@@ -210,7 +210,7 @@ const cardStyle = (i: number) => {
 .pb-medal.rank-3 { --medal: var(--medal-bronze); }
 
 .pb-dist { padding-right: 30px; color: var(--muted); font-size: var(--fs-xs); font-weight: 650; }
-.pb-time { color: var(--ink); font-family: var(--font-mono); font-size: clamp(30px, 2.2vw, 34px); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pb-time { color: var(--ink); font-family: var(--font-num); font-size: clamp(30px, 2.2vw, 34px); line-height: 1.15; font-variant-numeric: tabular-nums; }
 .pb-time.muted { color: var(--subtle); font-family: inherit; font-size: var(--fs-md); }
 .pb-meta { white-space: nowrap; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .pb-how { justify-self: start; padding: 2px 8px; border-radius: 99px; background: var(--mat-card); color: var(--subtle); font-size: var(--fs-2xs); overflow-wrap: anywhere; }

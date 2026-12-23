@@ -246,7 +246,7 @@ void router;
 }
 .pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .pane-title { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
-.pane-value { font-family: 'Inter', var(--font-sans); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pane-value { font-family: var(--font-num); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
 .course-chart { width: 100%; height: 136px; cursor: pointer; }
 
 @container (max-width: 600px) {

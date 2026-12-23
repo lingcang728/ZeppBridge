@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router';
 import WorkoutTools from '../components/WorkoutTools.vue';
 import { workoutToolsMessages } from '../components/WorkoutTools.i18n';
 import EmptyState from '../components/EmptyState.vue';
+import ArtTile from '../components/art/ArtTile.vue';
 import GlyphTile from '../components/GlyphTile.vue';
 import Icon from '../components/Icon.vue';
 import TypePicker from '../components/workout/TypePicker.vue';
@@ -43,6 +44,7 @@ import AskAiButton from '../components/ask/AskAiButton.vue';
 import { CARD_GLYPHS, WORKOUT_CARDS, type StageCard } from '../components/workout/workoutCards';
 import { stageMessages } from '../components/workout/stage/stage.i18n';
 import { workoutLabel } from '../lib/labels';
+import { sportArt } from '../lib/sportArt';
 import { workoutTitle } from '../lib/workouts';
 import { formatDate, formatTime } from '../lib/format';
 import { detailNotFetched, expectsRoute } from '../lib/workoutGps';
@@ -160,14 +162,14 @@ const sport = computed(() => sportClass(displayType.value, !!series.value?.stren
       <div v-if="loading" class="detail-loading" aria-live="polite"><SkeletonBlock height="118px" /><SkeletonBlock height="280px" /></div>
     </Transition>
     <template v-if="!loading">
-    <EmptyState v-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error"><button class="button button-secondary" type="button" @click="loadDetail">{{ t.retry }}</button></EmptyState>
-    <EmptyState v-else-if="!workout" icon="steps" :title="t.notFoundTitle" :message="t.notFoundMessage" />
+    <EmptyState v-if="error" tone="error" :title="t.loadFailedTitle" :message="error"><button class="button button-secondary" type="button" @click="loadDetail">{{ t.retry }}</button></EmptyState>
+    <EmptyState v-else-if="!workout" :title="t.notFoundTitle" :message="t.notFoundMessage" />
 
     <template v-else>
       <StageShell :cards="stageCards" :sport="sport">
         <template #title>
           <div class="detail-title">
-            <GlyphTile :name="workoutArt" tone="activity" :size="46" />
+            <ArtTile :name="sportArt(displayType)" :size="60" />
             <div class="detail-name">
               <h1 id="workout-detail-title">{{ sportName }}</h1>
               <p class="detail-time"><Icon name="clock" :size="14" />{{ formatDate(workout.start_time, 'dated') }} {{ formatTime(workout.start_time) }} · {{ formatClock(durationMinutes) }}<span v-if="workout.local_trim" class="trim-badge">{{ trimText.badge }}</span><span v-if="workout.cloud_summary?.course_title" class="trim-badge course-badge" :title="t.courseBadge">{{ workout.cloud_summary.course_title }}</span></p>

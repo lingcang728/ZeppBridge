@@ -265,14 +265,14 @@ details summary { color: var(--subtle); font-size: var(--fs-sm); cursor: pointer
   font-variant-numeric: tabular-nums;
 }
 .drift-side { display: grid; gap: 2px; min-width: 0; }
-.drift-side strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xl); font-weight: 650; line-height: 1.2; }
+.drift-side strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xl); font-weight: 650; line-height: 1.2; }
 .drift-side.is-end { text-align: right; }
 .drift-bridge { display: grid; justify-items: center; gap: 6px; min-width: 0; }
 .drift-title { color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; }
 .drift-track { display: flex; gap: 3px; width: 100%; max-width: 240px; height: 6px; overflow: hidden; border-radius: 999px; }
 .drift-track .half-a { background: var(--pace); border-radius: 999px 2px 2px 999px; opacity: .88; }
 .drift-track .half-b { background: var(--pace); border-radius: 2px 999px 999px 2px; opacity: .38; }
-.drift-delta { color: var(--muted); font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-weight: 600; }
+.drift-delta { color: var(--muted); font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 600; }
 @container (max-width: 520px) {
   .drift-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
   .drift-bridge { grid-column: 1 / -1; order: -1; }

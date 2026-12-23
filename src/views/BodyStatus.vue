@@ -148,7 +148,6 @@ const groups = computed(() => ({
     <PageHeader
       title-id="body-title"
       :title="t.title"
-      :intro="t.intro"
     />
 
     <OfficialOnlyNote />
@@ -206,7 +205,7 @@ const groups = computed(() => ({
       </p>
 
       <!-- 生命体征、体重体成分、饮食摄入三组直接摊开：点进这一页就是来看它们的。 -->
-      <SectionGroup :title="groups.vitals.title" :summary="groups.vitals.summary" icon="recovery" tone="heart">
+      <SectionGroup :title="groups.vitals.title" art="body-heart">
           <div v-if="vitalsCards.length" class="trend-grid" :style="trendGridStyle(vitalsCards.length)">
             <MetricTrendCard
               v-for="card in vitalsCards"
@@ -226,7 +225,7 @@ const groups = computed(() => ({
           </div>
           <MissingMetricsRow :items="missingVitals" />
       </SectionGroup>
-      <SectionGroup :title="groups.body.title" :summary="groups.body.summary" icon="body-activity" tone="activity">
+      <SectionGroup :title="groups.body.title" art="body-scale">
           <p v-if="!bodyCards.length" class="inline-alert" role="status" :data-focus-keys="groupKeys.body">
             <Icon name="info" :size="14" />{{ t.bodyGroupEmpty }}
           </p>
@@ -249,7 +248,7 @@ const groups = computed(() => ({
           <!-- 没有 Zepp 体重秤也能自己记；录错的、同步来的错误称重在这里删（只改本机）。 -->
           <WeighInPanel />
       </SectionGroup>
-      <SectionGroup :title="groups.intake.title" :summary="groups.intake.summary" icon="manual-entry" tone="training">
+      <SectionGroup :title="groups.intake.title" art="food-salad">
           <p v-if="!intakeCards.length" class="inline-alert" role="status" :data-focus-keys="groupKeys.intake">
             <Icon name="info" :size="14" />{{ officialOnly ? t.intakeNeedsAdvanced : t.intakeGroupEmpty }}
           </p>

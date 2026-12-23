@@ -78,14 +78,14 @@ const remove = async (drink: Drink) => {
 
 <style scoped>
 .water-panel { display: grid; gap: 16px; justify-items: stretch; }
-.level { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 150px; padding: 18px 22px; overflow: hidden; border-radius: 26px; background: color-mix(in srgb, var(--tone) 12%, transparent); color: var(--tone); }
+.level { position: relative; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 10px; justify-content: space-between; min-height: 150px; padding: 18px 22px; overflow: hidden; border-radius: 26px; background: color-mix(in srgb, var(--tone) 12%, transparent); color: var(--tone); }
 .level i { position: absolute; inset: 0; background: color-mix(in srgb, var(--tone) 34%, transparent); transform-origin: 50% 100%; transition: transform 700ms cubic-bezier(.2, .8, .2, 1); }
 .level p { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
 .level strong { color: var(--ink); font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .level strong small { font-size: .46em; }
 .level span { color: var(--ink); opacity: .7; font-size: var(--fs-md); }
 .level :deep(svg) { position: relative; }
-.others { position: absolute; right: 22px; bottom: 14px; left: 22px; color: var(--ink); opacity: .75; font-size: var(--fs-xs); }
+.others { position: relative; flex: 1 0 100%; color: var(--ink); opacity: .75; font-size: var(--fs-xs); }
 .cups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .cups button { display: grid; align-content: end; justify-items: center; gap: 6px; min-height: 110px; padding: 10px 4px 11px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font: 650 var(--fs-md) var(--font-sans); font-variant-numeric: tabular-nums; cursor: pointer; transition: background var(--dur-fast) ease, scale 160ms ease; }
 .cups button:hover { background: color-mix(in srgb, var(--tone) 18%, transparent); }

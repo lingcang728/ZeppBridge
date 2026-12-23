@@ -29,3 +29,15 @@ export const signedYears = (years: number): string => {
   return rounded < 0 ? `−${text}` : rounded > 0 ? `+${text}` : text;
 };
 export const plainYears = (years: number): string => formatNumber(Math.abs(years), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** 页面上写的三个数：实际、总差、估算，都是一位小数，并且相减正好对得上。 */
+export const shownAges = (report: BodyAgeReport | null): { actual: number; difference: number; estimated: number } | null => {
+  if (report?.status !== 'ready' || report.actualAge === null) return null;
+  const tenths = (value: number) => Math.round(value * 10);
+  const actual = tenths(report.actualAge);
+  const difference = [...shownYears(report).values()].reduce((sum, one) => sum + tenths(one), 0);
+  return { actual: actual / 10, difference: difference / 10, estimated: (actual + difference) / 10 };
+};
+export const ageText = (age: number): string => formatNumber(age, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** 把「29.4 岁」拆成数字和前后的单位，数字好单独放大。 */
+export const splitUnit = (write: (value: string) => string): [string, string] => { const [before = '', after = ''] = write('\u0000').split('\u0000'); return [before.trim(), after.trim()]; };

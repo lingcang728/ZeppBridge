@@ -250,7 +250,7 @@ h2 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.3; }
 .cells { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 0; }
 .cell { min-width: 0; }
 dt { color: var(--wood-card-muted); font-size: 12px; }
-dd { display: flex; align-items: baseline; gap: 4px; margin: 2px 0 0; font: 22px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+dd { display: flex; align-items: baseline; gap: 4px; margin: 2px 0 0; font: 22px/1.2 var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
 dd small { color: var(--wood-card-muted); font: 13px/1 var(--font-sans); }
 .zones { display: flex; gap: 2px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--wood-card-press); }
 .zones i { min-width: 3px; opacity: .92; }

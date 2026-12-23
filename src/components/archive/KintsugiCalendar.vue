@@ -123,7 +123,7 @@ const stateLabel = (state: SeamCell): string => {
 <style scoped>
 .kintsugi { display: grid; gap: 6px; min-width: 0; }
 .k-row { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.k-year { color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.k-year { color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 /* 格子之间不留 gap：瓷片的间隔画在格子里面（::before 内缩），折线的横坐标才能按「第几格」直接对齐。 */
 .k-strip { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); height: 22px; }
 .k-cell { position: relative; display: block; min-width: 0; margin: 0; padding: 0; border: 0; background: none; font: inherit; }

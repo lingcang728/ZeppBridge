@@ -418,10 +418,10 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
       <div v-if="shownLoading" class="detail-loading" role="status" :aria-label="t.loadingDetail"><SkeletonBlock height="132px" /><SkeletonBlock height="420px" /></div>
     </Transition>
     <template v-if="!shownLoading">
-    <EmptyState v-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error">
+    <EmptyState v-if="error" tone="error" :title="t.loadFailedTitle" :message="error">
       <button class="button button-secondary" type="button" @click="loadDetail">{{ t.retry }}</button>
     </EmptyState>
-    <EmptyState v-else-if="!session" icon="moon" :title="t.notFoundTitle" :message="t.notFoundMessage" />
+    <EmptyState v-else-if="!session" :title="t.notFoundTitle" :message="t.notFoundMessage" />
 
     <template v-else>
       <article class="sleep-hero" :aria-label="t.heroAria">
@@ -536,7 +536,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
             </div>
             <VChart class="weekly-sleep-chart" :key="CHART_THEME" :theme="CHART_THEME" :option="weeklyChartOption" autoresize role="img" :aria-label="t.weeklyChartAria" />
           </section>
-        <SectionGroup :title="t.metaAria" :summary="metaSummary" icon="health-watch" tone="activity" collapsible>
+        <SectionGroup :title="t.metaAria" :summary="metaSummary" art="state-watch" collapsible>
           <section class="meta-grid" :aria-label="t.metaAria">
             <article class="surface-card meta-card">
               <p class="meta-title"><Icon name="cloud" :size="15" />{{ t.sourceTitle }}</p>

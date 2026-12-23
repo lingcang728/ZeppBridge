@@ -132,7 +132,7 @@ const confirm = () => {
 .handle:focus-visible i { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--focus); }
 /* 拖着的时候把手头上浮出当前时刻，松手收回。 */
 .bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
-  font-family: 'Inter', var(--font-sans); font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
+  font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
   opacity: 0; translate: -50% 6px; scale: .9; pointer-events: none; transition: opacity .16s ease, translate .3s var(--ease-spring), scale .3s var(--ease-spring); }
 .handle.is-active .bubble, .handle:focus-visible .bubble { opacity: 1; translate: -50% 0; scale: 1; }
 /* 点在离把手远的地方：把手和薄纱滑过去，不瞬移。 */
@@ -143,7 +143,7 @@ dl > div { display: grid; gap: 3px; min-width: 0; }
 dl > div:nth-child(2) { justify-items: center; text-align: center; }
 dl > div:nth-child(3) { justify-items: end; text-align: right; }
 dt { color: var(--muted); font-size: var(--fs-xs); font-weight: 550; }
-dd { margin: 0; color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: var(--fs-lg); font-weight: 650; }
+dd { margin: 0; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-lg); font-weight: 650; }
 .kept dd { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .handle i, .bubble { transition: none; } .trim-track.is-gliding .handle, .trim-track.is-gliding .cut, .trim-track.is-gliding .curve.is-kept { transition: none; } }
 .error { color: var(--danger); font-size: var(--fs-sm); }

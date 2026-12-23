@@ -54,7 +54,7 @@ export const TOUR_STEPS: Record<TourChapterId, TourStep[]> = {
   ],
   home: [
     { route: '/', target: '.overview-focus', interactive: true },
-    { route: '/', target: '.overview-page .dashboard-grid' },
+    { route: '/', target: '.overview-page .data-stack' },
     { route: '/', target: '.overview-page .feedback-card' },
     { route: '/', target: '.overview-page .coach-inbox' },
   ],

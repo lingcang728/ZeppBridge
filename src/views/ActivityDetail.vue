@@ -144,7 +144,6 @@ watch(dataRevision, () => { void load(); });
     <PageHeader
       title-id="activity-title"
       :title="t.title"
-      :intro="t.intro"
     />
 
     <div v-if="error" class="inline-alert" role="alert">
@@ -177,6 +176,8 @@ watch(dataRevision, () => { void load(); });
           :unit="card.unit"
           :decimals="card.decimals ?? 0"
           :convert="card.convert"
+          chart="bar"
+          calendar-axis
         />
       </div>
       <MissingMetricsRow :items="missingCards" />

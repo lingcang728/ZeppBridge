@@ -27,9 +27,9 @@ const emit = defineEmits<{ (event: 'action', origin: HTMLElement): void }>();
 .tone-shoe { --jc-tone: var(--pace); }
 .tone-injury { --jc-tone: var(--heart); }
 .tone-epoch { --jc-tone: var(--sleep); }
-.jc-head { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.jc-head { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
 .jc-title { min-width: 0; }
 .jc-title { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 700; }
 .jc-head .pill-button { flex: none; }
-.jc-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.jc-actions { display: flex; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 </style>

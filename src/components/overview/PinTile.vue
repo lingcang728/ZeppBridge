@@ -49,9 +49,9 @@ const tile = computed(() => tiles.value.get(props.id)!);
 .pin-label { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .pin-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 60%, transparent); }
 .pin-value { display: flex; align-items: baseline; gap: 5px; }
-.pin-value strong { color: var(--ink); font-family: 'Inter', var(--font-sans); font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.12; }
+.pin-value strong { color: var(--ink); font-family: var(--font-num); font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.12; }
 .pin-value small { color: var(--muted); font-size: var(--fs-sm); }
-.pin-when { color: var(--subtle); font-size: var(--fs-xs); }
+.pin-when { min-height: 1.5em; color: var(--subtle); font-size: var(--fs-xs); }
 .pin-spark { flex: 1 1 64px; min-height: 64px; margin-top: 4px; }
 .pin-spark-empty { display: grid; place-items: center; color: var(--subtle); border-radius: 10px;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 4%, transparent) 0 6px, transparent 6px 12px); }
@@ -79,6 +79,7 @@ const tile = computed(() => tiles.value.get(props.id)!);
 }
 @keyframes pin-content { 0%, 45% { opacity: 0; translate: 0 6px; } 100% { opacity: 1; translate: 0 0; } }
 
+@media (max-width: 520px) { .pin-tile { min-height: 172px; padding: 14px; } }
 /* 底行「平时 ←→ 常态 52–60」（只和自己比）。 */
 .pin-usual { margin-top: 6px; font-size: var(--fs-xs); }
 </style>

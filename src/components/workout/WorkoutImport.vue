@@ -227,7 +227,7 @@ const span = (batch: ImportBatch): string => {
   background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .source-text { display: grid; gap: 1px; min-width: 0; }
 .source-text b { font-size: var(--fs-sm); font-weight: 650; overflow-wrap: anywhere; }
-.source-text small { color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); white-space: nowrap; }
+.source-text small { color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); white-space: nowrap; }
 /* 正在读：卡上横着扫过一道光（只动 transform），图标轻轻呼吸。 */
 .import-source.is-reading::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 26%, transparent) 50%, transparent 70%);

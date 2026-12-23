@@ -21,9 +21,10 @@ import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
 import { usePagedRecords } from '../composables/usePagedRecords';
-import { formatDate, formatDistance, formatDuration, formatTime, isFiniteNumber } from '../lib/format';
+import { formatDate, formatDistance, formatDuration, formatMetric, formatTime, isFiniteNumber } from '../lib/format';
 import { distanceIsCredible } from '../lib/workoutTiming';
-import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutIcon, workoutTitle } from '../lib/workouts';
+import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutIcon, workoutTitle, workoutTypeKey } from '../lib/workouts';
+import { sportArt } from '../lib/sportArt';
 import type { Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
 import OfficialOnlyNote from '../components/OfficialOnlyNote.vue';
@@ -34,7 +35,8 @@ import AlbumTray from '../components/album/AlbumTray.vue';
 import AlbumGrid from '../components/album/AlbumGrid.vue';
 import AlbumMonthHead from '../components/album/AlbumMonthHead.vue';
 import RouteGlyph from '../components/album/RouteGlyph.vue';
-import GlyphTile from '../components/GlyphTile.vue';
+import ArtTile from '../components/art/ArtTile.vue';
+import ObjectArt from '../components/art/ObjectArt.vue';
 import JournalBody from '../components/journal/JournalBody.vue';
 import { useRecordAlbum } from '../composables/useRecordAlbum';
 import { useAlbumNav } from '../composables/useAlbumNav';
@@ -335,21 +337,26 @@ const tiles = computed<AlbumTile[]>(() => (shownZoom.value !== 'month' ? [] : di
 /* 托盘：进了选择模式，把手换成「结束选择」。 */
 const trayMode = computed(() => (selecting.value ? { label: tools.value.done, icon: 'circle-check' as const } : null));
 
-/* 一行三栏：距离 · 时长 · 均心率，大数在上、标签在下，每一行同一栏上下对齐，一眼能和同一天的其他几条比。
-   没有的那一栏写「—」（不挪位）；没有距离但有消耗时，第一栏换成消耗。导入的记录在标题下写来源（GPX / Strava……）。 */
+/* 一行三栏：距离、时长、均心率，每一行同一栏上下对齐，一眼能和同一天的其他几条比。单位跟着数走，看得出是什么，
+   不再每行写一遍栏名（栏名留在悬停提示里）。没有的那一栏写「—」；没有距离但有消耗时，第一栏换成消耗。 */
 const rowStats = (workout: Workout) => {
   const meters = workout.distance_meters;
   const minutes = workoutDurationMinutes(workout);
   const first = distanceIsCredible(meters, minutes)
     ? { label: t.value.colDistance, value: formatDistance(meters!) }
-    : isFiniteNumber(workout.calories) ? { label: 'kcal', value: String(Math.round(workout.calories)) } : { label: t.value.colDistance, value: '—' };
+    : isFiniteNumber(workout.calories) ? { label: 'kcal', value: `${formatMetric(workout.calories, 0)} kcal` } : { label: t.value.colDistance, value: '—' };
   return [
     { key: 'first', ...first },
     { key: 'duration', label: t.value.colDuration, value: minutes ? formatDuration(minutes) : '—' },
-    { key: 'hr', label: t.value.colHr, value: isFiniteNumber(workout.avg_hr) ? String(Math.round(workout.avg_hr)) : '—' },
+    { key: 'hr', label: t.value.colHr, value: isFiniteNumber(workout.avg_hr) ? `${Math.round(workout.avg_hr)} bpm` : '—' },
   ];
 };
 const sourceOf = (workout: Workout) => { const source = importSources.value[workout.workout_id]; return source ? importText.value.short[source] : undefined; };
+const detailOf = (workout: Workout) => {
+  const when = `${formatDate(workout.start_time, 'auto')} ${formatTime(workout.start_time)}`;
+  const source = sourceOf(workout);
+  return source ? `${when} · ${source}` : when;
+};
 
 // 第一帧用的是先前读好的首页：重读等形变放完再做（lib/motion/budget.ts）。
 onMounted(() => { void loadImportSources(); afterMotion(() => { void loadHiddenCount(); }); if (preloaded) afterMotion(() => { void loadList(); }); else void loadList(); });
@@ -364,29 +371,29 @@ useSectionTour('workouts');
     <OfficialOnlyNote topic="workouts" />
     <FoldTransition>
       <div v-if="viewItems.length > 1" class="list-bar">
-        <SegmentTrack v-model="view" :items="viewItems" :aria-label="t.title" no-wrap />
+        <SegmentTrack v-model="view" :items="viewItems" :aria-label="t.title" />
       </div>
     </FoldTransition>
     <FoldTransition><p v-if="hiddenView" class="footnote hidden-hint">{{ tools.localHint }}</p></FoldTransition>
 
     <Transition :name="firstPaint ? 'skeleton-out' : 'list-swap'" :mode="firstPaint ? undefined : 'out-in'" @before-leave="onSwapLeave" @after-leave="firstPaint = false">
-    <div v-if="initialLoading" class="surface-card list-skeleton" aria-live="polite">
-      <SkeletonBlock v-for="row in 9" :key="row" height="64px" />
+    <div v-if="initialLoading" class="surface-card" aria-live="polite">
+      <SkeletonBlock v-for="index in 9" :key="index" row />
     </div>
-    <EmptyState v-else-if="error" tone="error" icon="warning" :title="t.loadFailedTitle" :message="error">
+    <EmptyState v-else-if="error" tone="error" :title="t.loadFailedTitle" :message="error">
       <button class="button button-secondary" type="button" @click="loadList">{{ t.retry }}</button>
     </EmptyState>
-    <EmptyState v-else-if="!displayableList.length" :key="`empty-${shownHidden}`" icon="steps" :title="t.emptyTitle" :message="t.emptyMessage" />
+    <EmptyState v-else-if="!displayableList.length" :key="`empty-${shownHidden}`" :title="t.emptyTitle" :message="t.emptyMessage" />
     <div v-else ref="stage" :key="`list-${shownHidden}`" class="album-stage">
     <JournalBody v-if="shownZoom === 'year'" data-album-body @day="openDay" />
     <AlbumGrid v-else-if="shownZoom === 'month'" data-album-body kind="workouts" view="month" :tiles="tiles">
       <template #head="{ month }"><AlbumMonthHead kind="workouts" :month="month" :periods="periods" /></template>
-      <!-- 每格中间只有一张图：有 GPS 画轨迹，没有就画一枚放大、淡一点的运动类型图形（不再左上角图标 + 轨迹两样叠着）。
+      <!-- 每格中间只有一张图：有 GPS 画轨迹，没有就放这项运动的实物图。
            类型靠颜色分（图和底部小胶囊同色），全名在悬停提示和读屏标签里。 -->
       <template #tile="{ tile }">
         <b class="tile-reading">{{ tile.reading }}</b>
         <RouteGlyph v-if="routeOf(tile.id)" class="tile-route" :style="{ color: tile.color }" :shape="routeOf(tile.id)!" />
-        <span v-else class="tile-route tile-kind"><GlyphTile :name="workoutIcon(workoutById.get(tile.id)!)" :size="40" plain /></span>
+        <span v-else class="tile-route tile-kind"><ObjectArt :name="sportArt(workoutTypeKey(workoutById.get(tile.id)!))" :size="56" flat /></span>
         <span class="tile-note" :style="{ '--tone': tile.color }">{{ tileNote(workoutById.get(tile.id)!) }}</span>
       </template>
     </AlbumGrid>
@@ -399,20 +406,18 @@ useSectionTour('workouts');
         class="workout-record"
         :to="shownHidden || selecting ? undefined : { name: 'WorkoutDetail', params: { workoutId: workout.workout_id } }"
         category="activity"
-        :design-icon="workoutIcon(workout)"
-        :kicker="formatDate(workout.start_time, 'auto')"
-        :time="formatTime(workout.start_time)"
         :title="workoutTitle(workout)"
-        :fact="sourceOf(workout)"
+        :detail="detailOf(workout)"
       >
+        <template #mark><ArtTile :name="sportArt(workoutTypeKey(workout))" /></template>
         <template #aside>
           <span class="row-stats">
-            <span class="row-stats-grid">
-              <span v-for="stat in rowStats(workout)" :key="stat.key" class="row-stat"><b>{{ stat.value }}</b><small>{{ stat.label }}</small></span>
-              <RouteGlyph v-if="routeOf(workout.workout_id)" class="row-route" :style="{ color: toneOf(workout) }" :shape="routeOf(workout.workout_id)!" />
-              <span v-else class="row-route" />
-            </span>
+            <span v-for="stat in rowStats(workout)" :key="stat.key" :class="['row-stat', { 'is-missing': stat.value === '—' }]" :title="stat.label">{{ stat.value }}</span>
           </span>
+        </template>
+        <template #figure>
+          <RouteGlyph v-if="routeOf(workout.workout_id)" class="row-route" :style="{ color: toneOf(workout) }" :shape="routeOf(workout.workout_id)!" />
+          <span v-else class="row-route" />
         </template>
       </RecordRow>
       </div>
@@ -444,7 +449,6 @@ useSectionTour('workouts');
 
 <style scoped>
 .list-page { position: relative; width: 100%; }
-.list-skeleton { display: grid; gap: 10px; }
 /* 上面一行只在有已隐藏记录时出：「运动 / 已隐藏」分段胶囊（切过去滑块滑过去，列表交叉淡入）。选择、导入在左下托盘里。 */
 .list-bar { display: flex; align-items: center; margin-block: 14px 12px; }
 .hidden-hint { margin: 0 0 12px; }
@@ -462,22 +466,17 @@ useSectionTour('workouts');
   transform: rotate(45deg) scale(0); transition: transform 240ms cubic-bezier(.2, 1.6, .4, 1); }
 .selectable-record input:checked { border-color: var(--accent); background: var(--accent); }
 .selectable-record input:checked::before { transform: rotate(45deg) scale(1); }
-.record-list::before { transition: opacity 180ms ease; }
-.record-list.selecting::before { opacity: 0; }
 .record-list.selecting { user-select: none; -webkit-user-select: none; }
 .record-list.selecting .selectable-record { cursor: pointer; }
 .record-list.selecting .selectable-record:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .selectable-record { position: relative; }
-/* 几百行一次排版会卡住进页（和睡眠列表一样）：屏幕外的行先不排、不画，滚到才排。多留 8px 不裁掉悬停右移和聚焦框；
-   勾选时关掉，连选的那道桥（::before 伸出上沿）要整段画出来。 */
-.record-list:not(.selecting) .selectable-record { content-visibility: auto; contain-intrinsic-size: auto 76px; overflow-clip-margin: 8px; }
+/* 几百行一次排版会卡住进页（和睡眠列表一样）：屏幕外的行先不排、不画，滚到才排。 */
+.record-list:not(.selecting) .selectable-record { content-visibility: auto; contain-intrinsic-size: auto 72px; }
 .record-list.selecting .selectable-record.selected { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 /* 刚选上的那一行描一圈品牌色的光，随即褪掉（连成一块后中间不留边线）。 */
 .record-list.selecting .selectable-record.selected::after { position: absolute; inset: 0; content: ''; border-radius: inherit; animation: sel-glow 480ms ease-out forwards; pointer-events: none; }
 .record-list.selecting .selectable-record.selected + .selectable-record.selected { border-top-left-radius: 0; border-top-right-radius: 0; }
 .record-list.selecting .selectable-record.selected:has(+ .selectable-record.selected) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-/* 行间 6px 的缝：上一行也选中时往上补一截同色，看起来是一整块。 */
-.record-list.selecting .selectable-record.selected + .selectable-record.selected::before { position: absolute; top: -6px; left: 0; right: 0; height: 6px; content: ''; background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
 .record-list.selecting .selectable-record { transition: background 200ms ease, border-radius 220ms var(--ease-out); }
 @keyframes sel-glow { from { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); } to { box-shadow: inset 0 0 0 2px transparent; } }
 .record-list.is-switching { opacity: .45; transition: opacity 160ms ease; }
@@ -488,32 +487,27 @@ useSectionTour('workouts');
 .list-tools { margin-top: 12px; }
 /* 换档时的幽灵板（lib/album/albumMotion.ts）绝对定位在这一层里。 */
 .album-stage { position: relative; }
-/* 日档一行：左边标题（类型名），右边三栏读数 + 轨迹。栏宽固定比例，各行同一栏对齐；窄了收掉轨迹、再窄收掉标签。 */
-.workout-record { --record-main: minmax(96px, 0.7fr); --record-aside: minmax(0, 2.3fr); }
-/* 标题下没有来源那行小字时，标题和右边三栏一起垂直居中（不顶在上沿）。 */
-.workout-record :deep(.record-card) { align-items: center; }
-.workout-record :deep(.record-card:not(:has(.record-facts)) > strong) { grid-row: 1 / span 2; }
-.row-stats { display: block; width: 100%; min-width: 0; container-type: inline-size; }
-.row-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 96px; align-items: center; gap: 12px; }
-.row-stat { display: grid; gap: 1px; min-width: 0; }
-.row-stat b { overflow: hidden; color: var(--ink); font-size: var(--fs-lg, 1.15rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.row-stat small { overflow: hidden; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.row-route { width: 96px; height: 48px; }
-@container (max-width: 420px) {
-  .row-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .row-route { display: none; }
-}
-@container (max-width: 240px) {
-  .row-stat small { display: none; }
-  .row-stat b { font-size: var(--fs-sm); }
+/* 日档一行：三栏等宽，各行同一栏对齐；第一栏（多半是距离）是主读数，加粗。手机宽度下三个数接着排，放不下就折行，不截字。 */
+.row-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: baseline; gap: 12px; }
+.row-stat { min-width: 0; color: var(--ink); font-size: var(--fs-md); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.row-stat:first-child { font-size: var(--fs-lg); font-weight: 700; }
+.row-stat.is-missing { color: var(--subtle); font-weight: 400; }
+.row-route { display: block; width: 88px; height: 48px; }
+@media (max-width: 640px) {
+  .row-stats { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .row-stat { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+  .row-stat:first-child { color: var(--ink); font-size: var(--fs-md); }
+  .row-stat.is-missing { display: none; }
+  .row-route { width: 48px; height: 44px; }
+  .row-route:empty { display: none; }
 }
 /* 月档小格：主读数在左上（和睡眠小格一样），中间轨迹按类型着色，底部一枚同色小胶囊放第二读数。 */
 .tile-route { width: 100%; height: 100%; min-height: 0; padding: 6px 4px 4px; box-sizing: border-box; }
-.tile-kind { display: grid; place-items: center; opacity: .55; }
+.tile-kind { display: grid; place-items: center; }
 .tile-reading { overflow: hidden; color: var(--ink); font-size: clamp(var(--fs-xs), 11cqi, var(--fs-lg, 1.15rem)); font-weight: 700; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .tile-note { justify-self: start; max-width: 100%; overflow: hidden; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
-  .selectable-record input, .selectable-record input::before, .record-list::before { transition: none; }
+  .selectable-record input, .selectable-record input::before { transition: none; }
   .record-list.selecting .selectable-record.selected::after { animation: none; }
   .list-swap-enter-active, .list-swap-leave-active { transition: none; }
 }
@@ -524,9 +518,5 @@ useSectionTour('workouts');
   margin: 12px 0 0;
   color: var(--muted);
   font-size: var(--fs-sm);
-}
-@media (max-width: 420px) {
-  .record-list::before { display: none; }
-  .record-list { padding-inline: 10px; }
 }
 </style>

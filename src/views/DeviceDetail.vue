@@ -188,7 +188,7 @@ onMounted(() => {
 
     <EmptyState
       v-else-if="!model"
-      icon="link"
+      art="state-watch"
       :title="t.notFoundTitle"
       :message="error || t.notFoundMessage"
     >

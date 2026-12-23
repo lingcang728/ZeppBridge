@@ -391,7 +391,7 @@ const heroSub = computed(() => (current.value && current.value.canonical_name !=
 .hero-blank { width: 84px; height: 104px; border: 1.5px dashed var(--mat-line); border-radius: 24px; }
 .hero-name { margin: 6px 0 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 600; }
 .hero-sub { min-height: 1.5em; margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }
-.hero-count { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-xs); font-family: var(--font-mono); }
+.hero-count { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-xs); font-family: var(--font-num); }
 
 .picker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .hero-prompt { color: var(--subtle); font-weight: 500; }

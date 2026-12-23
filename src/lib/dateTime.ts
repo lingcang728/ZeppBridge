@@ -199,6 +199,8 @@ export function displayDateTimeFormatter(options: Intl.DateTimeFormatOptions = {
   }
   /* 语言永远是界面语言：月名、星期、上午下午都跟它走，日期顺序只决定数字怎么排。 */
   let region: string = intlLocale();
+  /* 葡萄牙的 CLDR「短」星期是整个词（quinta、sábado），一周七格放不下；巴西那份才是三个字母的缩写，日期顺序两边一样。 */
+  if (region === 'pt-PT' && adjusted.weekday === 'short') region = 'pt-BR';
   /* 「跟随系统地区」且系统区域的数字日期顺序和界面语言不同（英文界面 + 葡萄牙区域）：按系统区域的顺序排，
      字（月名、星期）仍跟界面语言——先试「界面语言 + 区域国家」（en-PT），CLDR 有这一组就用它；
      没有的话只给纯数字的格式换顺序，带字的格式照界面语言原样。 */

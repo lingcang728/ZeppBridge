@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
 }
 .tour-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .tour-title { margin: 0; color: var(--accent); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; }
-.tour-progress { margin-left: auto; color: var(--subtle); font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.tour-progress { margin-left: auto; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); }
 .tour-text { margin: 0 0 14px; font-size: var(--fs-md); line-height: 1.55; }
 .tour-try { display: flex; align-items: center; gap: 8px; margin: -6px 0 12px; color: var(--accent); font-size: var(--fs-xs); font-weight: 650; }
 .tour-try i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }

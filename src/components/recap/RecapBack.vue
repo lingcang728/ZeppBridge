@@ -11,5 +11,5 @@ const draw = (ctx: CanvasRenderingContext2D, width: number, height: number) => d
 <template><span class="recap-back" :style="{ background: look.bg }"><PixelCanvas :key="look.art + look.bg" :draw="draw" /></span></template>
 
 <style scoped>
-.recap-back { display: block; width: 100%; height: 100%; }
+.recap-back { position: relative; display: block; width: 100%; height: 100%; }
 </style>
