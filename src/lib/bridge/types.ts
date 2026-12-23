@@ -57,6 +57,14 @@ import type {
 
 export type UnlistenFn = () => void;
 
+/** 全部运动打包成 zip 的结果（后端 core::export_fit::archive 的 FitArchive），三个数加起来是运动总数。 */
+export interface FitArchiveResult {
+  exported: number;
+  /** 本机没有逐秒明细，写不出 FIT。 */
+  without_detail: number;
+  failed: number;
+}
+
 /* ---------- Beta1 分析任务（A7 P1–P3） ----------
  *
  * 新 `ai_task*` 类型两侧一律 snake_case（A7 命名裁决）：与 `ExportResult`/
@@ -602,6 +610,8 @@ export interface BridgeBackend {
   copyWorkoutGpx(workoutId: string): Promise<void>;
   /** FIT 一次运动一个文件，所以收的是目录而不是文件路径。 */
   saveFitExport(selection: ExportSelection, directory: string): Promise<ExportResult>;
+  /** 全部运动打包成一个 zip，一次运动一个 .fit；`path` 是保存对话框给的 .zip 文件。 */
+  saveFitArchive(path: string): Promise<FitArchiveResult>;
   /** 按时段导出 CSV（设置页「导出表格」），`path` 是保存对话框给的 .csv 文件。 */
   saveCsvExport(selection: ExportSelection, path: string): Promise<ExportResult>;
   /** 导出单次运动的每公里分段与计圈/逐趟 CSV（UTF-8 BOM，Excel 直接打开）。 */

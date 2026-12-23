@@ -1,3 +1,9 @@
 # 尚未覆盖的键（i18n:check --write-pending 生成；W4 翻译一行删一行）。
 # 格式：moduleId.键路径。
 views/WorkoutDetail.routeNotFetched
+views/settings/sections/archive.fitDone
+views/settings/sections/archive.fitFailed
+views/settings/sections/archive.fitNone
+views/settings/sections/archive.fitSub
+views/settings/sections/archive.fitTitle
+views/settings/sections/archive.fitWithoutDetail

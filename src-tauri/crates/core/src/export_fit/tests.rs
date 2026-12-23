@@ -228,6 +228,81 @@ fn raw_power_survives_storage_and_single_workout_fit_export() {
     assert_eq!(powers, vec![Some(200), Some(250), Some(0), Some(300)]);
 }
 
+/// 打包全部运动：跨度不受一年上限，隐藏的不带，没有明细的只计数；一条都没有时不留文件。
+#[test]
+fn archive_packs_every_visible_workout_and_counts_the_rest() {
+    use crate::models::types::Workout;
+    use crate::storage::Database;
+    let db = Database::in_memory().unwrap();
+    let dir = std::env::temp_dir().join(format!("zb-fit-archive-{}", crate::unique_suffix()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("all.zip");
+    let add = |id: i64, with_detail: bool| {
+        let start = DateTime::from_timestamp(id, 0).unwrap();
+        db.insert_workout(&Workout {
+            workout_id: id.to_string(),
+            workout_type: "run".into(),
+            normalized_type: "run".into(),
+            effective_type: "run".into(),
+            start_time: start,
+            end_time: start + chrono::Duration::seconds(3),
+            ..Default::default()
+        })
+        .unwrap();
+        if with_detail {
+            db.persist_fetched_record(&crate::models::RawRecord {
+                stream: "workout_detail".into(),
+                source_key: format!("workout_detail:{id}:run.gps"),
+                source_scope: crate::models::SourceScope::Device,
+                device_id: None,
+                start_utc: start,
+                end_utc: None,
+                payload: json!({
+                    "trackid": id, "time": "0;1;1;1;", "heart_rate": "0,120;1,1;1,1;1,1;"
+                }),
+                capability: crate::models::CapabilityStatus::Verified,
+            })
+            .unwrap();
+        }
+    };
+
+    add(1_650_000_000, false);
+    let none = write_fit_archive(&db, &path, |_, _| {}).unwrap();
+    assert_eq!((none.exported, none.without_detail), (0, 1));
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+
+    // 相隔三年多的两条，加一条隐藏的。
+    add(1_600_000_000, true);
+    add(1_700_000_000, true);
+    add(1_700_100_000, true);
+    db.edit_workouts(&["1700100000".into()], None, Some(true))
+        .unwrap();
+    let mut seen = Vec::new();
+    let archive = write_fit_archive(&db, &path, |done, total| seen.push((done, total))).unwrap();
+    assert_eq!(
+        archive,
+        FitArchive {
+            exported: 2,
+            without_detail: 1,
+            failed: 0
+        }
+    );
+    assert_eq!(seen, vec![(1, 3), (2, 3), (3, 3)]);
+    // 只剩成品，没有临时文件。
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+    assert_eq!(zip.len(), 2);
+    for index in 0..zip.len() {
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut zip.by_index(index).unwrap(), &mut bytes).unwrap();
+        let fit = decode(&bytes);
+        assert_eq!(messages_of(&fit, typedef::MesgNum::RECORD).len(), 4);
+    }
+    drop(zip);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// 没有 splits 的运动也必须有 lap，且 `num_laps >= 1`。
 ///
 /// 室内运动（跑步机、划船机、瑜伽、自由训练）和距离不足 1 km 的户外运动，

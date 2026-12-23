@@ -677,6 +677,9 @@ export const tauriBackend: BridgeBackend = {
     return call<ExportResult>('save_fit_export', { selection, directory });
   },
 
+  saveFitArchive(path: string) {
+    return call<import('./types').FitArchiveResult>('save_fit_archive', { path });
+  },
   saveCsvExport(selection: ExportSelection, path: string) {
     return call<ExportResult>('save_csv_export', { selection, path });
   },

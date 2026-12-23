@@ -101,6 +101,50 @@ pub async fn save_fit_export(
     })
 }
 
+/// 打包全部运动时的进度事件，载荷是 `{ done, total }`。
+const FIT_ARCHIVE_EVENT: &str = "fit-archive://progress";
+
+/// 设置页「导出全部运动」：本机全部可见运动写成一个 zip，一次运动一个 `.fit`，不限时间跨度。
+///
+/// 没有明细的运动写不出 FIT，数目如实带回去；一条都写不出来时不产出文件。
+#[tauri::command]
+pub async fn save_fit_archive(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    path: String,
+) -> std::result::Result<export_fit::FitArchive, AppError> {
+    use tauri::Emitter as _;
+    use zeppbridge_core::models::error::ZeppBridgeError;
+    let path = validate_save_path(&path, "zip")?;
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        let mut shown = usize::MAX;
+        let result = export_fit::write_fit_archive(db, &path, |done, total| {
+            // 只在整数百分比变了时发，几千条运动也只有一百来次。
+            let percent = done * 100 / total.max(1);
+            if percent != shown {
+                shown = percent;
+                let _ = app.emit(
+                    FIT_ARCHIVE_EVENT,
+                    serde_json::json!({ "done": done, "total": total }),
+                );
+            }
+        });
+        // 写盘失败和读库失败要给不同的说法，写盘的原样带出去再转。
+        match result {
+            Err(ZeppBridgeError::IoError(error)) => Ok(Err(error)),
+            other => other.map(Ok),
+        }
+    })
+    .await?
+    .map_err(|error| {
+        AppError::new(
+            "err.export.write_failed",
+            format!("写入 FIT 压缩包失败: {error}"),
+        )
+        .with_params(serde_json::json!({ "format": "FIT" }))
+    })
+}
+
 /// 设置页「导出表格」：选一段日期和几类数据，写成一个 CSV（和 CLI `export --format csv`
 /// 是同一个转换器，长表、带 BOM，Excel 直接打开不乱码）。
 ///
@@ -200,8 +244,16 @@ pub async fn save_workout_splits_csv(
     })
 }
 
-/// CSV 的保存位置：保存对话框给的绝对路径，扩展名必须是 `.csv`，不能是已有目录。
+/// CSV 的保存位置，规则见 [`validate_save_path`]。
 pub(super) fn validate_csv_path(value: &str) -> std::result::Result<PathBuf, AppError> {
+    validate_save_path(value, "csv")
+}
+
+/// 单个文件的保存位置：保存对话框给的绝对路径，扩展名必须是 `extension`，不能是已有目录。
+pub(super) fn validate_save_path(
+    value: &str,
+    extension: &str,
+) -> std::result::Result<PathBuf, AppError> {
     let trimmed = value.trim();
     let path = PathBuf::from(trimmed);
     if trimmed.is_empty() || !path.is_absolute() {
@@ -213,12 +265,13 @@ pub(super) fn validate_csv_path(value: &str) -> std::result::Result<PathBuf, App
     if path.is_dir()
         || !path
             .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("csv"))
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
     {
-        return Err(
-            AppError::new("err.export.write_failed", "CSV 要保存成 .csv 文件")
-                .with_params(serde_json::json!({ "format": "CSV" })),
-        );
+        return Err(AppError::new(
+            "err.export.write_failed",
+            format!("要保存成 .{extension} 文件"),
+        )
+        .with_params(serde_json::json!({ "format": extension.to_ascii_uppercase() })));
     }
     Ok(path)
 }

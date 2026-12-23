@@ -313,6 +313,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,
+    save_fit_archive: () => ({ exported: data.workouts.length, without_detail: 0, failed: 0 }),
     save_csv_export: () => ({ path: 'ZeppBridge.csv', record_count: 2480, bytes: 196000, generated_at: new Date().toISOString() }),
     save_workout_splits_csv: (a: Record<string, unknown>) => {
       const w = data.workouts.find(item => item.workout_id === a.workoutId);

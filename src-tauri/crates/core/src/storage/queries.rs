@@ -234,6 +234,15 @@ impl Database {
         self.workouts_page_in(limit, offset, false)
     }
 
+    /// 本机看得见的全部运动编号，早的在前。
+    pub fn visible_workout_ids(&self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT workout_id FROM workouts_visible ORDER BY start_time, workout_id")?;
+        let ids = stmt.query_map([], |row| row.get(0))?;
+        Ok(ids.collect::<std::result::Result<_, _>>()?)
+    }
+
     pub(super) fn workouts_page_in(
         &self,
         limit: usize,
