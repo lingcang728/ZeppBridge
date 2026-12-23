@@ -126,9 +126,9 @@ const confirm = () => {
 .handle { position: absolute; top: -6px; bottom: -6px; left: var(--a); z-index: 1; display: grid; place-items: center; width: 28px; margin-left: -14px; outline: none; cursor: ew-resize; }
 .handle.is-end { left: var(--b); }
 .handle::before { position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px; content: ''; border-radius: 2px; background: var(--accent); translate: -1px 0; }
-.handle i { position: relative; width: 12px; height: 38px; border-radius: 999px; background: var(--mat-card-solid, var(--bg)); box-shadow: 0 0 0 2px var(--accent), 0 4px 12px rgba(0, 0, 0, .22);
+.handle i { position: relative; width: 12px; height: 38px; border-radius: 999px; background: var(--mat-card-solid, var(--bg)); box-shadow: 0 0 0 2px var(--accent), 0 4px 12px rgb(var(--drop) / calc(.22 * var(--drop-k)));
   transition: scale .28s var(--ease-spring), box-shadow .2s ease; }
-.handle.is-active i { scale: 1.15; box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgba(0, 0, 0, .3); }
+.handle.is-active i { scale: 1.15; box-shadow: 0 0 0 2px var(--accent), 0 8px 20px rgb(var(--drop) / calc(.3 * var(--drop-k))); }
 .handle:focus-visible i { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--focus); }
 /* 拖着的时候把手头上浮出当前时刻，松手收回。 */
 .bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);

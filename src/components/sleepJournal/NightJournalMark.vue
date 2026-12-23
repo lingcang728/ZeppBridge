@@ -57,9 +57,9 @@ const toggle = (code: BedtimeCode) => {
 
 <style scoped>
 .journal-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 3px; min-width: 30px; height: 32px; padding: 2px 9px 2px 5px; border: 0; border-radius: 999px;
-  background: var(--mat-card-solid); box-shadow: inset 0 0 0 1px var(--mat-line), 0 2px 6px -2px rgb(0 0 0 / .18);
+  background: var(--mat-card-solid); box-shadow: inset 0 0 0 1px var(--mat-line), 0 2px 6px -2px rgb(var(--drop) / calc(.18 * var(--drop-k)));
   color: var(--subtle); font: inherit; cursor: pointer; transition: box-shadow var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease, transform var(--dur-fast, 140ms) ease; }
-.journal-mark:hover { box-shadow: inset 0 0 0 1px var(--line-strong), 0 4px 10px -3px rgb(0 0 0 / .22); transform: translateY(-1px); }
+.journal-mark:hover { box-shadow: inset 0 0 0 1px var(--line-strong), 0 4px 10px -3px rgb(var(--drop) / calc(.22 * var(--drop-k))); transform: translateY(-1px); }
 .journal-mark:focus-visible, .journal-mark.blank:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .journal-mark.blank { width: 26px; min-width: 0; height: 26px; padding: 0; box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--subtle) 70%, transparent); outline-offset: -1.5px; }
 .journal-mark.blank:hover { color: var(--ink); outline-color: var(--ink); box-shadow: none; }

@@ -182,7 +182,7 @@ const trackDown = (event: PointerEvent) => {
 }
 .bubble {
   position: absolute; top: -16px; right: 22px; padding: 0 12px; border-radius: 10px; pointer-events: none;
-  background: var(--surface-raised); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong), 0 6px 18px rgb(0 0 0 / .22);
+  background: var(--surface-raised); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong), 0 6px 18px rgb(var(--drop) / calc(.22 * var(--drop-k)));
   font: 600 var(--fs-sm) / 32px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) { .thumb, .year, .thumb::before { transition: none; } }

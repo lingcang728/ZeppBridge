@@ -412,7 +412,7 @@ const tooltip = computed(() => {
 <style scoped>
 .stage-block { position: relative; min-width: 0; }
 .stage-bar-wrap { position: relative; margin-top: 14px; }
-.stage-tooltip { position: absolute; bottom: calc(100% + 8px); z-index: 5; transform: translateX(-50%); max-width: 90%; padding: 8px 12px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong); color: var(--ink); font-size: var(--fs-sm); box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; }
+.stage-tooltip { position: absolute; bottom: calc(100% + 8px); z-index: 5; transform: translateX(-50%); max-width: 90%; padding: 8px 12px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong); color: var(--ink); font-size: var(--fs-sm); box-shadow: 0 4px 12px rgb(var(--drop) / calc(.2 * var(--drop-k))); pointer-events: none; }
 
 /* 顶上的时长汇总，兼当图例：圆点 + 名字 + 时长 + 占比，一行排开，窄了自动折行。 */
 .stage-summary { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 10px; }
@@ -435,7 +435,7 @@ const tooltip = computed(() => {
    只动 transform / opacity。 */
 .timeline-tracks.has-current .timeline-slice:not(.is-current) { opacity: .55; }
 .timeline-slice.is-current { z-index: 1; transform: translateY(-2px) scale(1.02, 1.1); }
-.slice-label { position: absolute; z-index: 3; display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong); box-shadow: 0 4px 12px rgba(0,0,0,.2); color: var(--ink); white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); animation: label-in .2s ease-out both;
+.slice-label { position: absolute; z-index: 3; display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong); box-shadow: 0 4px 12px rgb(var(--drop) / calc(.2 * var(--drop-k))); color: var(--ink); white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); animation: label-in .2s ease-out both;
   transition: left .2s cubic-bezier(.2, .8, .2, 1), top .2s cubic-bezier(.2, .8, .2, 1); }
 .slice-label.below { transform: translate(-50%, 8px); }
 .slice-label-head { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }

@@ -63,7 +63,7 @@ const rowB = computed(() => [...items.value].reverse());
   width: 72px;
   height: 72px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .28));
+  filter: drop-shadow(0 8px 12px rgb(var(--drop) / calc(.28 * var(--drop-k))));
 }
 @keyframes slide {
   from { transform: translateX(0); }

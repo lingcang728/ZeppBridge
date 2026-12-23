@@ -66,12 +66,12 @@
 }
 
 /* 侧栏里的缩略卡：投影深一点，像一摞斜放的牌。只露上半截的整块底部淡出（含外框和投影，mask 是静态的，飞行只动 transform）。 */
-.mode-strip::after { box-shadow: var(--mat-shadow), 0 24px 46px -24px rgba(0, 0, 0, .6); }
+.mode-strip::after { box-shadow: var(--mat-shadow), 0 24px 46px -24px rgb(var(--drop) / calc(.6 * var(--drop-k))); }
 .mode-strip.cropped {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
 }
-.mode-pip::after { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .65); }
+.mode-pip::after { box-shadow: 0 16px 34px -14px rgb(var(--drop) / calc(.65 * var(--drop-k))); }
 .mode-hidden, .mode-behind { pointer-events: none; }
 
 /* 顶上正中的「•••」：点开菜单，按住拖动。悬停 / 聚焦 / 菜单开着时才显眼；只改透明度（不换底色，不触发重画）。 */

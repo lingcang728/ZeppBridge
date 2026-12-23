@@ -33,8 +33,9 @@ const longestWord = (title: string) => Math.max(1, ...title.split(/\s+/).map((wo
 .scard { --w: var(--card-w, 130px); position: relative; display: grid; grid-template-rows: auto auto auto 1fr auto; align-content: start; gap: calc(var(--w) * .035);
   width: var(--w); height: calc(var(--w) * 1.26); padding: calc(var(--w) * .1) calc(var(--w) * .1) calc(var(--w) * .09); border-radius: calc(var(--w) * .11);
   background: radial-gradient(130% 70% at 50% 0%, color-mix(in srgb, var(--tint) 15%, transparent), transparent 70%), var(--mat-raised);
-  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 14%, transparent), 0 22px 36px -22px rgba(0, 0, 0, .75);
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 14%, transparent), 0 22px 36px -22px rgb(var(--drop) / calc(.75 * var(--drop-k)));
   color: var(--ink); text-align: left; transition: box-shadow var(--dur-base) ease; }
+html[data-theme="light"] .scard { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 16%, transparent), 0 14px 22px -14px color-mix(in srgb, var(--tint) 34%, transparent); }
 .scard-icon { margin-bottom: calc(var(--w) * .03); }
 .scard-title { display: block; max-height: 2.5em; overflow: hidden; font-size: min(max(12px, calc(var(--w) * .118)), calc(var(--w) * .8 / var(--wfit, 6))); font-weight: 700; line-height: 1.2;
   letter-spacing: -.01em; overflow-wrap: normal; word-break: normal; hyphens: manual; }

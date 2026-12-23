@@ -19,7 +19,7 @@ defineExpose({ el });
 
 <style scoped>
 .mini-chip { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 7px; border: 0; border-radius: 999px;
-  background: var(--mat-raised); box-shadow: var(--mat-raised-rim, inset 0 0 0 1px var(--mat-line)), 0 8px 18px -12px rgb(0 0 0 / .6);
+  background: var(--mat-raised); box-shadow: var(--mat-raised-rim, inset 0 0 0 1px var(--mat-line)), 0 8px 18px -12px rgb(var(--drop) / calc(.6 * var(--drop-k)));
   color: var(--ink); font: 650 var(--fs-xs) var(--font-sans); white-space: nowrap; cursor: pointer; transition: scale 200ms cubic-bezier(.3, 1.3, .5, 1); }
 .mini-chip.hidden { visibility: hidden; pointer-events: none; }
 .mini-chip:hover { scale: 1.04; }

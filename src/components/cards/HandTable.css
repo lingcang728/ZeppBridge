@@ -8,7 +8,7 @@
 .hslot:has(.is-dragging) { z-index: 50; }
 .hand-stage :deep(.pcard) { cursor: default; }
 .hand-table.swapping .hand-stage :deep(.pcard) { touch-action: none; cursor: grab; }
-.hand-stage :deep(.pcard.is-dragging) { cursor: grabbing; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .45)); }
+.hand-stage :deep(.pcard.is-dragging) { cursor: grabbing; filter: drop-shadow(0 18px 28px rgb(var(--drop) / calc(.45 * var(--drop-k)))); }
 /* 落点：只亮那一格——要被换下的那张主牌，或右边那叠候补。 */
 .hslot.is-target, .hand-empty.is-target { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 75%, transparent), 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent); }
 .bench { position: relative; display: grid; flex: none; justify-items: center; gap: 8px; align-self: center; padding: 4px; border-radius: 18px; transition: box-shadow 180ms ease; }

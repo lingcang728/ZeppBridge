@@ -185,7 +185,7 @@ watch(() => props.provider.id, async (next, prev) => {
 .spin circle { stroke: var(--accent); stroke-width: 3; }
 .spin { animation: spin 1.1s linear infinite; }
 .disc { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--mat-raised);
-  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 18px 40px -18px rgba(0, 0, 0, .7), 0 0 0 7px color-mix(in srgb, var(--canvas) 70%, transparent); }
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 18px 40px -18px rgb(var(--drop) / calc(.7 * var(--drop-k))), 0 0 0 7px color-mix(in srgb, var(--canvas) 70%, transparent); }
 .disc img { width: 42%; height: 42%; border-radius: 22%; object-fit: contain; }
 /* 滚轮底座是一块毛玻璃（10-08 H19）。玻璃画在垫底的 ::before 上、不画在底座自己身上：祖先带 backdrop-filter 的话，
    滚轮镜片的折射就取样不到背后（lib/glassLens.ts，同 ModalDialog 的 .dialog-glass）。 */

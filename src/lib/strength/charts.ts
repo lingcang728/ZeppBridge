@@ -15,7 +15,7 @@ const tooltipLook = (palette: ChartPalette) => ({
   borderWidth: 1,
   padding: [8, 12],
   textStyle: { color: palette.tooltipText, fontSize: 13 },
-  extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);line-height:1.55;',
+  extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgb(var(--drop) / calc(.18 * var(--drop-k)));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);line-height:1.55;',
 });
 
 export interface CurveText {

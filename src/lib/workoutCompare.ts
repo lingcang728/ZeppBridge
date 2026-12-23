@@ -623,7 +623,7 @@ export const buildOverlayChartOption = (opts: OverlayChartBuildOpts) => {
       borderWidth: 1,
       padding: [8, 12],
       textStyle: { color: palette.tooltipText, fontSize: 12.5 },
-      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
+      extraCssText: 'border-radius:12px;box-shadow:0 10px 28px rgb(var(--drop) / calc(.22 * var(--drop-k)));-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);',
       axisPointer: { type: 'line', lineStyle: { color: palette.axis, width: 1, opacity: 0.5 } },
       formatter: (params: Array<{ dataIndex?: number }>) => {
         if (!Array.isArray(params) || !params.length) return '';

@@ -12,7 +12,7 @@
   transition: color 180ms ease, opacity 220ms ease 180ms, translate 320ms cubic-bezier(.2, .8, .3, 1) 160ms; }
 /* 空闲贴右缘，只露出盒子（46px）。不再改 right：位置全靠 translate（right 24px + 平移，露出的宽度不变）。
    缩进是「慢慢贴过去」：先慢、中段走、最后轻轻停住，不回弹；盖子同时合上。 */
-.collection-box.is-docked { translate: calc(100% - 22px) 0; border-radius: 999px 10px 10px 999px; box-shadow: 0 8px 22px -12px rgba(0, 0, 0, .55);
+.collection-box.is-docked { translate: calc(100% - 22px) 0; border-radius: 999px 10px 10px 999px; box-shadow: 0 8px 22px -12px rgb(var(--drop) / calc(.55 * var(--drop-k)));
   transition: translate 560ms cubic-bezier(.45, 0, .2, 1) 60ms, border-radius 420ms cubic-bezier(.4, .6, .2, 1) 200ms, box-shadow 420ms ease 120ms; }
 .collection-box.is-docked .box-copy { opacity: 0; translate: 8px 0; transition: color 180ms ease, opacity 140ms ease, translate 200ms ease; }
 .collection-box.is-docked .box-lid { rotate: 0deg; translate: 0 0; }
@@ -25,13 +25,13 @@
 .jack { position: relative; display: block; width: 38px; height: 36px; flex: 0 0 auto; }
 .jack-body { position: absolute; left: 2px; right: 2px; bottom: 0; height: 27px; overflow: hidden; border-radius: 4px 4px 7px 7px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 46%, transparent), color-mix(in srgb, var(--accent) 24%, transparent)), var(--mat-raised);
-  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 -3px 0 color-mix(in srgb, #000 16%, transparent), 0 6px 12px -6px rgba(0, 0, 0, .6); }
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 -3px 0 color-mix(in srgb, #000 16%, transparent), 0 6px 12px -6px rgb(var(--drop) / calc(.6 * var(--drop-k))); }
 /* 侧面的小摇把：一眼看出是小丑盒，不是垃圾桶。 */
 .jack::after { content: ''; position: absolute; right: -4px; top: 19px; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 70%, var(--ink));
   box-shadow: 3px -4px 0 -1px color-mix(in srgb, var(--accent) 70%, var(--ink)); }
 .box-lid { position: absolute; z-index: 1; left: 0; right: 0; top: 2px; height: 9px; border-radius: 4px 4px 2px 2px; transform-origin: 2px 100%;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, transparent), color-mix(in srgb, var(--accent) 56%, transparent)), var(--mat-raised);
-  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), 0 2px 4px -2px rgba(0, 0, 0, .55);
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), 0 2px 4px -2px rgb(var(--drop) / calc(.55 * var(--drop-k)));
   transition: translate 220ms cubic-bezier(.3, 1.4, .5, 1), rotate 220ms cubic-bezier(.3, 1.4, .5, 1); }
 /* 盖面上印一枚花色（◆），跟牌角同一种记号。 */
 .box-lid::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 1px; background: var(--accent-ink, #10140a); opacity: .55; transform: rotate(45deg); }
@@ -62,12 +62,12 @@
   transition: translate 300ms cubic-bezier(.3, 1.3, .5, 1); }
 .hand-card.dragging { cursor: grabbing; transition: none; z-index: 999 !important; scale: 1.05; will-change: translate, rotate; filter: var(--motion-blur, none); }
 /* 拖着：投影加深；运动模糊只在动得快时开两档（useHandGestures 写 --motion-blur，停下就清）。 */
-.hand-card.dragging .hand-face { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 30%, transparent), 0 44px 54px -24px rgba(0, 0, 0, .95), 0 10px 18px -10px rgba(0, 0, 0, .6); }
+.hand-card.dragging .hand-face { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 30%, transparent), 0 44px 54px -24px rgb(var(--drop) / calc(.95 * var(--drop-k))), 0 10px 18px -10px rgb(var(--drop) / calc(.6 * var(--drop-k))); }
 /* 悬停：抽高一截、压到同组下一排之上，露出整张。 */
 .hand-card:hover:not(.dragging), .hand-card:focus-within:not(.dragging) { translate: 0 -12px; z-index: 900 !important; }
 .hand-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; padding: 8px 9px 10px; border-radius: 12px;
   background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) 18%, transparent), transparent 70%), var(--mat-raised);
-  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 18%, transparent), -6px 14px 26px -16px rgba(0, 0, 0, .85); }
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 18%, transparent), -6px 14px 26px -16px rgb(var(--drop) / calc(.85 * var(--drop-k))); }
 .hand-corner { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 650; }
 .hand-corner i { width: 6px; height: 6px; border-radius: 1.5px; background: var(--tint); transform: rotate(45deg); }
 /* 上沿（被下一排压住时露出来的那一截）就是星期和日期。 */

@@ -341,7 +341,7 @@ defineExpose({ close });
    圆角和 lib/motion/popoverMorph.ts 的 POPOVER_RADIUS 一致：形变的裁切用同一个半径，落地不跳。 */
 .pop-panel { position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; border: 1px solid var(--mat-glass-line); border-radius: 22px;
   background: var(--mat-glass-strong); -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur);
-  box-shadow: var(--mat-glass-shadow), 0 30px 60px -30px rgba(0, 0, 0, .7); color: var(--ink); will-change: transform, clip-path; overflow: hidden; }
+  box-shadow: var(--mat-glass-shadow), 0 30px 60px -30px rgb(var(--drop) / calc(.7 * var(--drop-k))); color: var(--ink); will-change: transform, clip-path; overflow: hidden; }
 /* 开好以后，内容变高 / 窗口变化引起的重摆滑过去（拖着的时候不滑）。拖开的 translate 不走过渡：弹回是 WAAPI 的弹簧，
    过渡在层叠里排在动画前面，会把弹簧盖掉。 */
 .pop-panel.settled:not(.dragging) { transition: left 340ms cubic-bezier(.2, .8, .2, 1), top 340ms cubic-bezier(.2, .8, .2, 1); }

@@ -50,7 +50,7 @@
   border: 1px solid var(--mat-line);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface) 82%, transparent);
-  box-shadow: 0 22px 48px -18px rgba(0, 0, 0, .55);
+  box-shadow: 0 22px 48px -18px rgb(var(--drop) / calc(.55 * var(--drop-k)));
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   transform-origin: calc(100% - 40px) -8px;

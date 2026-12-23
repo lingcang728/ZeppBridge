@@ -348,7 +348,7 @@ button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .event-line { position: absolute; height: 2px; border-radius: 1px; background: var(--event-tone); opacity: .55; }
 .event-line.ongoing { background: linear-gradient(90deg, var(--event-tone), transparent); }
 .timeline-tip { position: absolute; z-index: 2; max-width: 288px; padding: 8px 12px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--mat-glass-strong);
-  color: var(--ink); font-size: var(--fs-sm); box-shadow: 0 4px 12px rgba(0, 0, 0, .2); transform: translateY(calc(-100% - 8px)); pointer-events: none; }
+  color: var(--ink); font-size: var(--fs-sm); box-shadow: 0 4px 12px rgb(var(--drop) / calc(.2 * var(--drop-k))); transform: translateY(calc(-100% - 8px)); pointer-events: none; }
 .timeline-tip span { white-space: nowrap; }
 .timeline-tip span + span::before { content: ' · '; }
 .timeline-tip.below { transform: none; }

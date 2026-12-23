@@ -657,7 +657,7 @@ onDeactivated(() => {
 /* 主角牌：概览「今天」栏里整宽一张卡，问题当标题；右上角一抹这一问的色调。 */
 .ask { position: relative; container-type: inline-size; border-radius: var(--radius-lg); overflow: hidden;
   background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ask-tone) 18%, transparent), transparent 62%), var(--mat-card);
-  box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, 0 24px 40px -28px rgb(0 0 0 / .6)); }
+  box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, 0 24px 40px -28px rgb(var(--drop) / calc(.6 * var(--drop-k)))); }
 .ask-face { position: relative; }
 .ask-main { display: flex; width: 100%; min-height: calc(132px + var(--grow, 0px)); padding: 22px 26px 22px 24px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ask-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: var(--radius-lg); }
@@ -677,7 +677,7 @@ onDeactivated(() => {
 .ask-fan { --step: calc(78px / var(--n)); position: relative; flex: none; width: calc(70px + (var(--n) - 1) * var(--step)); height: 94px; margin: 24px 10px 0 0; }
 .ask-mini { position: absolute; bottom: 0; left: calc(var(--i) * var(--step)); display: grid; place-items: start; padding: 9px; width: 70px; height: 90px; border-radius: 12px;
   background: var(--mat-raised); color: var(--ask-tone);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ask-tone) 28%, transparent), 0 14px 24px -16px rgb(0 0 0 / .7);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ask-tone) 28%, transparent), 0 14px 24px -16px rgb(var(--drop) / calc(.7 * var(--drop-k)));
   transform-origin: 50% 120%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * 24deg / var(--n)); }
 /* 上一周：七天七格，从底往上灌。 */
 .ask-week { display: flex; flex: 0 1 392px; gap: 8px; min-width: 0; margin-right: 34px; }
@@ -689,7 +689,7 @@ onDeactivated(() => {
 .week-day.empty b { color: var(--subtle); }
 /* 睡前牌：睡眠的蓝，右上角一个小点。 */
 .ask-mini.journal { background: linear-gradient(160deg, transparent 30%, color-mix(in srgb, var(--sleep) 16%, transparent)), var(--mat-raised);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sleep) 34%, transparent), 0 14px 24px -16px rgb(0 0 0 / .7); }
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sleep) 34%, transparent), 0 14px 24px -16px rgb(var(--drop) / calc(.7 * var(--drop-k))); }
 .ask-mini.journal::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--sleep); }
 .ask-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
 .ask-tool { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;

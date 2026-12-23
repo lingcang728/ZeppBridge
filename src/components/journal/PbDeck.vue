@@ -188,7 +188,7 @@ const cardStyle = (i: number) => {
 .pb-deck.swipeable { cursor: grab; user-select: none; }
 .pb-deck.dragging { cursor: grabbing; }
 .pb-card { grid-area: 1 / 1; position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; min-height: 148px; box-sizing: border-box;
-  padding: 20px 16px; border-radius: 16px; background: var(--mat-inset); box-shadow: var(--cap-track-shadow), 0 1px 3px rgb(0 0 0 / .16);
+  padding: 20px 16px; border-radius: 16px; background: var(--mat-inset); box-shadow: var(--cap-track-shadow), 0 1px 3px rgb(var(--drop) / calc(.16 * var(--drop-k)));
   color: inherit; text-decoration: none; transform-origin: 50% 60%; will-change: transform;
   transition: transform 700ms cubic-bezier(.3, .7, .25, 1), background 160ms ease; }
 .swipeable .pb-card { cursor: inherit; }
@@ -197,7 +197,7 @@ const cardStyle = (i: number) => {
 .pb-card.top.link:hover { background: color-mix(in srgb, var(--ink) 4%, var(--mat-inset)); }
 .pb-card.top.link:hover .pb-time { color: var(--accent); }
 .pb-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.dragging .pb-card.top { box-shadow: var(--cap-track-shadow), 0 16px 28px -14px rgb(0 0 0 / .5), 0 3px 8px rgb(0 0 0 / .14); }
+.dragging .pb-card.top { box-shadow: var(--cap-track-shadow), 0 16px 28px -14px rgb(var(--drop) / calc(.5 * var(--drop-k))), 0 3px 8px rgb(var(--drop) / calc(.14 * var(--drop-k))); }
 .pb-card.none { outline: 1px dashed var(--mat-line); box-shadow: none; }
 
 /* 奖牌：圆章 + 名次，颜色是 token（深浅各一套）。 */

@@ -48,7 +48,7 @@ const label = computed(() => t.value.close);
 .sheet-veil { position: absolute; inset: 0; pointer-events: auto; background: color-mix(in srgb, var(--canvas) 46%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); }
 .sheet-panel { position: relative; display: flex; width: min(960px, 100%); max-height: 100%; min-height: 0; pointer-events: auto; border: 1px solid var(--mat-glass-line); border-radius: 28px;
-  background: var(--mat-glass-strong); box-shadow: var(--mat-glass-shadow), 0 40px 90px -40px rgba(0, 0, 0, .7); transform-origin: 50% 50%; }
+  background: var(--mat-glass-strong); box-shadow: var(--mat-glass-shadow), 0 40px 90px -40px rgb(var(--drop) / calc(.7 * var(--drop-k))); transform-origin: 50% 50%; }
 /* 滚动区上下各让出圆角那么高；滚动条全局藏起来了（2026-11-13）。 */
 .sheet-body { flex: 1 1 auto; min-width: 0; margin: 18px 6px 18px 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 0;
   scrollbar-width: none; }

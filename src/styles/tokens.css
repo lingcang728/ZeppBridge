@@ -46,6 +46,11 @@
   --readiness: #A3CC5C;
   --sleep-deep: #5463D0;
   --sleep-light: #7C9CF5;
+  /* 训练累的程度，四档，越暖越累（PlanShape.vue 的分段胶囊）。 */
+  --effort-1: #54704F;
+  --effort-2: #8DB960;
+  --effort-3: #E3AE55;
+  --effort-4: #EE7A5F;
   --sleep-rem: #2EC4B6;
   --sleep-awake: #E8833A;
   --sleep: var(--sleep-light);
@@ -104,6 +109,10 @@
   --mat-rim: inset 0 1px 0 rgba(255, 255, 255, .075), inset 0 -1px 0 rgba(0, 0, 0, .28);
   --mat-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 24px -12px rgba(0, 0, 0, .55), 0 30px 60px -30px rgba(0, 0, 0, .6);
   --mat-shadow-lift: 0 2px 4px rgba(0, 0, 0, .3), 0 18px 36px -14px rgba(0, 0, 0, .6), 0 44px 80px -34px rgba(0, 0, 0, .7);
+  /* 组件里自己写的投影：颜色和浓淡从这里取（`rgb(var(--drop) / calc(.6 * var(--drop-k)))`），
+     不写死黑色——黑影子在浅色底上又重又脏。 */
+  --drop: 0 0 0;
+  --drop-k: 1;
   /* 叠放时落在前一张卡上的向上阴影。 */
   --mat-stack-shadow: 0 -10px 24px -14px rgba(0, 0, 0, .55);
   --mat-raised: linear-gradient(180deg, #272C34 0%, #20252C 100%);
@@ -274,6 +283,10 @@ html[data-theme="light"] {
   --readiness: #4E8A2E;
   --sleep-deep: #3546A8;
   --sleep-light: #5F82E8;
+  --effort-1: #A9CFA6;
+  --effort-2: #5F9F63;
+  --effort-3: #E3A23C;
+  --effort-4: #D9573F;
   --sleep-rem: #12968A;
   --sleep-awake: #D9732B;
   --sleep: var(--sleep-light);
@@ -321,9 +334,11 @@ html[data-theme="light"] {
   --mat-line: rgba(28, 27, 25, .10);
   --mat-line-hover: rgba(28, 27, 25, .22);
   --mat-rim: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(28, 27, 25, .06);
-  --mat-shadow: 0 1px 3px rgba(28, 27, 25, .08), 0 12px 28px -14px rgba(28, 27, 25, .16), 0 30px 60px -32px rgba(28, 27, 25, .2);
-  --mat-shadow-lift: 0 2px 6px rgba(28, 27, 25, .1), 0 22px 44px -18px rgba(28, 27, 25, .22);
-  --mat-stack-shadow: 0 -6px 16px -12px rgba(28, 27, 25, .18);
+  --mat-shadow: 0 0 0 .5px rgba(84, 66, 38, .1), 0 1px 2px rgba(84, 66, 38, .05), 0 8px 16px -8px rgba(84, 66, 38, .18);
+  --mat-shadow-lift: 0 0 0 .5px rgba(84, 66, 38, .12), 0 2px 4px rgba(84, 66, 38, .05), 0 14px 24px -10px rgba(84, 66, 38, .24);
+  --drop: 84 66 38;
+  --drop-k: .4;
+  --mat-stack-shadow: 0 -.5px 0 .5px rgba(84, 66, 38, .08), 0 -3px 8px -4px rgba(84, 66, 38, .16);
   --mat-raised: linear-gradient(180deg, #FFFFFF 0%, #F2F1ED 100%);
   --mat-raised-hover: linear-gradient(180deg, #FFFFFF 0%, #EAE9E4 100%);
   --mat-raised-rim: inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(28, 27, 25, .12);
@@ -334,12 +349,12 @@ html[data-theme="light"] {
   --mat-glass-solid: rgb(252, 251, 249);
   --mat-glass-line: rgba(28, 27, 25, .1);
   --mat-glass-blur: blur(22px) saturate(1.6);
-  --mat-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 18px 44px -16px rgba(28, 27, 25, .28);
+  --mat-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 14px 32px -16px rgba(84, 66, 38, .28);
   --glass: rgba(255, 255, 255, .56);
   --glass-sheen: rgba(255, 255, 255, .5);
   --glass-blur: blur(16px) saturate(1.8);
   --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(28, 27, 25, .08);
-  --glass-shadow: 0 6px 18px -10px rgba(28, 27, 25, .3);
+  --glass-shadow: 0 5px 14px -8px rgba(84, 66, 38, .26);
   --glass-press: rgba(28, 27, 25, .06);
   --edge-fade: rgba(247, 246, 243, .8);
   --mat-tile-top: #FFFFFF;

@@ -116,7 +116,7 @@ const toggleMore = async () => {
   transition: background var(--dur-fast, 140ms) ease, border-color var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease; }
 .tag-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-chip:hover:not(:disabled) { color: var(--ink); }
-.tag-chip.on { border-color: var(--chip-tone); background: var(--mat-raised, var(--mat-card)); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+.tag-chip.on { border-color: var(--chip-tone); background: var(--mat-raised, var(--mat-card)); color: var(--ink); box-shadow: 0 2px 8px rgb(var(--drop) / calc(.08 * var(--drop-k))); }
 .tag-chip.more { padding: 5px 13px; color: var(--subtle); }
 /* 首页打卡：按列铺满整行（和上面五张脸同宽），胶囊高一号、字大一号。 */
 .tag-chips.large { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px; }

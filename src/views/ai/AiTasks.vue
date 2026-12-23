@@ -286,7 +286,7 @@ onBeforeUnmount(() => window.clearTimeout(undoTimer));
 .task-card { transition: translate 260ms cubic-bezier(.3, 1.3, .5, 1), scale 260ms cubic-bezier(.3, 1.3, .5, 1), opacity 200ms ease, box-shadow 200ms ease; touch-action: pan-y; }
 .task-card.selecting { scale: .97; opacity: .72; cursor: pointer; user-select: none; }
 .task-card.selecting.selected { scale: 1; translate: 0 -3px; opacity: 1; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--mat-card));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 18px 34px -16px color-mix(in srgb, var(--accent) 55%, rgba(0, 0, 0, .7)); }
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 18px 34px -16px color-mix(in srgb, var(--accent) 55%, rgb(var(--drop) / calc(.7 * var(--drop-k)))); }
 .select-bar { position: fixed; z-index: 60; left: 50%; bottom: 28px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 999px; translate: -50% 0; }
 .pill-button.danger { color: var(--danger); }
 .pill-button.danger:disabled { opacity: .45; }

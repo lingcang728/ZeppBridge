@@ -132,7 +132,7 @@ onUnmounted(() => {
    外面一层浮起的投影；背后的遮罩照样虚化。 */
 .dialog-panel.is-field { border-radius: var(--radius-md); }
 .is-field > .dialog-glass { border-color: transparent; background: var(--mat-inset); -webkit-backdrop-filter: none; backdrop-filter: none;
-  box-shadow: var(--mat-inset-shadow), 0 18px 44px -16px rgb(0 0 0 / .35); }
+  box-shadow: var(--mat-inset-shadow), 0 18px 44px -16px rgb(var(--drop) / calc(.35 * var(--drop-k))); }
 .dialog-panel.is-field::after { background: var(--mat-inset); }
 .is-field > .dialog-scroll { padding: 0; }
 </style>
