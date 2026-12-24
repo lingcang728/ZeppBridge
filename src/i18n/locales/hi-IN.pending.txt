@@ -156,3 +156,9 @@ views/BodyStatus.diastolicShort
 views/BodyStatus.gramsDaily
 views/BodyStatus.pulseShort
 views/BodyStatus.systolicShort
+views/settings/sections/archive.fitDone
+views/settings/sections/archive.fitFailed
+views/settings/sections/archive.fitNone
+views/settings/sections/archive.fitSub
+views/settings/sections/archive.fitTitle
+views/settings/sections/archive.fitWithoutDetail

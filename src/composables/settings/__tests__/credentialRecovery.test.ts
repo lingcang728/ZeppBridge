@@ -4,7 +4,7 @@ import type { OfficialStatus } from '../../../types';
 import { createSettingsFeedback } from '../useSettingsFeedback';
 
 const backend = vi.hoisted(() => ({
-  listen: vi.fn(async () => () => {}),
+  listen: vi.fn(async (_event: string, _apply: (status: OfficialStatus) => void) => () => {}),
   getOfficialStatus: vi.fn(),
   recoverOfficialCredentials: vi.fn(),
   cancelOfficialLogin: vi.fn(),
@@ -37,6 +37,31 @@ describe('official credential recovery', () => {
     expect(auth.status.value.credential_recovery?.can_save_file).toBe(true);
     expect(backend.recoverOfficialCredentials).not.toHaveBeenCalled();
     expect(backend.startOfficialLogin).not.toHaveBeenCalled();
+    auth.detach();
+  });
+
+  it('shows a store error for an inaccessible keyring without offering a nonexistent receipt', async () => {
+    const auth = createOfficialAuth(createSettingsFeedback());
+    backend.getOfficialStatus.mockResolvedValueOnce({
+      ...connected, state: 'needs_reauth', message_code: 'err.core.credential_store',
+    });
+    await auth.attach();
+    expect(auth.failureText.value).toContain('ZEPPBRIDGE_CREDENTIAL_STORE=file');
+    expect(auth.status.value.credential_recovery).toBeUndefined();
+    expect(auth.needsReauth.value).toBe(true);
+    auth.detach();
+  });
+
+  it('does not let a slow startup read hide a newer recovery event', async () => {
+    const auth = createOfficialAuth(createSettingsFeedback());
+    backend.getOfficialStatus.mockImplementationOnce(async () => {
+      const [, apply] = backend.listen.mock.calls[0];
+      apply(failed);
+      return { ...connected, state: 'needs_reauth' };
+    });
+    await auth.attach();
+    expect(auth.status.value.credential_recovery?.can_save_file).toBe(true);
+    expect(auth.failureText.value).toBeTruthy();
     auth.detach();
   });
 

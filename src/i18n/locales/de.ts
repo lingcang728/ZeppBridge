@@ -3123,8 +3123,8 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
       statLow: 'Niedrigste',
       statHigh: 'Höchste',
       chartZoneShare: 'Zeit pro Zone',
+      routeNotFetched: 'Noch keine Route: Die Details dieses Trainings wurden noch nicht aus der Zepp-Cloud abgerufen – Route und Kurven sind Teil dieser Details.',
       routeMissing: 'Keine Route: Die Zepp-Cloud hat für dieses Training keine GPS-Punkte. In manchen Regionen bleibt die Route auf dem Telefon und wird nicht hochgeladen. Dann lässt sie sich auch nicht abrufen, wenn die Uhr sie aufgezeichnet hat.',
-      routeNotFetched: 'Noch keine Route: Die Details dieses Trainings wurden noch nicht aus der Cloud abgerufen; Route und Diagramme sind darin enthalten.',
     },
     'components/workout/TypePicker': {
       title: 'Trainingsart ändern',

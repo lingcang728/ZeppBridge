@@ -82,11 +82,14 @@ const advancedState = computed(() => {
 });
 const statusLine = computed(() => [a.value.official(officialState.value), a.value.advanced(advancedState.value)].join(' · '));
 const anyConnected = computed(() => official.connected.value || accountRecognized.value);
-const compareOpen = computed(() => Boolean(appStatus.value) && official.known.value && !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
+const pendingSave = computed(() => Boolean(official.status.value.credential_recovery));
+const compareOpen = computed(() => !pendingSave.value && Boolean(appStatus.value) && official.known.value && !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
 
 /** 只放一个按钮：官方没连先连官方；官方好了，再看高级数据要不要验证或登录。 */
 type Action = { label: string; primary: boolean; disabled: boolean; run: () => unknown };
 const action = computed<Action | null>(() => {
+  // Starting another login here would discard the pending authorization.
+  if (pendingSave.value) return null;
   if (official.waiting.value) return { label: a.value.cancel, primary: false, disabled: official.busy.value, run: official.cancel };
   if (!official.connected.value) {
     return { label: official.needsReauth.value ? a.value.reauth : a.value.connect, primary: true, disabled: official.busy.value, run: official.start };

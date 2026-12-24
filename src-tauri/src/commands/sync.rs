@@ -697,6 +697,17 @@ async fn run_sync_locked(
         super::training_plan::roll_after_sync(state).await;
     }
 
+    // Zepp 会陆续加力量动作：练力量的用户同步完顺手看一眼动作目录（一天最多问一次），
+    // 新动作不用等应用更新、也不用打开那场运动就有名字。只有高级数据的凭据能取目录。
+    if manager.is_some() {
+        let trains_strength = state.db.lock().await.has_strength_workouts();
+        match trains_strength {
+            Ok(true) => super::data::spawn_export_catalog_refresh(state),
+            Ok(false) => {}
+            Err(error) => eprintln!("同步后读取力量训练失败: {error}"),
+        }
+    }
+
     // 推送到用户自己的服务器：同步没整轮失败就在后台推一轮，不挡同步结论。
     // 没有启用的目标时这一句什么也不做（不开库、不建连接）。内容没变的对象
     // 按清单里的哈希跳过，所以每轮都调也不会重发；上一轮失败的这轮接着补。

@@ -79,7 +79,7 @@ pub struct OfficialStatus {
     pub credential_recovery: Option<recovery::RecoveryStatus>,
     /// `idle` / `waiting` / `connected` / `needs_reauth` / `failed`
     pub state: String,
-    /// `failed` 时的错误码（`err.official.*`），界面按它取文案。
+    /// 授权失败或无法读取已保存凭据时的错误码，界面按它取文案。
     pub message_code: Option<String>,
     /// 中文原文，界面取不到码时兜底，CLI 与日志用它。
     pub message: Option<String>,
@@ -184,49 +184,58 @@ fn current_notice() -> Option<Notice> {
     waiting_flow().and_then(|(_, notice)| notice)
 }
 
-fn stored_status(data_dir: &std::path::Path) -> OfficialStatus {
+fn active_status(data_dir: &std::path::Path) -> Option<OfficialStatus> {
     if let Some(status) = recovery::status(data_dir) {
-        return status;
+        return Some(status);
     }
-    if let Some((url, notice)) = waiting_flow() {
-        return OfficialStatus {
-            credential_recovery: None,
-            state: "waiting".into(),
-            message_code: notice.map(|(code, _)| code.to_string()),
-            message: notice.map(|(_, message)| message.to_string()),
-            user_id_masked: None,
-            nickname: None,
-            connected_at: None,
-            authorize_url: Some(url),
-            conflict: None,
-        };
-    }
-    stored_account_status(&OfficialStore::new(data_dir))
+    waiting_flow().map(|(url, notice)| OfficialStatus {
+        credential_recovery: None,
+        state: "waiting".into(),
+        message_code: notice.map(|(code, _)| code.to_string()),
+        message: notice.map(|(_, message)| message.to_string()),
+        user_id_masked: None,
+        nickname: None,
+        connected_at: None,
+        authorize_url: Some(url),
+        conflict: None,
+    })
+}
+
+fn stored_status(data_dir: &std::path::Path) -> OfficialStatus {
+    active_status(data_dir).unwrap_or_else(|| stored_account_status(&OfficialStore::new(data_dir)))
 }
 
 fn stored_account_status(store: &OfficialStore) -> OfficialStatus {
     let meta = store.meta().ok().flatten();
     match meta {
-        Some(meta) => OfficialStatus {
-            // 过期了还没续上（get_official_status 会先试着续一次）就不能说「已授权」。
-            credential_recovery: None,
-            state: if meta.needs_reauth
-                || meta.is_expired(chrono::Utc::now().timestamp())
-                || store.load().ok().flatten().is_none()
-            {
-                "needs_reauth"
+        Some(meta) => {
+            // An unreadable keyring needs repair. Only a missing token or a
+            // rejected grant should send the user straight back to login.
+            let (state, code) = if meta.needs_reauth {
+                ("needs_reauth", None)
             } else {
-                "connected"
+                match store.load() {
+                    Ok(Some(_)) if !meta.is_expired(chrono::Utc::now().timestamp()) => {
+                        ("connected", None)
+                    }
+                    Err(ZeppBridgeError::CredentialStore(_)) => {
+                        ("needs_reauth", Some("err.core.credential_store"))
+                    }
+                    _ => ("needs_reauth", None),
+                }
+            };
+            OfficialStatus {
+                credential_recovery: None,
+                state: state.into(),
+                message_code: code.map(str::to_owned),
+                message: None,
+                user_id_masked: Some(mask_user_id(&meta.user_id)),
+                nickname: meta.nickname,
+                connected_at: Some(meta.connected_at),
+                authorize_url: None,
+                conflict: None,
             }
-            .into(),
-            message_code: None,
-            message: None,
-            user_id_masked: Some(mask_user_id(&meta.user_id)),
-            nickname: meta.nickname.clone(),
-            connected_at: Some(meta.connected_at),
-            authorize_url: None,
-            conflict: None,
-        },
+        }
         None => OfficialStatus {
             credential_recovery: None,
             state: "idle".into(),
@@ -249,8 +258,13 @@ fn publish(app: &AppHandle, status: &OfficialStatus) {
 pub async fn get_official_status(
     state: tauri::State<'_, AppState>,
 ) -> Result<OfficialStatus, AppError> {
-    renew_if_expired(&state.data_dir).await;
-    Ok(stored_status(&state.data_dir))
+    // Never block a pending recovery choice on refreshing the previous login.
+    if let Some(status) = active_status(&state.data_dir) {
+        return Ok(status);
+    }
+    let data_dir = state.data_dir.clone();
+    renew_if_expired(&data_dir).await;
+    super::join_blocking(tokio::task::spawn_blocking(move || stored_status(&data_dir)).await)
 }
 
 /// 令牌已经过期：经中转站续一次。续上了就还是「已授权」；Zepp 明确拒绝时
@@ -523,7 +537,32 @@ async fn save_verified(
     if let Err(error) = crate::commands::claim_library_for_login(data_dir, &tokens.user_id).await {
         return Some(OfficialStatus::failed(&error.code, &error.message));
     }
-    let store = OfficialStore::new(data_dir);
+    let dir = data_dir.to_owned();
+    tokio::task::spawn_blocking(move || {
+        persist_login(
+            &dir,
+            &OfficialStore::new(&dir),
+            tokens,
+            nickname,
+            generation,
+        )
+    })
+    .await
+    .unwrap_or_else(|_| {
+        Some(OfficialStatus::failed(
+            "err.official.failed",
+            "保存授权时后台任务被中断",
+        ))
+    })
+}
+
+fn persist_login(
+    data_dir: &std::path::Path,
+    store: &OfficialStore,
+    tokens: zeppbridge_core::official::OfficialTokens,
+    nickname: Option<String>,
+    generation: u64,
+) -> Option<OfficialStatus> {
     match store.save_login(
         &tokens,
         nickname.as_deref(),
@@ -637,14 +676,23 @@ mod tests {
             r#"{"user_id":"user-a","connected_at":1,"expires_at":null,"needs_reauth":false}"#,
         )
         .unwrap();
-        for (credentials, expected) in [
-            (Err("access denied".into()), "needs_reauth"),
-            (Ok(None), "needs_reauth"),
-            (Ok(Some("token".into())), "connected"),
+        for (credentials, expected, code) in [
+            (
+                Err("access denied".into()),
+                "needs_reauth",
+                Some("err.core.credential_store"),
+            ),
+            (Ok(None), "needs_reauth", None),
+            (Ok(Some("token".into())), "connected", None),
         ] {
             let store = OfficialStore::with_backend(&dir, Arc::new(Credentials(credentials)));
             let status = stored_account_status(&store);
             assert_eq!(status.state, expected);
+            assert_eq!(status.message_code.as_deref(), code);
+            assert!(status.credential_recovery.is_none());
+            assert!(!serde_json::to_string(&status)
+                .unwrap()
+                .contains("access denied"));
             assert!(
                 status.user_id_masked.is_some(),
                 "retain identity for the disconnect control"

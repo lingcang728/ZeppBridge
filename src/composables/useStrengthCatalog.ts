@@ -1,7 +1,7 @@
-/* Zepp 力量动作目录（#163）：按界面语言取一次，整个会话共用。
+/* Zepp 力量动作目录（#163）：按界面语言取，各页共用，一小时后重新问后端。
  *
  * 静态表只认 0–130 的老动作；1001 起的新动作名字和肌群要靠这份目录。后端缓存优先、
- * 一个月才问一次 Zepp；拉不到时给空目录，界面退回 `#编号`，不报错、不阻塞卡片。 */
+ * 一天问一次 Zepp；拉不到时给空目录，界面退回 `#编号`，不报错、不阻塞卡片。 */
 import { shallowRef, watch, type Ref, type ShallowRef } from 'vue';
 import { backend } from '../lib/bridge';
 import { locale } from '../i18n';
@@ -11,6 +11,8 @@ export type StrengthCatalogMap = ReadonlyMap<number, StrengthCatalogAction>;
 
 const EMPTY: StrengthCatalogMap = new Map();
 const RETRY_MS = 60_000;
+/** 应用常在托盘里开着好几天：拿到的目录不能用到退出为止，否则后端拉到的新动作界面看不见。 */
+const FRESH_MS = 3_600_000;
 type CatalogLoad = { map: StrengthCatalogMap; status: StrengthCatalogResult['status'] };
 const byLocale = new Map<string, { until: number; result: Promise<CatalogLoad> }>();
 
@@ -25,8 +27,8 @@ const load = (value: string, refresh: boolean): Promise<CatalogLoad> => {
   const entry = { until: Infinity, result };
   byLocale.set(key, entry);
   void result.then(({ status }) => {
+    entry.until = Date.now() + (status === 'fresh' ? FRESH_MS : RETRY_MS);
     if (status === 'fresh') byLocale.set(`${value}:false`, entry);
-    else entry.until = Date.now() + RETRY_MS;
   });
   return result;
 };

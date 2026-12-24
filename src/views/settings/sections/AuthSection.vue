@@ -58,7 +58,7 @@ const needsAttention = computed(() =>
             <span class="state-dot on">{{ t.officialConnected }}<template v-if="official.status.value.user_id_masked"> · {{ official.status.value.user_id_masked }}</template></span>
             <button class="button secondary" type="button" :disabled="official.busy.value" @click="official.disconnect">{{ t.officialDisconnect }}</button>
           </template>
-          <button v-else class="button primary" type="button" :disabled="official.busy.value" @click="official.start">
+          <button v-else-if="!official.status.value.credential_recovery" class="button primary" type="button" :disabled="official.busy.value" @click="official.start">
             {{ official.busy.value ? t.authOpening : official.needsReauth.value ? t.officialReauth : t.officialConnect }}
           </button>
           <button v-if="!official.connected.value && !official.waiting.value && official.status.value.user_id_masked" class="button secondary" type="button" :disabled="official.busy.value" @click="official.disconnect">{{ t.officialDisconnect }}</button>

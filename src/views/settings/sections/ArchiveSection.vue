@@ -11,6 +11,7 @@ import TransferChoice from '../../../components/transfer/TransferChoice.vue';
 import TransferPage from '../../../components/transfer/TransferPage.vue';
 import { transferMessages } from '../../../components/transfer/transfer.i18n';
 import CsvExportRow from './CsvExportRow.vue';
+import FitArchiveRow from './FitArchiveRow.vue';
 import SegmentTrack from '../../../components/SegmentTrack.vue';
 import { useSettingsContext } from '../../../composables/settings/context';
 import { useHistoryBackfill } from '../../../composables/useHistoryBackfill';
@@ -211,6 +212,7 @@ const openBackup = () => { void router.push({ path: '/settings/advanced', hash: 
   <section class="s-section" aria-labelledby="export-title">
     <div class="s-section-head"><h3 id="export-title">{{ a.secExport }}</h3></div>
     <div class="s-list">
+      <FitArchiveRow />
       <CsvExportRow />
       <TakeAllRow />
     </div>

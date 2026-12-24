@@ -181,6 +181,13 @@ impl OfficialStore {
             return Ok(false);
         }
         self.save(tokens, connected_at)?;
+        // Keep the verified receipt recoverable if the store acknowledged
+        // the write but cannot return the grant to the next sync.
+        if !self.holds(tokens)? {
+            return Err(ZeppBridgeError::CredentialStore(
+                "无法读回刚保存的官方授权".into(),
+            ));
+        }
         // 昵称只是显示用：记不下来不影响授权本身。
         let _ = self.set_nickname(nickname);
         Ok(true)

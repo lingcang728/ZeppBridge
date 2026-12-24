@@ -65,6 +65,7 @@ export const syncReport = ref<SyncReport | null>(null);
    自动同步探到同样的结果时不弹（没人在等）。下一次同步开始就收起。 */
 export const cloudStaleTip = ref<{ latestAt: string | null } | null>(null);
 export const syncProgress = ref<SyncProgress | null>(null);
+export const officialRecoveryPending = ref(false);
 export const loginStatus = ref<LoginStatus>({ state: 'idle', message: '', page_url: '' });
 export const dataRevision = ref(0);
 export const streamUpdate = ref({ stream: '', revision: 0 });

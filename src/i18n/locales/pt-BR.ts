@@ -1875,7 +1875,6 @@ export default {
       pageFootNoRoute: 'Os dados são decodificados localmente e nunca são enviados a outro lugar.',
       evidenceSummary: "Base e fonte do tipo de treino",
       missingMetrics: (list: string) => `Não informado neste registro: ${list}`,
-      routeNotFetched: 'Ainda sem trajeto: os detalhes deste treino ainda não foram obtidos da nuvem; o trajeto e os gráficos fazem parte desses detalhes.',
       axisFixed: 'Eixo fixo',
       axisFit: 'O eixo acompanha os dados; clique para fixar',
       refetch: 'Buscar de novo na nuvem',
@@ -1887,6 +1886,7 @@ export default {
       fitSetsCloud: 'Nuvem',
       fitSetsFile: 'Arquivo',
       fitSetsFailed: 'Não foi possível trocar as séries',
+      routeNotFetched: 'Sem trajeto ainda: os detalhes deste treino ainda não foram buscados na nuvem, e o trajeto e os gráficos fazem parte deles.',
       routeMissing: "Sem trajeto: a nuvem da Zepp não tem pontos de GPS deste treino. Em algumas regiões, o trajeto fica apenas no celular e não é enviado à nuvem; por isso, não dá para obtê-lo mesmo que o relógio o tenha registrado.",
     },
 

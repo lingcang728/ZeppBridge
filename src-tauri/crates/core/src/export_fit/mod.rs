@@ -12,12 +12,15 @@ use serde_json::Value;
 
 use std::collections::BTreeMap;
 
+/// 全部运动打包成一个 zip。
+pub mod archive;
 mod fields;
 /// 反方向：读用户修正过的 .fit（#140）。和写出端共用字段约定，所以放在一起。
 pub mod import;
 mod laps;
 mod records;
 
+pub use archive::{write_fit_archive, FitArchive};
 pub(crate) use import::decode_fit_activities;
 pub use import::{
     decode_fit_file, FitImportError, ImportedFit, ImportedFitSummary, MAX_FIT_IMPORT_BYTES,
@@ -60,14 +63,7 @@ pub fn to_fit(export: &Value) -> Result<FitFiles, String> {
         let Some((bytes, records)) = encode_workout(workout)? else {
             continue;
         };
-        let mut name = file_name_for(workout);
-        // 同一秒开始的两条运动会撞名字。加序号，而不是让后一个覆盖前一个。
-        let seen = used_names.entry(name.clone()).or_insert(0);
-        *seen += 1;
-        if *seen > 1 {
-            name = format!("{}-{}", name.trim_end_matches(".fit"), seen);
-            name.push_str(".fit");
-        }
+        let name = unique_file_name(&mut used_names, file_name_for(workout));
         files.push((name, bytes));
         total_records += records;
     }
@@ -80,6 +76,17 @@ pub fn to_fit(export: &Value) -> Result<FitFiles, String> {
     }
 
     Ok((files, total_records))
+}
+
+/// 同一秒开始的两条运动会撞名字。加序号，而不是让后一个覆盖前一个。
+fn unique_file_name(used_names: &mut BTreeMap<String, usize>, name: String) -> String {
+    let seen = used_names.entry(name.clone()).or_insert(0);
+    *seen += 1;
+    if *seen > 1 {
+        format!("{}-{}.fit", name.trim_end_matches(".fit"), seen)
+    } else {
+        name
+    }
 }
 
 #[cfg(test)]

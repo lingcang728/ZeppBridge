@@ -11,6 +11,7 @@ complete copy".
 | | What it is | Who can read it | What it is for |
 |---|---|---|---|
 | **JSON / CSV / GPX / FIT** | An interchange file for the selected range or workout | Any tool | Handing data to other software, analysing it yourself |
+| **Export all workouts (FIT)** | Every workout on this computer, one `.fit` each, in a single zip with no limit on the time span; workouts without second-by-second details cannot become FIT files, and the export tells you how many; in Settings → Archive and storage | Sports platforms that accept FIT, after unzipping | Moving to another platform, keeping your own workout archive |
 | **Export a spreadsheet (CSV)** | Daily summary, sleep, heart rate and workouts for the last 30 days, 90 days or year, as one long table; in Settings → Archive and storage | Excel, any spreadsheet | Your own tables and charts |
 | **Take everything with you** | One JSON of everything you wrote in the app: ratings, notes, shoes, races, plans, AI tasks, letters | Any tool | Keeping your own entries |
 | **Database snapshot** | A complete copy of the whole `zepp.db` | ZeppBridge only | Disaster recovery |

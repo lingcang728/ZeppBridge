@@ -199,10 +199,16 @@ mod tests {
     fn failed_system_save_stays_in_memory_until_file_is_explicitly_selected() {
         use std::os::unix::fs::PermissionsExt;
         use zeppbridge_core::auth::{CredentialBackend, FileCredentialBackend};
-        struct Unavailable;
+        struct Unavailable {
+            accepts_write: bool,
+        }
         impl CredentialBackend for Unavailable {
             fn set(&self, _: &str, _: &str) -> Result<(), String> {
-                Err("locked".into())
+                if self.accepts_write {
+                    Ok(())
+                } else {
+                    Err("locked".into())
+                }
             }
             fn get(&self, _: &str) -> Result<Option<String>, String> {
                 Err("locked".into())
@@ -221,17 +227,15 @@ mod tests {
             user_id: "diagnostic".into(),
         };
         let generation = invalidate_pending_logins();
-        *PENDING.lock().unwrap() = Some(PendingAuthorization {
-            data_dir: dir.clone(),
-            tokens: tokens.clone(),
-            nickname: None,
-            generation,
-            received: Instant::now(),
-        });
-        let failed = recover_with_store(
-            &dir,
-            OfficialStore::with_backend(&dir, Arc::new(Unavailable)),
-        );
+        let unavailable = |accepts_write| {
+            OfficialStore::with_backend(&dir, Arc::new(Unavailable { accepts_write }))
+        };
+        // Exercise the real initial save as well as the retry. The latter
+        // acknowledges both writes but refuses to read the new grant.
+        let first =
+            persist_login(&dir, &unavailable(false), tokens.clone(), None, generation).unwrap();
+        assert!(first.credential_recovery.is_some());
+        let failed = recover_with_store(&dir, unavailable(true));
         assert_eq!(failed.state, "failed");
         assert!(failed.credential_recovery.is_some());
         assert!(

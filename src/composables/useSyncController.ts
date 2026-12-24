@@ -13,7 +13,7 @@ import {
 } from './sync/run';
 import {
   appStatus, applyLoginStatus, autoSyncEnabled, cloudStaleTip, autoSyncInterval, compacting, compactingEvent, compactionPending,
-  compactionSaved, copy, dataReady, dataRevision, loginStatus, notice, refreshStatus, replayEvent, replaying, replayPercent, streamRevisions, streamUpdate,
+  compactionSaved, copy, dataReady, dataRevision, loginStatus, notice, officialRecoveryPending, refreshStatus, replayEvent, replaying, replayPercent, streamRevisions, streamUpdate,
   syncProgress, syncReport, syncState,
 } from './sync/state';
 
@@ -272,6 +272,7 @@ export const useSyncController = () => ({
   dismissCloudStale: () => { cloudStaleTip.value = null; },
   syncProgress: readonly(syncProgress),
   loginStatus: readonly(loginStatus),
+  officialRecoveryPending: readonly(officialRecoveryPending),
   dataRevision: readonly(dataRevision),
   dataReady: readonly(dataReady),
   lastPickupAt: readonly(lastPickupAt),
