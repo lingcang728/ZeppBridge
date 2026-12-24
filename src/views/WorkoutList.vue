@@ -21,6 +21,9 @@ import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
 import { usePagedRecords } from '../composables/usePagedRecords';
+import { useGradualRows } from '../composables/useGradualRows';
+import { LIST_PAGE_SIZE, pageQuery } from '../lib/pageQueries';
+import { forgetReads } from '../lib/readCache';
 import { formatDate, formatDistance, formatDuration, formatMetric, formatTime, isFiniteNumber } from '../lib/format';
 import { distanceIsCredible } from '../lib/workoutTiming';
 import { displayableWorkouts, workoutDisplayLabel, workoutDurationMinutes, workoutIcon, workoutTitle, workoutTypeKey } from '../lib/workouts';
@@ -167,6 +170,7 @@ const {
   loadPage: (limit, offset) => hiddenView.value ? tauriApi.getHiddenWorkoutPage(limit, offset) : tauriApi.getWorkoutPage(limit, offset),
   idOf: (item) => item.workout_id,
   failedText: () => t.value.loadFailed,
+  firstPage: () => (hiddenView.value ? null : pageQuery.workoutPage(LIST_PAGE_SIZE)),
 });
 const initialLoading = useFirstLoad(loading);
 /* 骨架换成列表时交叉淡化：骨架钉在原处，列表在它底下排好。先撤骨架再淡入列表的话，中间整页是空的。
@@ -176,6 +180,7 @@ const onSwapLeave = (el: Element) => { if (firstPaint.value) holdInPlace(el); };
 // Recovery must include hidden records with incomplete summaries too. Otherwise
 // CLI-hidden or partially synced records can disappear from the restore surface.
 const displayableList = computed(() => shownHidden.value ? workouts.value : displayableWorkouts(workouts.value));
+const { rendered, rendering, showAll } = useGradualRows(displayableList, 56);
 // 列表每次换内容都是按此刻要看的那一边读的（切换会推进请求代次，旧的结果会被丢掉），所以同一步里把「画的是哪边」对齐。
 watch(workouts, () => { shownHidden.value = hiddenView.value; }, { flush: 'sync' });
 
@@ -258,7 +263,8 @@ const onCheck = (index: number) => {
 };
 const selectLoaded = () => { selected.value = new Set(displayableList.value.map((w) => w.workout_id)); };
 const clearSelected = () => { selected.value = new Set(); };
-const onChanged = () => { selected.value = new Set(); void loadList(); void loadHiddenCount(); };
+// 隐藏 / 恢复、改类型是本机写入：预先读好的首页也跟着作废，不然刚隐藏的那条会从缓存里回来。
+const onChanged = () => { selected.value = new Set(); forgetReads('workout_page:'); void loadList(); void loadHiddenCount(); };
 onBeforeUnmount(endDrag);
 
 /* 三档缩放（lib/album）：Ctrl + 滚轮 / 捏合和左下托盘走同一个 go()。
@@ -276,14 +282,17 @@ const stage = ref<HTMLElement | null>(null);
 const ensureMonth = async (month: string) => {
   for (let guard = 0; guard < 40 && hasMore.value; guard += 1) {
     const last = workouts.value[workouts.value.length - 1];
-    if (last && (timelineKey(last.start_time) ?? '') <= month) return;
+    if (last && (timelineKey(last.start_time) ?? '') <= month) break;
     if (loadingMore.value) await new Promise((resolve) => { window.setTimeout(resolve, 60); });
     else await loadMore();
   }
+  // 要落到的那个月得先画出来（平时是分批补行的）。
+  showAll();
 };
 const { go } = useAlbumNav({
   stage, zoom, zoomable: () => !albumLocked.value,
   prepare: async (next: AlbumZoom) => {
+    if (next !== 'day') showAll();
     if (next === 'month') await album.loadMonths();
     // 年档（履历）首帧就要有日历和各块：数据挂载后才读的话，新画面先空着、过一会儿才跳出来，换档看着像硬切。
     // 两份都是全应用共享的缓存，读过一次就是现成的；最多等 600ms，读不完也照样换。
@@ -392,13 +401,13 @@ useSectionTour('workouts');
            类型靠颜色分（图和底部小胶囊同色），全名在悬停提示和读屏标签里。 -->
       <template #tile="{ tile }">
         <b class="tile-reading">{{ tile.reading }}</b>
-        <RouteGlyph v-if="routeOf(tile.id)" class="tile-route" :style="{ color: tile.color }" :shape="routeOf(tile.id)!" />
-        <span v-else class="tile-route tile-kind"><ObjectArt :name="sportArt(workoutTypeKey(workoutById.get(tile.id)!))" :size="56" flat /></span>
+        <RouteGlyph v-if="routeOf(tile.id)" class="tile-route" :data-album-mark="tile.id" :style="{ color: tile.color }" :shape="routeOf(tile.id)!" />
+        <span v-else class="tile-route tile-kind"><ObjectArt :data-album-mark="tile.id" :name="sportArt(workoutTypeKey(workoutById.get(tile.id)!))" :size="56" flat /></span>
         <span class="tile-note" :style="{ '--tone': tile.color }">{{ tileNote(workoutById.get(tile.id)!) }}</span>
       </template>
     </AlbumGrid>
     <div v-else ref="listEl" data-album-body :class="['record-list', { selecting, 'is-switching': switching }]" :inert="switching || undefined">
-      <div v-for="(workout, index) in displayableList" :key="workout.workout_id" :data-index="index" :data-timeline="timelineKey(workout.start_time)"
+      <div v-for="(workout, index) in rendered" :key="workout.workout_id" :data-index="index" :data-timeline="timelineKey(workout.start_time)"
         data-album-item :data-album-id="workout.workout_id" :data-album-day="localDay(workout.start_time)"
         :class="['selectable-record', { selected: selecting && selected.has(workout.workout_id) }]" @pointerdown="onRowDown($event, index)">
       <input type="checkbox" :inert="!selecting || undefined" :tabindex="selecting ? 0 : -1" :checked="selected.has(workout.workout_id)" :aria-label="`${workoutTitle(workout)} ${formatDate(workout.start_time, 'auto')} ${formatTime(workout.start_time)}`" @change="onCheck(index)" />
@@ -409,14 +418,14 @@ useSectionTour('workouts');
         :title="workoutTitle(workout)"
         :detail="detailOf(workout)"
       >
-        <template #mark><ArtTile :name="sportArt(workoutTypeKey(workout))" /></template>
+        <template #mark><ArtTile :data-album-mark="routeOf(workout.workout_id) ? undefined : workout.workout_id" :name="sportArt(workoutTypeKey(workout))" /></template>
         <template #aside>
           <span class="row-stats">
             <span v-for="stat in rowStats(workout)" :key="stat.key" :class="['row-stat', { 'is-missing': stat.value === '—' }]" :title="stat.label">{{ stat.value }}</span>
           </span>
         </template>
         <template #figure>
-          <RouteGlyph v-if="routeOf(workout.workout_id)" class="row-route" :style="{ color: toneOf(workout) }" :shape="routeOf(workout.workout_id)!" />
+          <RouteGlyph v-if="routeOf(workout.workout_id)" class="row-route" :data-album-mark="workout.workout_id" :style="{ color: toneOf(workout) }" :shape="routeOf(workout.workout_id)!" />
           <span v-else class="row-route" />
         </template>
       </RecordRow>
@@ -436,12 +445,12 @@ useSectionTour('workouts');
     </AlbumTray>
     <WorkoutTools class="list-tools" :ids="selectedIds" :hidden="shownHidden" :selecting="selecting" :can-compare="canCompareSelected" @select-all="selectLoaded" @clear="clearSelected" @changed="onChanged" @compare="openListCompare" />
     <p v-if="staleError" class="stale-note" role="status">{{ staleError }}</p>
-    <div v-if="hasMore && shownZoom === 'day'" :ref="sentinelRef" class="load-more">
+    <div v-if="hasMore && !rendering && shownZoom === 'day'" :ref="sentinelRef" class="load-more">
       <button class="button button-secondary" type="button" :disabled="loadingMore" @click="loadMore">
         {{ loadingMore ? t.loadingMore : t.loadMore }}
       </button>
     </div>
-    <p v-if="displayableList.length && shownZoom === 'day'" class="footnote">
+    <p v-if="displayableList.length && !rendering && shownZoom === 'day'" class="footnote">
       {{ t.shown(workouts.length, total) }} · {{ t.footnote(displayableList.length) }}
     </p>
   </section>

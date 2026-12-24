@@ -20,13 +20,15 @@ export function usePagedRecords<T>(options: {
   /** 取失败时的兜底文案（后端错误码取不到本地化文本时用）。 */
   failedText: () => string;
   pageSize?: number;
-  /** 首页（offset 0、一页大小）走的查询：预加载读好了的话，第一帧就是列表，不放骨架（lib/pageQueries.ts）。 */
-  firstPage?: Query<{ items: T[]; total: number }>;
+  /** 首页（offset 0、一页大小）走的查询：预加载读好了的话，第一帧就是列表，不放骨架（lib/pageQueries.ts）。
+   *  返回 null = 此刻看的不是那一份（运动页切到「已隐藏」），照常走 loadPage。 */
+  firstPage?: () => Query<{ items: T[]; total: number }> | null;
 }) {
   const pageSize = options.pageSize ?? 200;
   const items = ref([]) as Ref<T[]>;
   const loading = ref(true);
-  const first = isTauri() && options.firstPage ? peek(options.firstPage) : null;
+  const firstQuery = options.firstPage?.() ?? null;
+  const first = isTauri() && firstQuery ? peek(firstQuery) : null;
   /** 第一帧用的是先前读好的首页（页面挂载时的重读可以等形变放完）。 */
   const preloaded = Boolean(first);
   const loadingMore = ref(false);
@@ -60,7 +62,8 @@ export function usePagedRecords<T>(options: {
       return;
     }
     try {
-      const page = await (keep === pageSize && options.firstPage ? cached(options.firstPage) : options.loadPage(keep, 0));
+      const query = keep === pageSize ? options.firstPage?.() : null;
+      const page = await (query ? cached(query) : options.loadPage(keep, 0));
       if (!epoch.isCurrent(seq)) return;
       items.value = page.items;
       total.value = page.total;

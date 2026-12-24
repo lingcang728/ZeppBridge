@@ -424,30 +424,35 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
     <EmptyState v-else-if="!session" :title="t.notFoundTitle" :message="t.notFoundMessage" />
 
     <template v-else>
-      <article class="sleep-hero" :aria-label="t.heroAria">
-        <div class="hero-duration">
-          <p class="kicker"><span class="mark"><Icon name="moon" :size="16" /></span>{{ t.durationKicker }}<MetricInfoButton metric="sleep_duration" :label="t.durationKicker" /></p>
-          <p class="value"><DurationText :minutes="session.duration_minutes" :empty="t.notProvided" /></p>
-        </div>
-        <NightJournalPanel v-if="heroNight" class="hero-night" v-bind="heroNight" />
-        <div class="hero-score">
-          <!-- 整圈按四个分期的占比分色（和月、年档的环同一种画法），圈中是评分；右边列出四段时长，颜色一一对上。 -->
-          <StageRing v-if="score !== null || hasStages" class="hero-ring" :stages="ringStages" :value="score" :stroke="4" :ink="ink" :label="t.scoreKicker" />
-          <strong v-else class="score-empty">—</strong>
-          <div class="score-copy">
+      <!-- 这一晚 | 睡前日志 | 今晚需睡：三张并排，没有的那张不出、剩下的补满。 -->
+      <div class="hero-row">
+        <article class="sleep-hero" :aria-label="t.heroAria">
+          <!-- 整圈按四个分期的占比分色（和月、年档的环同一种画法），圈中是评分。 -->
+          <div class="hero-score">
+            <StageRing v-if="score !== null || hasStages" class="hero-ring" :stages="ringStages" :value="score" :stroke="4" :ink="ink" :label="t.scoreKicker" />
+            <strong v-else class="score-empty">—</strong>
             <p class="kicker">{{ t.scoreKicker }}<MetricInfoButton metric="sleep_score" :label="t.scoreKicker" /></p>
-            <!-- 分期明细就在下面「睡眠阶段」卡里，这里不再列一遍：换成这一晚和近几晚比、夜里醒了几次。 -->
-            <dl v-if="heroFacts.length" class="hero-facts">
-              <div v-for="fact in heroFacts" :key="fact.key">
-                <dt>{{ fact.label }}</dt>
-                <dd>{{ fact.value }}<span v-if="fact.delta" :class="['hero-delta', fact.delta.good ? 'good' : 'bad']">{{ fact.delta.text }}</span></dd>
-              </div>
-            </dl>
-            <p v-else class="score-num">{{ score !== null ? score : t.notProvided }}<small v-if="score !== null"> / 100</small></p>
           </div>
-        </div>
-      </article>
-      <TonightNeed v-if="heroNight?.date === dayKey()" />
+          <div class="hero-duration">
+            <p class="kicker">{{ t.durationKicker }}<MetricInfoButton metric="sleep_duration" :label="t.durationKicker" /></p>
+            <p class="value"><DurationText :minutes="session.duration_minutes" :empty="t.notProvided" /></p>
+          </div>
+          <!-- 分期明细就在下面「睡眠阶段」卡里，这里不再列一遍：换成这一晚和近几晚比、夜里醒了几次。 -->
+          <dl v-if="heroFacts.length" class="hero-facts">
+            <div v-for="fact in heroFacts" :key="fact.key">
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value }}<span v-if="fact.delta" :class="['hero-delta', fact.delta.good ? 'good' : 'bad']">{{ fact.delta.text }}</span></dd>
+            </div>
+          </dl>
+          <p v-if="heroNight" class="hero-span" role="img" :aria-label="heroNight.spanLabel">
+            <span><Icon name="moon" :size="16" /><b>{{ heroNight.asleep }}</b></span>
+            <i aria-hidden="true" />
+            <span><b>{{ heroNight.awake }}</b><Icon name="sun" :size="16" /></span>
+          </p>
+        </article>
+        <NightJournalPanel v-if="heroNight?.journal" class="hero-side" :date="heroNight.date" :label="heroNight.label" />
+        <TonightNeed v-if="heroNight?.date === dayKey()" class="hero-side" />
+      </div>
 
       <!-- 睡眠阶段 -->
       <section class="surface-card stage-card" :aria-label="t.stagesAria">

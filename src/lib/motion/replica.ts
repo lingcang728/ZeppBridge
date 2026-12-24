@@ -70,11 +70,11 @@ const placeLike = (parent: HTMLElement, child: HTMLElement, original: HTMLElemen
   }
 };
 
-/** 页面根（.page-host 的孩子）为止，卡的各层祖先，从外到里。 */
-const ancestorsOf = (card: HTMLElement): HTMLElement[] => {
+/** 页面根（.page-host 的孩子）为止，卡的各层祖先，从外到里。给了 `root` 就只取到它里面。 */
+const ancestorsOf = (card: HTMLElement, root?: HTMLElement): HTMLElement[] => {
   const chain: HTMLElement[] = [];
   for (let node = card.parentElement; node; node = node.parentElement) {
-    if (node.classList.contains('page-host') || node.id === 'main-content' || node === document.body) break;
+    if (node === root || node.classList.contains('page-host') || node.id === 'main-content' || node === document.body) break;
     chain.unshift(node);
   }
   return chain;
@@ -125,8 +125,9 @@ export const copyLive = (from: HTMLElement, to: HTMLElement) => { copyCanvases(f
 /**
  * 那张卡的一份拷贝：只是用来「看」的——去掉可交互性、固定成卡此刻的尺寸，放进窗口里跟着缩放。
  * 返回的 `el` 是外面那层（卡的大小、裁成卡的形状），动画动它。
+ * `root`：在弹窗里换面板时，祖先只取到面板为止，外面的玻璃和正在淡掉的旧照不跟着拷。
  */
-export function cardReplica(card: HTMLElement): { el: HTMLElement; rect: ReplicaRect } {
+export function cardReplica(card: HTMLElement, root?: HTMLElement): { el: HTMLElement; rect: ReplicaRect } {
   const box = card.getBoundingClientRect();
   const style = getComputedStyle(card);
 
@@ -150,7 +151,7 @@ export function cardReplica(card: HTMLElement): { el: HTMLElement; rect: Replica
   // 祖先一层套一层，各按原位摆好。display: contents 的祖先本来就没有盒子：空壳也不要盒子，位置按外面那层算。
   let parent: HTMLElement = el;
   let host = { rect: box, left: 0, top: 0 };
-  ancestorsOf(card).forEach((node, depth) => {
+  ancestorsOf(card, root).forEach((node, depth) => {
     const shell = shellOf(node);
     const computed = getComputedStyle(node);
     if (computed.display === 'contents') {

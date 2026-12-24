@@ -96,8 +96,9 @@ export const contentIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, 
  */
 export interface HandOver { content: readonly [number, number]; fill: readonly [number, number]; replica: readonly [number, number] }
 const handOver = (at: number, end: number): HandOver => {
-  const over: readonly [number, number] = [onShape(at), onShape(end)];
-  return { fill: over, replica: over, content: [onShape(end), onShape(end + 0.04)] };
+  // 卡底先盖上来，盖住大半了卡上的字才出现：两份字不叠在一起，卡底和卡同色，也不会暗一下。
+  const mid = at + (end - at) * 0.55;
+  return { fill: [onShape(at), onShape(mid)], replica: [onShape(at + (end - at) * 0.4), onShape(end)], content: [onShape(end), onShape(end + 0.04)] };
 };
 export const MORPH_HANDOVER: HandOver = handOver(0.34, 0.5);
 /** 两头画着同一样东西（focus）：等大的那个缩到小的身上再换，不在半路上消失、又从另一处冒出来。 */

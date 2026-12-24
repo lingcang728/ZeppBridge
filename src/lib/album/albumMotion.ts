@@ -1,7 +1,8 @@
 /**
- * 列表三档缩放的动效（DOM 一侧）：捏合 / 托盘换档时的交叉缩放。
- * 旧排版冻成幽灵板，继续朝新尺寸缩放、淡出；新排版从旧尺寸缩放回 1、淡入。视口正中那一条记录前后都钉在同一高度
- * （滚动跟着补），像照片应用那样「就地变密」；横向只绕整块的中线缩放，不跟着那一条左右平移。
+ * 列表三档缩放的动效（DOM 一侧）：捏合 / 托盘换档时，旧的先让开，新的再出来。
+ * 旧排版冻成幽灵板，字先淡完，新排版的字才出现，两份字不同时看得见；中间不空，是因为两头都有的那枚标记
+ * （睡眠的分期环、运动的轨迹或实物图，`data-album-mark`）一路看得见，从旧位置飞到新位置。
+ * 视口正中那一条记录前后都钉在同一高度（滚动跟着补）；整块只绕中线轻轻缩一点，不冲出卡片。
  * 逐帧只动 transform / opacity。
  */
 import type { WindowRect } from '../motion/window';
@@ -104,14 +105,33 @@ const layoutTop = (el: HTMLElement, root: HTMLElement): number => {
   return y;
 };
 
-/** 条目的「大小」：面积开方（行是扁长的、方块是方的，按宽或按高比都会反）。 */
-const sizeOf = (r: DOMRect | WindowRect) => Math.sqrt(Math.max(1, r.width * r.height));
-
 export const ZOOM_MS = paced(420);
+
+/** 旧字让完、新字开始出来的那一刻，和新字全亮的那一刻（线性时间）。 */
+const SWAP_AT = 0.36;
+const SWAP_END = 0.78;
+/** 换档时整块缩放多少：往粗旧的缩一点、新的从大一点落定，往细反过来。 */
+const DRIFT = 0.05;
+
+/** 跟着换档一起进出、但不在列表里的块（睡眠日档上面那条睡前因素）。 */
+const extrasOf = (body: HTMLElement) => [...(body.parentElement?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-album-extra'));
+
+const onView = (r: DOMRect, view: WindowRect) => r.width > 0 && r.bottom > view.top && r.top < view.top + view.height;
+
+/** 屏幕上看得见的标记：记录 id → 元素。 */
+const marksIn = (body: HTMLElement) => {
+  const view = viewportBox();
+  const out = new Map<string, { el: HTMLElement | SVGElement; rect: DOMRect }>();
+  body.querySelectorAll<HTMLElement | SVGElement>('[data-album-mark]').forEach((el) => {
+    const id = el.dataset.albumMark;
+    const rect = el.getBoundingClientRect();
+    if (id && onView(rect, view)) out.set(id, { el, rect });
+  });
+  return out;
+};
 
 /**
  * 换一档密度：`swap` 换排版（Vue 渲染完再返回），`find` 在新排版里找回指针下那一条。
- * 旧画面冻成幽灵板朝新尺寸缩、淡出；新画面从旧尺寸缩回 1、淡入；锚点那一条前后钉在一处。
  */
 export interface ZoomSwapOptions {
   /** 往粗（日 → 月 → 年）是 1，往细是 -1：锚点两头对不上时（运动的月 ↔ 年履历）按方向给一个默认的缩放比，照样就地变密 / 变疏。 */
@@ -120,23 +140,45 @@ export interface ZoomSwapOptions {
   pinTop?: (target: HTMLElement) => number;
 }
 
-/** 两头锚点对不上时的默认缩放比（往粗 = 旧画面缩小、新画面从大一圈落到 1）。 */
-const FALLBACK_ZOOM = 1.3;
-
 export async function zoomSwap(body: HTMLElement, anchor: HTMLElement | null, swap: () => Promise<void>, find: () => HTMLElement | null, body2: () => HTMLElement | null, options: ZoomSwapOptions = {}): Promise<void> {
   if (lessMotion()) { await swap(); return; }
   const main = scroller();
   const before = main?.scrollTop ?? 0;
   const old = anchor?.getBoundingClientRect() ?? null;
+  const oldMarks = marksIn(body);
   const ghost = freeze(body);
+  const stage = body.parentElement;
+  const leaving = extrasOf(body).map((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.removeAttribute('data-album-extra');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    Object.assign(copy.style, { position: 'absolute', left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, margin: '0', pointerEvents: 'none' });
+    stage?.appendChild(copy);
+    return { copy, top: el.offsetTop };
+  });
+  /** 标记飞行层：和幽灵板一样跟着滚动补位，屏幕上不动。 */
+  const sky = document.createElement('div');
+  sky.setAttribute('aria-hidden', 'true');
+  Object.assign(sky.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', pointerEvents: 'none', zIndex: '2' });
+  let skyTop = 0;
   body.style.removeProperty('transform');
   body.style.removeProperty('transform-origin');
   await swap();
   const next = body2();
   const target = find();
-  if (!next) { ghost.remove(); return; }
+  if (!next) { ghost.remove(); leaving.forEach(({ copy }) => copy.remove()); return; }
   let followed = before;
-  const keepGhost = () => { const top = main?.scrollTop ?? 0; ghost.follow(top - followed); followed = top; };
+  const keepGhost = () => {
+    const top = main?.scrollTop ?? 0;
+    const delta = top - followed;
+    if (!delta) return;
+    ghost.follow(delta);
+    skyTop += delta;
+    sky.style.top = `${skyTop}px`;
+    leaving.forEach((item) => { item.top += delta; item.copy.style.top = `${item.top}px`; });
+    followed = top;
+  };
   if (target && main && options.pinTop) {
     // 新排版里没画过的行按 content-visibility 的估计高度占位，滚过去以后它们才按真高度排开，那一条又被往下推一截。
     // 新画面先藏着（动画本来就从透明起），等一两帧排稳了再钉一次，钉准了才起飞；幽灵板一直跟着滚动留在原处。
@@ -154,34 +196,55 @@ export async function zoomSwap(body: HTMLElement, anchor: HTMLElement | null, sw
     main.scrollTop += now.top + now.height / 2 - (old.top + old.height / 2);
   }
   keepGhost();
-  const now = target?.getBoundingClientRect() ?? null;
   const timing = { duration: ZOOM_MS, easing: OPEN_EASE };
   const anims: Animation[] = [];
-  // 锚点两头都在：按它前后的大小比缩放、从旧位置挪到新位置。对不上（年档履历里没有那一条）：绕视口正中、按方向给一个默认比。
+
+  // 两头都看得见的标记：新的那枚拷一份，从旧位置飞到新位置；真的那枚先藏着，落地再亮。
+  const landing: (HTMLElement | SVGElement)[] = [];
+  if (stage && oldMarks.size) {
+    const origin = stage.getBoundingClientRect();
+    // 拷贝和飞行先攒着，量完再一起插进去，不一边量一边改版面。
+    const flights: { copy: HTMLElement | SVGElement; frames: Keyframe[] }[] = [];
+    marksIn(next).forEach(({ el, rect }, id) => {
+      const from = oldMarks.get(id)?.rect;
+      if (!from) return;
+      const copy = el.cloneNode(true) as HTMLElement | SVGElement;
+      copy.removeAttribute('data-album-mark');
+      Object.assign(copy.style, { position: 'absolute', margin: '0', left: `${rect.left - origin.left}px`, top: `${rect.top - origin.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      const scale = Math.min(from.width / rect.width, from.height / rect.height);
+      const dx = from.left + from.width / 2 - (rect.left + rect.width / 2);
+      const dy = from.top + from.height / 2 - (rect.top + rect.height / 2);
+      flights.push({ copy, frames: [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'translate(0px, 0px) scale(1)' }] });
+      landing.push(el);
+      ghost.el.querySelector<HTMLElement | SVGElement>(`[data-album-mark="${CSS.escape(id)}"]`)?.style.setProperty('visibility', 'hidden');
+    });
+    landing.forEach((el) => el.style.setProperty('visibility', 'hidden'));
+    skyTop = 0;
+    sky.style.top = '0px';
+    sky.append(...flights.map((f) => f.copy));
+    stage.appendChild(sky);
+    flights.forEach((f) => anims.push(f.copy.animate(f.frames, { ...timing, fill: 'both' })));
+  }
+
   const view = viewportBox();
   const center = view.top + view.height / 2;
-  const pair = old && now ? { old, now } : options.dir ? { old: null, now: null } : null;
-  if (pair) {
-    const k = pair.old && pair.now
-      ? Math.min(3, Math.max(1 / 3, sizeOf(pair.old) / sizeOf(pair.now)))
-      : (options.dir === 1 ? FALLBACK_ZOOM : 1 / FALLBACK_ZOOM);
-    const gbox = ghost.el.getBoundingClientRect();
-    const nbox = next.getBoundingClientRect();
-    const oc = { x: gbox.left + gbox.width / 2, y: pair.old ? pair.old.top + pair.old.height / 2 : center };
-    const nc = { x: nbox.left + nbox.width / 2, y: pair.now ? pair.now.top + pair.now.height / 2 : center };
-    ghost.el.style.transformOrigin = `${oc.x - gbox.left}px ${oc.y - gbox.top}px`;
-    next.style.transformOrigin = `${nc.x - nbox.left}px ${nc.y - nbox.top}px`;
-    const startScale = ghost.el.style.transform.match(/scale\(([\d.]+)\)/)?.[1];
-    const s0 = startScale ? Number(startScale) : 1;
-    anims.push(
-      ghost.el.animate([{ transform: `translate(0px, 0px) scale(${s0})` }, { transform: `translate(${nc.x - oc.x}px, ${nc.y - oc.y}px) scale(${s0 / k})` }], { ...timing, fill: 'forwards' }),
-      next.animate([{ transform: `translate(${oc.x - nc.x}px, ${oc.y - nc.y}px) scale(${k})` }, { transform: 'translate(0px, 0px) scale(1)' }], timing),
-    );
-  }
+  const dir = options.dir ?? 1;
+  const pivot = (el: HTMLElement) => { const box = el.getBoundingClientRect(); el.style.transformOrigin = `${el.offsetWidth / 2}px ${center - box.top}px`; };
+  const s0 = Number(ghost.el.style.transform.match(/scale\(([\d.]+)\)/)?.[1] ?? 1);
+  if (s0 === 1) pivot(ghost.el);
+  pivot(next);
   anims.push(
-    ghost.el.animate([{ opacity: 1 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { ...timing, easing: 'linear', fill: 'forwards' }),
-    next.animate([{ opacity: 0 }, { opacity: 0, offset: 0.12 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], { ...timing, easing: 'linear' }),
+    ghost.el.animate([{ transform: `scale(${s0})` }, { transform: `scale(${s0 * (1 - dir * DRIFT)})` }], { ...timing, fill: 'forwards' }),
+    next.animate([{ transform: `scale(${1 + dir * DRIFT})` }, { transform: 'scale(1)' }], timing),
   );
+  // 旧字先淡完，卡底留着；新的一层连字带底接上来，旧卡底同时退掉。
+  const linear = { duration: ZOOM_MS, easing: 'linear', fill: 'both' as const };
+  const leave: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: SWAP_AT }, { opacity: 0 }];
+  const enter: Keyframe[] = [{ opacity: 0 }, { opacity: 0, offset: SWAP_AT }, { opacity: 1, offset: SWAP_END }, { opacity: 1 }];
+  [...ghost.el.children, ...leaving.map((item) => item.copy)].forEach((el) => anims.push(el.animate(leave, linear)));
+  anims.push(ghost.el.animate([{ opacity: 1 }, { opacity: 1, offset: SWAP_AT }, { opacity: 0, offset: SWAP_END }, { opacity: 0 }], linear));
+  const entering = [next, ...extrasOf(next)].map((el) => el.animate(enter, { ...linear, fill: 'backwards' }));
+  anims.push(...entering);
   // 新画面一开始是缩小的，原先屏幕外、没画过的行 / 月份这时进了视口，按真高度排开（content-visibility 的估计高度不准），
   // 锚点那一条在版面里被往下推。每帧按它的版面位置（不含变换）补滚动，它就一直停在要落的地方，落地不再差一截。
   let tracking = Boolean(target && main);
@@ -196,6 +259,9 @@ export async function zoomSwap(body: HTMLElement, anchor: HTMLElement | null, sw
   await Promise.allSettled(anims.map((a) => a.finished));
   tracking = false;
   track();
+  landing.forEach((el) => el.style.removeProperty('visibility'));
+  sky.remove();
+  leaving.forEach(({ copy }) => copy.remove());
   ghost.remove();
   next.style.removeProperty('transform-origin');
 }

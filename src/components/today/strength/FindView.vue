@@ -7,7 +7,7 @@ import Icon from '../../Icon.vue';
 import { tauriApi, toUserMessage } from '../../../composables/useTauriApi';
 import { formatTime } from '../../../lib/format';
 import { lessMotion } from '../../../lib/motion/lessMotion';
-import { customExercise, exerciseFromSet, exercisesFromRows, MUSCLE_GROUPS, planFromRows, sameExercise, setCount, trains } from '../../../lib/strength/logDraft';
+import { customExercise, exerciseFromSet, exercisesFromRows, MUSCLE_GROUPS, planFromRows, sameExercise, setCount, targetSets, trains, type DraftExercise } from '../../../lib/strength/logDraft';
 import type { StrengthExercise, StrengthLog, StrengthTemplate } from '../../../types/strengthLog';
 import ArmedDelete from './ArmedDelete.vue';
 import ExerciseGlyph from './ExerciseGlyph.vue';
@@ -16,8 +16,8 @@ import { useExerciseText } from './useExerciseText';
 import { useStrengthDraft } from './useStrengthDraft';
 
 /** `adding`：已经在练了，只是再加一个动作，不必再看记录和模板。 */
-const props = defineProps<{ adding: boolean; savedId: number | null }>();
-const emit = defineEmits<{ pick: [exercise: StrengthExercise]; changed: [] }>();
+const props = defineProps<{ adding: boolean; savedId: number | null; resume: DraftExercise | null }>();
+const emit = defineEmits<{ pick: [exercise: StrengthExercise]; changed: []; resume: [] }>();
 const { t, nameOf, muscleOf, setText, chinese } = useExerciseText();
 const { picker, pickerError, loadPicker, today, templates, loadDay, loadTemplates, useTemplate: applyTemplate, editLog } = useStrengthDraft();
 
@@ -108,7 +108,13 @@ const plans = computed(() => templates.value.map((template) => ({
         </div>
         <p v-if="pickerError || error" class="trouble" role="alert">{{ error || t.loadFailed }}<button v-if="pickerError" type="button" class="pill-button quiet" @click="loadPicker">{{ t.retry }}</button></p>
       </template>
-      <template v-if="home" #head>
+      <template v-if="resume && !query.trim() && !muscle" #head>
+        <div class="entry"><button type="button" @click="emit('resume')">
+          <b>{{ t.resume }} {{ nameOf(resume.exercise) }}</b><small>{{ t.setsOf(resume.sets.length, Math.max(resume.sets.length, targetSets(resume))) }}</small>
+          <span class="strip"><ExerciseGlyph :exercise="resume.exercise" :name="nameOf(resume.exercise)" :size="30" /></span>
+        </button></div>
+      </template>
+      <template v-else-if="home" #head>
         <template v-if="logs.length">
           <p class="title">{{ t.logged }}</p>
           <div v-for="{ log, time, detail, exercises } in logs" :key="log.id" :class="['entry', { fresh: log.id === savedId }]">

@@ -15,8 +15,10 @@ const input = (state: StageState, over: Partial<LayoutInput> = {}): LayoutInput 
 });
 const pair = (snap: number): StageState => ({ stage: { ids: ['a', 'b'], snap }, strip: [{ ids: ['c'], snap: 0 }, { ids: ['d'], snap: 0 }], hidden: ['m'] });
 
+const box = (out: ReturnType<typeof solve>, id: string) => out.placements.get(id)!;
+
 describe('stage layout', () => {
-  it('splits a pair by its ratio next to the strip and caps heights at the stage', () => {
+  it('splits a pair by its ratio next to the strip and lets a tall card run past the stage', () => {
     const out = solve(input(pair(1)));
     const [a, b] = [out.placements.get('a')!, out.placements.get('b')!];
     const avail = 1200 - STRIP_W;
@@ -24,7 +26,7 @@ describe('stage layout', () => {
     expect(a.w).toBeCloseTo(((avail - GAP) * 2) / 3, 0);
     expect(b.x + b.w).toBeCloseTo(1200, 0);
     expect(a.h).toBe(500);
-    expect(b.h).toBe(700);
+    expect(b.h).toBe(900);
     expect(out.stripShown).toBe(true);
   });
 
@@ -55,6 +57,19 @@ describe('stage layout', () => {
     const tight = solve(input(many, { height: 300 }));
     const z = ['b', 'c', 'd', 'm'].map((id) => tight.placements.get(id)!.z);
     expect(z).toEqual([...z].sort((p, q) => p - q));
+  });
+
+  it('below the stage: strip cards unfold into the old columns once the page scrolls, the page height stays put', () => {
+    const state: StageState = { stage: { ids: ['a'], snap: 0 }, strip: [{ ids: ['b'], snap: 0 }, { ids: ['c'], snap: 0 }], hidden: [] };
+    const folded = solve(input(state));
+    const open = solve(input(state, { unfolded: true }));
+    expect(open.canvasH).toBe(folded.canvasH);
+    expect(box(open, 'a')).toEqual(box(folded, 'a'));
+    for (const id of ['b', 'c']) {
+      expect(box(folded, id).mode).toBe('strip');
+      expect(box(open, id)).toMatchObject({ mode: 'classic', tilt: 0, scale: 1 });
+      expect(box(open, id).y).toBeGreaterThanOrEqual(500 + GAP);
+    }
   });
 
   it('honours dragged heights, the group width and per-side resize roles', () => {
@@ -153,7 +168,6 @@ describe('stage layout', () => {
 describe('four cards and filling the stage (user 2026-11-14)', () => {
   const four = (snap: number, extra: Partial<StageState['stage']> = {}): StageState => ({ stage: { ids: ['a', 'b', 'c', 'd'], snap, ...extra }, strip: [], hidden: [] });
   const grow = new Map(['a', 'b', 'c', 'd'].map((id) => [id, 50] as const));
-  const box = (out: ReturnType<typeof solve>, id: string) => out.placements.get(id)!;
   const avail = 1200 - STRIP_W;
 
   it('grid: two rows of two on a shared seam, every card on stage', () => {
@@ -256,6 +270,6 @@ describe('four cards and filling the stage (user 2026-11-14)', () => {
   it('never fills in the narrow layout or past the stage when content already overflows', () => {
     const state: StageState = { stage: { ids: ['a'], snap: 0 }, strip: [], hidden: [] };
     expect(box(solve(input(state, { width: 700, grow })), 'a').extra).toBeUndefined();
-    expect(box(solve(input(state, { contentH: { a: 900 }, grow })), 'a').h).toBe(700);
+    expect(box(solve(input(state, { contentH: { a: 900 }, grow })), 'a').h).toBe(900);
   });
 });

@@ -163,6 +163,9 @@ export const muscleRoles = (exercises: readonly DraftExercise[]): Map<string, 'p
 export const trains = (exercise: StrengthExercise, muscle: string): 'primary' | 'secondary' | null =>
   exercise.muscle_group === muscle ? 'primary' : exercise.secondary_muscle_groups.includes(muscle) ? 'secondary' : null;
 
+/** 一个动作打算做几组：模板或上次做了几组就是几组，没有参考时四组。做满以后不再一直催下一组。 */
+export const targetSets = (item: DraftExercise): number => item.plan.length || 4;
+
 export const setCount = (exercises: readonly DraftExercise[]): number => exercises.reduce((sum, one) => sum + one.sets.length, 0);
 
 /** 总重量（公斤）；一组带重量的都没有就是 null，不当成 0。 */

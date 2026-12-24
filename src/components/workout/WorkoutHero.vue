@@ -159,10 +159,7 @@ watch(() => primaryMetrics.value.map((metric) => metric.label).join('|'), measur
   min-width: 0;
   padding: 9px 12px;
   border-radius: 12px;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--tile-tone) 10%, transparent), transparent 68%),
-    var(--mat-inset);
-  box-shadow: var(--mat-inset-shadow);
+  background: var(--mat-inset);
 }
 .metric-tile.tone-heart { --tile-tone: var(--heart); }
 .metric-tile.tone-pace { --tile-tone: var(--pace); }

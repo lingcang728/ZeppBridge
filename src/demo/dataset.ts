@@ -256,7 +256,10 @@ const buildMetrics = (now: Date, rng: Rng, sleeps: SleepSession[], workouts: Wor
     }
     if (!rng.chance(0.04)) push('readiness', { value: Math.round(clamp(76 + 8 * week + rng.between(-6, 6), 54, 95)) });
     push('stress', { value: Math.round(rng.between(29, 46)), min: rng.int(3, 14), max: rng.int(62, 84) });
-    if (!rng.chance(0.08)) push('spo2', { value: Math.round(rng.between(95, 98)) });
+    if (!rng.chance(0.08)) {
+      const value = Math.round(rng.between(95, 98));
+      push('spo2', { value, min: value - 1 - (back % 3), max: Math.min(100, value + 1 + (back % 2)) });
+    }
     push('vo2max', { value: round(46.2 + (DAYS - back) * 0.009 + rng.between(-0.2, 0.2), 1) });
     // 日指标是过去七日滚动负荷；没有运动的完整日期才是 0，绝不随机补负荷。
     push('training_load', { value: Array.from({ length: 7 }, (_, i) => loadByDay.get(dayKey(at(now, -back - i))) ?? 0).reduce((a, b) => a + b, 0) });

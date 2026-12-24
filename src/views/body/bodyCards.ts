@@ -113,6 +113,9 @@ export const buildBodyCards = (t: BodyStatusText): BodyCard[] => [
     color: metricColor('spo2'),
     unit: '%',
     showSpread: true,
+    // 整数百分比、天天只差一两格：连成折线全是尖角。画成点，竖条是当天从最低到最高。
+    chart: 'dot',
+    calendarAxis: true,
     emptyText: t.spo2Empty,
   },
   {

@@ -219,6 +219,12 @@ export const formatPaceSeconds = (secondsPerKm?: number | null): string => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 };
 
+/** 横轴日期最多写三四个，从最近一天往回等距数：小卡上一排日期比曲线还抢眼。 */
+export const fewDates = (count: number) => {
+  const step = Math.max(1, Math.ceil((count - 1) / 3));
+  return (index: number) => (count - 1 - index) % step === 0;
+};
+
 export interface SeriesChartOptions {
   color: string;
   /** Decimal places for tooltips and axis labels. */
@@ -234,6 +240,11 @@ export interface SeriesChartOptions {
    * average with a thin bar from its lowest to its highest reading; the axis need not start at zero.
    */
   chart?: 'line' | 'bar' | 'dot';
+  /**
+   * The lower half of a paired reading (blood pressure: diastolic under systolic). Each day becomes
+   * one capsule from this value up to the main one; a day missing either half is left empty.
+   */
+  low?: MetricSeries | null;
   /**
    * Put every calendar day between the first and last reading on the axis,
    * including the ones with no reading.
@@ -298,6 +309,8 @@ export const buildSeriesOption = (
   const format = options.format ?? ((value: number) => value.toFixed(decimals));
   const bar = options.chart === 'bar';
   const dot = options.chart === 'dot';
+  const palette = chartPalettes[resolvedTheme.value];
+  const lows = options.low ? new Map(options.low.points.map((point) => [point.date, point])) : null;
   /** 刻度上不写多余的零：12.00 → 12。 */
   const tick = (value: number) => (decimals > 0 ? format(value).replace(/([.,]\d*?)0+$/, '$1').replace(/[.,]$/, '') : format(value));
 
@@ -327,6 +340,10 @@ export const buildSeriesOption = (
       : null;
   });
 
+  /* 百分比的点图（血氧）贴着 100 封顶，自动刻度会写出 102：固定从 100 往下分两格。 */
+  const floor = dot && options.unit === '%' ? Math.min(...series.points.map((point) => point.min ?? point.value)) : null;
+  const half = floor === null || !Number.isFinite(floor) ? null : Math.max(1, Math.ceil((100 - floor) / 2));
+
   return {
     // 首次出现不扫入（省下整张画布逐帧重画）；切范围时整张重画（见 SMOOTH_CHART_UPDATE）。
     animationDuration: 0,
@@ -343,38 +360,44 @@ export const buildSeriesOption = (
         const point = axisValue ? byDate.get(axisValue) : undefined;
         if (!point) return '';
         const unit = options.unit ? ` ${options.unit}` : '';
-        const palette = chartPalettes[resolvedTheme.value];
+        const under = lows?.get(point.date);
         const spread =
-          typeof point.min === 'number' && typeof point.max === 'number'
+          !lows && typeof point.min === 'number' && typeof point.max === 'number'
             ? `<br><span style="color:${palette.tooltipSub}">${copy().dayRange(format(point.min), format(point.max), unit)}</span>`
             : '';
         const samples = point.samples
           ? `<br><span style="color:${palette.tooltipDim}">${copy().samples(point.samples)}</span>`
           : '';
-        return `<b>${format(point.value)}</b>${unit} <span style="color:${palette.tooltipSub}">${shortDate(point.date)}</span>${spread}${samples}`;
+        return `<b>${format(point.value)}${under ? ` / ${format(under.value)}` : ''}</b>${unit} <span style="color:${palette.tooltipSub}">${shortDate(point.date)}</span>${spread}${samples}`;
       },
     },
     xAxis: {
       type: 'category',
       data: dates,
-      boundaryGap: bar || dot,
-      axisLabel: { formatter: shortDate, hideOverlap: true, fontSize: 13 },
+      boundaryGap: bar || dot || !!lows,
+      axisLabel: { formatter: shortDate, hideOverlap: true, fontSize: 13, interval: fewDates(dates.length) },
       splitLine: { show: false },
     },
     yAxis: {
       type: 'value',
       // 柱子的长度就是读数，必须从 0 起；线和点看的是位置，可以只画有读数的那一段。
       scale: !bar,
-      splitNumber: 3,
+      splitNumber: 2,
+      ...(half ? { min: 100 - 2 * half, max: 100, interval: half } : {}),
+      splitLine: { lineStyle: { type: 'solid', color: palette.gridSoft } },
       // 刻度不细过显示的小数位，免得取整后出现两个一样的「55」。
       minInterval: 10 ** -decimals,
       axisLabel: { fontSize: 13, formatter: tick },
     },
-    series: [
+    series: lows ? [
+      { type: 'bar', data: dates.map((date) => (at(date) ? lows.get(date)?.value ?? null : null)), stack: 'pair', barMaxWidth: 10, silent: true, itemStyle: { color: 'transparent' } },
+      { type: 'bar', data: dates.map((date) => { const top = at(date), under = lows.get(date); return top && under ? top.value - under.value : null; }),
+        stack: 'pair', barMaxWidth: 10, silent: true, itemStyle: { color: options.color, borderRadius: 5 } },
+    ] : [
       ...(hasSpread && dot
         ? [
-            { type: 'bar', data: spreadBase, stack: 'spread', barMaxWidth: 6, silent: true, itemStyle: { color: 'transparent' } },
-            { type: 'bar', data: spreadHeight, stack: 'spread', barMaxWidth: 6, silent: true, itemStyle: { color: hexToRgba(options.color, 0.34), borderRadius: 3 } },
+            { type: 'bar', data: spreadBase, stack: 'spread', barMaxWidth: 10, silent: true, itemStyle: { color: 'transparent' } },
+            { type: 'bar', data: spreadHeight, stack: 'spread', barMaxWidth: 10, silent: true, itemStyle: { color: hexToRgba(options.color, dates.length > 60 ? 0.14 : 0.24), borderRadius: 5 } },
           ]
         : hasSpread
         ? [

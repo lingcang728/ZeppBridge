@@ -162,6 +162,7 @@ const sizeOf = (folder) => (existsSync(folder) ? readdirSync(folder).reduce((tot
 const posesPath = join(repoRoot, 'src/lib/strength/poses.ts');
 for (const [label, value, limit] of [
   ['实物图合计', sizeOf(join(repoRoot, 'src/assets/objects')), budget.assetLimits?.objects],
+  ['杠铃片图合计', sizeOf(join(repoRoot, 'src/assets/plates')), budget.assetLimits?.plates],
   ['动作剪影（gzip）', existsSync(posesPath) ? gzipSync(readFileSync(posesPath)).length : 0, budget.assetLimits?.posesGzip],
 ]) {
   if (!limit) continue;

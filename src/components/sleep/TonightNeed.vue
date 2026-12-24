@@ -26,21 +26,30 @@ const parts = computed(() => (need.value ? [
 
 <template>
   <section v-if="need?.total_minutes" class="tonight tone-card" aria-labelledby="tonight-title">
-    <ObjectArt name="night-moon" :size="64" />
     <div class="total"><h2 id="tonight-title">{{ t.needTitle }}<small>{{ t.needRough }}</small></h2><strong><DurationText :minutes="need.total_minutes" /></strong></div>
+    <ObjectArt class="moon" name="night-moon" :size="64" />
+    <!-- 一条线按分钟分段：平时那一段最长，欠下的、练得重的接在后面。 -->
+    <div class="split" aria-hidden="true"><i v-for="part in parts" :key="part.key" :class="part.key" :style="{ flexGrow: part.minutes }" /></div>
     <dl>
-      <div v-for="part in parts" :key="part.key"><dt>{{ part.label }}</dt><dd>{{ part.plus ? '+' : '' }}{{ formatDuration(part.minutes) }}</dd></div>
+      <div v-for="part in parts" :key="part.key"><dt><i :class="part.key" aria-hidden="true" />{{ part.label }}</dt><dd>{{ part.plus ? '+' : '' }}{{ formatDuration(part.minutes) }}</dd></div>
     </dl>
   </section>
 </template>
 
 <style scoped>
-.tonight { --tone: var(--sleep); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 14px 20px; }
-h2 { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-.total strong { color: var(--ink); font-size: 28px; font-weight: 750; line-height: 1.2; }
-dl { display: flex; flex: 1; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
-dl div { display: grid; }
-dt { color: var(--muted); font-size: var(--fs-xs); }
-dd { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 650; font-variant-numeric: tabular-nums; }
+.tonight { --tone: var(--sleep); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; gap: 10px 14px; padding: 16px 20px; }
+h2 { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
 h2 small { margin-left: 8px; color: var(--subtle); font-size: var(--fs-xs); font-weight: 500; }
+.total { align-self: center; min-width: 0; }
+.total strong { color: var(--ink); font-size: 30px; font-weight: 650; line-height: 1.2; }
+.split { display: flex; grid-column: 1 / -1; gap: 3px; height: 8px; }
+.split i { flex-basis: 8px; min-width: 8px; border-radius: 999px; }
+.base { background: var(--sleep-light); }
+.debt { background: var(--sleep-deep); }
+.load { background: var(--sleep-rem); }
+dl { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
+dl div { display: grid; }
+dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); }
+dt i { flex: none; width: 6px; height: 6px; border-radius: 999px; }
+dd { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 650; font-variant-numeric: tabular-nums; }
 </style>

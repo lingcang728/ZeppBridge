@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineOptions({ name: 'SleepList' });
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { useFirstLoad } from '../composables/useFirstLoad';
 import { LIST_PAGE_SIZE, pageQuery } from '../lib/pageQueries';
@@ -13,6 +13,7 @@ import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { useRevisionReload } from '../composables/useRevisionReload';
 import { tauriApi } from '../composables/useTauriApi';
 import { usePagedRecords } from '../composables/usePagedRecords';
+import { useGradualRows } from '../composables/useGradualRows';
 import { formatDate, formatDuration, formatTime, isFiniteNumber } from '../lib/format';
 import type { HiddenSleep, SleepSession } from '../types';
 import HiddenNapsDialog from '../components/sleep/HiddenNapsDialog.vue';
@@ -95,52 +96,11 @@ const {
   loadPage: (limit, offset) => tauriApi.getSleepPage(limit, offset),
   idOf: (item) => item.sleep_id,
   failedText: () => t.value.loadFailed,
-  firstPage: pageQuery.sleepPage(LIST_PAGE_SIZE),
+  firstPage: () => pageQuery.sleepPage(LIST_PAGE_SIZE),
 });
 const initialLoading = useFirstLoad(loading);
 
-// The first query can return 200 nights. Fill the screen immediately and mount
-// the remaining rows after the transition in small batches.
-// 用户正在滚、而且已挂的行离底还有一屏多时，这一批先缓一缓：挂一批行在降速下就是一个长任务，落在滚动帧里就是一下顿。
-const scrollingFar = () => {
-  if (!document.documentElement.hasAttribute('data-scrolling')) return false;
-  const main = document.getElementById('main-content');
-  return !!main && main.scrollHeight - main.scrollTop - main.clientHeight > main.clientHeight * 1.5;
-};
-const renderLimit = ref<number | null>(Math.ceil(window.innerHeight / 44) + 4);
-const rendered = computed(() => renderLimit.value === null ? sessions.value : sessions.value.slice(0, renderLimit.value));
-const rendering = computed(() => rendered.value.length < sessions.value.length);
-let fillGeneration = 0;
-let filling = false;
-let active = false;
-const fillList = () => {
-  if (!active || !sessions.value.length || renderLimit.value === null || filling) return;
-  filling = true;
-  const generation = ++fillGeneration;
-  const addRows = () => {
-    if (fillGeneration !== generation) return;
-    if (scrollingFar()) {
-      window.setTimeout(() => nextSlot(addRows), 180);
-      return;
-    }
-    const limit = (renderLimit.value ?? 0) + 24;
-    if (limit >= sessions.value.length) {
-      renderLimit.value = null;
-      filling = false;
-    } else {
-      renderLimit.value = limit;
-      nextSlot(addRows);
-    }
-  };
-  afterMotion(() => nextSlot(addRows));
-};
-const startFilling = () => { active = true; fillList(); };
-const stopFilling = () => { active = false; fillGeneration += 1; filling = false; };
-watch(() => sessions.value.length, fillList);
-onMounted(startFilling);
-onActivated(startFilling);
-onDeactivated(stopFilling);
-onBeforeUnmount(stopFilling);
+const { rendered, rendering, showAll } = useGradualRows(sessions, 44);
 
 // 第一帧用的是先前读好的首页：重读等形变放完再做（lib/motion/budget.ts）。
 onMounted(() => { if (preloaded) afterMotion(() => { void loadList(); }); else void loadList(); });
@@ -159,11 +119,11 @@ const ensureMonth = async (month: string) => {
     else await loadMore();
   }
   // 要落到的那个月得先画出来（平时是分批补行的）。
-  renderLimit.value = null;
+  showAll();
 };
 const { go } = useAlbumNav({
   stage, zoom, zoomable: () => true,
-  prepare: async (next: AlbumZoom) => { if (next !== 'day') { await album.loadMonths(); renderLimit.value = null; } },
+  prepare: async (next: AlbumZoom) => { if (next !== 'day') { await album.loadMonths(); showAll(); } },
   ensureDay: (day) => ensureMonth(day.slice(0, 7)),
 });
 const goZoom = (next: AlbumZoom) => { void go(next); };
@@ -173,7 +133,7 @@ useRecordFocusLanding({ kind: 'sleep', zoom, stage, ready: () => !loading.value 
 const openDay = (day: string, cell: HTMLElement) => { void go('day', { day, anchor: cell }); };
 /* 小格和热图一次画全部（格子轻）；热图还接着在空闲时往下读，一屏能看好几个月。 */
 watch([zoom, () => sessions.value.length], () => {
-  if (zoom.value !== 'day') renderLimit.value = null;
+  if (zoom.value !== 'day') showAll();
   if (zoom.value === 'year' && hasMore.value && sessions.value.length < 2000) nextSlot(() => { void loadMore(); });
 });
 
@@ -276,14 +236,14 @@ useSectionTour('sleep');
         <template #tile="{ tile }">
           <span class="tile-top"><b class="tile-reading">{{ tile.reading }}</b><MoodFace v-if="moodOf(tile.id)" class="tile-mood" :code="moodOf(tile.id)!" :size="20" /></span>
           <span class="tile-ring">
-            <StageRing v-if="sessionById.get(tile.id)" :stages="stagesOf(sessionById.get(tile.id)!)" :value="scoreOf(tile.id)" :stroke="4.6"
+            <StageRing v-if="sessionById.get(tile.id)" :data-album-mark="tile.id" :stages="stagesOf(sessionById.get(tile.id)!)" :value="scoreOf(tile.id)" :stroke="4.6"
               :label="scoreOf(tile.id) !== null ? albumText.scoreLabel(scoreOf(tile.id)!) : undefined" />
           </span>
         </template>
       </AlbumGrid>
       <template v-else>
         <!-- 睡前因素放在列表外面：列表左边那根时间轴竖线不穿过它。 -->
-        <BedtimeFactors />
+        <BedtimeFactors data-album-extra />
       <div data-album-body class="record-list sleep-records">
         <RecordRow
           v-for="session in rendered"
@@ -298,7 +258,7 @@ useSectionTour('sleep');
           :detail="`${formatDate(session.start_time, 'auto')} ${formatTime(session.start_time)} – ${formatTime(session.end_time)}`"
         >
           <template #mark>
-            <StageRing v-if="scoreOf(session.sleep_id) !== null || hasStages(session)" class="night-ring" :stages="stagesOf(session)" :value="scoreOf(session.sleep_id)" :stroke="4.6"
+            <StageRing v-if="scoreOf(session.sleep_id) !== null || hasStages(session)" class="night-ring" :data-album-mark="session.sleep_id" :stages="stagesOf(session)" :value="scoreOf(session.sleep_id)" :stroke="4.6"
               :label="scoreOf(session.sleep_id) !== null ? albumText.scoreLabel(scoreOf(session.sleep_id)!) : undefined" />
             <ArtTile v-else name="night-moon" />
           </template>

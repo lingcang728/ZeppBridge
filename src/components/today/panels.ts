@@ -24,7 +24,7 @@ const LOADERS: Record<Exclude<RecordPanel, 'home'>, Loader> = {
   cycle: () => import('./CyclePanel.vue'),
 };
 export const PANEL_WIDTHS: Record<RecordPanel, number> = {
-  home: 880, caffeine: 900, food: 780, strength: 1000, water: 520, bedtime: 620, links: 640, cycle: 640,
+  home: 680, caffeine: 700, food: 620, strength: 1000, water: 520, bedtime: 620, links: 640, cycle: 520,
 };
 
 /** 已经取回来的面板。没取回来就换过去，弹窗会先塌成一条再撑开。 */

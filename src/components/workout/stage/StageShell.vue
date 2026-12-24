@@ -14,6 +14,7 @@
  *   拎着的那张钉在拎起时的位置、跟着指针。拖边的预演每帧直接排到位（不飞），松手提交同一份，零跳变。
  * - 换排法不再盖模糊板（录屏里像信封一样凸出来）：同一批窗口直接飞——侧栏的卡松开斜度、飞到两栏里各自的位置，
  *   回舞台时「从哪来回哪去」退回侧栏；起点在视口外的只从视口边缘滑进来，起止都在视口外的不飞。
+ * - 整页能往下滚（2026-12-24）：侧栏的卡在页面离开最顶上时飞到舞台下面铺成两栏，滚回顶上再各回侧栏。
  * - 侧栏没有名字胶囊了（压在卡上），全屏时叫出侧栏卡往右让开、不再盖在卡上。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRef, watch, type ComponentPublicInstance } from 'vue';
@@ -66,10 +67,21 @@ const remember = (id: string, w: number, h: number) => {
   if (byWidth.size > HEIGHTS_KEPT) byWidth.delete(byWidth.keys().next().value!);
   heightsAt.set(id, byWidth);
 };
+/** 页面往下滚了：侧栏的卡铺到舞台下面（回差防止停在边上时来回翻）。拖着卡、开着菜单时不动。 */
+const unfolded = ref(false);
+const pageScroller = () => document.getElementById('main-content');
+const onPageScroll = () => {
+  refitMenu();
+  if (drag.dragging.value) return;
+  const top = pageScroller()?.scrollTop ?? 0;
+  unfolded.value = top > (unfolded.value ? 4 : 24);
+  if (unfolded.value) stage.stripOpen.value = false;
+};
+const toStageTop = () => { if (unfolded.value) pageScroller()?.scrollTo({ top: 0, behavior: lessMotion() ? 'auto' : 'smooth' }); };
 const solveWith = (state: StageState, view: StageView = stage.view.value): Layout => {
   const input = {
     width: size.width || 1200, height: size.height || 640, state, cards: ids.value, contentH, lastW,
-    pip: PIP_CARDS, view, columns: CLASSIC_COLUMNS, stripOpen: stage.stripOpen.value, front: stage.front.value, grow: growing.value,
+    pip: PIP_CARDS, view, columns: CLASSIC_COLUMNS, unfolded: unfolded.value, stripOpen: stage.stripOpen.value, front: stage.front.value, grow: growing.value,
   };
   const first = solve(input);
   let patched: Record<string, number> | null = null;
@@ -313,7 +325,8 @@ const peek = (open: boolean) => {
 const onCanvasMove = (event: PointerEvent) => {
   if (!layout.value.stripAuto || classic.value || drag.dragging.value) return;
   const x = event.clientX - (canvas.value?.getBoundingClientRect().left ?? 0);
-  if (!stage.stripOpen.value && x < 14) peek(true);
+  // 往下滚着看的时候，指针蹭到左边缘不把铺开的卡收走。
+  if (!stage.stripOpen.value && x < 14 && !unfolded.value) peek(true);
   else if (stage.stripOpen.value) peek(x < STRIP_W + 24);
 };
 
@@ -323,6 +336,7 @@ const onKey = (event: KeyboardEvent) => {
   if (classic.value || target.closest('[data-stage-scroll], input, textarea, select, [role="menu"], .stage-head')) return;
   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     event.preventDefault();
+    toStageTop();
     stage.cycle(event.key === 'ArrowRight' ? 1 : -1);
   } else if (event.key === 'Escape') {
     if (stage.stripOpen.value) stage.stripOpen.value = false;
@@ -339,11 +353,11 @@ const onOutside = (event: PointerEvent) => {
 /* 落地页演示片要把某张卡请上舞台（views/landing/film）。老版两栏里每张卡本来就看得见，不动。 */
 const onShow = (event: Event) => {
   const id = (event as CustomEvent<string>).detail;
-  if (typeof id === 'string' && ids.value.includes(id) && !classic.value) stage.focusCard(id);
+  if (typeof id === 'string' && ids.value.includes(id) && !classic.value) { toStageTop(); stage.focusCard(id); }
 };
 
 const hiddenOpen = ref(false);
-const restore = (id: string) => { hiddenOpen.value = false; stage.focusCard(id); };
+const restore = (id: string) => { hiddenOpen.value = false; toStageTop(); stage.focusCard(id); };
 
 let observer: ResizeObserver | null = null;
 onMounted(() => {
@@ -355,7 +369,8 @@ onMounted(() => {
   if (canvas.value) observer.observe(canvas.value);
   if (ruler.value) observer.observe(ruler.value);
   document.addEventListener('pointerdown', onOutside, true);
-  document.getElementById('main-content')?.addEventListener('scroll', refitMenu, { passive: true });
+  pageScroller()?.addEventListener('scroll', onPageScroll, { passive: true });
+  onPageScroll();
   window.addEventListener('resize', refitMenu);
   window.addEventListener('zb:stage-show', onShow);
 });
@@ -367,7 +382,7 @@ onBeforeUnmount(() => {
   releaseResizes();
   stage.draft.value = null;
   document.removeEventListener('pointerdown', onOutside, true);
-  document.getElementById('main-content')?.removeEventListener('scroll', refitMenu);
+  pageScroller()?.removeEventListener('scroll', onPageScroll);
   window.removeEventListener('resize', refitMenu);
   window.removeEventListener('zb:stage-show', onShow);
 });
@@ -447,6 +462,7 @@ defineExpose({ focusCard: (id: string) => stage.focusCard(id) });
           v-if="layout.stripAuto && !layout.stripShown && !classic"
           type="button"
           class="strip-handle glass-control"
+          :style="{ top: `${size.height / 2 - 22}px` }"
           :aria-label="t.showStrip"
           :title="t.showStrip"
           @click="peek(true)"

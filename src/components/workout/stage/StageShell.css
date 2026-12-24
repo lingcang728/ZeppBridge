@@ -78,7 +78,6 @@
 /* 全屏 / 窄窗口时侧栏让开了：左边缘一个小玻璃把手（曾是一条竖排「显示侧栏」的边条，压在卡上很难看）。 */
 .strip-handle {
   position: absolute;
-  top: calc(50% - 22px);
   left: 4px;
   z-index: 260;
   display: grid;

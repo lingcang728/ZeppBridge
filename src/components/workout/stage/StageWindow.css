@@ -38,14 +38,16 @@
   border-radius: inherit;
   transform-origin: 0 0;
 }
-/* 平时隐藏滚动条保持克制；内容真的超出窗口高度时，悬停浮现一条极细的半透明滑块提示可滚。 */
-.mode-stage .window-body, .mode-pip .window-body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+/* 滚到头接着滚整页（不写 overscroll-behavior: contain：没内容可滚的卡也会把滚轮吃掉）。
+   平时隐藏滚动条保持克制；内容真的超出窗口高度时，悬停浮现一条极细的半透明滑块提示可滚。 */
+.mode-stage .window-body, .mode-pip .window-body { overflow: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .mode-stage .window-body:hover, .mode-pip .window-body:hover { scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
 .mode-stage .window-body::-webkit-scrollbar, .mode-pip .window-body::-webkit-scrollbar { width: 5px; height: 5px; }
 .mode-stage .window-body::-webkit-scrollbar-track, .mode-pip .window-body::-webkit-scrollbar-track { background: transparent; }
 .mode-stage .window-body::-webkit-scrollbar-thumb, .mode-pip .window-body::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
 .mode-stage .window-body:hover::-webkit-scrollbar-thumb, .mode-pip .window-body:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.window-content { min-width: 0; }
+/* 内托一律是没有描边的浅底，分隔线收到几乎看不见：和训练、身体、睡眠页的卡同一种样子。 */
+.window-content { --mat-inset-shadow: none; --mat-line: color-mix(in srgb, var(--ink) 7%, transparent); min-width: 0; }
 /* 拉过下边：内容按列排，卡根节点撑满窗口，图表这类能伸的吃掉多出来的高（WorkoutChartCard）。
    只在拉过时撑：平时窗口高跟着量到的内容高走，撑满会让量到的高只增不减。 */
 .fill .window-content { display: flex; flex-direction: column; min-height: 100%; }

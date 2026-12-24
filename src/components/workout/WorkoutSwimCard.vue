@@ -7,7 +7,6 @@
  * 池边休息是柱间的一道缝），下面才是明细表，休息另起一行，不占一整列空白。
  */
 import { computed } from 'vue';
-import GlyphTile from '../GlyphTile.vue';
 import type { SwimSummary, WorkoutLapRow } from '../../types';
 import { intlLocale } from '../../i18n';
 import { useSwimCardText } from './swimCard.i18n';
@@ -89,8 +88,7 @@ const poolNote = computed(() => (props.swim?.pool_length_m ? t.value.pool(number
 <template>
   <section class="surface-card swim-card" :aria-label="t.title">
     <div class="section-head">
-      <GlyphTile name="pace" tone="pace" :size="40" />
-      <div><p class="section-eyebrow">{{ t.eyebrow }}</p><h2>{{ t.title }}</h2></div>
+      <h2>{{ t.title }}</h2>
       <span v-if="poolNote" class="pool-note">{{ poolNote }}</span>
     </div>
     <dl v-if="tiles.length" class="swim-tiles">
@@ -141,8 +139,7 @@ const poolNote = computed(() => (props.swim?.pool_length_m ? t.value.pool(number
 <style scoped>
 .swim-card { container-type: inline-size; padding: 22px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 .pool-note { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--pace) 12%, var(--mat-inset)); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 
 /* 汇总：凹槽读数格，四格一行（窄了自动折）。 */

@@ -2,7 +2,7 @@
 /**
  * 跑后打分的轻卡（批次 7）：「昨天的「间歇跑」感觉怎么样？」
  *
- * 左边计划、右边实际，中间一条达成率；下面一条会流动的滑杆，从太轻松到太难，停在哪档就记哪档。打完分换成一行：
+ * 左边计划、右边实际，中间一条达成率；下面一张脸，从太轻松拖到太难，停在哪档就记哪档。打完分换成一行：
  * 疲劳 / 伤痛 / 天气标签、改计划、太难时「下次同类减 10%」、好。
  *
  * 不纠缠：同时最多一张、48 小时后后端不再给、「这周别问」到下周一、关掉的那条不再问；不记连续
@@ -11,7 +11,7 @@
 import { computed, onActivated, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import Icon from '../Icon.vue';
-import FlowSlider from '../FlowSlider.vue';
+import MoodSlider from '../sleepJournal/MoodSlider.vue';
 import { useWorkoutFeedback } from '../../composables/useWorkoutFeedback';
 import { useRevisionReload } from '../../composables/useRevisionReload';
 import { armPageMorph } from '../../composables/usePageMorph';
@@ -58,18 +58,13 @@ const sides = computed(() => {
 });
 
 const levels = computed(() => [t.value.level1, t.value.level2, t.value.level3, t.value.level4, t.value.level5]);
-/** 太轻松 → 太难：青、绿、黄绿、橙、红，两档之间按比例过渡。 */
-const EFFORT = [[74, 158, 196], [72, 172, 138], [142, 188, 82], [232, 158, 66], [222, 92, 78]] as const;
+/** 太轻松 → 太难：和心情同一套颜色反过来，灰绿、雾蓝、麦黄、杏、陶土红，两档之间按比例过渡。 */
+const EFFORT = [[106, 166, 146], [143, 179, 192], [211, 189, 133], [217, 162, 115], [212, 122, 112]] as const;
 const effortTone = (at: number): [number, number, number] => {
   const low = Math.min(3, Math.max(0, Math.floor(at)));
   const mix = (i: 0 | 1 | 2) => Math.min(255, Math.max(0, Math.round(EFFORT[low]![i] + (EFFORT[low + 1]![i] - EFFORT[low]![i]) * (at - low))));
   return [mix(0), mix(1), mix(2)];
 };
-const at = ref(2);
-const held = ref(false);
-const picked = computed(() => held.value || rating.value !== null);
-const near = computed(() => Math.min(4, Math.max(0, Math.round(at.value))));
-const effort = computed(() => `rgb(${effortTone(Math.min(4, Math.max(0, at.value))).join(' ')})`);
 const tagItems = computed<{ value: FeedbackTag; label: string }[]>(() => [
   { value: 'fatigue', label: t.value.tagFatigue },
   { value: 'pain', label: t.value.tagPain },
@@ -117,14 +112,7 @@ const lighten = async () => {
       </div>
     </div>
 
-    <div class="fb-rate" :style="{ '--effort': effort }">
-      <p class="fb-words" aria-hidden="true">
-        <b v-for="(word, index) in levels" :key="index" :class="{ on: picked && near === index }">{{ word }}</b>
-        <i :class="{ on: !picked }">{{ levels[0] }} – {{ levels[4] }}</i>
-      </p>
-      <FlowSlider class="fb-slider" :model-value="rating === null ? null : rating - 1" :steps="5" :tone="effortTone" :label="ask" :value-text="picked ? levels[near]! : '—'" :height="40"
-        @slide="(to, down) => { at = to; held = down; }" @update:model-value="rate($event + 1)" />
-    </div>
+    <MoodSlider :model-value="rating === null ? null : rating - 1" :names="levels" :label="ask" :size="46" :tone="effortTone" flip :clearable="false" @update:model-value="(at) => { if (at !== null) rate(at + 1); }" />
 
     <!-- 打完分才长出来的一行：网格行 0fr → 1fr 平滑长开，下面的卡跟着滑下去，不一下撑高。 -->
     <div :class="['fb-after-wrap', { open: rating !== null }]" :inert="rating === null || undefined">
@@ -168,15 +156,6 @@ const lighten = async () => {
 .fb-track { position: relative; overflow: hidden; width: 100%; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .fb-track i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fb-tone); }
 .fb-meter em { color: var(--muted); font-size: var(--fs-xs); font-style: normal; font-variant-numeric: tabular-nums; }
-
-.fb-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
-.fb-slider { flex: 1 1 220px; }
-/* 五个词叠在同一格：先走后来，不叠在一起，也不改宽度。 */
-.fb-words { display: grid; align-items: center; margin: 0; }
-.fb-words > * { grid-area: 1 / 1; font-style: normal; line-height: 1.25; opacity: 0; transition: opacity 90ms ease; }
-.fb-words .on { opacity: 1; transition: opacity 170ms ease 80ms; }
-.fb-words b { color: color-mix(in srgb, var(--effort) 62%, var(--ink)); font-size: 25px; font-weight: 700; }
-.fb-words i { color: var(--subtle); font-size: var(--fs-md); }
 
 .feedback-card { row-gap: 0; }
 .feedback-card > * + * { margin-top: 12px; }

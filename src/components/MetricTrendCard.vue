@@ -76,6 +76,8 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.ch
 /* 纪元名要按真实字宽排位（layoutEpochLabels），所以记着卡片的宽度（取整到 8px，拖窗口时不至于每像素重排一次）。 */
 const card = ref<HTMLElement | null>(null);
 const cardWidth = ref(0);
+/** 图上写不写纪元（名字和底色）。 */
+const showEpochs = computed(() => !props.quietEpochs && cardWidth.value >= EPOCH_MIN_CARD_PX);
 let resize: ResizeObserver | null = null;
 onMounted(() => {
   if (!card.value || typeof ResizeObserver !== 'function') return;
@@ -128,6 +130,12 @@ const props = withDefaults(defineProps<{
   chart?: 'line' | 'bar' | 'dot';
   /** Keep the days with no reading on the axis. See `buildSeriesOption`. */
   calendarAxis?: boolean;
+  /** 成对读数的下半截（血压的舒张压）：每天画一根从它到主读数的胶囊。 */
+  low?: MetricSeries | null;
+  /** 这张卡还接住哪几个指标的定位（空格分隔，见 lib/motion/focusTarget.ts）。 */
+  focusKeys?: string;
+  /** 不在图上写纪元名：和小卡排在一起的宽卡，写了只会把自己的图压矮。 */
+  quietEpochs?: boolean;
   /** Leave out the average / min / max row (a card whose chart has more than one series). */
   hideStats?: boolean;
 }>(), {
@@ -189,6 +197,7 @@ const option = computed(() => {
     unit: props.unit,
     chart: props.chart,
     calendarAxis: props.calendarAxis,
+    low: props.low,
   });
   /* 生活事件画成竖向浅色区带（一天的画成一根竖线），颜色跟事件分类走、和页头胶囊同色；点一下打开编辑。
      以前是 9px 无标签的品牌绿圆点，新用户会当成数据点样式（U24）。
@@ -203,7 +212,7 @@ const option = computed(() => {
   /* 纪元名先统一排位（两行、不重叠、不超出自己的区带），下面画区带时按序号取。 */
   const axisIndex = new Map(axisDates.map((date, index) => [date, index]));
   const epochSpans = lifeEvents.value.flatMap((event) => {
-    if (!event.epoch || cardWidth.value < EPOCH_MIN_CARD_PX) return [];
+    if (!event.epoch || !showEpochs.value) return [];
     const covered = axisDates.filter((date) => overlapsEvent(event, date, date));
     if (covered.length < 2) return [];
     return [{ id: event.id, from: axisIndex.get(covered[0]) ?? 0, to: axisIndex.get(covered[covered.length - 1]) ?? 0, text: event.title }];
@@ -222,7 +231,7 @@ const option = computed(() => {
   for (const event of lifeEvents.value) {
     const covered = axisDates.filter((date) => overlapsEvent(event, date, date));
     // 小卡上不铺纪元：写不下名字的一整片底色只会让曲线发灰，页头那排胶囊里有。
-    if (!covered.length || (event.epoch && cardWidth.value < EPOCH_MIN_CARD_PX)) continue;
+    if (!covered.length || (event.epoch && !showEpochs.value)) continue;
     const color = eventChartTone(event.category, palette);
     marked.push({ event, color });
     const label = { show: false };
@@ -285,7 +294,7 @@ const focusBands = computed(() => {
        卡片是父网格的 subgrid，同一行几张卡的这四块各自对齐（见 material.css 的 .trend-grid）。
        以前标题和说明挤在左边、最新读数占着右上角：葡语这种长标题被压成一列一个词竖着排，
        右边却空着一大块。现在标题独占一行、读数在它下面；解释挪进了标题旁的「?」浮层。 -->
-  <section ref="card" class="trend-card" :style="{ '--tone': color }" :aria-label="label" :data-focus-key="series?.metric">
+  <section ref="card" class="trend-card" :style="{ '--tone': color }" :aria-label="label" :data-focus-key="series?.metric" :data-focus-keys="focusKeys">
     <header v-avoid="ACTIONS_AVOID" class="trend-head">
       <!-- 标题在左，放不下折成两行（收缩压和舒张压只差后半截，截掉就分不清）；
            三枚图标（?、挑日子、问 AI）永远锁在第一行右边。 -->
@@ -303,7 +312,7 @@ const focusBands = computed(() => {
         </slot>
         <span v-if="latestDay" class="trend-day">{{ latestDay }}</span>
         <!-- 「比平时高 / 低」说的是这个读数，跟在它后面（只和自己比，精修批次 6）。 -->
-        <BaselineTag class="trend-baseline" :metric="series?.metric" :format="renderRaw" :unit="unit" />
+        <BaselineTag v-if="!low" class="trend-baseline" :metric="series?.metric" :format="renderRaw" :unit="unit" />
       </span>
     </header>
 
@@ -313,7 +322,7 @@ const focusBands = computed(() => {
       <span v-if="widened" class="trend-widened">{{ widened }}</span>
       <span v-if="hasPoints && coverage">{{ coverage }}</span>
       <span v-if="band" class="trend-band">{{ band }}</span>
-      <UsualRange range-only :metric="series?.metric" :format="renderRaw" />
+      <slot name="meta"><UsualRange range-only :metric="series?.metric" :format="renderRaw" /></slot>
     </p>
 
     <div v-if="$slots.chart" class="trend-slot"><slot name="chart" /></div>
@@ -333,7 +342,8 @@ const focusBands = computed(() => {
     <!-- 统计一行横排（平均 · 最低 · 最高），单位只在末尾写一次（第三轮 B7）：以前每个数后面都跟着单位，
          VO₂max 的「ml/kg/min」把这一行撑成三行，同一行别的卡底下空出一截。放不下才折。
          单位紧跟最后一个数（和它不拆行）：以前被推到这一行的最右端，离数字隔着半张卡。 -->
-    <dl v-if="stats.length && !hideStats" class="trend-stats">
+    <slot v-if="$slots.stats && hasPoints" name="stats" />
+    <dl v-else-if="stats.length && !hideStats" class="trend-stats">
       <div v-for="(row, index) in stats" :key="row.label">
         <dt>{{ row.label }}</dt>
         <dd>{{ row.value }}<small v-if="unit && index === stats.length - 1" class="trend-stats-unit">{{ unit }}</small></dd>
@@ -374,7 +384,7 @@ const focusBands = computed(() => {
 .trend-actions :deep(.ask-ai span) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .trend-actions :deep(.pick-days:has(b)) { width: auto; padding: 0 6px 0 7px; gap: 4px; }
 .trend-baseline { align-self: center; margin-left: 4px; }
-.trend-title { min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-md); font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-top: 5px; overflow-wrap: break-word; hyphens: auto; }
+.trend-title { min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-md); font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; padding-top: 5px; overflow-wrap: break-word; hyphens: auto; }
 .trend-latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
 /* 和概览磁贴（overview/PinTile.vue）同一种读数：同一个数在两处长得一样。 */
 .trend-latest > strong { color: var(--ink); }

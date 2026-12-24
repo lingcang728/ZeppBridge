@@ -3,7 +3,6 @@
    第三轮 B6：「交给 AI」在头部右上角的「问 AI」胶囊，这里不再分两档。
    .deliver-card 类名有人用：落地页演示片（views/landing/film/chapters/read.ts）按它找这张卡。 */
 import Icon from '../Icon.vue';
-import GlyphTile from '../GlyphTile.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import type { ExportFormat } from '../../composables/useWorkoutDetail';
 import { isTauri } from '../../composables/useTauriApi';
@@ -19,7 +18,7 @@ const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
 
 <template>
   <section class="surface-card side-card deliver-card" :aria-label="t.exportAria">
-    <div class="section-head"><GlyphTile name="document" tone="sleep" :size="40" /><div><h2>{{ t.exportTitle }}</h2></div></div>
+    <div class="section-head"><h2>{{ t.exportTitle }}</h2></div>
     <p class="card-sub">{{ t.exportSub }}</p>
     <SegmentTrack
       fill
@@ -30,7 +29,7 @@ const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
       :aria-label="t.exportFormatAria"
       @update:model-value="(value) => { format = value as ExportFormat; }"
     />
-    <button class="button primary wide" type="button" :disabled="exportBusy" @click="emit('export')"><GlyphTile name="cloud-output" :size="20" />{{ format === 'fit' ? t.saveFit : t.exportGo(format.toUpperCase()) }}</button>
+    <button class="button primary wide" type="button" :disabled="exportBusy" @click="emit('export')">{{ format === 'fit' ? t.saveFit : t.exportGo(format.toUpperCase()) }}</button>
     <button v-if="hasSplits && isTauri()" class="button secondary wide splits-btn" type="button" :disabled="exportBusy" @click="emit('saveSplitsCsv', false)"><Icon name="table" :size="15" />{{ t.saveSplitsCsv }}</button>
     <button v-if="hasIntervals && isTauri()" class="button secondary wide splits-btn" type="button" :disabled="exportBusy" @click="emit('saveSplitsCsv', true)"><Icon name="table" :size="15" />{{ t.saveIntervalsCsv }}</button>
     <p v-if="exportedNote" class="action-note ok" role="status"><Icon name="circle-check" :size="13" />{{ exportedNote }}</p>
@@ -41,7 +40,7 @@ const FORMATS: ExportFormat[] = ['json', 'csv', 'gpx', 'fit'];
 <style scoped>
 .side-card { padding: 16px 18px 18px; border-radius: var(--radius-lg); }
 .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 .card-sub { margin: 0 0 12px; color: var(--muted); font-size: var(--fs-sm); }
 .wide { width: 100%; min-height: 42px; margin-top: 12px; }
 .splits-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; }

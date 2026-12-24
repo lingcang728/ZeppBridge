@@ -38,7 +38,9 @@ export interface DeckSource {
 }
 
 /** 成对出现的指标：挑第一个时，牌面一并给第二个（同一天测的）。 */
-export const PAIRED_METRICS: Readonly<Record<string, string>> = { lactate_threshold_hr: 'lactate_threshold_pace' };
+export const PAIRED_METRICS: Readonly<Record<string, string>> = {
+  lactate_threshold_hr: 'lactate_threshold_pace', blood_pressure_systolic: 'blood_pressure_diastolic',
+};
 
 export const metricSource = (options: {
   metric: string; category: AiTaskCategory; label: string; tint: string; format: (value: number) => string; unit?: string;

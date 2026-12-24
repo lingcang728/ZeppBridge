@@ -40,13 +40,13 @@ export const FREQUENT: BedtimeCode[] = ['2', '3', '8', '12', '4', '5', '1', '14'
 
 export type MoodKey = 'sad' | 'drained' | 'sleepy' | 'calm' | 'great';
 export interface MoodLook { code: WakeMood; color: string; key: MoodKey }
-/** 显示顺序：难过 → 很好（编号是 Zepp 的 sf 码）。 */
+/** 显示顺序：难过 → 很好（编号是 Zepp 的 sf 码）。颜色由暖到冷走一条线：陶土红、杏、麦黄、雾蓝、灰绿，彩度压低、明度相近。 */
 export const MOODS: MoodLook[] = [
-  { code: '5', color: '#7a86be', key: 'sad' },
-  { code: '1', color: '#799ce2', key: 'drained' },
-  { code: '2', color: '#f0be52', key: 'sleepy' },
-  { code: '3', color: '#96c05c', key: 'calm' },
-  { code: '4', color: '#3aa070', key: 'great' },
+  { code: '5', color: '#d47a70', key: 'sad' },
+  { code: '1', color: '#d9a273', key: 'drained' },
+  { code: '2', color: '#d3bd85', key: 'sleepy' },
+  { code: '3', color: '#8fb3c0', key: 'calm' },
+  { code: '4', color: '#6aa692', key: 'great' },
 ];
 export const MOOD_BY_CODE = new Map(MOODS.map((mood) => [mood.code, mood]));
 
@@ -61,13 +61,13 @@ export const tagSvg = (tag: BedtimeTag): string => tag.paths
 
 /** 五档各自的样子：颜色、眼睛的半高和半宽、嘴的高低 / 半宽 / 弯度、眉毛露多少。两档之间按比例过渡。 */
 const FACES = [
-  [122, 134, 190, 4.6, 4.2, 57, 9, -9, 1],
-  [121, 156, 226, 2.8, 4.8, 55.5, 9, -4.5, 0],
-  [240, 190, 82, 1.4, 5.4, 54, 6.5, 0, 0],
-  [150, 192, 92, 4.6, 4.4, 52, 11, 7.5, 0],
-  [58, 160, 112, 5.6, 4.2, 50, 14, 13, 0],
+  [212, 122, 112, 4.6, 4.2, 57, 9, -9, 1],
+  [217, 162, 115, 2.8, 4.8, 55.5, 9, -4.5, 0],
+  [211, 189, 133, 1.4, 5.4, 54, 6.5, 0, 0],
+  [143, 179, 192, 4.6, 4.4, 52, 11, 7.5, 0],
+  [106, 166, 146, 5.6, 4.2, 50, 14, 13, 0],
 ] as const;
-/** 滑杆位置上的颜色 [r, g, b]：滑杆轨道、心情的名字和脸是同一个颜色。 */
+/** 滑杆位置上的颜色 [r, g, b]：轨道、心情的名字和脸是同一个颜色。 */
 export const moodTone = (level: number): [number, number, number] => {
   const low = Math.min(FACES.length - 2, Math.max(0, Math.floor(level)));
   const mix = (i: 0 | 1 | 2) => Math.min(255, Math.max(0, Math.round(FACES[low]![i] + (FACES[low + 1]![i] - FACES[low]![i]) * (level - low))));
@@ -75,13 +75,13 @@ export const moodTone = (level: number): [number, number, number] => {
 };
 
 /** 滑杆位置 0（难过）– 4（很好）上的那张脸，画在 80×80 里。 */
-export const faceAt = (level: number) => {
+export const faceAt = (level: number, tint?: readonly [number, number, number]) => {
   const low = Math.min(FACES.length - 2, Math.max(0, Math.floor(level)));
   const mix = (i: number) => FACES[low]![i]! + (FACES[low + 1]![i]! - FACES[low]![i]!) * (level - low);
-  const rgb = (lift: number) => `rgb(${[0, 1, 2].map((i) => Math.min(255, Math.round(mix(i) + lift))).join(' ')})`;
+  const rgb = (lift: number) => `rgb(${[0, 1, 2].map((i) => Math.min(255, Math.round((tint ? tint[i as 0 | 1 | 2] : mix(i)) + lift))).join(' ')})`;
   const [eyeRy, eyeRx, mouthY, mouthW, bend, brow] = [mix(3), mix(4), mix(5), mix(6), mix(7), mix(8)];
   return {
-    light: rgb(48), base: rgb(0), eyeRx, eyeRy, brow,
+    light: rgb(22), base: rgb(0), eyeRx, eyeRy, brow,
     mouth: `M${(40 - mouthW).toFixed(1)} ${mouthY.toFixed(1)}Q40 ${(mouthY + bend).toFixed(1)} ${(40 + mouthW).toFixed(1)} ${mouthY.toFixed(1)}`,
   };
 };

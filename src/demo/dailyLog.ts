@@ -44,8 +44,12 @@ export const createDemoDailyLog = (data: DemoData) => {
       { tag: 'late_caffeine', days_with: 8, days_without: 17, outcomes: [
         { metric: 'sleep_score', delta: -5.2, low: -8.9, high: -1.6, clear: true }, { metric: 'sleep_hrv', delta: -1.8, low: -5, high: 1.6, clear: false },
         { metric: 'sleep_rhr', delta: 1.9, low: 0.6, high: 3.2, clear: true }, { metric: 'readiness', delta: -2.1, low: -6, high: 1.9, clear: false }] },
-      { tag: 'bedtime_2', days_with: 12, days_without: 19, outcomes: [{ metric: 'sleep_score', delta: 6.4, low: 2.8, high: 9.7, clear: true }] },
-      { tag: 'strength', days_with: 26, days_without: 118, outcomes: [{ metric: 'sleep_score', delta: 0.4, low: -1.7, high: 2.6, clear: false }] },
+      { tag: 'bedtime_2', days_with: 12, days_without: 19, outcomes: [
+        { metric: 'sleep_score', delta: 6.4, low: 2.8, high: 9.7, clear: true }, { metric: 'sleep_hrv', delta: 2.3, low: -0.9, high: 5.6, clear: false },
+        { metric: 'sleep_rhr', delta: -1.4, low: -2.6, high: -0.3, clear: true }, { metric: 'readiness', delta: 3.2, low: -0.8, high: 7.1, clear: false }] },
+      { tag: 'strength', days_with: 26, days_without: 118, outcomes: [
+        { metric: 'sleep_score', delta: 0.4, low: -1.7, high: 2.6, clear: false }, { metric: 'sleep_hrv', delta: -3.1, low: -5.4, high: -0.8, clear: true },
+        { metric: 'sleep_rhr', delta: 0.7, low: -0.4, high: 1.8, clear: false }, { metric: 'readiness', delta: -2.6, low: -5.9, high: 0.7, clear: false }] },
       { tag: 'bedtime_1', days_with: 4, days_without: 27, outcomes: [] },
     ],
   };

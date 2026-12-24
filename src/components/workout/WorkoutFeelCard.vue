@@ -8,7 +8,6 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import BodyMap from '../journal/BodyMap.vue';
-import GlyphTile from '../GlyphTile.vue';
 import ModalDialog from '../ModalDialog.vue';
 import WorkoutZeppNote from './WorkoutZeppNote.vue';
 import { useFeelText } from './feel.i18n';
@@ -89,7 +88,6 @@ const RPE_MARKS = [1, 5, 10] as const;
 <template>
   <section v-if="feel" :class="['feel-card', embedded ? 'is-embedded' : 'surface-card']" :aria-label="t.title">
     <div class="feel-head">
-      <GlyphTile v-if="!embedded" name="recovery" tone="heart" :size="40" />
       <h2>{{ t.title }}</h2>
       <small v-if="savedAt" :key="savedAt" class="saved" role="status">{{ t.saved }}</small>
     </div>
@@ -148,7 +146,7 @@ const RPE_MARKS = [1, 5, 10] as const;
 <style scoped>
 .feel-card { display: grid; gap: 20px; padding: 16px 18px 18px; border-radius: var(--radius-lg); }
 .feel-head { display: flex; align-items: center; gap: 10px; }
-.feel-head h2 { margin: 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
+.feel-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 .feel-card.is-embedded { gap: 22px; padding: 0; border-radius: 0; }
 .is-embedded .feel-head h2 { color: var(--ink); font-size: var(--fs-md, var(--fs-base)); font-weight: 700; letter-spacing: 0; }
 .saved { margin-left: auto; color: var(--accent); font-size: var(--fs-xs); animation: saved-fade 1.6s ease forwards; }

@@ -134,8 +134,7 @@ const onConsentKey = (event: KeyboardEvent) => {
   </div>
   <section v-else class="surface-card series-card" :aria-label="t.routeAria">
     <div class="section-head">
-      <GlyphTile name="outdoor-run" tone="activity" :size="42" />
-      <div><p class="section-eyebrow">{{ t.eyebrowRoute }}</p><h2>{{ t.routeTitle }}</h2></div>
+      <h2>{{ t.routeTitle }}</h2>
       <span v-if="mode === 'local'" class="route-note">{{ t.routeNote }}</span>
       <SegmentTrack class="route-mode" :items="modeItems" :model-value="shownMode" :aria-label="t.routeModeAria" compact no-wrap @update:model-value="pick" />
     </div>
@@ -198,8 +197,7 @@ const onConsentKey = (event: KeyboardEvent) => {
 <style scoped>
 .series-card { display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: var(--radius-lg); container-type: inline-size; }
 .section-head { display: flex; flex: none; align-items: center; gap: 10px; margin-bottom: 13px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 .route-note { margin-left: auto; color: var(--subtle); font-size: var(--fs-xs); }
 .route-mode { flex: none; margin-left: auto; }
 .route-note + .route-mode { margin-left: 4px; }

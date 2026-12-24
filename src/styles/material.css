@@ -51,6 +51,10 @@ html[data-theme="light"] :is(.tone-card, .metric-panel) {
   grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - (var(--cols) - 1) * var(--space-4)) / var(--cols))), 1fr));
   gap: var(--space-4);
   align-items: stretch;
+  grid-auto-flow: row dense;
+}
+@media (min-width: 721px) {
+  .trend-grid > .trend-wide { grid-column: span 2; }
 }
 @media (max-width: 720px) {
   .trend-grid { grid-template-columns: minmax(0, 1fr); }

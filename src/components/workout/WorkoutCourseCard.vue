@@ -6,7 +6,6 @@
  */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import GlyphTile from '../GlyphTile.vue';
 import type { CourseSession } from '../../types';
 import { CHART_THEME, VChart, chartPalette } from '../../lib/echartsSetup';
 import type { HoverParam } from '../../lib/chartHover';
@@ -194,7 +193,6 @@ void router;
 <template>
   <section class="surface-card course-card" :aria-label="t.courseTitle(sessions.length)">
     <div class="section-head">
-      <GlyphTile name="training-load" tone="accent" :size="38" />
       <h2>{{ t.courseTitle(sessions.length) }}</h2>
       <button v-if="latestPeerId" type="button" class="pill-button quiet compare-hint" @click="openLatestCompare">
         {{ ct.courseCompareHint }}

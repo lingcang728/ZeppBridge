@@ -141,6 +141,14 @@ async def main():
                     failures += 1
                     print(f'✗ {loc:6} {path:12} 30 秒没加载出来')
                     continue
+                # 日记弹层是懒加载的：没打开就只查到了首页，不能算通过。
+                if 'record=' in path:
+                    try:
+                        await page.wait_for_selector('.dialog-panel h2', timeout=30000)
+                    except PlaywrightTimeout:
+                        failures += 1
+                        print(f'✗ {loc:6} {path:12} 弹层没打开')
+                        continue
                 await page.wait_for_timeout(2600)
                 found = await page.evaluate(PROBE)
                 if found:

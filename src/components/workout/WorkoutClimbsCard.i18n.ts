@@ -3,7 +3,6 @@ import { defineMessages } from '../../i18n';
 /* 运动详情的爬升卡。参数（窗口、阈值）由后端随结果给出，这里只排版。 */
 export const workoutClimbsMessages = defineMessages(
   {
-    eyebrow: '爬升',
     title: '主要爬升与下降',
     aria: '主要爬升与下降段',
     flat: '没有明显爬升：落差和坡度都没到下面的门槛。',
@@ -23,7 +22,6 @@ export const workoutClimbsMessages = defineMessages(
       `垂直速度和配速按移动时间算（速度低于 ${moving} 米/秒的时间不计）。`,
   },
   {
-    eyebrow: 'Climbs',
     title: 'Main climbs and descents',
     aria: 'Main climb and descent segments',
     flat: 'No notable climbs: nothing reached the elevation and grade thresholds below.',
@@ -43,7 +41,6 @@ export const workoutClimbsMessages = defineMessages(
       `vertical speed and pace use moving time (time below ${moving} m/s is left out).`,
   },
   {
-    eyebrow: 'Subidas',
     title: 'Subidas y bajadas principales',
     aria: 'Tramos principales de subida y bajada',
     flat: 'Sin subidas notables: ningún tramo alcanzó los umbrales de desnivel y pendiente de abajo.',

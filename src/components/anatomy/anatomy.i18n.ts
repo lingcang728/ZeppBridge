@@ -17,7 +17,6 @@ const messages = defineMessages(
       [name, primary > 0 ? `主练 ${primary} 组` : '', secondary > 0 ? `辅助 ${secondary} 组` : ''].filter(Boolean).join(' · '),
     legendLight: '少',
     legendHeavy: '多',
-    legendSecondary: '仅辅助',
   },
   {
     front: 'Front',
@@ -34,7 +33,6 @@ const messages = defineMessages(
       [name, primary > 0 ? `primary ${primary} ${primary === 1 ? 'set' : 'sets'}` : '', secondary > 0 ? `secondary ${secondary} ${secondary === 1 ? 'set' : 'sets'}` : ''].filter(Boolean).join(' · '),
     legendLight: 'Fewer sets',
     legendHeavy: 'More sets',
-    legendSecondary: 'Secondary only',
   },
   {
     front: 'Delante',
@@ -51,7 +49,6 @@ const messages = defineMessages(
       [name, primary > 0 ? `principal ${primary} ${primary === 1 ? 'serie' : 'series'}` : '', secondary > 0 ? `secundario ${secondary} ${secondary === 1 ? 'serie' : 'series'}` : ''].filter(Boolean).join(' · '),
     legendLight: 'Menos series',
     legendHeavy: 'Más series',
-    legendSecondary: 'Solo secundario',
   },
   'components/anatomy/anatomy',
 );

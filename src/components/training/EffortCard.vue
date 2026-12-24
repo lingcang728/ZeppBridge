@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* 运动负荷：最近两周每天练了多重，和自己近 90 天比（100% 是你近来最重的那几天）。算法在后端 insight/effort.rs。 */
+/* 训练页「负荷」卡的左半：最近两周每天练了多重，和自己近 90 天比（100% 是你近来最重的那几天）。算法在后端 insight/effort.rs。 */
 import { computed, ref, shallowRef } from 'vue';
 import InfoNote from '../InfoNote.vue';
 import RollingNumber from '../RollingNumber.vue';
@@ -42,10 +42,10 @@ const step = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <section v-if="shown && report" class="effort chart-card wide" :style="{ '--tone': metricColor('training_load') }" aria-labelledby="effort-title">
+  <section v-if="shown && report" class="effort" :style="{ '--tone': metricColor('training_load') }" aria-labelledby="effort-title">
     <header>
-      <strong id="effort-title">{{ t.effort }}<InfoNote v-if="ready" :label="t.effort" :text="t.effortScale" /></strong>
-      <p v-if="ready && day"><small>{{ day.date === dayKey() ? t.today : formatDate(day.date, 'auto') }}</small><b><RollingNumber :value="day.percent === null ? '—' : `${formatNumber(day.percent)}%`" /></b></p>
+      <h3 id="effort-title">{{ t.effort }}<InfoNote v-if="ready" :label="t.effort" :text="t.effortScale" /></h3>
+      <p v-if="ready && day"><b><RollingNumber :value="day.percent === null ? '—' : `${formatNumber(day.percent)}%`" /></b><small>{{ day.date === dayKey() ? t.today : formatDate(day.date, 'auto') }}</small></p>
       <small v-else>{{ t.effortNeed(report.training_days, report.needed_days) }}</small>
     </header>
     <ol v-if="ready" ref="list" tabindex="0" :aria-label="t.effort" @pointerover="hover" @pointerdown="hover" @pointerleave="picked = null" @keydown="step" @blur="picked = null">
@@ -59,17 +59,18 @@ const step = (event: KeyboardEvent) => {
 </template>
 
 <style scoped>
-.effort { display: grid; gap: 14px; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-header strong { color: var(--ink); font-size: var(--fs-xl); }
+.effort { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+header { display: grid; gap: 4px; }
+h3 { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 700; line-height: 1.3; }
 small { color: var(--muted); font-size: var(--fs-xs); }
+header small { font-size: var(--fs-sm); }
 header p { display: flex; align-items: baseline; gap: 8px; margin: 0; white-space: nowrap; }
-header b { color: var(--ink); font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-ol { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); border-radius: 12px; margin: 0; padding: 0; list-style: none; }
+header b { color: var(--ink); font-family: var(--font-num); font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.12; }
+ol { display: grid; flex: 1; grid-template-columns: repeat(14, minmax(0, 1fr)); border-radius: 12px; margin: 0; padding: 0; list-style: none; }
 ol:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 /* 列与列之间不留空：指针横扫过去每天都接得上。 */
-li { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; padding-inline: 4px; }
-li > span:first-child { display: flex; align-items: end; width: 100%; max-width: 34px; height: 96px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--tone) 11%, transparent); }
+li { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 6px; min-width: 0; padding-inline: 4px; }
+li > span:first-child { display: flex; align-items: end; width: 100%; max-width: 34px; min-height: 120px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--tone) 11%, transparent); }
 li i { width: 100%; border-radius: 9px; background: var(--tone); opacity: .5; transition: opacity 180ms ease; }
 li.on i { opacity: 1; }
 li small { transition: color 180ms ease; }

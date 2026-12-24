@@ -7,7 +7,6 @@
  * 尚未拉到 detail 逐组报文时，退化显示汇总流里的按动作汇总，绝不补零编造重量或单组时长。
  * 每组用时和 Zepp App 一样精确到百分之一秒（截断，不四舍五入），整数秒不带小数，并给出累计用时。 */
 import { computed, toRef, watch } from 'vue';
-import GlyphTile from '../GlyphTile.vue';
 import Icon from '../Icon.vue';
 import StrengthMuscleChips from './strength/StrengthMuscleChips.vue';
 import { useSetFold } from './strength/useSetFold';
@@ -140,11 +139,7 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 <template>
   <section class="surface-card strength-card" :class="{ folding }" :aria-label="t.aria">
     <div class="section-head">
-      <GlyphTile name="power" tone="training" :size="42" />
-      <div>
-        <p class="section-eyebrow">{{ t.eyebrow }}</p>
-        <h2>{{ t.title }}</h2>
-      </div>
+      <h2>{{ t.title }}</h2>
     </div>
 
     <dl class="summary-grid">
@@ -271,12 +266,11 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 <style scoped>
 .strength-card { display: grid; gap: 14px; padding: 16px 18px 16px; border-radius: var(--radius-lg); overflow: clip; container-type: inline-size; }
 .section-head { display: flex; align-items: center; gap: 10px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 
 /* 四格一样宽；哪一格的字放不下就自己多占一点，再不够才换行。 */
 .summary-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
-.stat-cell { flex: 1 1 0; padding: 10px 12px; border: 1px solid var(--mat-line); border-radius: var(--radius-md); background: var(--mat-inset); min-width: max-content; }
+.stat-cell { flex: 1 1 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--mat-inset); min-width: max-content; }
 .stat-cell dt { color: var(--subtle); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
 .stat-cell dt.has-hint { width: fit-content; max-width: 100%; text-decoration: underline dotted color-mix(in srgb, var(--subtle) 70%, transparent); text-underline-offset: 3px; cursor: help; }
 .stat-cell dd { margin: 4px 0 0; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -329,7 +323,7 @@ const setTable = (el: unknown) => { d.tableWrap.value = (el as HTMLElement | nul
 .ex-name { color: var(--ink); font-weight: 500; }
 .ex-name.unknown { color: var(--muted); }
 .ex-code { padding: 0 6px; border-radius: 5px; background: var(--mat-inset); color: var(--subtle); font-size: var(--fs-2xs); cursor: help; }
-.ex-muscle { padding: 1px 7px; border-radius: 999px; border: 1px solid var(--mat-line); background: var(--mat-inset); color: var(--muted); font-size: var(--fs-2xs); white-space: nowrap; }
+.ex-muscle { padding: 1px 7px; border-radius: 999px; background: var(--mat-inset); color: var(--muted); font-size: var(--fs-2xs); white-space: nowrap; }
 .num { text-align: right !important; white-space: nowrap; }
 .mono { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }

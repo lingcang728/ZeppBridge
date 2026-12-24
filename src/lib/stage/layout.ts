@@ -24,8 +24,6 @@ export const TILT = 38;
 export const PERSPECTIVE = 1100;
 /** 侧栏里的缩略卡已经缩到 132px 宽：透视距离要近得多，斜着才看得出来。 */
 export const STRIP_PERSPECTIVE = 280;
-/** 卡在侧栏里的排版宽（没上过舞台的卡）。 */
-export const DEFAULT_W = 560;
 const DEFAULT_H = 360;
 const PIP_W = 150;
 const PIP_LAYOUT_W = 300;
@@ -94,6 +92,8 @@ export interface LayoutInput {
   view?: 'stage' | 'classic';
   /** 老版两栏里每张卡的栏位（没写的进主栏）。 */
   columns?: Readonly<Record<string, Column>>;
+  /** 舞台下面那片铺开了（页面往下滚了）：侧栏的卡飞下去铺成两栏；没铺开时地方照样留着，页面随时能往下滚。 */
+  unfolded?: boolean;
   /** 自动隐藏的侧栏此刻被叫出来了（指针靠到左边缘 / 窄窗口点了边条）。 */
   stripOpen: boolean;
   /** 窄窗口：组里哪一张在最前面。 */
@@ -158,7 +158,7 @@ export const spanOf = (g: StageGroup): number => (g.ids.length < 2 ? 1 : Math.mi
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** 用户拉过的高（拉过的优先于内容高）。 */
 const pinned = (input: LayoutInput, id: string) => input.state.stage.heights?.[id];
-/** 卡在舞台上的高：拉过就用拉的（夹在 MIN_H 和 hardCap 之间），没拉过按内容高（最多到 cap）。 */
+/** 卡在舞台上的高：拉过就用拉的（夹在 MIN_H 和 hardCap 之间），没拉过按内容高（整页能往下滚，不在窗口里截断）。 */
 const heightOf = (input: LayoutInput, id: string, cap: number, hardCap = cap) => {
   const user = pinned(input, id);
   if (user != null) return Math.min(hardCap, Math.max(Math.min(MIN_H, hardCap), user));
@@ -173,10 +173,9 @@ type StageRect = Rect & { mode: Mode; sides?: Sides; extra?: number };
    - 放得下：没拉过的能伸的卡（图表、地图）平分剩下的高；一张能伸的都没有就留白（文字卡不拉长，里面不会空一截）；
    - 放不下：拉过的不动；能伸的卡往回缩能放下，就按各自能缩的量分摊着缩（图变矮，extra 为负，缩不过底线）；
      缩到底也放不下，那就谁都不缩、文字卡也不切，这一列往下长（页面滚）——反正要滚，把图压扁换不来什么。
-     只有一张卡本身就比舞台高时，它在自己的窗口里滚。
      （11-14 左大右三实测：以前图和文字一起按水位分，概要卡被切掉一截、看不出还能滚。） */
 const grows = (input: LayoutInput, id: string) => !!input.grow?.has(id) && pinned(input, id) == null;
-/** 这张卡在舞台上最矮多高：能伸的卡最多缩它报的那么多；文字卡就是内容高（内容高本身已经夹在舞台高以内）。 */
+/** 这张卡在舞台上最矮多高：能伸的卡最多缩它报的那么多；文字卡就是内容高。 */
 const floorOf = (input: LayoutInput, id: string, nat: number) => (grows(input, id) ? nat - (input.grow?.get(id) ?? 0) : nat);
 const share = (nat: readonly number[], fixed: readonly boolean[], grow: readonly boolean[], room: number, floor: readonly number[] = nat): number[] => {
   const sum = nat.reduce((a, b) => a + b, 0);
@@ -191,9 +190,9 @@ const share = (nat: readonly number[], fixed: readonly boolean[], grow: readonly
   return nat.map((h, i) => h - give[i] * k);
 };
 type Box = { h: number; extra: number };
-/** 一列叠着的几张卡（上下间隔 GAP）各自多高。room：这一列的高（没拉过的卡内容高也最多到它）；hardCap：拉过的最多到它。 */
+/** 一列叠着的几张卡（上下间隔 GAP）各自多高。room：这一列的高；hardCap：拉过的最多到它。 */
 const fitColumn = (input: LayoutInput, ids: readonly string[], room: number, hardCap = room): Box[] => {
-  const nat = ids.map((id) => heightOf(input, id, room, hardCap));
+  const nat = ids.map((id) => heightOf(input, id, Infinity, hardCap));
   const hs = share(nat, ids.map((id) => pinned(input, id) != null), ids.map((id) => grows(input, id)), room - GAP * (ids.length - 1), ids.map((id, i) => floorOf(input, id, nat[i])))
     .map((h, i) => Math.max(h, floorOf(input, ids[i], nat[i])));
   return hs.map((h, i) => ({ h, extra: grows(input, ids[i]) ? h - nat[i] : 0 }));
@@ -264,7 +263,7 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
     // 下面没有能伸的卡、主卡能伸时，主卡把剩下的高吃掉（最多八成）。画布不够高就往下长，页面接着滚：
     // 以前内容高夹在舞台的六成，概要卡和力量卡被拦腰截断、只能在窗口里滚（看着像卡被切了一半）。
     const [top, ...bottom] = ids;
-    const nat0 = heightOf(input, top, H, H * 0.8);
+    const nat0 = heightOf(input, top, Infinity, H * 0.8);
     const bottomNat = Math.max(...bottom.map((id) => heightOf(input, id, H, H)));
     const h0 = grows(input, top) && !bottom.some((id) => grows(input, id))
       ? Math.max(nat0, Math.min(H * 0.8, H - GAP - bottomNat))
@@ -297,7 +296,7 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
     // 田字：两行两列，左列宽 = ratio。每行一样高（取两张里高的那张），能伸的卡跟着行高走，文字卡按内容高。
     const w1 = span * ratio;
     const rows = [[ids[0], ids[1]], [ids[2], ids[3]]];
-    const nat = rows.map((pair) => pair.map((id) => heightOf(input, id, H)));
+    const nat = rows.map((pair) => pair.map((id) => heightOf(input, id, Infinity, H)));
     const rowH = share(
       nat.map((pair) => Math.max(...pair)),
       rows.map((pair) => pair.every((id) => pinned(input, id) != null)),
@@ -335,9 +334,23 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
   return out;
 };
 
+const columnOf = (input: LayoutInput, id: string): Column => input.columns?.[id] ?? 'main';
+/** 两栏排法里各栏多宽（老版两栏和舞台下面那片共用）。 */
+const columnWidths = (W: number) => {
+  const two = W >= CLASSIC_TWO_COL;
+  const side = two ? Math.max(310, ((W - GAP) * 0.72) / 2.12) : W;
+  return { two, side, main: two ? W - GAP - side : W };
+};
+const flowWidth = (input: LayoutInput, id: string): number => {
+  const { side, main } = columnWidths(input.width);
+  const column = columnOf(input, id);
+  return Math.round(column === 'full' ? input.width : column === 'side' ? side : main);
+};
+
 /** 缩略卡的排版尺寸：沿用上次在舞台上的宽，高最多到宽的 1.1（太长的卡只露上半截）。 */
 const thumbBox = (input: LayoutInput, id: string, visualCap = Infinity) => {
-  const w = input.lastW[id] ?? DEFAULT_W;
+  // 没上过舞台的卡按下面那片两栏里的宽排：往下滚时直接飞下去，途中不用重排。
+  const w = input.lastW[id] ?? flowWidth(input, id);
   const content = input.contentH[id] ?? DEFAULT_H;
   const h = Math.min(content, w * THUMB_CROP, (visualCap * w) / THUMB_W);
   return { w, h, crop: content > h + 1 };
@@ -384,20 +397,18 @@ const stripLayout = (input: LayoutInput, shown: boolean, zBase: number, placemen
  * 老版两栏（「全部卡片」）：通栏的卡在上（概要、洞察），下面主栏 + 侧栏（侧栏 ≈ 老版 0.72fr : 1.4fr，最窄 310），
  * 「哪栏矮放哪栏」的卡最后排进较矮的那栏；画布窄就单栏。每张卡按内容全高，不截断，页面自己滚。
  */
-const classicLayout = (input: LayoutInput, placements: Map<string, Placement>): number => {
+const classicLayout = (input: LayoutInput, placements: Map<string, Placement>, cards = input.cards, y0 = 0): number => {
   const W = input.width;
-  const column = (id: string): Column => input.columns?.[id] ?? 'main';
-  const two = W >= CLASSIC_TWO_COL;
-  const sideW = two ? Math.max(310, ((W - GAP) * 0.72) / 2.12) : W;
-  const mainW = two ? W - GAP - sideW : W;
+  const column = (id: string) => columnOf(input, id);
+  const { two, side: sideW, main: mainW } = columnWidths(W);
   const put = (id: string, x: number, y: number, w: number) => {
     const h = Math.max(60, input.contentH[id] ?? DEFAULT_H);
     placements.set(id, { ...at(x, y, w, h, 'classic', 100) });
     return h + GAP;
   };
-  let y = 0;
-  for (const id of input.cards) if (column(id) === 'full') y += put(id, 0, y, W);
-  const order = (c: Column) => input.cards.filter((id) => column(id) === c);
+  let y = y0;
+  for (const id of cards) if (column(id) === 'full') y += put(id, 0, y, W);
+  const order = (c: Column) => cards.filter((id) => column(id) === c);
   if (!two) {
     for (const id of [...order('main'), ...order('side'), ...order('float')]) y += put(id, 0, y, W);
     return Math.max(0, y - GAP);
@@ -425,6 +436,7 @@ export const solve = (input: LayoutInput): Layout => {
   const stripAuto = narrow || full;
   const stripShown = !stripAuto || input.stripOpen;
   let canvasH = input.height;
+  let stageBottom = 0;
   const tabs = narrow ? input.state.stage.ids.filter((id) => !input.pip.has(id)) : [];
 
   for (const [id, rect] of stage) {
@@ -437,15 +449,24 @@ export const solve = (input: LayoutInput): Layout => {
     if (rect.mode === 'pip') p.scale = PIP_W / PIP_LAYOUT_W;
     if (rect.mode === 'behind') p.opacity = 0;
     placements.set(id, p);
+    if (rect.mode !== 'behind') stageBottom = Math.max(stageBottom, p.y + p.h);
     canvasH = Math.max(canvasH, p.y + p.h);
   }
-  stripLayout(input, stripShown, narrow ? 300 : 100, placements);
+  // 舞台下面那片：侧栏里的卡铺成两栏，页面一路往下滚就能看完（全屏是专注看一张，不铺）。
+  // 每张卡只有一个元素：滚在最顶上时它们在侧栏里，往下滚了才飞下来。
+  const rest = new Set(full ? [] : input.state.strip.flatMap((group) => group.ids));
+  // 窄窗口平时没有侧栏：一直铺着，叫出侧栏时才收过去。
+  const unfolded = (narrow ? !input.stripOpen : !!input.unfolded) && rest.size > 0;
+  const flow = new Map<string, Placement>();
+  if (rest.size) canvasH = Math.max(canvasH, classicLayout(input, flow, input.cards.filter((id) => rest.has(id)), stageBottom + GAP));
+  if (unfolded) for (const [id, p] of flow) placements.set(id, p);
+  else stripLayout(input, stripShown, narrow ? 300 : 100, placements);
   for (const id of input.state.hidden) {
     const box = thumbBox(input, id);
     placements.set(id, { x: -THUMB_W - 80, y: 8, w: box.w, h: box.h, scale: THUMB_W / box.w, tilt: TILT, z: 0, opacity: 0, mode: 'hidden' });
   }
   const stageX = narrow || (full && !input.stripOpen) ? 0 : STRIP_W;
-  return { placements, narrow, classic: false, stripShown, stripAuto, stageX, canvasH: Math.ceil(canvasH), tabs: tabs.length > 1 ? tabs : [] };
+  return { placements, narrow, classic: false, stripShown: stripShown && !unfolded, stripAuto: stripAuto && (narrow || !unfolded), stageX, canvasH: Math.ceil(canvasH), tabs: tabs.length > 1 ? tabs : [] };
 };
 
 /**

@@ -47,9 +47,16 @@ const source = computed<DeckSource>(() => (props.category
     tint: props.tint,
     format: props.format ?? ((value: number) => String(value)),
     unit: props.unit,
-    // 乳酸阈值：心率牌面带上同一天的阈值配速（对角斜切双色，1A·A8）。
-    second: PAIRED_METRICS[props.metric ?? ''] ? { tint: metricColor(PAIRED_METRICS[props.metric ?? '']!), format: (seconds: number) => formatPaceSeconds(seconds), unit: paceUnitLabel() } : undefined,
+    second: second.value,
   })));
+/** 牌面带上同一天的另一个读数（对角斜切双色，1A·A8）：乳酸阈值的配速、血压的舒张压。 */
+const second = computed<DeckSource['second']>(() => {
+  const pair = PAIRED_METRICS[props.metric ?? ''];
+  if (!pair) return undefined;
+  return pair === 'lactate_threshold_pace'
+    ? { tint: metricColor(pair), format: (seconds) => formatPaceSeconds(seconds), unit: paceUnitLabel() }
+    : { tint: metricColor(pair), format: props.format ?? String, unit: props.unit };
+});
 
 const show = (event: MouseEvent) => {
   // 牌正往回收的时候又点了：从此刻原路扇回来，不重开一桌。

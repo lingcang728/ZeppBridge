@@ -21,8 +21,7 @@ const t = useMessages(workoutDetailMessages);
 <template>
   <section class="surface-card hr-zone-card" :aria-label="t.hrZonesAria">
     <div class="section-head">
-      <GlyphTile name="heart-rate" :size="40" />
-      <div><p class="section-eyebrow">{{ t.eyebrowHrZones }}</p><h2>{{ t.hrZonesTitle }}</h2></div>
+      <h2>{{ t.hrZonesTitle }}</h2>
       <span class="route-note">{{ t.hrZoneTotal(zones.totalLabel) }}</span>
     </div>
     <div class="hr-zone-bar" role="img" :aria-label="t.hrZoneBarAria">
@@ -44,8 +43,7 @@ const t = useMessages(workoutDetailMessages);
 <style scoped>
 .hr-zone-card { padding: 22px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 .route-note { margin-left: auto; color: var(--subtle); font-size: var(--fs-xs); }
 .hr-zone-bar { display: flex; overflow: hidden; height: 15px; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .hr-zone-fill { min-width: 0; }

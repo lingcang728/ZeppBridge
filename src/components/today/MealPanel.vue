@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/* 「记一餐」：四个入口（常用、手动、条码、交给 AI）记到同一张核对卡上，份量由用户拖。
- * 状态都在 food/useMeal.ts；这里只管版式：标题行、入口、正文、当天合计、保存。 */
+/* 「记一餐」：打开就是一盘盘菜，转到哪道记哪道；手动、条码、交给 AI 在最下面一行，都落到同一张核对卡上。
+ * 状态都在 food/useMeal.ts；这里只管版式：标题行、正文、当天合计、保存、别的入口。 */
 import { computed, ref, toRef, watch } from 'vue';
 import Icon from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
@@ -11,7 +11,7 @@ import AiTab from './food/AiTab.vue';
 import BarcodeTab from './food/BarcodeTab.vue';
 import DayList from './food/DayList.vue';
 import DishEditor from './food/DishEditor.vue';
-import QuickTab from './food/QuickTab.vue';
+import MealWheel from './food/MealWheel.vue';
 import Swap from './daily/Swap.vue';
 import { useMealText } from './food/meal.i18n';
 import { provideMeal, type MealTab } from './food/useMeal';
@@ -26,15 +26,16 @@ const t = useMealText();
 const date = toRef(props, 'date');
 const meal = provideMeal(date, () => emit('saved'));
 
-const TABS: readonly MealTab[] = ['quick', 'manual', 'barcode', 'ai'];
-const tabs = computed(() => TABS.map((value) => ({ value, label: t.value.tabs[value] })));
+const TABS = ['quick', 'manual', 'barcode', 'ai'] as const satisfies readonly MealTab[];
+const OTHERS = ['manual', 'barcode', 'ai'] as const;
+const others = computed(() => OTHERS.map((value) => ({ value, label: t.value.tabs[value] })));
 const mealItems = computed(() => MEALS.map((value) => ({ value, label: t.value.meals[value] })));
 const whenOpen = ref(false);
 const when = computed(() => {
   const day = meal.isToday ? '' : `${displayDateTimeFormatter({ month: 'short', day: 'numeric' }).format(parseDisplayDate(props.date))} `;
   return `${day}${t.value.meals[meal.meal]} ${meal.time}`;
 });
-const PICKERS = { quick: QuickTab, manual: null, barcode: BarcodeTab, ai: AiTab };
+const PICKERS = { quick: MealWheel, manual: null, barcode: BarcodeTab, ai: AiTab };
 const stage = computed(() => (meal.view === 'day' ? 'day' : meal.picking ? meal.tab : `edit-${meal.editing ? 'saved' : meal.tab}`));
 /** 往左边的页签、往回一步走时，内容从左边进来。 */
 const depth = computed(() => (meal.view === 'day' ? 20 : (meal.editing ? 0 : TABS.indexOf(meal.tab)) * 2 + (meal.picking ? 0 : 1)));
@@ -47,7 +48,11 @@ const goStep = (step: number) => {
   meal.handed = step === 1;
 };
 const kcal = (value: number | null) => (value === null ? '—' : formatNumber(Math.round(value)));
-const back = () => { if (meal.view === 'day' || meal.editing) { if (meal.editing) { meal.stopEditing(); meal.showDay(); } else meal.showEntry(); } else emit('back'); };
+const back = () => { if (meal.view === 'day' || meal.editing) { if (meal.editing) { meal.stopEditing(); meal.showDay(); } else meal.showEntry(); } else if (meal.tab !== 'quick') meal.setTab('quick'); else if (meal.adding) meal.draft.picking = false; else if (!meal.picking && meal.dishes.length === 1) meal.backToWheel(); else emit('back'); };
+/** 横条画到多满：没有目标可比，只看这一道占今天多少。 */
+const scale = computed(() => Math.max(2200, (meal.intake.after ?? meal.intake.before ?? 0) * 1.12));
+const part = (value: number | null) => `${((value ?? 0) / scale.value) * 100}%`;
+const heading = computed(() => (meal.view === 'day' ? (meal.isToday ? t.value.todayTitle : t.value.dayTitle) : meal.editing ? t.value.editTitle : meal.tab === 'quick' ? t.value.title : t.value.tabs[meal.tab]));
 const canStartOver = computed(() => meal.view === 'entry' && !meal.editing && !meal.picking);
 
 /* 剪贴板里的图当截图用，文字当 AI 的回复读；正在输入框里打字时不拦。 */
@@ -63,7 +68,7 @@ const pasted = (event: ClipboardEvent) => {
     <div>
     <header class="meal-head">
       <button type="button" class="round" :aria-label="t.back" @click="back"><Icon name="arrow-left" :size="18" /></button>
-      <h2 :id="PANEL_TITLE_ID">{{ meal.view === 'day' ? (meal.isToday ? t.todayTitle : t.dayTitle) : meal.editing ? t.editTitle : t.title }}</h2>
+      <h2 :id="PANEL_TITLE_ID">{{ heading }}</h2>
       <button v-if="meal.view === 'entry'" type="button" class="when" :aria-expanded="whenOpen" @click="whenOpen = !whenOpen">
         <span>{{ when }}</span><Icon name="chevron-right" :size="16" :class="{ turned: whenOpen }" />
       </button>
@@ -77,9 +82,6 @@ const pasted = (event: ClipboardEvent) => {
       </div></div>
     </div>
     </div>
-
-    <SegmentTrack v-if="meal.view === 'entry' && !meal.editing" class="tabs" :items="tabs" :model-value="meal.tab" :aria-label="t.title" fill
-      @update:model-value="meal.setTab($event)" />
 
     <AiSteps v-if="meal.view === 'entry' && !meal.editing && meal.tab === 'ai'" :step="aiStep" @go="goStep" />
 
@@ -107,20 +109,22 @@ const pasted = (event: ClipboardEvent) => {
           kcal
         </span>
         <Icon name="chevron-right" :size="16" />
+        <span class="so-far" aria-hidden="true"><i :style="{ width: part(meal.intake.before) }" /><i v-if="meal.intake.after !== null" :style="{ width: part(meal.intake.after - (meal.intake.before ?? 0)) }" /></span>
+      </button>
+      <button type="button" class="button button-primary save" :disabled="!meal.canSave" @click="meal.save()">
+        {{ meal.editing ? t.saveEdit : meal.adding ? t.addDish : t.save[meal.meal] }}
       </button>
       <footer class="meal-foot">
-        <span class="local"><Icon name="info" :size="16" />{{ t.localOnly }}</span>
-        <button v-if="canStartOver" type="button" class="pill-button quiet" @click="meal.reset(meal.tab); meal.clear()">{{ t.startOver }}</button>
-        <button type="button" class="button button-primary save" :disabled="!meal.canSave" @click="meal.save()">
-          {{ meal.editing ? t.saveEdit : t.save[meal.meal] }}
-        </button>
+        <span class="local">{{ t.localOnly }}</span>
+        <template v-if="meal.onWheel"><button v-for="one in others" :key="one.value" type="button" class="other" @click="meal.setTab(one.value)">{{ one.label }}</button></template>
+        <button v-if="canStartOver" type="button" class="other" @click="meal.reset(meal.tab); meal.clear()">{{ t.startOver }}</button>
       </footer>
     </template>
   </div>
 </template>
 
 <style scoped>
-.meal { display: grid; gap: 14px; padding: 4px; }
+.meal { --food: var(--accent); display: grid; gap: 14px; padding: 4px; }
 .meal-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .meal-head h2 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--fs-3xl); font-weight: 700; line-height: 1.25; }
 .round { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--ink); cursor: pointer; }
@@ -138,19 +142,24 @@ const pasted = (event: ClipboardEvent) => {
 .status.is-error, .status.is-error :deep(svg) { color: var(--danger); }
 .link { padding: 2px 4px; border: 0; background: none; color: var(--cap-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .link:hover { text-decoration: underline; }
-/* 四个入口一样高，换来换去弹窗不跳。 */
 .meal-body { display: grid; }
 .meal-body.is-entry { min-height: 372px; }
 .meal-body > * { min-width: 0; }
-.intake { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 2px; border: 0; border-block: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.intake { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; width: 100%; padding: 4px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
 .intake > span:first-child { flex: 1 1 auto; }
+.so-far { display: flex; flex: 1 0 100%; gap: 3px; height: 10px; overflow: hidden; border-radius: 5px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.so-far i { background: var(--food); transition: width 560ms cubic-bezier(.22, 1, .36, 1); }
+.so-far i + i { opacity: .5; }
 .intake:hover { color: var(--ink); }
 .intake :deep(svg) { flex: none; color: var(--subtle); }
 .intake-value { color: var(--muted); font-size: var(--fs-lg); }
 .intake-value b { color: var(--ink); font-weight: 600; }
 .intake-value i { padding: 0 4px; color: var(--subtle); font-style: normal; }
-.meal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.local { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 8px; color: var(--subtle); font-size: var(--fs-xs); }
-.save { min-width: 132px; min-height: 42px; border-radius: 999px; }
-@media (prefers-reduced-motion: reduce) { .fold, .when :deep(svg) { transition: none; } }
+.meal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 4px; min-height: 32px; }
+.local { flex: 1 1 8em; min-width: 0; color: var(--subtle); font-size: var(--fs-xs); }
+.save { width: 100%; min-height: 54px; border-radius: 27px; font-size: var(--fs-md); }
+.other { flex: none; white-space: nowrap; min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: none; color: var(--muted); font: 600 var(--fs-xs) var(--font-sans); cursor: pointer; transition: background 200ms ease, color 200ms ease; }
+.other:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.other:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .fold, .when :deep(svg), .so-far i { transition: none; } }
 </style>

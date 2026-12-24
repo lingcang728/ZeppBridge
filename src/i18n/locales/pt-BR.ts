@@ -49,7 +49,6 @@ export default {
         [name, primary > 0 ? `Principal: ${primary} ${primary === 1 ? 'série' : 'séries'}` : '', secondary > 0 ? `Secundário: ${secondary} ${secondary === 1 ? 'série' : 'séries'}` : ''].filter(Boolean).join(' · '),
       legendLight: 'Menos séries',
       legendHeavy: 'Mais séries',
-      legendSecondary: 'Apenas secundário',
     },
     'components/CredentialRecovery': {
       advancedDescription: 'Não foi possível salvar suas credenciais de dados avançados. Elas ficam na memória por até 10 minutos para que você possa tentar novamente sem fazer login ou inserir o token de novo. Cancelar, iniciar outro login, enviar credenciais manualmente de novo ou fechar o aplicativo descarta essas credenciais.',
@@ -1798,7 +1797,6 @@ export default {
       metricListAria: 'Métricas de desempenho do treino',
 
       routeAria: 'Trajeto de GPS',
-      eyebrowRoute: 'Trajeto',
       routeTitle: 'Trajeto de GPS',
       routeNote: 'Desenhado localmente · sem rede',
       routeModeAria: 'Visualização do trajeto',
@@ -1823,7 +1821,6 @@ export default {
       chartsEmptyBody: 'Nenhuma série de FC, ritmo, altitude ou cadência foi sincronizada nesta sessão.',
 
       hrZonesAria: 'Zonas de frequência cardíaca',
-      eyebrowHrZones: 'Zonas de FC',
       hrZonesTitle: 'Zonas de frequência cardíaca',
       hrZonesNote: 'Os limites de zona vêm da sua configuração no relógio, enviados pelo Zepp junto com este treino; o ZeppBridge não os recalcula. A página Estado de treino usa outro modelo escolhido por você, então os números não baterem é normal.',
       hrZoneBelow: (upper: number) => `Abaixo de ${upper}`,
@@ -1832,7 +1829,6 @@ export default {
       hrZoneTotal: (duration: string) => `${duration} com monitoramento de FC`,
       hrZoneBarAria: 'Tempo por zona de frequência cardíaca',
       decodedAria: 'Dados detalhados',
-      eyebrowDecoded: 'Decodificação',
       decodedTitle: 'Métricas decodificadas',
       decodedNote: 'Calculado apenas com base nas amostras válidas da sessão; anomalias e leituras espúrias são filtradas.',
 
@@ -1857,7 +1853,6 @@ export default {
       preparing: 'Preparando…',
 
       provenanceAria: 'Origem e metadados',
-      eyebrowProvenance: 'Origem',
       provenanceTitle: 'Metadados do registro',
       provenanceProvider: 'Provedor',
       provenanceScope: 'Escopo',
@@ -1918,7 +1913,6 @@ export default {
       close: 'Fechar',
     },
     'components/workout/WorkoutClimbsCard': {
-      eyebrow: 'Subidas',
       title: 'Principais subidas e descidas',
       aria: 'Trechos principais de subida e descida',
       flat: 'Sem subidas expressivas: nenhum trecho atingiu os limites de desnível e inclinação abaixo.',
@@ -1938,7 +1932,6 @@ export default {
         `a velocidade vertical e o ritmo usam o tempo em movimento (tempo abaixo de ${moving} m/s é desconsiderado).`,
     },
     'components/workout/WorkoutStrengthCard': {
-      eyebrow: 'Força',
       title: 'Volume e detalhamento por série',
       aria: 'Volume do treino de força e detalhamento por série',
       statSets: 'Total de séries',
@@ -1973,7 +1966,6 @@ export default {
       durationSec: (sec: string) => `${sec} s`,
       durationMinSec: (min: number, sec: string) => `${min} min ${sec} s`,
       summaryOnlyNote: 'Os detalhes por série deste treino ainda não foram baixados. Exibindo o resumo por exercício do histórico; use “Completar detalhes dos treinos” na página Treinos para buscar cargas e durações de cada série.',
-      mapEyebrow: 'Corpo',
       mapTitle: 'Músculos trabalhados',
     },
     'components/workout/segments': {
@@ -4256,7 +4248,6 @@ Regras:
       systolic: 'Pressão sistólica durante a contração do coração, em mmHg.',
       diastolic: 'Pressão diastólica entre os batimentos cardíacos, em mmHg.',
       pulse: 'Pulso retornado com a medição de pressão arterial, em bpm. Armazenado separadamente da frequência cardíaca de todo o dia.',
-      chart: 'Média medida por dia. Datas sem medições ficam em branco. As consultas de dados mantêm os intervalos diários; as exportações mantêm o horário e o valor de cada medição.',
       how: 'Sincronização experimental de pressão arterial: aceita pares de leituras explícitos. Os endpoints candidatos ainda precisam de verificação em uma conta com medições ativas. O método e os dados de calibração são mantidos na resposta bruta.',
     },
     'components/signature/signature': {
@@ -4869,7 +4860,6 @@ Regras:
       source: "Com base na frequência cardíaca ao longo do dia, com uma leitura por minuto.",
     },
     "components/workout/swimCard": {
-      eyebrow: "PISCINA",
       title: "Piscina",
       pool: (meters: string) => `Piscina de ${meters} m`,
       lengths: "Voltas",
@@ -4974,7 +4964,6 @@ Regras:
       strengthNo: 'Nem sempre',
       regularity: (score: string) => `Índice de regularidade do sono: ${score}. Apenas como referência; não entra no cálculo da idade`,
       recentTitle: 'Últimos 30 dias',
-      recentAge: (age: number) => `Seus hábitos recentes correspondem a ${age} anos`,
       recentYounger: (days: number, years: string) => `${years} anos abaixo da sua média de ${days} dias`,
       recentOlder: (days: number, years: string) => `${years} anos acima da sua média de ${days} dias`,
       recentSame: (days: number) => `Igual à sua média de ${days} dias`,
@@ -4991,7 +4980,6 @@ Regras:
       },
       blood: {
         title: 'Idade pelos exames de sangue', empty: 'Com nove valores de um exame de sangue, já é possível calcular.', add: 'Adicionar exame',
-        basedOn: (date: string) => `Com base no exame de ${date}`, 
         noAge: 'Informe seu mês de nascimento', outOfRange: 'Disponível apenas dos 20 aos 84 anos',
         separate: 'O cálculo é separado da estimativa acima. Os dois números não podem ser combinados.', history: 'Exames anteriores', editTitle: 'Resultados do exame', date: 'Data da coleta', units: 'Unidades', si: 'Unidades SI', us: 'Unidades dos EUA',
         fields: { albuminGL: 'Albumina', creatinineUmolL: 'Creatinina', glucoseMmolL: 'Glicemia em jejum', crpMgL: 'Proteína C-reativa', lymphocytePct: 'Linfócitos', mcvFl: 'Volume corpuscular médio', rdwPct: 'Amplitude de distribuição dos glóbulos vermelhos', alpUL: 'Fosfatase alcalina', wbc10e9L: 'Leucócitos' },
@@ -5033,13 +5021,14 @@ Regras:
       latest: 'Mais recente do Zepp', use: 'Usar este', score: (n: number) => `Pontuação ${n}`, close: 'Fechar', failed: 'Não foi possível alternar',
     },
     'components/today/daily/daily': {
-      back: 'Voltar', home: 'Diário de hoje', today: 'Hoje', span: 'Dias exibidos', week: '7 dias',      caffeine: 'Cafeína', food: 'Alimentação', strength: 'Força', water: 'Água', bedtime: 'Antes de dormir',
+      today: 'Hoje',
+      back: 'Voltar', home: 'Diário de hoje', caffeine: 'Cafeína', food: 'Alimentação', strength: 'Força', water: 'Água', bedtime: 'Antes de dormir',
       tagCount: (count: number) => count === 1 ? '1 marcador' : `${count} marcadores`,
       cardAria: (name: string, value: string) => value ? `${name}, ${value}` : `Registrar ${name.toLowerCase()}`,
       howWasIt: 'Como você está se sentindo hoje?', moods: ['Péssimo', 'Mal', 'Mais ou menos', 'Bem', 'Ótimo'], notePlaceholder: 'Uma frase sobre hoje…',
-      save: 'Salvar',links: 'Ver relações', state: 'Como você está', usual: 'Como de costume', sick: 'Doente', rest: 'Em recuperação', stateSince: (date: string) => `Desde ${date}`,
+      save: 'Salvar',links: 'Ver relações', sick: 'Doente', rest: 'Em recuperação', stateSince: (date: string) => `Desde ${date}`,
       drinks: { americano: 'Café americano', latte: 'Café com leite', espresso: 'Café expresso', tea: 'Chá', milk_tea: 'Chá com leite', energy: 'Energético', cola: 'Refrigerante de cola', custom: 'Personalizado', water: 'Água' },
-      customName: 'O que foi?', hour: 'Hora', minute: 'Minuto', drinkAt: 'Horário', amount: 'Quantidade', content: 'Cafeína',
+      customName: 'O que foi?', amount: 'Quantidade', content: 'Cafeína',
 left: (time: string) => `Restante às ${time}, na hora de dormir`, leftThen: (time: string) => `Restante às ${time}`,
       scrub: 'Veja quanto resta em qualquer horário', halfLife: 'Meia-vida', hours: (value: string) => `${value} h`, less: 'Menos', more: 'Mais', dayTotal: 'Total do dia', remove: (name: string) => `Remover ${name.toLowerCase()}`,
       goal: 'Meta', addMl: (ml: string) => `+${ml} mL`, fromOthers: (liters: string) => `${liters} L vieram de café, chá e outras bebidas`,
@@ -5058,12 +5047,12 @@ noDifference: 'Nenhuma diferença clara', lateCaffeine: 'Cafeína depois das 14h
       needTitle: 'Sono necessário esta noite', needBase: 'Habitual', needDebt: 'Déficit da semana', needLoad: 'Dia intenso hoje', needRough: 'Estimativa aproximada',
       cycle: 'Menstruação', cycleNext: (from: string, to: string) => `Próxima menstruação provável: ${from} – ${to}`,
       cycleNeed: (have: number, need: number) => `${have} registros; são necessários ${need} para estimar a próxima`, cycleUnsure: 'As variações são grandes demais para estimar por enquanto',
-      cycleNow: 'Hoje', cycleDayNo: (day: number) => `Dia ${day}`, cycleLength: 'Ciclo', cyclePeriod: 'Duração', cycleLikely: 'pode começar', cycleLog: 'Registrar este dia', cycleUnlog: 'Limpar este dia', cycleRuler: 'Arraste para ver cada dia',
+      cycleDayNo: (day: number) => `Dia ${day}`, cycleLength: 'Ciclo', cyclePeriod: 'Duração', cycleLikely: 'pode começar',
       days: (count: number) => count === 1 ? '1 dia' : `${count} dias`, prevMonth: 'Mês anterior', nextMonth: 'Próximo mês',
       cycleNote: 'Fica neste computador e nunca é enviado para ferramentas de IA.\nÉ apenas uma estimativa: não use para contracepção nem para saber se está grávida.',
     },
     'components/today/food/meal': {
-      title: 'Registrar refeição', editTitle: 'Editar registro', back: 'Voltar', tabs: { quick: 'Salvos', manual: 'Manual', barcode: 'Código de barras', ai: 'Perguntar à IA' },
+      title: 'Registrar refeição', editTitle: 'Editar registro', back: 'Voltar', tabs: { manual: 'Manual', barcode: 'Código de barras', ai: 'Perguntar à IA' },
       meals: { breakfast: 'Café da manhã', lunch: 'Almoço', dinner: 'Jantar', snack: 'Lanche' },
       save: { breakfast: 'Salvar café da manhã', lunch: 'Salvar almoço', dinner: 'Salvar jantar', snack: 'Salvar lanche' },
       saveEdit: 'Salvar alterações', when: 'Data', time: 'Horário', mealLabel: 'Refeição', localOnly: 'Fica apenas neste computador', addDish: 'Adicionar outro',
@@ -5074,7 +5063,7 @@ noDifference: 'Nenhuma diferença clara', lateCaffeine: 'Cafeína depois das 14h
       whole: (kcal: string) => `${kcal} kcal no total`, portion: 'Tamanho da porção', oneServing: 'Uma porção', wholePack: 'Pacote inteiro', eaten: 'Consumido', favorite: 'Salvar nos favoritos', unfavorite: 'Remover dos favoritos',
       nutrients: { intake_calories: 'Energia', intake_protein_g: 'Proteínas', intake_carbs_g: 'Carboidratos', intake_fat_g: 'Gorduras', fiber_g: 'Fibras' },
       sources: { merchant: 'No rótulo', ai_estimate: 'Estimativa da IA', ai_reviewed: 'Corrigido pela IA', database: 'Dados públicos', user: 'Editado', portioned: 'Pela quantidade consumida' }, typed: 'Informado por você',
-      favorites: 'Favoritos', recent: 'Recentes', noQuick: 'Os alimentos registrados aparecem aqui', noKcal: 'Sem valor energético',
+
       ingredients: 'A partir dos ingredientes', ingredientSearch: 'Buscar ingrediente', ingredientNone: 'Não está na lista. Informe os valores nutricionais.',
       grams: (name: string) => `Gramas de ${name}`, removeIngredient: (name: string) => `Remover ${name}`,
       barcode: 'Código de barras', lookup: 'Buscar', lookingUp: 'Buscando…',noBarcode: 'Nenhum código de barras encontrado na foto. Tente aproximar ou digite os números.',
@@ -5087,7 +5076,7 @@ noDifference: 'Nenhuma diferença clara', lateCaffeine: 'Cafeína depois das 14h
     },
     'components/today/strength/strengthLog': {
       title: 'Treino de força', back: 'Voltar', area: 'Músculos', primary: 'Principal', secondary: 'Secundário', pickMuscle: 'Toque em um músculo para encontrar exercícios', templates: 'Modelos', recent: 'Exercícios recentes', logged: 'Registrado neste dia', onWatch: 'Mesclado com o relógio', onImport: 'Mesclado com a importação',      exercises: (n: number) => plural(n, { one: `${n} exercício`, other: `${n} exercícios` }), edit: 'Editar', remove: 'Excluir', setNo: (n: number) => `Série ${n}`, setNoOf: (n: number, total: number) => `Série ${n} de ${total}`,
-      sets: (n: number) => plural(n, { one: `${n} série`, other: `${n} séries` }), setsOf: (done: number, total: number) => `${done} / ${total} séries`, weight: 'Peso', reps: 'Repetições', seconds: 'Segundos', secs: (n: number) => `${n} s`, bodyweight: 'Peso corporal', noWeight: 'Sem peso', byTime: 'Registrar tempo', byReps: 'Registrar repetições', done: 'Concluir série', saveSet: 'Atualizar série', removeSet: 'Excluir série',lastTime: 'Última vez', removeExercise: 'Remover exercício', add: 'Adicionar exercício', finish: 'Encerrar treino', review: 'Revisar horário',clear: 'Limpar',search: 'Buscar exercícios', everything: 'Todos os exercícios', create: (name: string) => `Criar “${name}”`, whichMuscle: 'Qual músculo este exercício trabalha?', noMatch: 'Nenhum exercício com esse nome',
+      sets: (n: number) => plural(n, { one: `${n} série`, other: `${n} séries` }), setsOf: (done: number, total: number) => `${done} / ${total} séries`, weight: 'Peso', reps: 'Repetições', seconds: 'Segundos', secs: (n: number) => `${n} s`, bodyweight: 'Peso corporal', noWeight: 'Sem peso', byTime: 'Registrar tempo', byReps: 'Registrar repetições', saveSet: 'Atualizar série', removeSet: 'Excluir série',lastTime: 'Última vez', removeExercise: 'Remover exercício', add: 'Adicionar exercício', finish: 'Encerrar treino', review: 'Revisar horário',clear: 'Limpar',search: 'Buscar exercícios', everything: 'Todos os exercícios', create: (name: string) => `Criar “${name}”`, whichMuscle: 'Qual músculo este exercício trabalha?', noMatch: 'Nenhum exercício com esse nome',
       equipment: { bodyweight: 'Peso corporal', dumbbell: 'Halter', barbell: 'Barra', kettlebell: 'Kettlebell', band: 'Faixa elástica', cable: 'Cabo', smith: 'Máquina Smith', machine: 'Máquina', rings: 'Argolas' },
       saveTemplate: 'Salvar como modelo', updateTemplate: 'Atualizar modelo', templateName: 'Nome do modelo', templateSaved: 'Modelo salvo', save: 'Salvar', when: 'Horário do treino', start: 'Início', minutes: 'Duração (minutos)', until: (time: string) => `Termina às ${time}`, sameAs: 'Usar o horário de um registro existente', watch: 'Relógio', imported: 'Importado', willMerge: 'Será incluído neste registro, então o treino será contado uma vez', volume: 'Peso total', saveLog: 'Salvar treino', saveChanges: 'Salvar alterações', failed: 'Não foi salvo. Tente novamente.', loadFailed: 'Não foi possível carregar a lista de exercícios', retry: 'Tentar novamente',
     },

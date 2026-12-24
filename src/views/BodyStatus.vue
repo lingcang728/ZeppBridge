@@ -16,6 +16,7 @@ import SkeletonBlock from '../components/SkeletonBlock.vue';
 import Icon from '../components/Icon.vue';
 import TrendRangeBar from '../components/TrendRangeBar.vue';
 import MissingMetricsRow from '../components/MissingMetricsRow.vue';
+import BloodPressureCard from '../components/body/BloodPressureCard.vue';
 import WeighInPanel from '../components/body/WeighInPanel.vue';
 import MacroCard from '../components/body/MacroCard.vue';
 import InfoNote from '../components/InfoNote.vue';
@@ -85,13 +86,24 @@ const withData = (group: CardGroup) => cards.value
   // 一变，剩下的卡整排瞬移。这段范围里没有读数的卡留着，自己说「近 7 天无记录」。
   .filter((card) => groupOf(card.metric) === group && (fullSeries.value[card.metric]?.points.length ?? 0) > 0);
 
-const vitalsCards = computed(() => withData('vitals'));
+/* 高压、低压是同一次测出来的一对：两样都有就并成一张「血压」，脉搏跟在它里面；只有一样时照旧各画各的。 */
+const vitalsWithData = computed(() => withData('vitals'));
+const bloodPressure = computed(() => {
+  const of = (part: string) => vitalsWithData.value.find((card) => card.metric === `blood_pressure_${part}`)?.series ?? null;
+  const [systolic, diastolic] = [of('systolic'), of('diastolic')];
+  return systolic && diastolic ? { systolic, diastolic, pulse: of('pulse') } : null;
+});
+const vitalsCards = computed(() => vitalsWithData.value.filter((card) => !bloodPressure.value || !card.metric.startsWith('blood_pressure_')));
+const vitalsCount = computed(() => vitalsCards.value.length + (bloodPressure.value ? 1 : 0));
+/* 血压占两格；还差一格才凑满四列时，压力（带当天区间，宽一点更好读）也占两格，最后一行不空。 */
+const stressWide = computed(() => Boolean(bloodPressure.value) && vitalsCount.value % 4 === 2);
+const vitalsStyle = computed(() => trendGridStyle(vitalsCount.value + (bloodPressure.value ? 1 : 0) + (stressWide.value ? 1 : 0)));
 /* 整组里有的有数、有的没有：没有的收成一行列出来（U09），不再悄悄消失，也不再占一整张空卡。
    整组都空时仍由组里那一句说明为什么。 */
 const missingIn = (group: CardGroup, shown: number) => (shown === 0 && group !== 'vitals' ? [] : cards.value
   .filter((card) => groupOf(card.metric) === group && (fullSeries.value[card.metric]?.points.length ?? 0) === 0)
   .map((card) => ({ key: card.metric, label: card.label, detail: card.emptyText ?? metricInfo(card.metric)?.what })));
-const missingVitals = computed(() => missingIn('vitals', vitalsCards.value.length));
+const missingVitals = computed(() => missingIn('vitals', vitalsCount.value));
 const missingBody = computed(() => missingIn('body', bodyCards.value.length));
 const missingIntake = computed(() => missingIn('intake', intakeCards.value.length));
 const bodyCards = computed(() => withData('body'));
@@ -203,10 +215,13 @@ if (preloaded) afterMotion(() => { belowCharts.value = true; });
 
       <!-- 生命体征、体重体成分、饮食摄入三组直接摊开：点进这一页就是来看它们的。 -->
       <SectionGroup :title="t.vitalsGroupTitle">
-          <div v-if="vitalsCards.length" class="trend-grid" :style="trendGridStyle(vitalsCards.length)">
+          <div v-if="vitalsCount" class="trend-grid" :style="vitalsStyle">
+            <BloodPressureCard v-if="bloodPressure" class="trend-wide" v-bind="bloodPressure" />
             <MetricTrendCard
               v-for="card in vitalsCards"
               :key="card.metric"
+              :class="{ 'trend-wide': stressWide && card.metric === 'stress' }"
+              quiet-epochs
               :label="card.label"
               :info="card.metric"
               :series="card.series"

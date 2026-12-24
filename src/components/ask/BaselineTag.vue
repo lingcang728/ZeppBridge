@@ -7,7 +7,7 @@ import { computed } from 'vue';
 import { useMetricBaselines } from '../../composables/useMetricBaselines';
 import { useAskText } from './ask.i18n';
 
-const props = defineProps<{ metric: string | null | undefined; format: (value: number) => string; unit?: string }>();
+const props = defineProps<{ metric: string | null | undefined; format: (value: number) => string; unit?: string; /** 一张卡上有几个读数时，写明说的是哪一个。 */ label?: string }>();
 const a = useAskText();
 const { baselineOf } = useMetricBaselines();
 const baseline = computed(() => baselineOf(props.metric));
@@ -24,7 +24,7 @@ const hint = computed(() => (baseline.value ? a.value.baselineHint(`${props.form
 </script>
 
 <template>
-  <span v-if="text" :class="['baseline-tag', baseline?.direction]" :title="hint"><i aria-hidden="true">{{ baseline?.direction === 'above' ? '↑' : '↓' }}</i>{{ text }}</span>
+  <span v-if="text" :class="['baseline-tag', baseline?.direction]" :title="hint"><i aria-hidden="true">{{ baseline?.direction === 'above' ? '↑' : '↓' }}</i>{{ label ? `${label} ${text}` : text }}</span>
 </template>
 
 <style scoped>

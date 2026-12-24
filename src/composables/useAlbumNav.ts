@@ -89,7 +89,10 @@ export function useAlbumNav(options: {
       // 日 ↔ 月：落点固定——视口正中那个月的第一条（最新的一条）落到顶栏下面，月档连同这个月的组头一起露出来。
       // 以前钉的是正中那一条的高度，那一条在新排版里离月头多远就差多远，每次换完停的地方都不一样，常常要往上翻一大段。
       const between = !target?.day && (next === 'day' || zoom.value === 'day') && next !== 'year' && zoom.value !== 'year';
-      let pinTop: ((landed: HTMLElement) => number) | undefined;
+      // 从热图上点某一天：起飞前就把那一天放到落点，不等动画放完再滚过去。
+      let pinTop: ((landed: HTMLElement) => number) | undefined = target?.day && next === 'day'
+        ? () => headLine() + Math.max(24, (main()?.clientHeight ?? 0) / 4)
+        : undefined;
       const month = anchorKey.month;
       if (between && month) {
         const first = stage.value?.querySelector<HTMLElement>(`[data-album-item][data-album-day^="${month}"]`) ?? null;

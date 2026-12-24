@@ -3,7 +3,6 @@ import { defineMessages, useMessages } from '../../i18n';
 /** 运动详情的泳池卡：整场汇总、按泳姿分的距离、逐趟明细。 */
 const messages = defineMessages(
   {
-    eyebrow: 'POOL',
     title: '泳池',
     pool: (meters: string) => `池长 ${meters} 米`,
     lengths: '趟数',
@@ -28,7 +27,6 @@ const messages = defineMessages(
     stroke: { freestyle: '自由泳', breaststroke: '蛙泳', backstroke: '仰泳', butterfly: '蝶泳', medley: '混合泳', other: '其他' },
   },
   {
-    eyebrow: 'POOL',
     title: 'Pool',
     pool: (meters: string) => `${meters} m pool`,
     lengths: 'Lengths',
@@ -53,7 +51,6 @@ const messages = defineMessages(
     stroke: { freestyle: 'Freestyle', breaststroke: 'Breaststroke', backstroke: 'Backstroke', butterfly: 'Butterfly', medley: 'Medley', other: 'Other' },
   },
   {
-    eyebrow: 'PISCINA',
     title: 'Piscina',
     pool: (meters: string) => `Piscina de ${meters} m`,
     lengths: 'Largos',

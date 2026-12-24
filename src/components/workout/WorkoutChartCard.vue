@@ -4,7 +4,6 @@
    心率 / 配速卡支持原地切换「对照」模式：按共同里程直接叠加另一条跑步的虚线参考曲线。 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { DesignIconName } from '../DesignIcon.vue';
-import GlyphTile from '../GlyphTile.vue';
 import Icon from '../Icon.vue';
 import GlassPopover from '../GlassPopover.vue';
 import ElevationFacts from './ElevationFacts.vue';
@@ -196,7 +195,6 @@ const onAxisPointer = (event: object) => {
 <template>
   <section ref="root" :class="['surface-card', 'chart-card', `tone-${card.tone}`, `tier-${tier}`, { 'has-tail': Boolean((!isOverlay && rhythm?.items?.length) || showZones || $slots.default) }]" :style="typeVars" :aria-label="card.title">
     <div class="chart-head">
-      <GlyphTile :name="card.icon" :tone="card.tone" :size="34" />
       <p class="card-title">{{ card.title }} <em>{{ card.unit }}</em></p>
       <div class="head-tools" @pointerdown.stop>
         <button
@@ -277,7 +275,6 @@ const onAxisPointer = (event: object) => {
   border-radius: var(--radius-lg);
   container-type: inline-size;
 }
-.chart-card::before { position: absolute; inset: 0 18px auto; height: 2px; content: ''; border-radius: 0 0 2px 2px; background: linear-gradient(90deg, var(--chart-tone), transparent); }
 .chart-card.tone-heart { --chart-tone: var(--heart); }
 .chart-card.tone-pace { --chart-tone: var(--pace); }
 .chart-card.tone-altitude { --chart-tone: var(--altitude); }
@@ -285,14 +282,14 @@ const onAxisPointer = (event: object) => {
 .chart-head {
   display: grid;
   flex: none;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 7px 9px;
   min-width: 0;
 }
 .card-title { min-width: 0; margin: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .head-tools {
-  grid-column: 4;
+  grid-column: 3;
   grid-row: 1;
   display: inline-flex;
   align-items: center;

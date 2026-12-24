@@ -38,7 +38,7 @@ const props = withDefaults(defineProps<{
   showBench?: boolean;
 }>(), { lines: () => ({}), origin: null, anchor: null, showBench: false });
 /** `returning`：理好的一叠开始飞回来处（外面可以同时把牌桌占的地方收起来）。 */
-const emit = defineEmits<{ change: [hand: Hand]; close: [used: boolean]; returning: [] }>();
+const emit = defineEmits<{ change: [hand: Hand]; close: [used: boolean]; returning: []; /** 牌开始往外抽的那一刻。 */ dealt: [] }>();
 const t = useHandsText();
 /** 换牌：一张牌从主牌飞进候补（或反过来）的时长，≈500ms。 */
 const MOVE_MS = paced(380);
@@ -128,6 +128,8 @@ const deal = async (id: number) => {
     fadeSourceIn(props.anchor, [{ opacity: 1 }, { opacity: 0, offset: DRAW_TIMING.opaqueAt }, { opacity: 0 }], { duration: DRAW_TIMING.ms, easing: 'linear' });
   }
   for (const animation of fresh) if (animation.playState === 'paused') animation.play();
+  emit('dealt');
+  foot.value?.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 120, easing: OPEN_EASE, fill: 'backwards' });
   await dealt;
   if (!seq.live(id)) return;
   stage.value?.querySelector<HTMLElement>('.hand-row .pcard')?.focus({ preventScroll: true });
@@ -336,7 +338,6 @@ onMounted(() => {
   measure();
   resize = new ResizeObserver(measure);
   if (stage.value) resize.observe(stage.value);
-  foot.value?.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 160, easing: OPEN_EASE, fill: 'backwards' });
   void deal(seq.next());
 });
 onBeforeUnmount(() => {

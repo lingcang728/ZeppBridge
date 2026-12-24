@@ -102,7 +102,6 @@ export const workoutDetailMessages = defineMessages(
     metricListAria: '运动表现总结',
 
     routeAria: 'GPS 全轨迹',
-    eyebrowRoute: '路线',
     routeTitle: 'GPS 全轨迹',
     routeNote: '本地画布 · 不联网',
     routeModeAria: '轨迹显示方式',
@@ -127,7 +126,6 @@ export const workoutDetailMessages = defineMessages(
     chartsEmptyBody: '本次未同步心率、配速、海拔或步频序列。',
 
     hrZonesAria: '心率区间分布',
-    eyebrowHrZones: '心率区间',
     hrZonesTitle: '心率区间分布',
     hrZonesNote: '区间边界来自你在手表上的设定，由 Zepp 随这条运动下发；ZeppBridge 没有重新划分。训练状态页的自选区间模型是另一套，两边数字对不上是正常的。',
     hrZoneBelow: (upper: number) => `${upper} 以下`,
@@ -136,7 +134,6 @@ export const workoutDetailMessages = defineMessages(
     hrZoneTotal: (duration: string) => `有心率的时长合计 ${duration}`,
     hrZoneBarAria: '各心率区间的时长占比',
     decodedAria: '已解码参数',
-    eyebrowDecoded: '已解码',
     decodedTitle: '已解码参数',
     decodedNote: '摘要只从本条记录的有效样本算，异常跳点忽略。',
 
@@ -158,7 +155,6 @@ export const workoutDetailMessages = defineMessages(
     preparing: '正在准备…',
 
     provenanceAria: '来源信息',
-    eyebrowProvenance: '来源',
     provenanceTitle: '来源信息',
     provenanceProvider: '数据来源',
     provenanceScope: '数据范围',
@@ -289,7 +285,6 @@ export const workoutDetailMessages = defineMessages(
     metricListAria: 'Workout performance summary',
 
     routeAria: 'Full GPS track',
-    eyebrowRoute: 'Route',
     routeTitle: 'Full GPS track',
     routeNote: 'Drawn locally · no network',
     routeModeAria: 'Route view',
@@ -314,7 +309,6 @@ export const workoutDetailMessages = defineMessages(
     chartsEmptyBody: 'No heart rate, pace, altitude or cadence series synced for this session.',
 
     hrZonesAria: 'Heart rate zones',
-    eyebrowHrZones: 'HR zones',
     hrZonesTitle: 'Heart rate zones',
     hrZonesNote: 'Zone boundaries come from your watch settings, sent down by Zepp with this workout; ZeppBridge does not re-cut them. Training Status uses a separate self-picked model — the two will not agree.',
     hrZoneBelow: (upper: number) => `Below ${upper}`,
@@ -323,7 +317,6 @@ export const workoutDetailMessages = defineMessages(
     hrZoneTotal: (duration: string) => `${duration} with heart rate`,
     hrZoneBarAria: 'Share of time spent in each heart rate zone',
     decodedAria: 'Decoded values',
-    eyebrowDecoded: 'Decoded',
     decodedTitle: 'Decoded values',
     decodedNote: 'Computed only from valid samples in this record; anomalous jumps ignored.',
 
@@ -345,7 +338,6 @@ export const workoutDetailMessages = defineMessages(
     preparing: 'Preparing…',
 
     provenanceAria: 'Provenance',
-    eyebrowProvenance: 'Provenance',
     provenanceTitle: 'Provenance',
     provenanceProvider: 'Provider',
     provenanceScope: 'Scope',
@@ -476,7 +468,6 @@ export const workoutDetailMessages = defineMessages(
     metricListAria: 'Resumen del rendimiento del entrenamiento',
 
     routeAria: 'Recorrido GPS completo',
-    eyebrowRoute: 'Recorrido',
     routeTitle: 'Recorrido GPS completo',
     routeNote: 'Dibujado localmente · sin red',
     routeModeAria: 'Vista del recorrido',
@@ -501,7 +492,6 @@ export const workoutDetailMessages = defineMessages(
     chartsEmptyBody: 'No se sincronizó ninguna serie de frecuencia cardíaca, ritmo, altitud ni cadencia para esta sesión.',
 
     hrZonesAria: 'Zonas de frecuencia cardíaca',
-    eyebrowHrZones: 'Zonas FC',
     hrZonesTitle: 'Zonas de frecuencia cardíaca',
     hrZonesNote: 'Los límites de zona vienen de tu configuración en el reloj, enviados por Zepp con este entrenamiento; ZeppBridge no los recalcula. Estado de entrenamiento usa otro modelo elegido por ti: que los números no coincidan es normal.',
     hrZoneBelow: (upper: number) => `Menos de ${upper}`,
@@ -510,7 +500,6 @@ export const workoutDetailMessages = defineMessages(
     hrZoneTotal: (duration: string) => `${duration} con frecuencia cardíaca`,
     hrZoneBarAria: 'Proporción del tiempo en cada zona de frecuencia cardíaca',
     decodedAria: 'Valores decodificados',
-    eyebrowDecoded: 'Decodificado',
     decodedTitle: 'Valores decodificados',
     decodedNote: 'Solo cuentan las muestras válidas de este registro; se ignoran los saltos raros.',
 
@@ -532,7 +521,6 @@ export const workoutDetailMessages = defineMessages(
     preparing: 'Preparando…',
 
     provenanceAria: 'Procedencia',
-    eyebrowProvenance: 'Procedencia',
     provenanceTitle: 'Procedencia',
     provenanceProvider: 'Proveedor',
     provenanceScope: 'Alcance',

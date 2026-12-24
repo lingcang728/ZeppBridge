@@ -498,7 +498,7 @@ useSectionTour('home');
         <header class="board-head">
           <h2 id="today-title">{{ t.todayTitle }}</h2>
           <span class="board-chips"><SuggestChip /></span>
-          <button type="button" class="pill-button board-record" @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
+          <button type="button" class="pill-button board-record" data-record-button @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
         </header>
         <AskStack data-row="1" />
         <PinnedMetrics data-row="2" />

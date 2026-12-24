@@ -31,6 +31,7 @@ import { afterMotion } from '../lib/motion/budget';
 import { chartPalette } from '../lib/echartsSetup';
 import { metricColor } from '../lib/metricTone';
 import {
+  fewDates,
   formatPaceSeconds,
   indexSeries,
   sliceByDate,
@@ -247,8 +248,11 @@ const balanceOption = computed(() => {
   const dates = balance.value.map((point) => point.date);
   const palette = chartPalette.value;
   const injuryMarkers = injurySpansInRange(injuries.value, dates);
+  /* 「常规」两个字写在曲线开头不经过的那一半里，不压在线上。 */
+  const opening = balance.value.slice(0, Math.ceil(dates.length / 3)).map((point) => point.acute_chronic_ratio).filter((value) => typeof value === 'number');
+  const startsHigh = opening.reduce((sum, value) => sum + value, 0) / Math.max(1, opening.length) > 1.05;
   return {
-    grid: { left: 4, right: 12, top: 12, bottom: 8, containLabel: true },
+    grid: { left: 4, right: 18, top: 8, bottom: 0, containLabel: true },
     tooltip: {
       trigger: 'axis',
       formatter: (params: Array<{ axisValue: string; dataIndex: number }>) => {
@@ -276,13 +280,14 @@ const balanceOption = computed(() => {
         return rows.join('<br>');
       },
     },
-    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { formatter: shortDate, fontSize: 13, hideOverlap: true } },
+    xAxis: { type: 'category', data: dates, boundaryGap: false, axisLabel: { formatter: shortDate, fontSize: 13, hideOverlap: true, interval: fewDates(dates.length) } },
     yAxis: {
       type: 'value',
       min: (extent: { min: number }) => Math.min(0.4, Math.floor(extent.min / 0.4) * 0.4),
       max: (extent: { max: number }) => Math.max(1.6, Math.ceil(extent.max / 0.4) * 0.4),
       interval: 0.4,
       axisLabel: { fontSize: 13, formatter: (value: number) => value.toFixed(1) },
+      splitLine: { lineStyle: { type: 'solid', color: palette.gridSoft } },
     },
     series: [
       {
@@ -303,7 +308,7 @@ const balanceOption = computed(() => {
               itemStyle: { color: `${palette.series.training}22` },
               label: {
                 show: true,
-                position: 'insideTopLeft',
+                position: startsHigh ? 'insideBottomLeft' : 'insideTopLeft',
                 distance: 6,
                 formatter: st.value.acwrSweetZone,
                 color: palette.series.training,
@@ -484,44 +489,37 @@ useRevisionReload(() => { void load(); });
 
       <MissingMetricsRow :items="missing" />
 
-      <EffortCard />
+      <!-- 负荷：左边是每天练了多重（和自己近 90 天比），右边是近 7 天相对 28 天加得快不快。两种算法，两个数，不混在一起；
+           只有一半有数据时那一半撑满整张卡，都没有就不占位置（见 .load-card）。 -->
+      <div class="chart-card wide load-card">
+        <EffortCard class="load-pane" />
+        <section v-if="show.balance" class="load-pane balance" :aria-label="t.balanceLabel">
+          <header>
+            <h3>{{ t.balanceLabel }}<MetricInfoButton metric="training_balance" :label="t.balanceLabel" /></h3>
+            <div class="balance-now">
+              <b>{{ latestBalance?.acute_chronic_ratio?.toFixed(2) ?? '—' }}</b><small>{{ t.acuteChronic }}</small>
+              <span v-if="acwrTier" :class="['acwr-tier', `is-${acwrTier.tone}`]">{{ acwrTier.label }}</span>
+              <button v-if="acwrAlertCopy" type="button" class="acwr-alert" @click="askAcwrRisk">
+                <span class="acwr-alert-bang" aria-hidden="true">!</span>
+                <span class="acwr-alert-text">{{ acwrAlertCopy.title }}</span>
+                <span class="acwr-alert-cta"><Icon name="spark" :size="12" />{{ st.acwrAskCta }}</span>
+              </button>
+            </div>
+          </header>
+          <SwapChart
+            v-if="shownBalance"
+            class="chart-body"
+            :option="shownBalance"
+            :aria-label="t.balanceChartAria"
+          />
+          <p v-else class="chart-empty">{{ t.balanceEmpty }}</p>
+        </section>
+      </div>
 
       <AerobicEfficiencyCard v-if="aerobicEfficiency.points.length >= 3" :efficiency="aerobicEfficiency" />
 
-      <!-- 负荷平衡与心率区间直接摊开。 -->
-          <section v-if="show.balance" class="chart-card wide" :aria-label="t.balanceLabel">
-            <header class="chart-head">
-              <span class="chart-title">
-                <strong>{{ t.balanceLabel }}<MetricInfoButton metric="training_balance" :label="t.balanceLabel" /></strong>
-              </span>
-              <div class="balance-right">
-                <button
-                  v-if="acwrAlertCopy"
-                  type="button"
-                  class="acwr-alert"
-                  @click="askAcwrRisk"
-                >
-                  <span class="acwr-alert-bang" aria-hidden="true">!</span>
-                  <span class="acwr-alert-text">{{ acwrAlertCopy.title }}</span>
-                  <span class="acwr-alert-cta"><Icon name="spark" :size="12" />{{ st.acwrAskCta }}</span>
-                </button>
-                <span v-if="latestBalance" class="chart-latest">
-                  <b>{{ latestBalance.acute_chronic_ratio?.toFixed(2) ?? '—' }}</b>
-                  <i>{{ t.acuteChronic }}</i>
-                  <span v-if="acwrTier" :class="['acwr-tier', `is-${acwrTier.tone}`]">{{ acwrTier.label }}</span>
-                </span>
-              </div>
-            </header>
-            <SwapChart
-              v-if="shownBalance"
-              class="chart-body tall"
-              :option="shownBalance"
-              :aria-label="t.balanceChartAria"
-            />
-            <p v-else class="chart-empty">{{ t.balanceEmpty }}</p>
-          </section>
-          <StrengthProgressCard />
-          <HeartRateZonePicker :days="Math.max(30, rangeDays)" :revision="dataRevision" />
+      <StrengthProgressCard />
+      <HeartRateZonePicker :days="Math.max(30, rangeDays)" :revision="dataRevision" />
     </template>
   </section>
 </template>

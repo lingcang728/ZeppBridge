@@ -60,13 +60,23 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   /** 还在挑（列表、条码输入、交接步骤），还是已经有菜可以核对。 */
   const picking = computed(() => !editing.value && (draft.value.picking || !dish.value));
   const filled = computed(() => dishes.value.filter((item) => dishReady(item) || Object.keys(item.profile.nutrients).length > 0));
-  const canSave = computed(() => !busy.value && !picking.value && filled.value.length > 0 && filled.value.every(dishReady));
+  /** 转盘正中那道菜：还没放进这一餐，但合计和保存已经按它算。 */
+  const offered = shallowRef<Dish | null>(null);
+  const offer = (item: Dish | null) => { offered.value = item; };
+  /** 转盘停在哪、盘子里拼了什么：去别的入口或细改转一圈回来还在。 */
+  const wheel = { key: '', plate: [] as { uid: number; part: number }[], dish: null as Dish | null };
+  /** 细改完退回转盘：改过的那道原样放回正中。 */
+  const backToWheel = () => { clear(); wheel.dish = dish.value; reset('quick'); };
+  const onWheel = computed(() => picking.value && tab.value === 'quick');
+  /** 这一餐已经放进几道，转盘上的是再加的一道。 */
+  const adding = computed(() => onWheel.value && draft.value.dishes.length > 0);
+  const canSave = computed(() => !busy.value && (onWheel.value ? offered.value !== null && dishReady(offered.value) : !picking.value && filled.value.length > 0 && filled.value.every(dishReady)));
 
   /** 当天热量：存之前 → 存之后。改一条旧的时先把它原来那份扣掉。 */
   const intake = computed(() => {
     const before = day.value?.totals.intake_calories ?? null;
-    if (picking.value) return { before, after: null };
-    const added = totalOf(filled.value, 'intake_calories');
+    if (picking.value && !(onWheel.value && offered.value)) return { before, after: null };
+    const added = totalOf(onWheel.value ? [...filled.value, offered.value!] : filled.value, 'intake_calories');
     const replaced = editing.value && editing.value.entry.date === date.value ? totalOf([fromEntry(editing.value.entry)], 'intake_calories') ?? 0 : 0;
     return { before, after: added === null && !replaced ? null : Math.max(0, (before ?? 0) - replaced + (added ?? 0)) };
   });
@@ -122,7 +132,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   const addAnother = () => {
     clear();
     if (tab.value === 'manual') addDish(newDish('manual'));
-    else draft.value.picking = true;
+    else { Object.assign(wheel, { plate: [], dish: null }); draft.value.picking = true; }
   };
   const removeDish = (index: number) => {
     draft.value.dishes.splice(index, 1);
@@ -249,16 +259,25 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
     if (editing.value?.thumb) URL.revokeObjectURL(editing.value.thumb);
     editing.value = null;
   };
-  const save = () => attempt('save', async () => {
+  const save = () => {
+    if (onWheel.value) {
+      if (!offered.value) return undefined;
+      // 已经有几道了：先放进去一起核对，不各存各的。
+      if (adding.value) { addDish(offered.value); return undefined; }
+    }
+    return store(onWheel.value ? [offered.value!] : filled.value);
+  };
+  const store = (list: readonly Dish[]) => attempt('save', async () => {
     const at = eatenAt(date.value, time.value);
     if (editing.value) {
       await backend.foodUpdate(editing.value.entry.id, toEntry(editing.value.dish, meal.value, at));
       stopEditing();
       lastBatch.value = null;
     } else {
-      const saved = await backend.foodSave(filled.value.map((item) => toEntry(item, meal.value, at)), tab.value === 'ai' ? photo.value?.input ?? null : null);
+      const saved = await backend.foodSave(list.map((item) => toEntry(item, meal.value, at)), tab.value === 'ai' ? photo.value?.input ?? null : null);
       lastBatch.value = saved.batchId;
       reset(tab.value);
+      Object.assign(wheel, { key: '', plate: [], dish: null });
     }
     notice.value = 'saved';
     view.value = 'day';
@@ -302,7 +321,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   onBeforeUnmount(() => { alive = false; dropPhoto(); stopEditing(); });
 
   return reactive({
-    date, isToday, tab, view, time, meal, draft, dishes, dish, picking, photo, handed, assistant, editing, day, quick, packs, intake, busy, notice, error, lastBatch, canSave,
+    date, isToday, tab, view, time, meal, draft, dishes, dish, picking, photo, handed, assistant, editing, day, quick, packs, intake, busy, notice, error, lastBatch, canSave, onWheel, adding, offer, wheel, backToWheel,
     setTab, setMeal, setTime, pickProfile, addAnother, addDish, removeDish, reset, clear,
     isFavorite, toggleFavorite, dropFavorite, lookup, readImage, setPhoto, dropPhoto, copyForAi, pasteFromAi, peekReply, receive,
     save, undo, edit, remove, setHidden, showDay, showEntry, stopEditing,

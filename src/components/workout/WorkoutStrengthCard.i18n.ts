@@ -3,7 +3,6 @@ import { defineMessages } from '../../i18n';
 /* 运动详情的力量训练卡（Issue #163）。 */
 export const workoutStrengthMessages = defineMessages(
   {
-    eyebrow: '力量训练',
     title: '训练容量与分组明细',
     aria: '力量训练容量与分组明细',
     statSets: '总组数',
@@ -36,12 +35,10 @@ export const workoutStrengthMessages = defineMessages(
     weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
     durationSec: (sec: string) => `${sec} 秒`,
     durationMinSec: (min: number, sec: string) => `${min}分${sec}秒`,
-    mapEyebrow: '身体部位',
     mapTitle: '练到的肌肉',
     summaryOnlyNote: '这条记录尚未拉取逐组明细，当前显示汇总流里的动作组数与总次数；可在运动列表「补齐运动明细」拉取每组重量与用时。',
   },
   {
-    eyebrow: 'Strength',
     title: 'Volume & set breakdown',
     aria: 'Strength training volume and set breakdown',
     statSets: 'Total sets',
@@ -74,12 +71,10 @@ export const workoutStrengthMessages = defineMessages(
     weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
     durationSec: (sec: string) => `${sec}s`,
     durationMinSec: (min: number, sec: string) => `${min}m ${sec}s`,
-    mapEyebrow: 'Body',
     mapTitle: 'Muscles worked',
     summaryOnlyNote: 'Per-set details haven’t been fetched for this workout yet. Showing the exercise summary from history; use “Fetch missing workout details” on the Workouts page to pull weights and set times.',
   },
   {
-    eyebrow: 'Fuerza',
     title: 'Volumen y series',
     aria: 'Volumen de entrenamiento de fuerza y desglose por serie',
     statSets: 'Series totales',
@@ -112,7 +107,6 @@ export const workoutStrengthMessages = defineMessages(
     weightedLoad: (weight: string, unit: string, reps: number) => `${weight} ${unit} × ${reps}`,
     durationSec: (sec: string) => `${sec} s`,
     durationMinSec: (min: number, sec: string) => `${min} min ${sec} s`,
-    mapEyebrow: 'Cuerpo',
     mapTitle: 'Músculos trabajados',
     summaryOnlyNote: 'Aún no se descargó el detalle por serie de este entrenamiento. Se muestra el resumen por ejercicio del historial; usa «Completar detalles» en Entrenamientos para obtener pesos y tiempos.',
   },

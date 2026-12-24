@@ -7,7 +7,7 @@ import { tauriApi, toUserMessage } from '../../composables/useTauriApi';
 import { useSyncController } from '../../composables/useSyncController';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { forgetReads } from '../../lib/readCache';
-import { toLogSets, type DraftExercise } from '../../lib/strength/logDraft';
+import { targetSets, toLogSets, type DraftExercise } from '../../lib/strength/logDraft';
 import type { StrengthExercise } from '../../types/strengthLog';
 import PanelHead from './daily/PanelHead.vue';
 import Swap from './daily/Swap.vue';
@@ -29,8 +29,8 @@ const store = useStrengthDraft();
 const { draft, active, totalSets, canUndo } = store;
 
 const finishing = ref(false);
-/** 练到一半去加动作。 */
-const finding = ref(false);
+/** 练到一半又在找动作：从「添加动作」过去的（add），还是一层层往回退到的（back）。 */
+const finding = ref<false | 'add' | 'back'>(false);
 const savedId = ref<number | null>(null);
 
 watch(() => props.date, (next) => { store.openDay(next); finishing.value = finding.value = false; savedId.value = null; void store.loadDay(); }, { immediate: true });
@@ -52,7 +52,17 @@ const open = (item: DraftExercise, event: MouseEvent) => {
   (event.currentTarget as HTMLElement).closest('.session')?.scrollTo({ top: 0, behavior: lessMotion() ? 'auto' : 'smooth' });
 };
 /** 做了几组、计划还剩几组：一组一格。 */
-const pips = (item: DraftExercise) => Math.max(item.sets.length, item.planned ? item.plan.length : 0);
+const wanted = (item: DraftExercise) => (draft.value.logId === null ? targetSets(item) : item.sets.length);
+const pips = (item: DraftExercise) => Math.max(item.sets.length, wanted(item));
+/** 这个动作做满以后去哪：后面还没做满的动作，转一圈都做满了就收尾。 */
+const onward = computed(() => {
+  const list = draft.value.exercises;
+  return [...list.slice(place.value + 1), ...list.slice(0, Math.max(0, place.value))].find((item) => item.sets.length < wanted(item)) ?? null;
+});
+/** 大按钮已经是「结束训练」了，右上角那个就收起来，不摆两个一样的。 */
+const full = ref(false);
+const closing = computed(() => full.value && !onward.value);
+const goOn = () => { if (onward.value) draft.value.activeUid = onward.value.uid; else finish(); };
 
 /* 计时：今天边练边记才有。 */
 const now = ref(Date.now());
@@ -83,9 +93,11 @@ const save = async (span: { start: string; end: string }) => {
 };
 const finish = () => { error.value = ''; finishing.value = true; };
 const back = () => {
-  if (started.value && finding.value) finding.value = false;
+  if (started.value && finding.value === 'add') finding.value = false;
+  else if (started.value && finding.value === 'back') emit('back');
   else if (finishing.value) finishing.value = false;
   else if (draft.value.logId !== null) store.reset();
+  else if (started.value) finding.value = 'back';
   else emit('back');
 };
 </script>
@@ -96,19 +108,19 @@ const back = () => {
       <template v-if="step === 1">
         <UndoButton :label="daily.undo" :show="canUndo" @undo="store.undo" />
         <span v-if="elapsed" class="clock" role="timer"><Icon name="clock" :size="17" />{{ elapsed }}</span>
-        <button type="button" class="pill-button finish" :disabled="!totalSets" @click="finish">{{ draft.logId === null ? t.finish : t.review }}</button>
+        <button v-if="!closing" type="button" class="pill-button finish" :disabled="!totalSets" @click="finish">{{ draft.logId === null ? t.finish : t.review }}</button>
       </template>
     </PanelHead>
     <Swap :id="step" :back="stepBack" class="steps">
-      <FindView v-if="step === 0" :adding="started" :saved-id="savedId" @pick="pick" @changed="changed" />
+      <FindView v-if="step === 0" :adding="started" :resume="finding === 'back' ? active : null" :saved-id="savedId" @pick="pick" @resume="finding = false" @changed="changed" />
       <div v-else-if="step === 1" class="session">
-        <Swap v-if="active" :id="active.uid" :back="itemBack" class="stage"><SetCard :item="active" /></Swap>
+        <Swap v-if="active" :id="active.uid" :back="itemBack" class="stage"><SetCard :item="active" :onward="onward ? t.nextUp(nameOf(onward.exercise)) : draft.logId === null ? t.finish : t.review" @onward="goOn" @full="full = $event" /></Swap>
         <TransitionGroup tag="div" name="item" class="rail">
           <button v-for="item in draft.exercises" :key="item.uid" type="button" :class="['item', { on: item === active }]" :aria-pressed="item === active" @click="open(item, $event)">
             <ExerciseGlyph :exercise="item.exercise" :name="nameOf(item.exercise)" :size="46" />
-            <span>{{ nameOf(item.exercise) }}<span v-if="pips(item)" class="pips" role="img" :aria-label="item.planned ? t.setsOf(item.sets.length, item.plan.length) : t.sets(item.sets.length)"><i v-for="n in pips(item)" :key="n" :class="{ done: n <= item.sets.length }" /></span></span>
+            <span>{{ nameOf(item.exercise) }}<span v-if="pips(item)" class="pips" role="img" :aria-label="t.setsOf(item.sets.length, pips(item))"><i v-for="n in pips(item)" :key="n" :class="{ done: n <= item.sets.length }" /></span></span>
           </button>
-          <button key="add" type="button" class="item add" @click="finding = true"><span class="plus"><Icon name="plus" :size="20" /></span><span>{{ t.add }}</span></button>
+          <button key="add" type="button" class="item add" @click="finding = 'add'"><span class="plus"><Icon name="plus" :size="20" /></span><span>{{ t.add }}</span></button>
         </TransitionGroup>
       </div>
       <FinishView v-else :busy="busy" :error="error" @save="save" />

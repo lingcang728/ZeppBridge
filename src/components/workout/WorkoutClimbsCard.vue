@@ -4,7 +4,6 @@
    顶上一直是起伏概览（ElevationFacts：累计上升 / 下降、最大落差、海拔范围 + 坡度分布）：平路时以前只剩一句话
    （2026-11-14 用户截图），有段时也先给全程的数再列段。缺哪个数就写「—」。 */
 import { computed } from 'vue';
-import GlyphTile from '../GlyphTile.vue';
 import Icon from '../Icon.vue';
 import ElevationFacts, { type ElevationRelief } from './ElevationFacts.vue';
 import { SLOPE_METHOD, type SlopeShare } from '../../lib/elevationProfile';
@@ -67,8 +66,7 @@ const how = computed(() => {
 <template>
   <section class="surface-card climbs-card" :aria-label="t.aria">
     <div class="section-head">
-      <GlyphTile name="health-watch" tone="altitude" :size="42" />
-      <div><p class="section-eyebrow">{{ t.eyebrow }}</p><h2>{{ t.title }}</h2></div>
+      <h2>{{ t.title }}</h2>
     </div>
     <ElevationFacts class="overview" :relief="relief" :slope="slope ?? null" />
     <p v-if="!rows.length" class="flat" role="status">{{ t.flat }}</p>
@@ -97,8 +95,7 @@ const how = computed(() => {
 <style scoped>
 .climbs-card { padding: 16px 18px 14px; border-radius: var(--radius-lg); }
 .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 .overview { margin: 4px 0 12px; }
 .flat { margin: 0 2px 6px; padding-top: 10px; border-top: 1px solid var(--mat-line); color: var(--muted); font-size: var(--fs-sm); }
 .overview + .climb-list { border-top: 1px solid var(--mat-line); }

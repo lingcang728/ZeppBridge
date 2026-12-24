@@ -8,8 +8,7 @@
 import { computed, ref } from 'vue';
 import ObjectArt from '../art/ObjectArt.vue';
 import SegmentTrack from '../SegmentTrack.vue';
-import BedtimeIcon from '../sleepJournal/BedtimeIcon.vue';
-import { BEDTIME_TAGS } from '../sleepJournal/journalCodes';
+import { BEDTIME_TAGS, tagSvg } from '../sleepJournal/journalCodes';
 import { useSleepJournalText } from '../sleepJournal/sleepJournal.i18n';
 import PanelHead from './daily/PanelHead.vue';
 import Swap from './daily/Swap.vue';
@@ -33,7 +32,12 @@ const nameOf = (tag: string) => {
   const known = tagOf(tag);
   return known ? words.value.tag[known.key] : tag;
 };
-const ART: Record<string, string> = { late_caffeine: 'drink-americano', strength: 'gear-dumbbell' };
+/* 每件事同一套双色小图标、同一种墨色：咖啡因用睡前标签里的那只杯子，力量补一只哑铃。 */
+const DUMBBELL = '<rect class="t" x="7.5" y="10.5" width="9" height="3" rx="1"/><rect class="m" x="5" y="5" width="3.6" height="14" rx="1.6"/><rect class="m" x="15.4" y="5" width="3.6" height="14" rx="1.6"/><rect class="h" x="1.8" y="8.2" width="2.4" height="7.6" rx="1.1"/><rect class="h" x="19.8" y="8.2" width="2.4" height="7.6" rx="1.1"/>';
+const glyph = (tag: string) => {
+  const known = tagOf(tag === 'late_caffeine' ? 'bedtime_12' : tag) ?? BEDTIME_TAGS.find((each) => each.key === 'other')!;
+  return tagSvg({ ...known, paths: tag === 'strength' ? DUMBBELL : known.paths, color: 'currentColor' });
+};
 const UNIT: Record<string, string> = { sleep_hrv: 'ms', sleep_rhr: 'bpm' };
 /** 哪边算好：只有夜间静息心率是低的好。 */
 const good = (outcome: LinkOutcome) => (outcome.metric === 'sleep_rhr' ? outcome.delta < 0 : outcome.delta > 0);
@@ -62,35 +66,37 @@ const place = (value: number) => {
     <template v-else-if="data && link">
       <div class="things" role="radiogroup" :aria-label="t.links">
         <button v-for="each in links" :key="each.tag" type="button" role="radio" :aria-checked="each === link" :class="{ on: each === link }" @click="picked = each.tag">
-          <ObjectArt v-if="ART[each.tag]" :name="ART[each.tag]!" :size="40" flat />
-          <BedtimeIcon v-else-if="tagOf(each.tag)" :code="tagOf(each.tag)!.code" :size="30" />
+          <!-- eslint-disable-next-line vue/no-v-html -- 图标是源码里写死的路径，不含外来内容 -->
+          <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" v-html="glyph(each.tag)" />
           <span>{{ nameOf(each.tag) }}</span>
         </button>
       </div>
 
       <section class="stage" aria-live="polite">
-        <Swap v-if="outcome" :id="`${link.tag}${outcome.metric}`">
-          <p class="says">
+        <Swap :id="`${link.tag}${outcome?.metric}`">
+          <p v-if="outcome" class="says">
             <span>{{ t.nextDay(t.outcomes[outcome.metric]) }}</span>
             <strong v-if="outcome.clear" :class="good(outcome) ? 'good' : 'worse'">{{ (outcome.delta > 0 ? t.higher : t.lower)(amount(outcome.delta, outcome.metric)) }}</strong>
             <strong v-else>{{ t.noDifference }}</strong>
           </p>
+          <p v-else class="says"><span>{{ t.linksNeed }}</span><strong>{{ t.daysLeft(missing(link)) }}</strong></p>
         </Swap>
-        <p v-else class="says"><span>{{ t.linksNeed }}</span><strong>{{ t.daysLeft(missing(link)) }}</strong></p>
 
-        <div v-if="outcome" class="bars">
-          <span>{{ t.daysWith(link.days_with) }}</span>
-          <div class="bar"><i :class="outcome.clear ? (good(outcome) ? 'good' : 'worse') : ''" :style="{ transform: `translateX(${place(outcome.delta) - 100}%)` }" />
-            <em :style="{ left: `${place(outcome.low)}%`, right: `${100 - place(outcome.high)}%` }" /></div>
-          <span>{{ t.daysWithout(link.days_without) }}</span>
-          <div class="bar"><i :style="{ transform: `translateX(${MIDDLE - 100}%)` }" /></div>
-        </div>
-        <div v-else class="bars">
-          <template v-for="side in [[t.daysWith(link.days_with), link.days_with], [t.daysWithout(link.days_without), link.days_without]] as const" :key="side[0]">
-            <span>{{ side[0] }}</span>
-            <div class="dots"><u v-for="n in data.min_days" :key="n" :class="{ on: n <= side[1] }" /></div>
-          </template>
-        </div>
+        <Swap :id="outcome ? 'bars' : 'dots'" class="sides">
+          <div v-if="outcome" class="bars">
+            <span>{{ t.daysWith(link.days_with) }}</span>
+            <div class="bar"><i :class="outcome.clear ? (good(outcome) ? 'good' : 'worse') : ''" :style="{ transform: `translateX(${place(outcome.delta) - 100}%)` }" />
+              <em :style="{ left: `${place(outcome.low)}%`, right: `${100 - place(outcome.high)}%` }" /></div>
+            <span>{{ t.daysWithout(link.days_without) }}</span>
+            <div class="bar"><i :style="{ transform: `translateX(${MIDDLE - 100}%)` }" /></div>
+          </div>
+          <div v-else class="bars">
+            <template v-for="side in [[t.daysWith(link.days_with), link.days_with], [t.daysWithout(link.days_without), link.days_without]] as const" :key="side[0]">
+              <span>{{ side[0] }}</span>
+              <div class="dots"><u v-for="n in data.min_days" :key="n" :class="{ on: n <= side[1] }" /></div>
+            </template>
+          </div>
+        </Swap>
 
         <SegmentTrack v-if="link.outcomes.length > 1" :model-value="outcome!.metric" :items="link.outcomes.map((each) => ({ value: each.metric, label: t.outcomes[each.metric] }))"
           :aria-label="t.links" compact @update:model-value="(next) => { metric = next; }" />
@@ -103,15 +109,19 @@ const place = (value: number) => {
 <style scoped>
 .links-panel { display: grid; gap: 14px; user-select: none; }
 .things { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
-.things button { display: grid; grid-template-rows: 42px 1fr; align-items: center; justify-items: center; gap: 6px; min-width: 0; padding: 10px 8px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); font: 600 var(--fs-sm) / 1.25 var(--font-sans); text-align: center; cursor: pointer; transition: background var(--dur-base) ease, color var(--dur-base) ease, scale 200ms var(--ease-out); }
+.things svg { transition: scale var(--dur-base) var(--ease-out); }
+.things .on svg { scale: 1.1; }
+.things button { display: grid; grid-template-rows: 36px 1fr; align-items: center; justify-items: center; gap: 6px; min-width: 0; padding: 10px 8px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); font: 600 var(--fs-sm) / 1.25 var(--font-sans); text-align: center; cursor: pointer; transition: background var(--dur-base) ease, color var(--dur-base) ease, scale 200ms var(--ease-out); }
 .things button > span { max-width: 100%; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
 .things button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .things button:active { scale: .96; }
 .things .on, .things .on:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
 .things button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.stage { display: grid; gap: 18px; justify-items: start; min-height: 250px; align-content: space-between; padding: 20px; border-radius: 22px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+/* 三行固定：话、两边的长短、换哪一项。只有一项可看时最后一行空着，前两行不跳位置。 */
+.stage { display: grid; grid-template-rows: auto 1fr minmax(36px, auto); gap: 18px; justify-items: start; min-height: 250px; padding: 20px; border-radius: 22px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .stage > :deep(.swap), .bars { width: 100%; }
+.sides { align-self: center; }
 .says { display: grid; gap: 4px; margin: 0; }
 .says span { color: var(--muted); font-size: var(--fs-md); }
 .says strong { color: var(--ink); font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -131,5 +141,5 @@ const place = (value: number) => {
 .empty strong { color: var(--ink); font-size: var(--fs-lg); }
 .bad { margin: 0; color: var(--danger); }
 @media (max-width: 520px) { .things { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars { grid-template-columns: minmax(0, 1fr); gap: 6px; } .bars > div + span { margin-top: 8px; } .says strong { font-size: 28px; } }
-@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bar i, .things svg { transition: none; } }
 </style>

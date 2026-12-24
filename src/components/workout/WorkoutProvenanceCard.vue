@@ -6,7 +6,6 @@
    裁掉头尾也只改本机，按钮和撤销都在这里。
    「写信给作者」也在这里：信纸上先附上这一次运动的结构样本（认没见过的运动报文用）。 */
 import { computed } from 'vue';
-import GlyphTile from '../GlyphTile.vue';
 import Icon from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import type { WorkoutMetrics } from '../../composables/useWorkoutDetail';
@@ -43,7 +42,7 @@ const imported = (workout: WorkoutMetrics) => workout.type_source === 'imported'
 
 <template>
   <section class="surface-card meta-card" :aria-label="t.provenanceAria">
-    <div class="section-head"><GlyphTile name="database" tone="altitude" :size="40" /><div><p class="section-eyebrow">{{ t.eyebrowProvenance }}</p><h2>{{ t.provenanceTitle }}</h2></div></div>
+    <div class="section-head"><h2>{{ t.provenanceTitle }}</h2></div>
     <dl>
       <div><dt>{{ t.provenanceProvider }}</dt><dd>{{ imported(workout) ? t.provenanceImported : dataProviderLabel() }}</dd></div>
       <div><dt>{{ t.provenanceScope }}</dt><dd>{{ dataScopeLabel(workout.source_scope) }}</dd></div>
@@ -85,8 +84,7 @@ const imported = (workout: WorkoutMetrics) => workout.type_source === 'imported'
 <style scoped>
 .meta-card { padding: 16px 18px 18px; border-radius: var(--radius-lg); }
 .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.section-head h2 { margin: 1px 0 0; font-size: var(--fs-2xl); letter-spacing: -.02em; }
-.section-eyebrow { margin: 0; color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .16em; }
+.section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 dl { display: grid; gap: 8px; margin: 0; }
 dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
 dt { color: var(--muted); font-size: var(--fs-sm); }

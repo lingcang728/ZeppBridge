@@ -210,7 +210,7 @@ const hasAnyComparison = computed(() => comparedFacts.value.length > 0);
   align-items: center;
   min-height: 28px;
   padding: 0 11px;
-  border: 1px solid color-mix(in srgb, var(--pace) 32%, var(--mat-line));
+  border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--pace) 10%, transparent);
   color: var(--ink);
@@ -219,11 +219,10 @@ const hasAnyComparison = computed(() => comparedFacts.value.length > 0);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease;
 }
 .compare-peer:hover {
   background: color-mix(in srgb, var(--pace) 18%, transparent);
-  border-color: color-mix(in srgb, var(--pace) 52%, var(--mat-line));
 }
 .compare-peer:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 

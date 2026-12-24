@@ -48,11 +48,14 @@ const WINDOW_MS = OPEN_MS;
  */
 /*
  * 关回去时内容和替身换手（以前「添加事件」一直留到窗口缩成按钮那么大，最后两帧才换成「记一件事」，
- * 像是硬跳）：换手挪到窗口还明显比按钮大的时候，拉长、先后交替不叠影——内容先淡掉，替身紧接着亮起来，
+ * 像是硬跳）：换手挪到窗口还明显比按钮大的时候，拉长——内容淡到一半替身就接着亮，中间不留一块空板；
  * 后半程窗口里就是那颗按钮的拷贝跟着缩回去。区间是「开」那条时间轴上的（关是倒着放：数越大越早）。
  */
-const CLOSE_CONTENT_OUT: readonly [number, number] = [0.64, 0.9];
-const CLOSE_REPLICA_IN: readonly [number, number] = [0.46, 0.68];
+const CLOSE_CONTENT_OUT: readonly [number, number] = [0.54, 0.8];
+const CLOSE_REPLICA_IN: readonly [number, number] = [0.46, 0.7];
+/** 标题正好落在按钮那几个字上的弹窗（里面标 data-words-apart）：内容淡完了按钮的字才亮，两份字不同时看得见。 */
+const APART_CONTENT_OUT: readonly [number, number] = [0.6, 0.82];
+const APART_REPLICA_IN: readonly [number, number] = [0.36, 0.6];
 /*
  * 落地（2026-11-13 用户 4K 录屏：伤病、年轮小结、信匣收回最后一刻「闪一下 / 重影」；慢放条带里是面板还在往按钮上落，
  * 底下的真按钮已经亮了、面板也在淡——两份错开几个像素叠着，信件钮上的小红点成了两颗）：
@@ -538,8 +541,9 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     if (closing) {
       // 关：倒着放。内容在回程前段淡掉，替身接着亮起来（CLOSE_CONTENT_OUT / CLOSE_REPLICA_IN 上面的说明）。
       const landed = (span: readonly [number, number]): readonly [number, number] => [onShape(span[0]), onShape(span[1])];
-      const contentOut = bare ? BARE_PAPER_OUT : landed(CLOSE_CONTENT_OUT);
-      const replicaIn = bare ? BARE_REPLICA_IN : landed(CLOSE_REPLICA_IN);
+      const apart = panel.querySelector('[data-words-apart]') !== null;
+      const contentOut = bare ? BARE_PAPER_OUT : landed(apart ? APART_CONTENT_OUT : CLOSE_CONTENT_OUT);
+      const replicaIn = bare ? BARE_REPLICA_IN : landed(apart ? APART_REPLICA_IN : CLOSE_REPLICA_IN);
       if (content) fade(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: contentOut[0] }, { opacity: 1, offset: contentOut[1] }, { opacity: 1 }]);
       // 底层比替身早亮：内容一开始淡就铺上来源那块底（盖在淡掉的内容上），不留面板自己的深色实底在中间露一下。
       for (const layer of replicaLayers) {

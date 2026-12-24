@@ -162,8 +162,8 @@ onBeforeUnmount(() => cancelAnimationFrame(coast));
 
 <style scoped>
 .bedtime-tray { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; user-select: none; }
-.tray { position: relative; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 8px; min-height: 64px; padding: 10px 12px; border-radius: 18px; background: var(--mat-inset); transition: background var(--dur-base) ease; }
-.over .tray { background: color-mix(in srgb, var(--sleep) 20%, var(--mat-inset)); }
+.tray { position: relative; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 8px; min-height: 64px; padding: 10px 12px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 6%, transparent); transition: background var(--dur-base) ease; }
+.over .tray { background: color-mix(in srgb, var(--sleep) 20%, transparent); }
 .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--subtle); font-size: var(--fs-sm); pointer-events: none; transition: opacity 160ms ease; }
 .hint :deep(svg) { color: var(--sleep); }
 .hint.off { opacity: 0; }
