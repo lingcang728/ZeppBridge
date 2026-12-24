@@ -106,7 +106,8 @@ describe('workoutSignals', () => {
   });
 
   it('produces real steady drift, onset km, 1-km focus spans, and Ask AI signal on the demo long run', () => {
-    const data = buildDemoData();
+    // 演示数据按当前时刻生成，挑中的长距离跑会随日期和钟点变：钉住时间，结果才稳定。
+    const data = buildDemoData(new Date(2026, 11, 21, 12));
     const longRun = data.workouts.find((w) => w.effective_type === 'running' && (w.distance_meters ?? 0) >= 10_000);
     expect(longRun).toBeDefined();
     const series = demoWorkoutSeries(longRun!);
