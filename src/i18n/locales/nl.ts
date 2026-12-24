@@ -2731,6 +2731,7 @@ Als je iets van mij nodig hebt (welke client ik gebruik, waar het bestand staat)
       fitSetsCloud: 'Clouddata',
       fitSetsFile: 'Bestand',
       fitSetsFailed: 'Sets niet gewisseld',
+      routeNotFetched: 'Nog geen route: de details van deze training zijn nog niet uit de cloud opgehaald, en de route en curves maken deel uit van die details.',
       routeMissing: 'Geen route: de Zepp-cloud bevat geen GPS-punten voor deze training. In sommige regio’s blijft de route alleen op de telefoon en wordt die niet naar de cloud geüpload. Daardoor kan ZeppBridge die niet ophalen, ook als het horloge de route heeft opgenomen.',
     },
     'components/workout/ElevationFacts': {

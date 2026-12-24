@@ -2217,6 +2217,7 @@ Se precisares de alguma informação minha (que cliente utilizo, onde está o fi
       zeppBridgeMatch: (label: string) => `Reconhecido como: ${label}`,
       customName: (code: string, name: string) => `Nome atribuído ao código ${code}: ${name}`,
       myCorrection: 'Correção manual',
+      routeNotFetched: 'Ainda sem percurso: os detalhes deste treino ainda não foram obtidos da nuvem, e o percurso e as curvas fazem parte desses detalhes.',
       routeMissing: 'Sem percurso: a nuvem da Zepp não tem pontos GPS deste treino. Em algumas regiões, o percurso fica apenas no telemóvel e nunca é enviado para a nuvem; por isso, não é possível obtê-lo, mesmo que o relógio o tenha registado.',
       correctionAria: 'Correção manual do tipo de treino',
       metricListAria: 'Métricas de desempenho do treino',

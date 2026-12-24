@@ -4675,6 +4675,7 @@ export default {
       routeLegendNoPace: '有效配速不足 3 個 · 未按速度著色',
       routeLegendPace: (count: number) => `有效配速 ${count} 點 · P10–P90`,
       routeMapAria: '線上地圖上的 GPS 軌跡',
+      routeNotFetched: '尚無軌跡：這次運動的明細尚未從雲端取得，軌跡與曲線都在明細裡。',
       routeMissing: '沒有軌跡：Zepp 雲端沒有這次運動的 GPS 點。部分地區的軌跡只會保存在手機上，不會上傳到雲端，因此即使手錶有記錄，也無法取得。',
       routeModeAria: '軌跡顯示方式',
       routeModeLocal: '本機',

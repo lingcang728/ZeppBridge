@@ -2940,6 +2940,7 @@ Si tu as besoin d’informations de ma part (quel client j’utilise, où se tro
       provenanceImportedAt: 'Importé',
       evidenceSummary: "Justification du type et sources",
       missingMetrics: (list: string) => `Non fourni dans cet enregistrement : ${list}`,
+      routeNotFetched: 'Pas encore de trace : les détails de cette séance n’ont pas encore été récupérés depuis le cloud, dont font partie la trace et les courbes.',
       routeMissing: 'Aucune trace : le cloud Zepp ne contient aucun point GPS pour cette séance. Dans certaines régions, la trace reste sur le téléphone et n’est pas envoyée au cloud ; elle ne peut donc pas être récupérée, même si la montre l’a enregistrée.',
       provenanceFit: 'Correction locale',
       fitCloudDistance: 'Distance dans le cloud',

@@ -102,6 +102,15 @@ impl Database {
         Ok((sessions, actions))
     }
 
+    /// 库里有没有力量训练：没有就不必替这个用户拉动作目录。
+    pub fn has_strength_workouts(&self) -> Result<bool> {
+        Ok(self.conn.query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM workouts_visible w WHERE {IS_STRENGTH})"),
+            [],
+            |row| row.get(0),
+        )?)
+    }
+
     /// 每场的逐组记录。先整批取：几百场逐场查会慢一个数量级。
     fn strength_sets_by_workout(&self) -> Result<HashMap<String, Vec<StrengthSetRow>>> {
         let mut statement = self.conn.prepare(&format!(

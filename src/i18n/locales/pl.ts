@@ -5291,6 +5291,7 @@ Zasady:
     myCorrection: 'Moja korekta',
     evidenceSummary: 'Szczegóły typu i źródła',
     missingMetrics: (list: string) => `Brak w tym zapisie: ${list}`,
+    routeNotFetched: 'Brak trasy: szczegóły tego treningu nie zostały jeszcze pobrane z chmury, a trasa i wykresy znajdują się w szczegółach.',
     routeMissing: 'Brak trasy: w chmurze Zepp nie ma punktów GPS dla tego treningu. W niektórych regionach trasa pozostaje w telefonie i nie jest przesyłana do chmury, więc nie można jej pobrać, nawet jeśli zarejestrował ją zegarek.',
     correctionAria: 'Moja korekta dla tego typu treningu',
     metricListAria: 'Podsumowanie wyników treningu',

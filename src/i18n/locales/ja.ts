@@ -4498,6 +4498,7 @@ export default {
       "routeLegendNoPace": "有効なペースデータが3点未満のため、速度による色分けはありません。",
       "routeLegendPace": (count: number) => `有効なペースデータ ${count} 件 · P10–P90`,
       "routeMapAria": "オンライン地図上の GPS 軌跡",
+      "routeNotFetched": "ルートはまだありません。このワークアウトの詳細はまだクラウドから取得されておらず、軌跡とグラフは詳細に含まれています。",
       "routeMissing": "ルートがありません。今回のワークアウトには Zepp クラウドに GPS の地点データがありません。地域によっては軌跡がスマートフォンにのみ保存され、クラウドにアップロードされないため、ウォッチで記録していても取得できません。",
       "routeModeAria": "軌跡の表示方法",
       "routeModeLocal": "ローカル",

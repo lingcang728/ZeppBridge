@@ -5,7 +5,7 @@
 //! 这些动作的名字和肌群只能问 Zepp 要：
 //!
 //! - 语言由请求头 `lang`（如 `en_US`、`pt_BR`）决定，不是查询参数；
-//! - **必须带 `cv`（App 构建版本，如 `151871_10.4.0`）**，不带只回老的 125 个左右；
+//! - **必须带 `cv`（`构建号_App 版本`）**，没有版本号只回老的 125 个；
 //! - 每个动作给 `mainPositions` / `subPositions`（主 / 辅肌肉位置号），位置号与语言无关。
 //!
 //! 位置号到九大肌群的归类见 [`muscle_group_for_position`]；认不出的位置号不归类，
@@ -15,15 +15,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// 拉目录时冒充的 App 构建版本。Zepp 按它决定回老的子集还是完整目录；
-/// 这是 felipepmdias 抓到的手机 App 自己发的值。
-pub const STRENGTH_CATALOG_CV: &str = "151871_10.4.0";
+/// 拉目录时报的 App 构建版本。Zepp 只看版本够不够新：10.2.5 到 9999.0.0 回的是同一份
+/// 完整目录，不带版本号才只回老子集（2026-12-23 实测）。所以报一个永远够新的版本，
+/// 不跟着 Zepp App 改。
+pub const STRENGTH_CATALOG_CV: &str = "151871_999.0.0";
 /// 与 [`STRENGTH_CATALOG_CV`] 配套的版本号头 `vn`。
-pub const STRENGTH_CATALOG_VN: &str = "10.4.0";
-/// 缓存多久算旧（秒）。Zepp 加动作不频繁，一个月问一次足够。
-pub const STRENGTH_CATALOG_MAX_AGE_SECONDS: i64 = 30 * 24 * 60 * 60;
-/// 只拿到老子集时多久后重试（秒）。
-pub const STRENGTH_CATALOG_SUBSET_RETRY_SECONDS: i64 = 24 * 60 * 60;
+pub const STRENGTH_CATALOG_VN: &str = "999.0.0";
+/// 隔多久问一次 Zepp（秒）。接口不说目录有没有变，只能整份重拉；一份约 150 KB，
+/// 一天一次。隔得太久，Zepp 新加的动作会一直显示成「未识别」（#192）。
+pub const STRENGTH_CATALOG_MAX_AGE_SECONDS: i64 = 24 * 60 * 60;
 /// 完整目录至少该有这么多条；少于它说明服务端又回了老子集（比如 `cv` 不再被认），
 /// 这时不覆盖已有的完整缓存。
 pub const STRENGTH_CATALOG_FULL_MIN: usize = 200;
@@ -250,7 +250,7 @@ pub fn write_catalog_cache(data_dir: &Path, cache: &StrengthCatalogCache) -> std
     crate::paths::write_file_atomically(&path, &encoded)
 }
 
-/// 缓存是否需要重拉：没有、读不出时间、超过一个月；只是老的子集时超过一天。
+/// 缓存是否需要重拉：没有、读不出时间、超过一天。
 pub fn catalog_cache_is_stale(
     cache: Option<&StrengthCatalogCache>,
     now: chrono::DateTime<chrono::Utc>,
@@ -258,14 +258,10 @@ pub fn catalog_cache_is_stale(
     let Some(cache) = cache else {
         return true;
     };
-    // 只拿到老子集（服务端没认 `cv`）时一天后再试，别每打开一次就问一遍。
-    let max_age = if cache.actions.len() < STRENGTH_CATALOG_FULL_MIN {
-        STRENGTH_CATALOG_SUBSET_RETRY_SECONDS
-    } else {
-        STRENGTH_CATALOG_MAX_AGE_SECONDS
-    };
     match chrono::DateTime::parse_from_rfc3339(&cache.fetched_at) {
-        Ok(at) => (now - at.with_timezone(&chrono::Utc)).num_seconds() > max_age,
+        Ok(at) => {
+            (now - at.with_timezone(&chrono::Utc)).num_seconds() > STRENGTH_CATALOG_MAX_AGE_SECONDS
+        }
         Err(_) => true,
     }
 }

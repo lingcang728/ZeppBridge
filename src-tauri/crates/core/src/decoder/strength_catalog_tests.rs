@@ -74,26 +74,18 @@ fn cache(lang: &str, count: i32, fetched_at: &str) -> StrengthCatalogCache {
 }
 
 #[test]
-fn old_subset_and_month_old_caches_are_stale() {
+fn a_catalog_older_than_a_day_is_stale() {
     let now = chrono::DateTime::parse_from_rfc3339("2026-11-13T00:00:00Z")
         .unwrap()
         .with_timezone(&chrono::Utc);
     assert!(catalog_cache_is_stale(None, now));
-    // 没带 cv 时 Zepp 只回 ~125 条老子集：不算完整，一天后重拉（不是一个月）。
+    // 完整目录也一天一问：以前隔一个月，Zepp 新加的动作一直显示成未识别（#192）。
     assert!(!catalog_cache_is_stale(
-        Some(&cache("en_US", 125, "2026-11-12T12:00:00Z")),
+        Some(&cache("en_US", 1123, "2026-11-12T12:00:00Z")),
         now
     ));
     assert!(catalog_cache_is_stale(
-        Some(&cache("en_US", 125, "2026-11-11T00:00:00Z")),
-        now
-    ));
-    assert!(!catalog_cache_is_stale(
-        Some(&cache("en_US", 1123, "2026-11-12T00:00:00Z")),
-        now
-    ));
-    assert!(catalog_cache_is_stale(
-        Some(&cache("en_US", 1123, "2026-10-01T00:00:00Z")),
+        Some(&cache("en_US", 1123, "2026-11-11T12:00:00Z")),
         now
     ));
 }

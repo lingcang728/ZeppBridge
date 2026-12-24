@@ -4568,6 +4568,7 @@ Se hai bisogno di ulteriori informazioni (quale client sto usando, dove si trova
 
     typeEvidenceAria: 'Come è stato determinato il tipo di allenamento',
     myCorrection: 'La mia correzione',
+    routeNotFetched: 'Nessuna traccia al momento: i dettagli di questo allenamento non sono stati ancora recuperati dal cloud, e la traccia e i grafici ne fanno parte.',
     routeMissing: 'Nessuna traccia: il cloud Zepp non contiene punti GPS per questo allenamento. In alcune regioni la traccia rimane sul telefono e non viene caricata, quindi non si può recuperare anche se l’orologio l’ha registrata.',
     correctionAria: 'La mia correzione del tipo di questo allenamento',
     noCorrection: 'Nessuna correzione',

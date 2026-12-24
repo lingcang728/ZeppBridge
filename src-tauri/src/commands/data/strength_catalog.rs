@@ -35,11 +35,7 @@ pub async fn get_strength_catalog(
 ) -> std::result::Result<StrengthCatalogResult, AppError> {
     let lang = zepp_lang_for_locale(&locale);
     if lang != STRENGTH_CATALOG_EXPORT_LANG {
-        let data_dir = state.data_dir.clone();
-        let auth = state.auth.clone();
-        tauri::async_runtime::spawn(async move {
-            refresh_if_stale(&data_dir, &auth, STRENGTH_CATALOG_EXPORT_LANG).await;
-        });
+        spawn_export_catalog_refresh(&state);
     }
     let mut cache = read_catalog_cache(&state.data_dir, lang);
     let mut stale = catalog_cache_is_stale(cache.as_ref(), Utc::now());
@@ -63,6 +59,16 @@ pub async fn get_strength_catalog(
             actions: Vec::new(),
         },
     })
+}
+
+/// 后台更新英文目录（导出 / MCP 用，界面上也是别的语言没拉到时的兜底）。每次同步完都调，
+/// 没满一天只读一次缓存文件，不联网。
+pub(crate) fn spawn_export_catalog_refresh(state: &AppState) {
+    let data_dir = state.data_dir.clone();
+    let auth = state.auth.clone();
+    tauri::async_runtime::spawn(async move {
+        refresh_if_stale(&data_dir, &auth, STRENGTH_CATALOG_EXPORT_LANG).await;
+    });
 }
 
 /// 拉一种语言并写缓存。没连旧连接器（只有官方授权、没有 apptoken）、网络失败、

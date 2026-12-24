@@ -5224,6 +5224,7 @@ Regles:
       "myCorrection": 'La meva correcció',
       "evidenceSummary": 'Detalls del tipus i de la font',
       "missingMetrics": (list: string) => `Dades que falten al registre: ${list}`,
+      "routeNotFetched": 'Encara sense recorregut: els detalls d’aquest entrenament encara no s’han baixat del núvol, i el recorregut i els gràfics en formen part.',
       "routeMissing": 'Sense recorregut: el núvol de Zepp no té punts GPS d’aquest entrenament. En algunes regions, el recorregut es conserva al telèfon i no es puja al núvol; per això no es pot recuperar encara que el rellotge l’hagi enregistrat.',
       "correctionAria": 'La meva correcció del tipus d’entrenament',
       "metricListAria": 'Resum del rendiment de l’entrenament',
