@@ -4,7 +4,7 @@
  * 它的附件小卡（图标 + 类名 + 天数）从锁那边沿线滑进来落在这里，计数跳一下；全部落定后并成一枚 .md。
  * 只在交出 / 拆开途中在场，动画全在 useAttachFlight（这里只是版式）。小卡是左边那张牌的缩小版：同一种板、同一抹类别色。
  */
-import TintIcon from '../TintIcon.vue';
+import ObjectArt from '../../art/ObjectArt.vue';
 import type { AttachItem } from '../../../composables/ai/useAttachFlight';
 
 defineProps<{ items: AttachItem[]; count: number; label: string }>();
@@ -15,7 +15,7 @@ defineProps<{ items: AttachItem[]; count: number; label: string }>();
     <div class="tray-panel" aria-hidden="true"><span>{{ label }}</span><b class="count">{{ count }}</b></div>
     <ul class="chips" aria-hidden="true">
       <li v-for="item in items" :key="item.id" class="chip" :data-id="item.id" :style="{ '--tint': item.tint }">
-        <TintIcon :name="item.icon" :tint="item.tint" :size="18" />
+        <ObjectArt :name="item.art" :size="22" flat />
         <strong>{{ item.title }}</strong>
         <small>{{ item.meta }}</small>
       </li>

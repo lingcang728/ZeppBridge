@@ -5,7 +5,6 @@ import { page, tapNth, toSleep } from './look';
 const TABLE = '.card-table';
 const DAY = `${TABLE} button.pcard.day:not(.disabled)`;
 const MONTH = `${TABLE} button.pcard.month:not(.empty)`;
-const WEEK = `${TABLE} button.pcard.week:not(.empty)`;
 const BOX = '#card-collection-box:not(.empty)';
 
 /** 从概览的睡眠卡进睡眠页，再点「挑几天交给 AI」打开牌桌（默认 7 天，发牌）。 */
@@ -35,13 +34,12 @@ export const lookCards: Shot[] = [
     },
   },
   {
-    // 一层层展开：6 个月 → 点进十月（月牌收到左上角、周牌展开）→ 点进一周（日牌展开）。
+    // 一层层展开：6 个月 → 点进十月（月牌收到左上角、这个月的日牌铺成一手）。
     id: 'layers', ms: 6800, pose: 'full', caption: 'poker',
     async run(d) {
       await d.cut(() => openTable(d));
       await tapNth(d, `${TABLE} .segment-item`, 2, 600);
       await d.tap(await d.find(MONTH, { index: 5 }), { after: 700 });
-      await d.tap(await d.find(WEEK, { index: 1 }), { after: 700 });
     },
   },
   {

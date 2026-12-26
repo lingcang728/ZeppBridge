@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /* 收起来的卡留在标题旁的小胶囊。没收起时藏着但占位：卡缩过来的那一下要先量到终点。 */
 import { ref } from 'vue';
-import Icon, { type IconName } from '../Icon.vue';
 
-defineProps<{ icon: IconName; label: string; title: string; shown: boolean }>();
+defineProps<{ label: string; title: string; shown: boolean }>();
 defineEmits<{ restore: [] }>();
 const el = ref<HTMLButtonElement | null>(null);
 defineExpose({ el });
@@ -12,7 +11,7 @@ defineExpose({ el });
 <template>
   <button ref="el" type="button" :class="['mini-chip', { hidden: !shown }]" :aria-label="title" :title="title"
     :aria-hidden="!shown || undefined" :tabindex="shown ? undefined : -1" @click="shown && $emit('restore')">
-    <span class="chip-glyph" aria-hidden="true"><Icon :name="icon" :size="12" /></span>
+    <span class="chip-glyph" aria-hidden="true"><slot /></span>
     <span class="chip-label">{{ label }}</span>
   </button>
 </template>
@@ -26,5 +25,5 @@ defineExpose({ el });
 .mini-chip:active { scale: .96; }
 .mini-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .chip-label { overflow: hidden; text-overflow: ellipsis; }
-.chip-glyph { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.chip-glyph { display: grid; flex: none; place-items: center; }
 </style>

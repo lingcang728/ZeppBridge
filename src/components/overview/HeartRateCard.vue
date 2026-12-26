@@ -24,17 +24,12 @@ const messages = defineMessages(
     latest: '最新',
     bpm: '次/分',
     hrChartAria: '24 小时心率曲线',
-    hrZonesAria: '心率区间（绝对阈值）',
     hrEmpty: '同步后展示真实的心率波动。',
     hrStale: (hours: number, when: string) => `最近 ${hours} 小时云端还没有心率，最新一条在${when}。`,
-    cloudLag: '手表的数据要先经 Zepp App 传到云端，ZeppBridge 才拉得到——拉取时间不等于数据时间。',
+    cloudLag: '手表的数据要先经 Zepp App 传到云端，ZeppBridge 才拉得到。',
     latestAt: (when: string) => `最新一条 · ${when}`,
     windowRange: (min: number, max: number) => `范围 ${min}–${max}`,
     hrMore: '完整 24 小时',
-    zoneRest: '休息 0–99',
-    zoneFat: '燃脂 100–139',
-    zoneAerobic: '有氧 140–169',
-    zoneAnaerobic: '无氧 170+',
   },
   {
     hrPanelAria: 'Open heart rate detail for the full 24 hours',
@@ -43,17 +38,12 @@ const messages = defineMessages(
     latest: 'Latest',
     bpm: 'bpm',
     hrChartAria: '24-hour heart rate curve',
-    hrZonesAria: 'Heart rate zones (absolute thresholds)',
     hrEmpty: 'Real heart rate movement shows up here after a sync.',
     hrStale: (hours: number, when: string) => `No heart rate in the cloud for the last ${hours} hours; latest reading is from ${when}.`,
-    cloudLag: 'Watch data reaches the cloud via the Zepp app before ZeppBridge can fetch it — fetch time is not data time.',
+    cloudLag: 'Watch data reaches the cloud via the Zepp app before ZeppBridge can fetch it.',
     latestAt: (when: string) => `Newest reading · ${when}`,
     windowRange: (min: number, max: number) => `Range ${min}–${max}`,
     hrMore: 'Full 24 hours',
-    zoneRest: 'Rest 0–99',
-    zoneFat: 'Fat burn 100–139',
-    zoneAerobic: 'Aerobic 140–169',
-    zoneAnaerobic: 'Anaerobic 170+',
   },
   {
     hrPanelAria: 'Abrir el detalle de frecuencia cardíaca de las 24 horas',
@@ -62,17 +52,12 @@ const messages = defineMessages(
     latest: 'Última',
     bpm: 'lpm',
     hrChartAria: 'Curva de frecuencia cardíaca de 24 horas',
-    hrZonesAria: 'Zonas de frecuencia cardíaca (umbrales absolutos)',
     hrEmpty: 'Tu frecuencia cardíaca real aparece aquí después de sincronizar.',
     hrStale: (hours: number, when: string) => `Aún no hay frecuencia cardíaca en la nube de las últimas ${hours} horas; la lectura más reciente es de ${when}.`,
-    cloudLag: 'Los datos del reloj tienen que llegar a la nube a través de la app Zepp antes de que ZeppBridge pueda descargarlos: la hora de descarga no es la hora de los datos.',
+    cloudLag: 'Los datos del reloj tienen que llegar a la nube a través de la app Zepp antes de que ZeppBridge pueda descargarlos.',
     latestAt: (when: string) => `Lectura más reciente · ${when}`,
     windowRange: (min: number, max: number) => `Rango ${min}–${max}`,
     hrMore: '24 horas completas',
-    zoneRest: 'Reposo 0–99',
-    zoneFat: 'Quema de grasa 100–139',
-    zoneAerobic: 'Aeróbica 140–169',
-    zoneAnaerobic: 'Anaeróbica 170+',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
   'components/overview/HeartRateCard',
@@ -120,12 +105,6 @@ const hrLatest = computed(() => {
   if (isFiniteNumber(props.currentHr)) return props.currentHr;
   return hrPoints.value[hrPoints.value.length - 1]?.value ?? null;
 });
-const HR_ZONES = computed(() => [
-  { key: 'rest', label: t.value.zoneRest },
-  { key: 'fat', label: t.value.zoneFat },
-  { key: 'aero', label: t.value.zoneAerobic },
-  { key: 'an', label: t.value.zoneAnaerobic },
-]);
 const hrAverage = computed(() => {
   if (!hrPoints.value.length) return null;
   const sum = hrPoints.value.reduce((total, point) => total + point.value, 0);
@@ -142,6 +121,13 @@ const hrSpread = computed(() => {
   return { min: Math.round(min), max: Math.round(max) };
 });
 
+/** 现在这个数落在最低和最高之间的哪里。 */
+const hrAt = computed(() => {
+  const spread = hrSpread.value, now = hrLatest.value;
+  if (!spread || now === null || spread.max <= spread.min) return null;
+  return Math.max(0, Math.min(100, ((now - spread.min) / (spread.max - spread.min)) * 100));
+});
+
 const num = (value: unknown) => isFiniteNumber(value) ? formatMetric(value) : '—';
 
 const clock = (value: number) =>
@@ -151,22 +137,15 @@ const clock = (value: number) =>
 <template>
   <RouterLink class="metric-panel hr-panel" data-morph-card to="/heart" :aria-label="t.hrPanelAria">
     <div class="panel-head">
-      <span class="panel-title"><span><strong>{{ t.hrTitle }}</strong><small>{{ t.hrWindow(OVERVIEW_HR_WINDOW_HOURS) }}</small></span></span>
+      <span class="panel-title"><strong :title="t.hrWindow(OVERVIEW_HR_WINDOW_HOURS)">{{ t.hrTitle }}</strong></span>
       <span class="panel-go" :title="t.hrMore" aria-hidden="true"><Icon name="chevron-right" :size="16" /></span>
     </div>
     <p class="panel-figure">
       <span class="figure-value"><RollingNumber :value="num(hrLatest)" arrive /><i>{{ t.bpm }}</i></span>
-      <span v-if="hrSpread || latestWhen" class="figure-meta">
-        <template v-if="hrSpread">{{ t.windowRange(hrSpread.min, hrSpread.max) }}</template>
-        <template v-if="hrSpread && latestWhen"> · </template>
-        <template v-if="latestWhen">{{ t.latestAt(latestWhen) }}</template>
-      </span>
+      <span v-if="hrSpread" class="spread" role="img" :aria-label="t.windowRange(hrSpread.min, hrSpread.max)" :title="latestWhen ? t.latestAt(latestWhen) : undefined">{{ hrSpread.min }}<span class="spread-track"><i v-if="hrAt !== null" :style="{ left: `${hrAt}%` }" /></span>{{ hrSpread.max }}</span>
     </p>
     <HrMiniChart v-if="hrPoints.length > 1" :points="hrPoints" :color="chartPalette.series.heart" :chrome="chartPalette"
       :gap-ms="HR_GAP_BREAK_MS" :average="hrAverage" :clock="clock" :unit="t.bpm" :label="t.hrChartAria" />
-    <ul v-if="hrPoints.length > 1" class="hr-zones" :aria-label="t.hrZonesAria">
-      <li v-for="zone in HR_ZONES" :key="zone.key">{{ zone.label }}</li>
-    </ul>
     <div v-else class="panel-empty">
       <ObjectArt name="body-heart" :size="84" flat />
       <span v-if="latestWhen" class="empty-copy"><span>{{ t.hrStale(OVERVIEW_HR_WINDOW_HOURS, latestWhen) }}</span><small>{{ t.cloudLag }}</small></span>
@@ -178,9 +157,13 @@ const clock = (value: number) =>
 <style scoped>
 /* 网格位置由父级的 .hr-card-slot 持有：本卡是异步 chunk，
    外壳要在它到达之前先占住同一个格子。 */
-.hr-panel { --tone: var(--heart); display: flex; flex-direction: column; height: 100%; min-height: 286px; padding: 20px 20px 16px; }
-.hr-panel .panel-figure { margin-bottom: 4px; }
+.hr-panel { --tone: var(--heart); display: flex; flex-direction: column; height: 100%; min-height: 252px; padding: 18px 18px 14px; }
+.hr-panel .panel-figure { margin: 8px 0 4px; }
+/* 最低到最高是一根细条，圆点是现在。 */
+.spread { display: inline-flex; align-items: center; gap: 9px; margin-inline-start: auto; color: var(--muted); font-family: var(--font-num); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.spread-track { position: relative; width: 84px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 24%, transparent); }
+.spread-track i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid var(--mat-card-solid); border-radius: 50%; background: var(--tone); }
+.hr-panel :deep(.hr-mini) { flex: 1 0 198px; }
 .empty-copy { display: grid; gap: 6px; max-width: 380px; }
 .empty-copy small { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }
-.hr-zones { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: auto 0 0; padding: 8px 0 0; list-style: none; color: var(--subtle); font-size: var(--fs-2xs); }
 </style>

@@ -11,6 +11,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { emphasis } from '../../services/updateNotice';
+import { exemptFromSettle } from '../../lib/motion/interrupt';
 import { leadParagraph, parseLetter } from '../../lib/letters/parse';
 import AuthorSignature from '../signature/AuthorSignature.vue';
 import { authorSignature } from '../signature/signature';
@@ -35,6 +36,11 @@ const handSigned = computed(() => authorSignature(letter.value.signature));
 /* 落款只在第一次翻到这一页时描一遍；之后再翻回来就是写好的（2026-10-21 录屏：每翻到一次重描一次，看着一顿）。 */
 const signed = ref(props.active);
 watch(() => props.active, (on) => { if (on) signed.value = true; });
+/* 写签名只是装饰：写到一半按 Esc 是要把信收起来，不是「让签名快点写完」（以前第一下 Esc 被它吃掉，信没有反应）。 */
+const letItWrite = () => {
+  for (const animation of flow.value?.querySelector('.signature-hand, .signature')?.getAnimations({ subtree: true }) ?? []) exemptFromSettle(animation);
+};
+watch(signed, letItWrite, { flush: 'post' });
 
 const win = ref<HTMLElement | null>(null);
 const flow = ref<HTMLElement | null>(null);
@@ -64,6 +70,7 @@ onMounted(() => {
   if (win.value) observer.observe(win.value);
   document.fonts?.addEventListener('loadingdone', remeasure);
   void measure();
+  letItWrite();
 });
 onBeforeUnmount(() => {
   observer?.disconnect();

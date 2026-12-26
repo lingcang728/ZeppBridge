@@ -11,7 +11,8 @@ export const NUTRIENTS: readonly NutrientKey[] = ['intake_calories', 'intake_pro
 export const ALL_NUTRIENTS: readonly NutrientKey[] = [...NUTRIENTS, 'fiber_g'];
 export const MEALS: readonly MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'];
 export const CATEGORIES: readonly FoodCategory[] = [
-  'breakfast', 'rice-bowl', 'noodles', 'dumplings', 'soup', 'salad', 'protein', 'burger', 'pizza', 'fruit', 'snack', 'dessert',
+  'breakfast', 'rice', 'rice-bowl', 'noodles', 'dumplings', 'bread', 'stir-fry', 'hotpot', 'soup', 'salad', 'protein', 'egg', 'burger', 'pizza',
+  'fruit', 'milk', 'drink', 'snack', 'dessert',
 ];
 
 /** 正在编辑的一道菜。`key` 只给界面认行用。 */

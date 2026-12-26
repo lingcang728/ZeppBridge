@@ -12,14 +12,16 @@ const view = (over: Record<string, unknown> = {}) => ({
 
 describe('silent update', () => {
   let push: ((event: { payload: unknown }) => void) | null = null;
+  let autoApply: (() => void) | null = null;
 
   beforeEach(() => {
     vi.resetModules();
     vi.resetAllMocks();
     push = null;
     vi.stubGlobal('window', { __TAURI_INTERNALS__: {}, navigator: { languages: ['en'] } });
-    mocks.listen.mockImplementation(async (_event: string, handler: (event: { payload: unknown }) => void) => {
-      push = handler;
+    mocks.listen.mockImplementation(async (event: string, handler: (event: { payload: unknown }) => void) => {
+      if (event === 'update://auto-apply') autoApply = () => handler({ payload: null });
+      else push = handler;
       return () => undefined;
     });
   });
@@ -36,7 +38,30 @@ describe('silent update', () => {
     expect(service.downloadRatio(service.updateState)).toBe(0.25);
     push!({ payload: view({ phase: 'ready', version: '3.0.0', downloaded: 100, total: 100 }) });
     expect(service.updateState.phase).toBe('ready');
-    expect(mocks.listen).toHaveBeenCalledTimes(1);
+    expect(mocks.listen).toHaveBeenCalledTimes(2);
+  });
+
+  it('an urgent fix waits for unfinished input before installing itself', async () => {
+    const page = { dialog: false, draft: 'half a letter', typing: false };
+    vi.stubGlobal('document', {
+      querySelector: () => (page.dialog ? {} : null),
+      querySelectorAll: () => [{ value: page.draft }],
+      get activeElement() { return { matches: () => page.typing }; },
+    });
+    mocks.invoke.mockResolvedValue(view({ phase: 'ready', version: '3.5.1', urgent: true }));
+    const service = await import('../updateService');
+    await service.startDesktopUpdate();
+    const applied = () => mocks.invoke.mock.calls.filter(([command]) => command === 'update_apply').length;
+    autoApply!();
+    Object.assign(page, { draft: '', dialog: true });
+    autoApply!();
+    Object.assign(page, { dialog: false, typing: true });
+    autoApply!();
+    await vi.waitFor(() => expect(service.updateState.currentVersion).not.toBe(''));
+    expect(applied()).toBe(0);
+    page.typing = false;
+    autoApply!();
+    await vi.waitFor(() => expect(applied()).toBe(1));
   });
 
   it('draws no fake percentage when the size is unknown', async () => {

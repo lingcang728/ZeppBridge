@@ -12,12 +12,15 @@ import router from '../router';
 import { TOUR_STEPS, type SectionId, type TourChapterId, type TourStep } from '../lib/tour/chapters';
 import { chaptersToMark, presentSteps, type TourEnd } from '../lib/tour/progress';
 import {
-  enterSandbox, introPending, leaveSandbox, letterPillSeen, markLetterPillSeen, markSeen, sandboxFlags, seenChapters,
+  enterSandbox, introPending, leaveSandbox, letterPillSeen, markLetterPillSeen, markPanelsSeen, markSeen, sandboxFlags, seenChapters, seenPanels, tourQuiet,
 } from '../lib/tour/sandbox';
 import { updateNotice } from '../services/updateNotice';
 import { locale } from '../i18n';
 import { useTheme } from './useTheme';
 import { lessMotion } from '../lib/motion/lessMotion';
+import { stage } from './useAnswers';
+import { useDayJournal } from './useDayJournal';
+import { linksShown } from '../lib/tour/stage';
 
 export type TourMode = 'sandbox' | 'inline';
 
@@ -132,7 +135,7 @@ const measure = () => {
     void findTargets(css, all, run, 600).then((found) => {
       refinding = false;
       if (run !== token) return;
-      if (found.length) { targets = found; scheduleMeasure(); return; }
+      if (found.length) { targets = found; watchTargets(); scheduleMeasure(); return; }
       targets = [];
       void show();
     });
@@ -146,6 +149,17 @@ function scheduleMeasure() {
   if (!measureFrame && (targets.length || selector)) measureFrame = requestAnimationFrame(measure);
 }
 
+/** 圈住的东西自己变高变矮（两条连接的对照多出几行、日记换了一屏）：等它变完再量一次。 */
+let resizeTimer = 0;
+const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(scheduleMeasure, 60);
+});
+const watchTargets = () => {
+  resized?.disconnect();
+  for (const element of targets) resized?.observe(element);
+};
+
 const listen = (on: boolean) => {
   const method = on ? 'addEventListener' : 'removeEventListener';
   window[method]('resize', scheduleMeasure);
@@ -158,23 +172,56 @@ const stepOf = (tour: ActiveTour): TourStep | undefined => {
   return key === undefined ? undefined : TOUR_STEPS[tour.chapters[tour.chapter]!]?.[key];
 };
 
-/** 这一步摊开过的牌桌：离开这一步时收回去（点它自己的 ×，走它原本的收牌动画）。 */
-let openedTable = false;
+/** 引导摊开的东西（牌桌、日记面板、两条连接的对照）：离开这一步时收回去，走它们各自原本的收回动画。 */
+let opened: NonNullable<TourStep['open']> | null = null;
+const dayJournal = useDayJournal();
 const closeOpened = async () => {
-  if (!openedTable) return;
-  openedTable = false;
+  const was = opened;
+  opened = null;
+  if (!was) return;
+  if (was === 'links') { linksShown.value = false; return; }
+  if (was !== 'pickDays') {
+    dayJournal.close();
+    await sleep(reducedMotion() ? 60 : 420);
+    return;
+  }
   const close = document.querySelector<HTMLElement>('.card-table [data-table-close]');
   if (!close) return;
   close.click();
   await sleep(reducedMotion() ? 120 : 620);
 };
+/** 引导把「今天」那一叠换过牌：记着原来最上面是哪张，讲完换回去。 */
+let coveredCard: string | null = null;
+const uncoverStack = () => {
+  if (coveredCard) stage.value?.show(coveredCard);
+  coveredCard = null;
+};
+/** 目标滚到视野正中；比看得见的地方还高的从头对齐，让开顶栏，标题不会滚出去。 */
+const reveal = (element: Element) => {
+  const behavior = reducedMotion() ? 'auto' : 'smooth';
+  const scroller = element.closest<HTMLElement>('.main-content');
+  const bar = document.querySelector('.shell-head')?.getBoundingClientRect().bottom ?? 0;
+  const rect = element.getBoundingClientRect();
+  if (!scroller || rect.height + 2 * PAD < window.innerHeight - 2 * bar) { element.scrollIntoView({ block: 'center', inline: 'nearest', behavior }); return; }
+  scroller.scrollTo({ top: scroller.scrollTop + rect.top - bar - 2 * PAD, behavior });
+};
 const openPickDays = async (run: number) => {
-  if (document.querySelector('.card-table')) { openedTable = true; return; }
+  if (document.querySelector('.card-table')) { opened = 'pickDays'; return; }
   const [button] = await findTargets('.pick-days', false, run);
   if (run !== token || !(button instanceof HTMLElement)) return;
   button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
   button.click();
-  openedTable = true;
+  opened = 'pickDays';
+};
+/** 从今日日记那一排图标里长出来，和真的点开一样。 */
+const PANEL_TILE = { home: 1, caffeine: 2, food: 3, strength: 4, water: 5 } as const;
+const openPanel = async (panel: keyof typeof PANEL_TILE, run: number) => {
+  const [tile] = await findTargets(`.today-journal button:nth-of-type(${PANEL_TILE[panel]})`, false, run, 1500);
+  if (run !== token) return;
+  if (tile) { reveal(tile); await waitSteady([tile], run); }
+  if (run !== token) return;
+  dayJournal.open(panel, { origin: tile instanceof HTMLElement ? tile : null });
+  opened = panel;
 };
 
 async function show() {
@@ -187,12 +234,16 @@ async function show() {
   targets = [];
   selector = null;
   const sandbox = tour.mode === 'sandbox';
-  if (!step.open) await closeOpened();
+  if (step.open !== opened) await closeOpened();
+  if (!step.card) uncoverStack();
   if (run !== token) return;
   // 就地讲解不换页：讲的就是眼前这一页。
   if (sandbox && step.route && router.currentRoute.value.path !== step.route) await router.push(step.route).catch(() => undefined);
   if (run !== token) return;
   if (step.open === 'pickDays') await openPickDays(run);
+  else if (sandbox && step.open === 'links') { linksShown.value = true; opened = 'links'; }
+  else if (sandbox && step.open && step.open !== 'links' && opened !== step.open) await openPanel(step.open, run);
+  if (run !== token) return;
   let css = step.target;
   const wait = !sandbox ? INLINE_WAIT_MS : step.fallback ? FALLBACK_WAIT_MS : WAIT_MS;
   let found = css ? await findTargets(css, step.all === true, run, wait) : [];
@@ -204,12 +255,24 @@ async function show() {
     if (run !== token) return;
   }
   if (found.length && css) {
-    found[0]!.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    if (step.card && stage.value && stage.value.front !== step.card) {
+      coveredCard ??= stage.value.front;
+      stage.value.show(step.card);
+    }
+    reveal(found[0]!);
     // 平滑滚动大约 300ms，换页、形变、发牌也还在放：等它们停稳再量，聚光框一次落到位，不追着跑。
     await sleep(reducedMotion() ? 0 : 200);
     if (run !== token) return;
     await waitSteady(found, run);
     if (run !== token) return;
+    // 滚的时候卡还在展开，那时量的高度不算数：停稳后头被顶栏盖住了，就按现在的高度再滚一次。
+    if (step.route && found[0]!.closest('.main-content .page-host') && found[0]!.getBoundingClientRect().top < (document.querySelector('.shell-head')?.getBoundingClientRect().bottom ?? 0)) {
+      reveal(found[0]!);
+      await sleep(reducedMotion() ? 0 : 200);
+      if (run !== token) return;
+      await waitSteady(found, run);
+      if (run !== token) return;
+    }
     // 牌是一张张落下的：停稳后再按选择器取一遍，圈住全部。
     if (step.all) {
       const again = await findTargets(css, true, run, 0);
@@ -219,6 +282,7 @@ async function show() {
     targets = found;
     selector = { css, all: step.all === true };
     measure();
+    watchTargets();
   } else if (css) {
     // 圈不到（示例数据里没有、页面变了）：不出一张对着空气说话的卡，顺着方向跳过这一步。
     skipMissing();
@@ -241,14 +305,18 @@ const finish = (end: TourEnd) => {
   const tour = active.value;
   if (!tour) return;
   if (!tour.keepUnseen) markSeen(chaptersToMark(end, tour.chapters, tour.chapter));
+  // 沙盒里把日记那一章走完了，各块面板就不再单独讲。
+  if (end === 'done' && tour.mode === 'sandbox' && tour.chapters.includes('diary')) markPanelsSeen(TOUR_STEPS.diary.flatMap((step) => step.open ?? []));
   token += 1;
   targets = [];
   selector = null;
   box.value = null;
   active.value = null;
   settling.value = false;
+  resized?.disconnect();
   listen(false);
   void closeOpened();
+  uncoverStack();
   tour.onDone?.(end);
   if (tour.mode === 'sandbox') leaveSandbox(sandboxFlags()?.ret ?? '/');
 };
@@ -305,12 +373,14 @@ const isVisible = (css: string) => [...document.querySelectorAll(css)]
   .some((element) => element.getClientRects().length > 0 && !element.closest('[class*="-leave-active"]'));
 
 let offering = 0;
+/** 升级来的老用户其余板块都用熟了，不重讲；这几个是新加的，第一次打开照样讲。 */
+const NEW_SECTIONS: ReadonlySet<SectionId> = new Set<SectionId>(['bodyAge', 'recap']);
 /** 某个板块第一次打开：没看过就就地讲一遍，只讲眼前已经出现的那几步；一步都没有就不讲（空页不讲）。
     沙盒里、别的引导正在跑时不插队；落地页的演示（也是演示模式）不出——整屏的引导层会挡住那边自己编排的演示。
     更新后的作者来信还开着、或马上要载入进总览时也不出（下次打开这一页再讲）。 */
 export const offerInline = async (chapter: SectionId): Promise<void> => {
   if (active.value || window.__ZB_DEMO__?.demo || welcomeOpen.value) return;
-  if (updateNotice.receipt || introPending() || seenChapters().has(chapter)) return;
+  if (updateNotice.receipt || introPending() || (tourQuiet() && !NEW_SECTIONS.has(chapter)) || seenChapters().has(chapter)) return;
   const run = ++offering;
   const path = router.currentRoute.value.path;
   const steps = TOUR_STEPS[chapter];
@@ -348,6 +418,22 @@ export const offerLetterPillTip = async (): Promise<boolean> => {
     },
   });
   return true;
+};
+
+/** 今日日记里的某一块面板第一次打开：只讲这一块，讲过就记下。从概览直接点进来的也讲。 */
+export const offerPanelTip = async (panel: string, stillThere: () => boolean): Promise<void> => {
+  const index = TOUR_STEPS.diary.findIndex((step) => step.open === panel);
+  if (index < 0 || window.__ZB_DEMO__?.demo || seenPanels().has(panel)) return;
+  const target = TOUR_STEPS.diary[index]!.target!;
+  const run = ++offering;
+  const started = performance.now();
+  await sleep(700);
+  while (!isVisible(target) && performance.now() - started < OFFER_WAIT_MS) await sleep(120);
+  if (run !== offering || !stillThere() || !isVisible(target) || active.value || welcomeOpen.value || updateNotice.receipt || introPending()) return;
+  begin(['diary'], [[index]], 'inline', {
+    keepUnseen: true,
+    onDone: (end) => { if (end === 'done' || end === 'skip') markPanelsSeen([panel]); },
+  });
 };
 
 /** 等界面摊开（`delay` 毫秒）再提示；到点时调用它的组件已经卸载 / 被 KeepAlive 收起，或者
@@ -406,7 +492,9 @@ export const useTour = () => ({
       last: done === total - 1,
       mode: tour.mode,
       /** 圈住的那一块可以直接上手。 */
-      interactive: stepOf(tour)?.interactive === true,
+      interactive: stepOf(tour)?.interactive === true || (tour.mode === 'sandbox' && stepOf(tour)?.interactive === 'sandbox'),
+      /** 句子里的词各指着页面上的什么。 */
+      parts: stepOf(tour)?.parts ?? {},
     };
   }),
   next: () => move(1),

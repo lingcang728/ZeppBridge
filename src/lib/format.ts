@@ -196,6 +196,16 @@ export const formatTimeWithPeriod = (value: string | number): string => {
   return formatter.format(date);
 };
 
+/**
+ * 旁边已经画着月亮 / 太阳时用的钟点：不再写「晚上」「清晨」、AM / PM。12 还是 24 小时照用户的设置。
+ */
+export const formatClockFace = (value: string): string => {
+  const date = parseDisplayDate(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return displayDateTimeFormatter({ hour: 'numeric', minute: '2-digit' }).formatToParts(date)
+    .filter((part) => part.type !== 'dayPeriod').map((part) => part.value).join('').trim();
+};
+
 export const formatDuration = (minutes?: number | null, empty = copy().durationUnknown): string => {
   if (!isFiniteNumber(minutes) || minutes < 0) return empty;
   const total = Math.round(minutes);
@@ -217,20 +227,33 @@ export const formatDurationParts = (minutes?: number | null): FacePart[] | null 
     : [{ n: String(rest) }, { u: c.minutesUnit }];
 };
 
-export const formatDistance = (meters?: number, empty = copy().notRecorded): string => {
-  if (!isFiniteNumber(meters) || meters <= 0) return empty;
+/** 距离拆成数字和单位（数字大、单位小的地方用）；没有就是 null。 */
+export const formatDistanceParts = (meters?: number | null): { n: string; u: string } | null => {
+  if (!isFiniteNumber(meters) || meters <= 0) return null;
   return meters >= bigDistanceThresholdMeters()
-    ? `${toBigDistance(meters).toFixed(2)} ${distanceUnitLabel()}`
-    : `${Math.round(toShortDistance(meters))} ${shortDistanceUnitLabel()}`;
+    ? { n: toBigDistance(meters).toFixed(2), u: distanceUnitLabel() }
+    : { n: String(Math.round(toShortDistance(meters))), u: shortDistanceUnitLabel() };
+};
+export const formatDistance = (meters?: number, empty = copy().notRecorded): string => {
+  const parts = formatDistanceParts(meters);
+  return parts ? `${parts.n} ${parts.u}` : empty;
 };
 
+/** 建过的格式器留着用：新建一个要几十微秒，切到 6 个月时一次写上千个数，光这一样就占 50 ms。 */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const numberFormat = (locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat => {
+  const key = options ? `${locale}|${JSON.stringify(options)}` : locale;
+  let found = numberFormats.get(key);
+  if (!found) numberFormats.set(key, found = new Intl.NumberFormat(locale, options));
+  return found;
+};
 /**
  * 全应用唯一的数字写法（按界面语言分组）。俄语用 U+00A0、法语用 U+202F 当千位分隔，前者在 MiSans 里
  * 和普通空格一样宽，「1 709」看着像两个数；后者 MiSans 原本没有字形。统一换成 U+202F（窄不换行空格，
  * 字体子集借了细空格的字形，见 scripts/assets/subset-fonts.py）。
  */
 export const formatNumber = (value: number, options?: Intl.NumberFormatOptions): string =>
-  value.toLocaleString(intlLocale(), options).replace(/[  ]/g, ' ');
+  numberFormat(intlLocale(), options).format(value).replace(/[  ]/g, ' ');
 
 export const formatMetric = (value: number | undefined, digits = 0): string => {
   if (!isFiniteNumber(value)) return '—';

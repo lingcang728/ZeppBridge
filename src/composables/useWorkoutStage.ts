@@ -1,5 +1,5 @@
 /**
- * 运动详情台前调度的状态机（2026-11-13）：舞台 / 侧栏 / 隐藏 + 排法（台前调度 / 老版两栏）、侧栏叫出、窄窗口哪张在前。
+ * 运动详情台前调度的状态机（2026-11-13）：舞台 / 侧栏 / 隐藏、侧栏叫出、窄窗口哪张在前。
  * 状态迁移全是 lib/stage/state.ts 的纯函数；这里只负责按运动大类读存（lib/stage/prefs.ts）。
  *
  * 只在用户动了布局之后存：打开一条缺卡的运动不会冲掉这一类的习惯。卡片列表变了（洞察算完、逐点序列到了）
@@ -7,7 +7,7 @@
  */
 import { ref, shallowRef, watch, type Ref } from 'vue';
 import * as S from '../lib/stage/state';
-import { clearStage, defaultState, loadStage, loadView, saveStage, saveView, type SportClass, type StageView } from '../lib/stage/prefs';
+import { clearStage, defaultState, loadStage, saveStage, type SportClass } from '../lib/stage/prefs';
 
 /** wide：横向的宽卡（workoutCards.WIDE_CARDS）；张数变了按它挑档（state.snapFor）。 */
 export const useWorkoutStage = (cards: Ref<readonly string[]>, cls: Ref<SportClass>, wide?: (id: string) => boolean) => {
@@ -17,8 +17,6 @@ export const useWorkoutStage = (cards: Ref<readonly string[]>, cls: Ref<SportCla
    * 拖走 / 取消就清掉。不存档。
    */
   const draft = shallowRef<S.StageState | null>(null);
-  /** 排法：全局记住（老用户退回老版后，下次打开哪条运动都还是老版）。 */
-  const view = ref<StageView>(loadView());
   const stripOpen = ref(false);
   /** 窄窗口里组的哪一张在最前面。 */
   const front = ref<string | undefined>(undefined);
@@ -50,8 +48,6 @@ export const useWorkoutStage = (cards: Ref<readonly string[]>, cls: Ref<SportCla
       draft.value = null;
       return next ? staged(next) : false;
     },
-    view,
-    setView: (next: StageView) => { view.value = next; saveView(next); stripOpen.value = false; },
     stripOpen,
     front,
     bringGroup: (group: number) => staged(S.bringGroup(state.value, group), state.value.strip[group]?.ids[0]),

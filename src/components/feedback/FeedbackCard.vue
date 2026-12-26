@@ -2,7 +2,7 @@
 /**
  * 跑后打分的轻卡（批次 7）：「昨天的「间歇跑」感觉怎么样？」
  *
- * 左边计划、右边实际，中间一条达成率；下面一张脸，从太轻松拖到太难，停在哪档就记哪档。打完分换成一行：
+ * 左边一只旋钮（EffortKnob），从太轻松转到太难，停在哪档就记哪档；右边是计划、实际和达成率。打完分底下那一行换成：
  * 疲劳 / 伤痛 / 天气标签、改计划、太难时「下次同类减 10%」、好。
  *
  * 不纠缠：同时最多一张、48 小时后后端不再给、「这周别问」到下周一、关掉的那条不再问；不记连续
@@ -11,7 +11,7 @@
 import { computed, onActivated, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import Icon from '../Icon.vue';
-import MoodSlider from '../sleepJournal/MoodSlider.vue';
+import EffortKnob from './EffortKnob.vue';
 import { useWorkoutFeedback } from '../../composables/useWorkoutFeedback';
 import { useRevisionReload } from '../../composables/useRevisionReload';
 import { armPageMorph } from '../../composables/usePageMorph';
@@ -47,24 +47,19 @@ const sides = computed(() => {
   return {
     planned: {
       amount: amount(p.planned.seconds, p.planned.meters, basis),
-      hr: p.planned.hr_low !== null && p.planned.hr_high !== null ? t.value.hrRange(p.planned.hr_low, p.planned.hr_high) : null,
+      hr: p.planned.hr_low !== null && p.planned.hr_high !== null ? { full: t.value.hrRange(p.planned.hr_low, p.planned.hr_high), short: `${p.planned.hr_low}–${p.planned.hr_high}` } : null,
     },
     actual: {
       amount: amount(p.actual.seconds, p.actual.meters, basis),
-      hr: p.actual.avg_hr !== null ? t.value.avgHr(p.actual.avg_hr) : null,
+      hr: p.actual.avg_hr !== null ? { full: t.value.avgHr(p.actual.avg_hr), short: String(p.actual.avg_hr) } : null,
     },
     percent: p.completion === null ? null : Math.round(p.completion * 100),
   };
 });
 
 const levels = computed(() => [t.value.level1, t.value.level2, t.value.level3, t.value.level4, t.value.level5]);
-/** 太轻松 → 太难：和心情同一套颜色反过来，灰绿、雾蓝、麦黄、杏、陶土红，两档之间按比例过渡。 */
-const EFFORT = [[106, 166, 146], [143, 179, 192], [211, 189, 133], [217, 162, 115], [212, 122, 112]] as const;
-const effortTone = (at: number): [number, number, number] => {
-  const low = Math.min(3, Math.max(0, Math.floor(at)));
-  const mix = (i: 0 | 1 | 2) => Math.min(255, Math.max(0, Math.round(EFFORT[low]![i] + (EFFORT[low + 1]![i] - EFFORT[low]![i]) * (at - low))));
-  return [mix(0), mix(1), mix(2)];
-};
+/** 太轻松 → 太难：绿、黄绿、麦黄、橙、红。 */
+const EFFORT = [[92, 184, 140], [156, 190, 96], [226, 188, 88], [232, 146, 84], [226, 100, 90]] as const;
 const tagItems = computed<{ value: FeedbackTag; label: string }[]>(() => [
   { value: 'fatigue', label: t.value.tagFatigue },
   { value: 'pain', label: t.value.tagPain },
@@ -82,53 +77,52 @@ const lighten = async () => {
   }
   notice.value = result === 'busy' ? null : t.value.noNext;
 };
+/** 太难、还没调过：给「下次减一点」；其余都是去改计划。 */
+const lighter = computed(() => rating.value === 5 && !adjusted.value);
 </script>
 
 <template>
   <section v-if="prompt && sides" ref="cardEl" class="feedback-card" role="group" :aria-label="t.aria" :style="{ '--fb-tone': metricColor('training_load') }">
+    <EffortKnob class="fb-knob" :model-value="rating === null ? null : rating - 1" :names="levels" :label="ask" :tones="EFFORT" @update:model-value="(at) => rate(at + 1)" />
+    <div class="fb-body">
     <header class="fb-head">
       <strong class="fb-ask">{{ ask }}</strong>
-      <span v-if="rating === null" class="fb-tools">
-        <button type="button" class="pill-button quiet" @click="feedback.snooze()">{{ t.snooze }}</button>
-        <button type="button" class="fb-close" :aria-label="t.dismiss" :title="t.dismiss" @click="feedback.dismiss()"><Icon name="x" :size="15" /></button>
-      </span>
+      <button type="button" :class="['pill-button quiet fb-snooze', { off: rating !== null }]" :inert="rating !== null || undefined" @click="feedback.snooze()">{{ t.snooze }}</button>
+      <button type="button" class="fb-close" :aria-label="rating === null ? t.dismiss : t.done" :title="rating === null ? t.dismiss : t.done" @click="rating === null ? feedback.dismiss() : feedback.close()"><Icon name="x" :size="15" /></button>
     </header>
 
-    <div class="fb-compare">
+    <!-- 打分前是计划和实际，打完分换成原因和下一步。两份叠在同一格里，换过去不改高度。 -->
+    <div class="fb-foot">
+    <div :class="['fb-compare', { off: rating !== null }]" :inert="rating !== null || undefined">
       <div class="fb-side">
         <small>{{ t.planned }}</small>
         <b>{{ sides.planned.amount }}</b>
-        <span v-if="sides.planned.hr">{{ sides.planned.hr }}</span>
+        <span v-if="sides.planned.hr" role="img" :aria-label="sides.planned.hr.full" :title="sides.planned.hr.full"><i class="fb-dot" aria-hidden="true"></i>{{ sides.planned.hr.short }}</span>
       </div>
       <div v-if="sides.percent !== null" class="fb-meter" :aria-label="t.completion(sides.percent)">
         <span class="fb-track"><i :style="{ width: `${Math.min(100, sides.percent)}%` }"></i></span>
-        <em>{{ t.completion(sides.percent) }}</em>
+        <em>{{ sides.percent }}%</em>
       </div>
       <div v-else class="fb-meter is-empty" aria-hidden="true"></div>
       <div class="fb-side is-actual">
         <small>{{ t.actual }}</small>
         <b>{{ sides.actual.amount }}</b>
-        <span v-if="sides.actual.hr">{{ sides.actual.hr }}</span>
+        <span v-if="sides.actual.hr" role="img" :aria-label="sides.actual.hr.full" :title="sides.actual.hr.full"><i class="fb-dot" aria-hidden="true"></i>{{ sides.actual.hr.short }}</span>
       </div>
     </div>
-
-    <MoodSlider :model-value="rating === null ? null : rating - 1" :names="levels" :label="ask" :size="46" :tone="effortTone" flip :clearable="false" @update:model-value="(at) => { if (at !== null) rate(at + 1); }" />
-
-    <!-- 打完分才长出来的一行：网格行 0fr → 1fr 平滑长开，下面的卡跟着滑下去，不一下撑高。 -->
-    <div :class="['fb-after-wrap', { open: rating !== null }]" :inert="rating === null || undefined">
-    <div class="fb-after-inner">
-    <div class="fb-after">
-      <span class="fb-saved"><Icon name="check" :size="14" />{{ t.saved }}</span>
+    <div :class="['fb-after', { on: rating !== null }]" :inert="rating === null || undefined">
+      <span class="sr-only" role="status">{{ rating === null ? '' : t.saved }}</span>
       <button
         v-for="tag in tagItems" :key="tag.value" type="button"
         :class="['fb-tag', { 'is-on': tags.includes(tag.value) }]" :aria-pressed="tags.includes(tag.value)"
         @click="feedback.toggleTag(tag.value)"
       >{{ tag.label }}</button>
-      <span class="fb-spacer"></span>
       <span v-if="notice" class="fb-notice">{{ notice }}</span>
-      <button v-if="rating === 5 && !adjusted" type="button" class="pill-button" @click="lighten">{{ t.lighter }}</button>
-      <RouterLink v-else class="pill-button quiet" to="/ai/plan">{{ t.editPlan }}</RouterLink>
-      <button type="button" class="pill-button quiet" @click="feedback.close()">{{ t.done }}</button>
+      <!-- 两个去处叠在同一格：打到哪一档都先把位置留好，卡片不会忽然长高。 -->
+      <span class="fb-next">
+        <button type="button" :class="['pill-button', { off: !lighter }]" :inert="!lighter || undefined" @click="lighten">{{ t.lighter }}</button>
+        <RouterLink :class="['pill-button quiet', { off: lighter }]" :inert="lighter || undefined" to="/ai/plan">{{ t.editPlan }}</RouterLink>
+      </span>
     </div>
     </div>
     </div>
@@ -138,40 +132,40 @@ const lighten = async () => {
 <style scoped>
 /* 一块中性的小板（和「换成轻松跑」那一行同一种）：不铺底色、不抬卡板，概览的主角仍是下面的卡。
    */
-.feedback-card { display: grid; gap: 12px; padding: 14px 16px; border-radius: var(--radius-md);
+.feedback-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 18px; padding: 14px 16px; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
-.fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
-.fb-ask { flex: 1 1 180px; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
-.fb-tools { display: inline-flex; margin-left: auto; align-items: center; gap: 4px; flex: none; }
-.fb-close { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
+.fb-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fb-ask { flex: 1; align-self: center; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
+.fb-close { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
 .fb-close:hover { background: var(--glass-press); color: var(--ink); }
 
 .fb-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.2fr) minmax(0, 1fr); align-items: center; gap: 12px; }
 .fb-side { display: grid; gap: 2px; min-width: 0; }
-.fb-side.is-actual { text-align: right; }
+.fb-side.is-actual { justify-items: end; text-align: right; }
+.fb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--heart); }
 .fb-side small { color: var(--subtle); font-size: var(--fs-xs); }
 .fb-side b { color: var(--ink); font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.fb-side span { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.fb-side span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .fb-meter { display: grid; justify-items: center; gap: 5px; }
 .fb-track { position: relative; overflow: hidden; width: 100%; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .fb-track i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fb-tone); }
 .fb-meter em { color: var(--muted); font-size: var(--fs-xs); font-style: normal; font-variant-numeric: tabular-nums; }
 
-.feedback-card { row-gap: 0; }
-.feedback-card > * + * { margin-top: 12px; }
-.feedback-card > .fb-after-wrap { margin-top: 0; }
-.fb-after-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 380ms cubic-bezier(.2, .8, .2, 1), opacity 260ms ease; }
-.fb-after-wrap.open { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 380ms cubic-bezier(.2, .8, .2, 1), opacity 300ms ease 80ms; }
-.fb-after-inner { min-height: 0; overflow: hidden; }
-.fb-after { padding-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.fb-saved { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--fs-sm); }
-.fb-saved :deep(svg) { color: var(--fb-tone); }
-.fb-tag { padding: 4px 11px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px var(--mat-line); color: var(--muted); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+/* 右边这一栏和旋钮同高：问题和「这周别问」在上，下面打分前后换内容。 */
+.fb-body { display: grid; grid-template-rows: auto minmax(0, 1fr); align-self: stretch; min-width: 0; }
+.fb-foot { display: grid; align-items: center; margin-top: 8px; }
+.fb-foot > * { grid-area: 1 / 1; transition: opacity 240ms ease; }
+.fb-snooze { flex: none; transition: opacity 240ms ease; }
+.fb-snooze.off, .fb-compare.off, .fb-after:not(.on) { opacity: 0; }
+.fb-after { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fb-next { display: grid; justify-items: end; margin-left: auto; }
+.fb-next > * { grid-area: 1 / 1; transition: opacity 240ms ease; }
+.fb-next > .off { opacity: 0; }
+.fb-tag { padding: 4px 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px var(--mat-line); color: var(--muted); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .fb-tag.is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-tone) 60%, transparent); background: color-mix(in srgb, var(--fb-tone) 14%, transparent); color: var(--ink); }
-.fb-spacer { flex: 1; }
 .fb-notice { color: var(--subtle); font-size: var(--fs-xs); }
-@media (prefers-reduced-motion: reduce) { .fb-after-wrap, .fb-after-wrap.open { transition: none; } }
-@container (max-width: 520px) {
+@media (prefers-reduced-motion: reduce) { .fb-foot > *, .fb-next > * { transition: none; } }
+@container (max-width: 560px) {
   .fb-compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fb-meter { grid-column: 1 / -1; grid-row: 2; }
 }

@@ -405,6 +405,47 @@ impl Database {
         Ok(deleted)
     }
 
+    /// 撤销删除：原样放回去，创建 / 更新时间和置顶都保持删除前的样子。走 `save_ai_task` 会把更新时间写成现在，
+    /// 「更早」里的旧任务撤销后就跑到最近、日期变成今天。同一个 id 已经有了（重复撤销）就不动它。
+    pub fn restore_ai_tasks(&self, items: &[DeletedAiTask]) -> Result<()> {
+        let transaction = self.conn.unchecked_transaction()?;
+        for item in items {
+            if item.task.id.is_empty() {
+                return Err(AiTaskError::task_not_found(""));
+            }
+            let mut task = normalize_task(&item.task)?;
+            let now = Utc::now().to_rfc3339();
+            if task.updated_at.is_empty() {
+                task.updated_at = now.clone();
+            }
+            if task.created_at.is_empty() {
+                task.created_at = now;
+            }
+            let payload = serde_json::to_string(&task).map_err(|error| {
+                ZeppBridgeError::ParseError(format!("ai_task 序列化失败: {error}"))
+            })?;
+            transaction.execute(
+                "INSERT INTO ai_tasks
+                    (id, title, template_id, payload, workout_count, mcp_shared, created_at, updated_at, pinned)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 ON CONFLICT(id) DO NOTHING",
+                params![
+                    task.id,
+                    task.title,
+                    task.template_id,
+                    payload,
+                    task.workout_ids.len() as i64,
+                    task.mcp_shared as i64,
+                    task.created_at,
+                    task.updated_at,
+                    item.pinned as i64,
+                ],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
     /// P3 `ai_template_list`：内置模板在前。
     pub fn list_ai_task_templates(&self) -> Result<Vec<AiTaskTemplate>> {
         let mut stmt = self.conn.prepare(

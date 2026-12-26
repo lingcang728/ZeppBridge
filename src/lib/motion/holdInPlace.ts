@@ -19,3 +19,21 @@ export const holdInPlace = (el: Element): void => {
     margin: '0',
   });
 };
+
+/**
+ * 列表里删掉几条（`<TransitionGroup @before-leave>`）：每条都钉在原来的位置淡掉，其余的往上补。
+ * 一次删好几条时，先钉的那条一离开布局，后面几条的位置就变了，所以第一条来的时候把整列一起量好。
+ */
+let measured: Map<Element, { top: number; left: number; width: number }> | null = null;
+export const holdRowInPlace = (el: Element): void => {
+  if (!(el instanceof HTMLElement)) return;
+  if (!measured?.has(el)) {
+    measured = new Map();
+    for (const row of el.parentElement?.children ?? []) {
+      if (row instanceof HTMLElement) measured.set(row, { top: row.offsetTop, left: row.offsetLeft, width: row.offsetWidth });
+    }
+    queueMicrotask(() => { measured = null; });
+  }
+  const at = measured.get(el);
+  if (at) Object.assign(el.style, { position: 'absolute', top: `${at.top}px`, left: `${at.left}px`, width: `${at.width}px`, margin: '0' });
+};

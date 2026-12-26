@@ -19,13 +19,13 @@ vi.mock('../motion/steady', () => ({
 }));
 vi.mock('../motion/focusTarget', () => ({ findFocusTarget: () => null, focusScrollDelta: () => 0, revealFocusLater: () => {} }));
 vi.mock('../motion/interrupt', () => ({ hurryAnimation: () => {}, onMotionEscape: () => () => {} }));
-vi.mock('../motion/window', () => ({ bleedRect: (rect: unknown) => rect }));
+vi.mock('../motion/window', () => ({ bleedRect: (rect: unknown) => rect, ownTone: () => null }));
 vi.mock('../../composables/pageMorph/links', () => ({
   bigEnough: () => true, main: () => ({ contains: () => true }), noop: () => {}, rectOf: () => ({ left: 0, top: 0, width: 1, height: 1 }),
 }));
 vi.mock('../motion/pageFlight', () => ({
   PAGE_WINDOW_EASE: 'linear', PAGE_WINDOW_MS: 600,
-  backdropFor: () => ({}), contentIn: () => [], plateIn: () => [], replicaOut: () => [], windowBack: () => [],
+  backdropFor: () => ({}), contentIn: () => [], plateIn: () => [], replicaOut: () => [], fillOut: () => [], windowBack: () => [],
   pageVeil: () => null, settleTransitions: () => {}, veilIn: () => ({ frames: [], options: {} }),
   hide: () => null,
   fly: () => ({

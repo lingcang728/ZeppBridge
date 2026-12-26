@@ -76,7 +76,7 @@ const drop = async () => {
         </label>
       </div>
       <footer>
-        <p v-if="error" class="field-error" role="alert">{{ error }}</p><p v-else class="hint">{{ t.blood.privacy }}</p>
+        <p v-if="error" class="field-error" role="alert">{{ error }}</p>
         <button v-if="test" type="button" class="button button-danger" :disabled="busy" @click="drop">{{ t.blood.remove }}</button>
         <button type="button" class="button button-secondary" :disabled="busy" @click="emit('close')">{{ t.blood.cancel }}</button>
         <button type="submit" class="button button-primary" :disabled="busy">{{ t.blood.save }}</button>
@@ -102,6 +102,5 @@ input:focus { background: color-mix(in srgb, var(--ink) 9%, transparent); box-sh
 input[aria-invalid] { box-shadow: 0 0 0 2px var(--heart); }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; }
 footer p { flex: 1 1 160px; margin: 0; }
-.hint { color: var(--subtle); font-size: var(--fs-xs); }
 .field-error { color: var(--heart); font-size: var(--fs-sm); }
 </style>

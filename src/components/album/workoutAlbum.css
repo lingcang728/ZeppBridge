@@ -1,0 +1,15 @@
+/* 运动列表日 / 周 / 月三档共用的卡和卡头。卡外的先不排版也不画；换档飞行时 lib/album/albumFly.ts 会临时放开裁切。 */
+.album-card {
+  --bar-soft: linear-gradient(rgb(255 255 255 / .13), rgb(0 0 0 / .07));
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 26px;
+  background: var(--mat-card);
+  box-shadow: var(--mat-rim), var(--mat-shadow);
+  content-visibility: auto;
+}
+.cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; }
+.cap h2 { margin: 0 auto 0 0; color: var(--ink); font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cap b { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cap b small, .cap b :deep(small) { font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+:deep(.object-art) { filter: drop-shadow(0 5px 4px var(--object-shadow)); }

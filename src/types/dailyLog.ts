@@ -32,6 +32,8 @@ export interface DailyLog {
   water_goal_ml: number | null;
   /** 没定过目标时用多少：女性 1600，其余 2000。 */
   water_goal_default_ml: number;
+  /** 自己定的三种杯子各多少毫升；没定过是 null。 */
+  water_cups_ml: number[] | null;
   show_cycle: boolean;
   /** 平时几点睡着（本地零点起的分钟数）；晚数不够是 null。 */
   usual_bedtime_minutes: number | null;

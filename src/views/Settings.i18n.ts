@@ -104,7 +104,7 @@ export const settingsMessages = defineMessages(
 
     // ── 未识别运动编号 ──
     codesUnnamed: (count: number) => `${count} 个还没有名字`,
-    codesIntro: 'Zepp 的自定义训练模板只给编号不给名字，内置目录也查不到。与其猜个名字塞给你，不如你给它起一次——之后同编号的记录都用它，并在运动详情里标注为「你起的名字」。',
+    codesIntro: 'Zepp 的自定义训练模板只给编号不给名字，内置目录也查不到。',
     codeNumber: (code: number) => `Zepp 编号 ${code}`,
     codeRecords: (count: number) => `本机 ${count} 条记录会一起改名`,
     codeShownAs: (label: string) => `现在显示为「${label}」`,
@@ -113,7 +113,7 @@ export const settingsMessages = defineMessages(
     codeInputPlaceholder: '给它起个名字，例如：我的核心训练',
     codeSaving: '保存中…',
     codeSave: '保存',
-    codeFootnote: '名字只存本机，不回传 Zepp，也不会被重新解析覆盖。留空保存即可清除。',
+    codeFootnote: '留空保存即可清除。',
     codeSaved: (code: number, label: string) => `编号 ${code} 以后都显示为「${label}」。`,
     codeCleared: (code: number) => `已清除编号 ${code} 的自定义名称。`,
     codeSaveFailed: '无法保存自定义运动名称',
@@ -130,7 +130,7 @@ export const settingsMessages = defineMessages(
     privacyReportBody: '无需注册 GitHub 或复制数据。确认后只把产品级字段结构、认不出的设备的型号编号（整数，只说明哪一款表）和设备名里的型号那一段（昵称不发）、未知运动编号和数量发到 ZeppBridge 私有错误报告库；绝不发账号、Token、序列号、设备 ID、MAC、GPS、健康数值、原始响应或本机路径。',
 
     // ── 5. MCP ──
-    mcpBadge: '健康数据只读 · 不监听端口',
+    mcpBadge: '健康数据只读',
     mcpCopyPrompt: '复制这段去问 AI',
     mcpCopyConfig: '只复制配置片段',
     mcpPromptCopied: '已复制。粘给正在用的 AI，它会按你的机器给配置步骤。',
@@ -183,7 +183,6 @@ export const settingsMessages = defineMessages(
 
     // ── 8. 软件更新 ──
     updateChecking: '检查中…',
-    credits: '字体 MiSans（小米）、Inter；包装食品资料 Open Food Facts（ODbL）；食材营养 USDA FoodData Central',
     updateCheck: '检查更新',
     updateAuto: '自动更新',
     updateVersion: (version: string) => `版本 ${version}`,
@@ -332,8 +331,8 @@ export const settingsMessages = defineMessages(
     unitDays: '天',
     unitRecords: '条',
     capabilityNoRecords: (days: number) => `最近 ${days} 天没有记录`,
-    capabilityNotIngested: '云端有记录，但本机尚无可用数据。先同步或补拉；仍未收录的话可能要补充报文格式支持。',
-    capabilityFoodHistoryHint: '云端有饮食记录，但本机尚未收录。若记录早于最近一次增量同步，运行覆盖该日期的历史同步；仍未出现再反馈报文格式。',
+    capabilityNotIngested: '云端有记录，但本机尚无可用数据。先同步或补拉。',
+    capabilityFoodHistoryHint: '云端有饮食记录，但本机尚未收录。若记录早于最近一次增量同步，运行覆盖该日期的历史同步。',
     capabilityUnsupported: '你的账号或设备不提供这项数据',
     capabilityNoneProbed: (days: number) => `已查询的候选接口在最近 ${days} 天未返回记录，尚不能判断设备有没有测量。`,
     capabilityUnconfirmed: '候选接口未能确认这项数据；不代表账号或设备不支持。',
@@ -447,7 +446,7 @@ export const settingsMessages = defineMessages(
 
     // ── Unknown workout codes ──
     codesUnnamed: (count: number) => `${count} still unnamed`,
-    codesIntro: "Zepp's custom training templates give a number, no name — and the built-in catalog has nothing either. Rather than guess a sport, name the code once yourself; every record with that code uses it, labeled as yours on the workout page.",
+    codesIntro: "Zepp's custom training templates give a number, no name — and the built-in catalog has nothing either.",
     codeNumber: (code: number) => `Zepp code ${code}`,
     codeRecords: (count: number) => `${count} local records get renamed with it`,
     codeShownAs: (label: string) => `Currently shown as "${label}"`,
@@ -456,7 +455,7 @@ export const settingsMessages = defineMessages(
     codeInputPlaceholder: 'Give it a name, e.g. My core session',
     codeSaving: 'Saving…',
     codeSave: 'Save',
-    codeFootnote: 'The name stays local, never sent back to Zepp, survives a reparse. Save empty to clear.',
+    codeFootnote: 'Save empty to clear.',
     codeSaved: (code: number, label: string) => `Code ${code} now shows as "${label}".`,
     codeCleared: (code: number) => `Custom name for code ${code} cleared.`,
     codeSaveFailed: 'Could not save custom workout name',
@@ -473,7 +472,7 @@ export const settingsMessages = defineMessages(
     privacyReportBody: 'No GitHub account, no copying data. On confirm, only product-level field shapes, model numbers and the model part of the device name for devices that could not be identified (which model only — never the nickname), and unknown workout codes with counts go to ZeppBridge\'s private report store. Never account, tokens, serials, device IDs, MAC, GPS, health values, raw responses or local paths.',
 
     // ── 5. MCP ──
-    mcpBadge: 'Health data read-only · listens on no port',
+    mcpBadge: 'Health data read-only',
     mcpCopyPrompt: 'Copy this and ask your AI',
     mcpCopyConfig: 'Copy just the config snippet',
     mcpPromptCopied: 'Copied. Paste it to your AI — it gives setup steps for your machine.',
@@ -526,7 +525,6 @@ If you need anything from me (which client I use, where the file lives), just as
 
     // ── 8. Updates ──
     updateChecking: 'Checking…',
-    credits: 'Typefaces: MiSans (Xiaomi) and Inter. Packaged foods: Open Food Facts (ODbL). Ingredient nutrition: USDA FoodData Central',
     updateCheck: 'Check for updates',
     updateAuto: 'Auto-update',
     updateVersion: (version: string) => `Version ${version}`,
@@ -675,8 +673,8 @@ If you need anything from me (which client I use, where the file lives), just as
     unitDays: 'days',
     unitRecords: 'records',
     capabilityNoRecords: (days: number) => `Nothing recorded in the last ${days} days`,
-    capabilityNotIngested: 'The cloud has records but nothing usable is stored locally. Sync or backfill; if still missing, the payload format may need support.',
-    capabilityFoodHistoryHint: 'Food records exist in the cloud but are not stored locally. If they predate the incremental sync window, run a history sync over those dates; if still missing, report the payload format.',
+    capabilityNotIngested: 'The cloud has records but nothing usable is stored locally. Sync or backfill.',
+    capabilityFoodHistoryHint: 'Food records exist in the cloud but are not stored locally. If they predate the incremental sync window, run a history sync over those dates.',
     capabilityUnsupported: 'Your account or device does not provide this',
     capabilityNoneProbed: (days: number) => `Queried candidates returned no records within ${days} days; this does not establish whether the device measured anything.`,
     capabilityUnconfirmed: 'Candidate endpoints could not confirm this data. Account or device support remains unknown.',
@@ -790,7 +788,7 @@ If you need anything from me (which client I use, where the file lives), just as
 
     // ── Unknown workout codes ──
     codesUnnamed: (count: number) => `${count} aún sin nombre`,
-    codesIntro: 'Las plantillas personalizadas de Zepp traen número sin nombre, y el catálogo integrado tampoco las conoce. Mejor que adivinar uno: ponle nombre al código una vez y todo registro con ese código lo usa, marcado en el detalle como «nombre tuyo».',
+    codesIntro: 'Las plantillas personalizadas de Zepp traen número sin nombre, y el catálogo integrado tampoco las conoce.',
     codeNumber: (code: number) => `Código de Zepp ${code}`,
     codeRecords: (count: number) => `${count} registros locales se renombran con él`,
     codeShownAs: (label: string) => `Se muestra como «${label}»`,
@@ -799,7 +797,7 @@ If you need anything from me (which client I use, where the file lives), just as
     codeInputPlaceholder: 'Ponle un nombre, p. ej. Mi sesión de core',
     codeSaving: 'Guardando…',
     codeSave: 'Guardar',
-    codeFootnote: 'El nombre solo vive en este equipo, no vuelve a Zepp y sobrevive un nuevo análisis. Guárdalo en blanco para borrarlo.',
+    codeFootnote: 'Guárdalo en blanco para borrarlo.',
     codeSaved: (code: number, label: string) => `El código ${code} ahora se muestra como «${label}».`,
     codeCleared: (code: number) => `Se borró el nombre personalizado del código ${code}.`,
     codeSaveFailed: 'No se pudo guardar el nombre personalizado del entrenamiento',
@@ -816,7 +814,7 @@ If you need anything from me (which client I use, where the file lives), just as
     privacyReportBody: 'Sin cuenta de GitHub ni copiar datos. Al confirmar solo van al almacén privado de reportes de ZeppBridge la forma de los campos a nivel de producto, los números de modelo y la parte del nombre que indica el modelo de los dispositivos sin identificar (solo qué modelo de reloj, jamás el apodo) y los códigos de entrenamiento desconocidos con su conteo. Jamás cuenta, tokens, series, IDs de dispositivo, MAC, GPS, valores de salud, respuestas originales ni rutas locales.',
 
     // ── 5. MCP ──
-    mcpBadge: 'Datos de salud de solo lectura · no abre ningún puerto',
+    mcpBadge: 'Datos de salud de solo lectura',
     mcpCopyPrompt: 'Copiar esto y preguntarle a tu IA',
     mcpCopyConfig: 'Copiar solo el fragmento de configuración',
     mcpPromptCopied: 'Copiado. Pégaselo a la IA que uses; te dará los pasos para tu equipo.',
@@ -869,7 +867,6 @@ Si necesitas algo de mí (qué cliente uso, dónde está el archivo), pregúntam
 
     // ── 8. Updates ──
     updateChecking: 'Revisando…',
-    credits: 'Tipografías: MiSans (Xiaomi) e Inter. Productos envasados: Open Food Facts (ODbL). Nutrición de ingredientes: USDA FoodData Central',
     updateCheck: 'Buscar actualizaciones',
     updateAuto: 'Actualización automática',
     updateVersion: (version: string) => `Versión ${version}`,
@@ -1018,8 +1015,8 @@ Si necesitas algo de mí (qué cliente uso, dónde está el archivo), pregúntam
     unitDays: 'días',
     unitRecords: 'registros',
     capabilityNoRecords: (days: number) => `Nada registrado en los últimos ${days} días`,
-    capabilityNotIngested: 'La nube tiene registros pero aquí no hay datos usables. Sincroniza o recupera el historial; si sigue sin entrar, puede faltar soporte del formato.',
-    capabilityFoodHistoryHint: 'Hay registros de comidas en la nube que aún no están en este equipo. Si son de antes de la última sincronización incremental, corre una de historial que cubra esas fechas; si aún no salen, reporta el formato.',
+    capabilityNotIngested: 'La nube tiene registros pero aquí no hay datos usables. Sincroniza o recupera el historial.',
+    capabilityFoodHistoryHint: 'Hay registros de comidas en la nube que aún no están en este equipo. Si son de antes de la última sincronización incremental, corre una de historial que cubra esas fechas.',
     capabilityUnsupported: 'Tu cuenta o dispositivo no ofrece esto',
     capabilityNoneProbed: (days: number) => `Los candidatos consultados no devolvieron registros en ${days} días; no confirma si el dispositivo midió.`,
     capabilityUnconfirmed: 'Los candidatos no confirmaron estos datos. El soporte de la cuenta o del dispositivo sigue sin confirmarse.',

@@ -440,6 +440,12 @@ async fn poll_claim(
                     "你没有同意授权，ZeppBridge 什么也没拿到",
                 ))
             }
+            Ok(ClaimOutcome::Busy) => {
+                return Some(OfficialStatus::failed(
+                    "err.official.busy",
+                    "授权服务暂时繁忙，这次授权没有记下来。请过一会儿回到应用重新授权。如果你的 Zepp 账号是用邮箱或手机号注册的，也可以先在应用里用密码登录。",
+                ))
+            }
             Ok(ClaimOutcome::Failed) => {
                 return Some(OfficialStatus::failed(
                     "err.official.rejected",

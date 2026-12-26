@@ -170,8 +170,8 @@ export const lineOption = (points: ChartPoint[], opts: LineOptionOpts) => {
         const segNote = segText
           ? `<span style="margin-left:6px;padding-left:6px;border-left:1px solid ${palette.tooltipBorder};opacity:.8;font-size:12.5px">${segText}</span>`
           : '';
-        return `<div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap">`
-          + `<span style="align-self:center;width:8px;height:8px;border-radius:50%;background:${dot}"></span>`
+        return `<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;white-space:nowrap">`
+          + `<span style="flex:none;align-self:center;width:8px;height:8px;border-radius:50%;background:${dot}"></span>`
           + `<b style="font-size:17px;font-weight:650;font-variant-numeric:tabular-nums">${value}</b>`
           + `<span style="opacity:.7">${unit}</span>`
           + `<span style="margin-left:6px;opacity:.6;font-variant-numeric:tabular-nums">${time}</span>${segNote}${pauseNote}${lockNote}</div>`;
@@ -491,6 +491,20 @@ export const withDetail = (
   return next;
 };
 
+/** 区间在图上不到一行字高时不写它的名字：曾经 Z2、Z3 两个名字叠在一起。色带照画。 */
+export const dropThinBandNames = <T extends LineOption>(option: T, plotHeight: number): T => {
+  const [line] = option.series as unknown as [LineOption['series'][number] & { markArea?: { label?: { fontSize?: number }; data: Array<[AreaEdge, AreaEdge]> } }];
+  if (!line?.markArea) return option;
+  const axis = option.yAxis as { min?: number; max?: number };
+  const values = line.data.map((point) => point[1]);
+  const span = (axis.max ?? Math.max(...values)) - (axis.min ?? Math.min(...values));
+  const need = (line.markArea.label?.fontSize ?? 12) + 4;
+  const data = line.markArea.data.map(([from, to]): [AreaEdge, AreaEdge] => {
+    if (from.yAxis == null || to.yAxis == null || (span > 0 && ((to.yAxis - from.yAxis) / span) * plotHeight >= need)) return [from, to];
+    return [{ ...from, label: { ...from.label, show: false } }, to];
+  });
+  return { ...option, series: [{ ...line, markArea: { ...line.markArea, data } }] } as unknown as T;
+};
 /**
  * 纵轴刻度跟着图的高走（2026-11-14：舞台上一列叠三张图时，配速轴 3'10"…4'00" 六个刻度挤成一团）：
  * 每个刻度至少 PX_PER_TICK 像素，给定的间隔太密就按整倍数放宽（轴的上下界不动，刻度仍落在整数上）。

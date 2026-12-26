@@ -29,9 +29,9 @@ const distanceUnitOptions = computed(() =>
 /* 主题三格：深色 / 浅色 / 跟随系统，点哪格就是哪条规则（见 useTheme.pickTheme）；
    新主题从被点的那枚图标处扩散开。顶栏只放月亮 / 太阳两枚，回到跟随系统在这里。 */
 const themeOptions = computed(() => [
-  { value: 'dark' as ThemeMode, label: d.value.themeDark, icon: 'moon' as const },
-  { value: 'light' as ThemeMode, label: d.value.themeLight, icon: 'sun' as const },
-  { value: 'system' as ThemeMode, label: d.value.themeSystem, icon: 'monitor' as const },
+  { value: 'dark' as ThemeMode, label: d.value.themeDark, icon: 'theme-dark' as const },
+  { value: 'light' as ThemeMode, label: d.value.themeLight, icon: 'theme-light' as const },
+  { value: 'system' as ThemeMode, label: d.value.themeSystem, icon: 'theme-system' as const },
 ]);
 const themeTrack = ref<{ $el: HTMLElement } | null>(null);
 /* 换语言的涟漪从这只语言轮处扩散开（和主题从被点的图标处扩散同理）。 */

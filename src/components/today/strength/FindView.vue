@@ -109,7 +109,7 @@ const plans = computed(() => templates.value.map((template) => ({
         <p v-if="pickerError || error" class="trouble" role="alert">{{ error || t.loadFailed }}<button v-if="pickerError" type="button" class="pill-button quiet" @click="loadPicker">{{ t.retry }}</button></p>
       </template>
       <template v-if="resume && !query.trim() && !muscle" #head>
-        <div class="entry"><button type="button" @click="emit('resume')">
+        <div class="entry" data-door="resume"><button type="button" @click="emit('resume')">
           <b>{{ t.resume }} {{ nameOf(resume.exercise) }}</b><small>{{ t.setsOf(resume.sets.length, Math.max(resume.sets.length, targetSets(resume))) }}</small>
           <span class="strip"><ExerciseGlyph :exercise="resume.exercise" :name="nameOf(resume.exercise)" :size="30" /></span>
         </button></div>
@@ -158,8 +158,9 @@ const plans = computed(() => templates.value.map((template) => ({
 
 <style scoped>
 .find-view { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 13fr); grid-template-rows: minmax(0, 1fr); gap: 26px; height: 100%; min-height: 0; }
-.list { grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; }
-.list :deep(.finder-list) { height: auto; min-height: 0; padding-bottom: 8px; }
+/* 列表一直铺到弹窗的下沿（弹窗四周有 20px 的边），最底下一截淡掉：看得出下面还有，不会像被切了一刀。 */
+.list { grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; margin-bottom: -20px; }
+.list :deep(.finder-list) { height: auto; min-height: 0; padding-bottom: 34px; mask-image: linear-gradient(#000 calc(100% - 30px), transparent calc(100% - 4px)); }
 .list :deep(.finder-option) { min-height: 52px; border-radius: 16px; }
 .groups { display: none; flex-wrap: wrap; gap: 6px; }
 .groups button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--muted); font: 700 var(--fs-xs) var(--font-sans); cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease; }

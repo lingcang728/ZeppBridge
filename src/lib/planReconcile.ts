@@ -172,22 +172,39 @@ export const reconcilePlanWorkout = <T extends PlanWorkout>(
   };
 };
 
+/**
+ * 一条实际运动只认给一条计划。同一天排了两条同类训练时按时长配：哪一对最接近先认哪一对，
+ * 不按计划里的先后抢（以前最长的那次运动总是给了排在前面的那条，另一条就写成没练）。
+ */
 export const matchPlanExecutions = <T extends PlanWorkout>(
   planWorkouts: readonly T[],
   actualWorkouts: readonly Workout[],
   today: string,
 ): PlanExecutionRow<T>[] => {
+  const byDay = new Map<string, Workout[]>();
+  for (const w of actualWorkouts) {
+    const date = localDateOf(w.start_time);
+    byDay.set(date, [...(byDay.get(date) ?? []), w]);
+  }
+  const pairs = planWorkouts.flatMap((planned, index) => {
+    const { plannedSeconds } = extractPlanTarget(planned);
+    return (byDay.get(planned.date) ?? [])
+      .filter((w) => sportCompatible(planned.sport, w.effective_type || w.workout_type))
+      .map((actual) => ({
+        index,
+        actual,
+        seconds: actual.moving_seconds ?? 0,
+        gap: plannedSeconds > 0 ? Math.abs((actual.moving_seconds ?? 0) - plannedSeconds) : Number.MAX_SAFE_INTEGER,
+      }));
+  }).sort((a, b) => a.gap - b.gap || a.index - b.index || b.seconds - a.seconds);
   const used = new Set<string>();
-  return planWorkouts.map((planned) => {
-    const candidates = actualWorkouts
-      .filter((w) => !used.has(w.workout_id)
-        && localDateOf(w.start_time) === planned.date
-        && sportCompatible(planned.sport, w.effective_type || w.workout_type))
-      .sort((a, b) => (b.moving_seconds ?? 0) - (a.moving_seconds ?? 0));
-    const matched = candidates[0] ?? null;
-    if (matched) used.add(matched.workout_id);
-    return reconcilePlanWorkout(planned, matched, today);
-  });
+  const taken = new Map<number, Workout>();
+  for (const { index, actual } of pairs) {
+    if (taken.has(index) || used.has(actual.workout_id)) continue;
+    taken.set(index, actual);
+    used.add(actual.workout_id);
+  }
+  return planWorkouts.map((planned, index) => reconcilePlanWorkout(planned, taken.get(index) ?? null, today));
 };
 
 export const summarizePlanExecution = <T extends PlanWorkout>(

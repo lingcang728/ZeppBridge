@@ -7,8 +7,9 @@ import GlassSwitch from '../GlassSwitch.vue';
 import ModalDialog from '../ModalDialog.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import WheelColumn from '../WheelColumn.vue';
-import FactorIcon from './FactorIcon.vue';
-import { FACTORS } from './factors';
+import Icon from '../Icon.vue';
+import ObjectArt from '../art/ObjectArt.vue';
+import { FACTORS, FACTOR_ART } from './factors';
 import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{ settings: BodyAgeSettings; birthYearHint: number | null; canSync: boolean; origin?: HTMLElement | null }>();
@@ -71,7 +72,7 @@ const save = () => {
         <legend>{{ t.form.include }}</legend>
         <div class="faces">
           <button v-for="factor in FACTORS" :key="factor" type="button" class="face" :aria-pressed="!draft.excluded.includes(factor)" @click="toggle(factor)">
-            <FactorIcon :factor="factor" :size="16" />{{ t.factors[factor] }}
+            <span class="art"><ObjectArt :name="FACTOR_ART[factor]" :size="52" flat /><i aria-hidden="true"><Icon name="check" :size="13" :stroke="3" /></i></span><span>{{ t.factors[factor] }}</span>
           </button>
         </div>
       </fieldset>
@@ -96,12 +97,20 @@ legend { padding: 0 0 7px; color: var(--muted); font-size: var(--fs-sm); }
 .hint, .field-error { grid-area: 1 / 1; margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; transition: opacity 180ms ease, visibility 0s; }
 .notes .off { visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s 180ms; }
 .field-error { color: var(--heart); }
-.faces { display: flex; flex-wrap: wrap; gap: 8px; }
-.face { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 0; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--subtle); font: inherit; font-size: var(--fs-sm); text-decoration: line-through; cursor: pointer; }
-.face[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 16%, var(--mat-inset)); color: var(--ink); text-decoration: none; }
-.face[aria-pressed='true'] > svg { color: var(--accent); }
+/* 一项一张实物图：计入的是彩色、带勾，不计入的褪成灰的。 */
+/* 名字长的那一项多占一点，不把一个单词从中间折断。 */
+.faces { display: grid; grid-template-columns: repeat(6, minmax(min-content, 1fr)); gap: 4px; }
+.face { display: grid; align-content: start; justify-items: center; gap: 6px; min-width: 0; padding: 10px 4px; border: 0; border-radius: 18px; background: none; color: var(--subtle); font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: normal; cursor: pointer; transition: background 200ms ease, color 200ms ease, scale 200ms ease; }
+.face:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.face:active { scale: .95; }
+.face[aria-pressed='true'] { color: var(--ink); }
+.art { position: relative; display: grid; }
+.art :deep(img) { opacity: .38; filter: grayscale(1); transition: opacity 260ms ease, filter 260ms ease; }
+.face[aria-pressed='true'] .art :deep(img) { opacity: 1; filter: none; }
+.art i { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); opacity: 0; scale: .4; transition: opacity 180ms ease, scale 300ms cubic-bezier(.3, 1.5, .5, 1); }
+.face[aria-pressed='true'] .art i { opacity: 1; scale: 1; }
 .face:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-md); }
 footer { display: flex; justify-content: flex-end; gap: 10px; }
-@media (max-width: 560px) { .profile { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .faces { grid-template-columns: repeat(3, minmax(0, 1fr)); } .profile { grid-template-columns: 1fr; } }
 </style>

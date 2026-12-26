@@ -1,5 +1,4 @@
-//! 从别处导入运动（批次 7）：GPX、FIT、Strava 的整包导出、Apple 健康的导出；
-//! 2026-11 起还有 unstrap（Helio Strap 伴侣应用）的备份 zip（Beta 实验室）。
+//! 从别处导入运动（批次 7）：GPX、FIT、Strava 的整包导出、Apple 健康的导出。
 //!
 //! 导入的运动混进运动列表，界面标出来源；**不进 Zepp 同步**，也不回传云端。它们是
 //! 用户自己带进来的东西，和打分、跑鞋一样：重放不碰（重放只按 `raw_record_id` 删），
@@ -12,8 +11,6 @@
 pub mod apple;
 pub mod gpx;
 pub mod strava;
-pub mod unstrap;
-pub mod unstrap_health;
 mod xml;
 pub mod xunji;
 
@@ -36,7 +33,6 @@ pub enum ImportSource {
     Fit,
     Strava,
     AppleHealth,
-    Unstrap,
     /// 训记（力量训练 App）的 Open API，不是文件（见 [`xunji`]）。
     Xunji,
     /// 手动录入的体重 / 体成分，一条一批（撤销 = 删掉这条）。
@@ -50,7 +46,6 @@ impl ImportSource {
             Self::Fit => "fit",
             Self::Strava => "strava",
             Self::AppleHealth => "apple_health",
-            Self::Unstrap => "unstrap",
             Self::Xunji => "xunji",
             Self::Manual => "manual",
         }
@@ -62,7 +57,6 @@ impl ImportSource {
             "fit" => Some(Self::Fit),
             "strava" => Some(Self::Strava),
             "apple_health" => Some(Self::AppleHealth),
-            "unstrap" => Some(Self::Unstrap),
             "xunji" => Some(Self::Xunji),
             "manual" => Some(Self::Manual),
             _ => None,
@@ -95,8 +89,6 @@ pub struct ParsedFile {
     pub activities: Vec<ParsedActivity>,
     /// 读不懂、或者格式不支持的条目数。
     pub unreadable: usize,
-    /// 健康样本（只有 unstrap 备份有，见 `unstrap_health`）。
-    pub health: Option<unstrap_health::ParsedHealth>,
 }
 
 /// 一个轨迹点。GPX 与 TCX 都先读成这个。
@@ -369,8 +361,6 @@ pub fn read_import_file(
             .ok_or(ImportReadError::NotRecognized)?,
         ImportSource::AppleHealth if name.ends_with(".xml") => apple::parse_apple_xml(file)?,
         ImportSource::AppleHealth => apple::parse_apple_archive(BufReader::new(file))?,
-        ImportSource::Unstrap => unstrap::parse_unstrap_archive(BufReader::new(file))
-            .ok_or(ImportReadError::NotRecognized)?,
         // 不是文件：训记走 Open API，手动录入走自己的命令。
         ImportSource::Xunji | ImportSource::Manual => return Err(ImportReadError::NotRecognized),
     };

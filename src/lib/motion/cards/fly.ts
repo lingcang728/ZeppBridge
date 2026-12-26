@@ -76,7 +76,7 @@ const ghostOf = (card: HTMLElement) => {
   ghost.removeAttribute('id');
   ghost.setAttribute('aria-hidden', 'true');
   ghost.inert = true;
-  ghost.classList.remove('shift-l', 'shift-r', 'is-holding');
+  ghost.classList.remove('is-holding');
   const ghostCard = (ghost === slot ? ghost : ghost.querySelector<HTMLElement>('.pcard')) ?? ghost;
   // 替身不带「按住」那一刻的样子（下压、灌色）：克隆时 Vue 还没来得及摘掉这个类，替身里的过渡会从头再放一遍。
   ghostCard.classList.remove('holding', 'lifting', 'dragging', 'drop-target');
@@ -89,7 +89,7 @@ const ghostOf = (card: HTMLElement) => {
   Object.assign(ghost.style, {
     position: 'fixed', left: `${(rest.center.x - w / 2).toFixed(1)}px`, top: `${(rest.center.y - h / 2).toFixed(1)}px`,
     width: `${w}px`, height: `${h}px`, margin: '0', zIndex: '3000', pointerEvents: 'none', transformOrigin: '50% 50%',
-    transform: `rotate(${rest.angle.toFixed(2)}deg)`, translate: 'none', scale: 'none',
+    transform: `rotate(${rest.angle.toFixed(2)}deg)`, transition: 'none', translate: 'none', scale: 'none',
   });
   document.body.appendChild(ghost);
   // 拷贝出来的 DOM 停在终态：CSS 入场动画别从头再放（settle.ts）。
@@ -104,7 +104,7 @@ const arcTo = (rest: ReturnType<typeof restOf>, goal: DOMRect, w: number) => {
   const scale = Math.max(0.12, Math.min(0.45, goal.height / Math.max(w * 1.4, 1)));
   const arc = Math.min(140, 40 + Math.hypot(dx, dy) * 0.18);
   return {
-    home: `rotate(${rest.angle.toFixed(2)}deg)`,
+    home: `translate(0px, 0px) rotate(${rest.angle.toFixed(2)}deg)`,
     mid: `translate(${(dx * 0.5).toFixed(1)}px, ${(dy * 0.5 - arc).toFixed(1)}px) rotate(-7deg) scale(${((1 + scale) / 2).toFixed(3)})`,
     end: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(0deg) scale(${scale.toFixed(3)})`,
   };

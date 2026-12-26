@@ -1,22 +1,23 @@
 /**
- * 「记一餐」的状态：四个入口各有一份草稿，换来换去不丢；存库、撤销、当天合计都在这里。
+ * 「记一餐」的状态：三个入口各有一份草稿，换来换去不丢；存库、撤销、当天合计都在这里。
  *
  * 数怎么算在 lib/food/model.ts，这里只管什么时候读、什么时候写。
  */
 import { computed, inject, onBeforeUnmount, provide, reactive, ref, shallowRef, watch, type InjectionKey, type Ref } from 'vue';
-import { readLastProvider } from '../../../composables/useAiTaskHandoff';
+import { readLastProvider, storeLastProvider } from '../../../composables/useAiTaskHandoff';
 import { tauriApi as backend, toUserMessage } from '../../../composables/useTauriApi';
 import { useSyncController } from '../../../composables/useSyncController';
-import { AI_PROVIDERS } from '../../../lib/aiProviders';
+import { AI_PROVIDER_BY_ID, AI_PROVIDERS, type AiProvider, type AiProviderId } from '../../../lib/aiProviders';
 import { localDateString } from '../../../lib/format';
 import { mealPrompt } from '../../../lib/food/aiPrompt';
 import { mergeReview, parseAiResult } from '../../../lib/food/aiResult';
 import { clockOf, dishReady, eatenAt, fromEntry, mealAt, newDish, toEntry, totalOf, type Dish } from '../../../lib/food/model';
+import type { Piece, Spot } from '../../../lib/food/plate';
 import { openImage, packPhoto, photoUrl, type CropBox } from '../../../lib/food/photo';
 import type { FoodDay, FoodDayItem, FoodFavorite, FoodLocalEntry, FoodPhotoInput, FoodProfile, FoodQuickList, MealType } from '../../../types/food';
 
-export type MealTab = 'quick' | 'manual' | 'barcode' | 'ai';
-export type MealNotice = 'copied' | 'copiedNoImage' | 'badReply' | 'checkResult' | 'reviewed' | 'undone' | 'saved';
+export type MealTab = 'quick' | 'manual' | 'ai';
+export type MealNotice = 'copied' | 'copiedNoImage' | 'badReply' | 'checkResult' | 'reviewed' | 'undone' | 'saved' | 'fillOnce';
 /** 补记以前某一天时，每一餐先给一个常见的钟点。 */
 const USUAL: Record<MealType, string> = { breakfast: '08:00', lunch: '12:30', dinner: '18:30', snack: '15:30' };
 
@@ -33,7 +34,6 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   const drafts = reactive<Record<MealTab, Draft>>({
     quick: { dishes: [], active: 0, picking: true },
     manual: { dishes: [newDish('manual')], active: 0, picking: false },
-    barcode: { dishes: [], active: 0, picking: true },
     ai: { dishes: [], active: 0, picking: true },
   });
   const time = ref(isToday.value ? clockOf(now) : USUAL.lunch);
@@ -43,7 +43,13 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   const photo = shallowRef<MealPhoto | null>(null);
   /** 问题已经复制出去，等着把 AI 的回答粘回来。 */
   const handed = ref(false);
-  const assistant = readLastProvider() ?? AI_PROVIDERS[0]!;
+  /** 从别处带过来的一张图：交给 AI 那页一打开就裁它。 */
+  const incoming = shallowRef<File | null>(null);
+  /** 没查到的那个条码：AI 认完营养表，和结果记在一起，下回一扫就有。 */
+  const wanted = ref<string | null>(null);
+  /** 交给哪个 AI：默认上次用的那个，和「交给 AI」页记的是同一个。 */
+  const assistant = shallowRef<AiProvider>(readLastProvider() ?? AI_PROVIDERS[0]!);
+  const pickAssistant = (id: AiProviderId) => { assistant.value = AI_PROVIDER_BY_ID[id]; storeLastProvider(assistant.value); };
   const editing = ref<{ entry: FoodLocalEntry; dish: Dish; thumb: string | null } | null>(null);
   const day = ref<FoodDay | null>(null);
   const quick = ref<FoodQuickList>({ favorites: [], recent: [] });
@@ -60,23 +66,24 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   /** 还在挑（列表、条码输入、交接步骤），还是已经有菜可以核对。 */
   const picking = computed(() => !editing.value && (draft.value.picking || !dish.value));
   const filled = computed(() => dishes.value.filter((item) => dishReady(item) || Object.keys(item.profile.nutrients).length > 0));
-  /** 转盘正中那道菜：还没放进这一餐，但合计和保存已经按它算。 */
+  /** 盘子里现在这一份：还没放进这一餐，但合计和保存已经按它算。 */
   const offered = shallowRef<Dish | null>(null);
   const offer = (item: Dish | null) => { offered.value = item; };
-  /** 转盘停在哪、盘子里拼了什么：去别的入口或细改转一圈回来还在。 */
-  const wheel = { key: '', plate: [] as { uid: number; part: number }[], dish: null as Dish | null };
-  /** 细改完退回转盘：改过的那道原样放回正中。 */
-  const backToWheel = () => { clear(); wheel.dish = dish.value; reset('quick'); };
-  const onWheel = computed(() => picking.value && tab.value === 'quick');
-  /** 这一餐已经放进几道，转盘上的是再加的一道。 */
-  const adding = computed(() => onWheel.value && draft.value.dishes.length > 0);
-  const canSave = computed(() => !busy.value && (onWheel.value ? offered.value !== null && dishReady(offered.value) : !picking.value && filled.value.length > 0 && filled.value.every(dishReady)));
+  /** 盘子里放了什么、合成的那道菜：去别的入口或细改转一圈回来还在。 */
+  const plate = { pieces: [] as Piece[], dish: null as Dish | null, key: 0, at: new Map<string, Spot>() };
+  const clearPlate = () => { Object.assign(plate, { pieces: [], dish: null, key: 0, at: new Map() }); };
+  /** 细改完退回盘子：改过的名字和数都留着。 */
+  const backToPlate = () => { clear(); if (dish.value?.key === plate.key) plate.dish = dish.value; reset('quick'); };
+  const onPlate = computed(() => picking.value && tab.value === 'quick');
+  /** 这一餐已经放进几道，盘子里的是再加的一道。 */
+  const adding = computed(() => onPlate.value && draft.value.dishes.length > 0);
+  const canSave = computed(() => !busy.value && (onPlate.value ? offered.value !== null && dishReady(offered.value) : !picking.value && filled.value.length > 0 && filled.value.every(dishReady)));
 
   /** 当天热量：存之前 → 存之后。改一条旧的时先把它原来那份扣掉。 */
   const intake = computed(() => {
     const before = day.value?.totals.intake_calories ?? null;
-    if (picking.value && !(onWheel.value && offered.value)) return { before, after: null };
-    const added = totalOf(onWheel.value ? [...filled.value, offered.value!] : filled.value, 'intake_calories');
+    if (picking.value && !(onPlate.value && offered.value)) return { before, after: null };
+    const added = totalOf(onPlate.value ? [...filled.value, offered.value!] : filled.value, 'intake_calories');
     const replaced = editing.value && editing.value.entry.date === date.value ? totalOf([fromEntry(editing.value.entry)], 'intake_calories') ?? 0 : 0;
     return { before, after: added === null && !replaced ? null : Math.max(0, (before ?? 0) - replaced + (added ?? 0)) };
   });
@@ -132,7 +139,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   const addAnother = () => {
     clear();
     if (tab.value === 'manual') addDish(newDish('manual'));
-    else { Object.assign(wheel, { plate: [], dish: null }); draft.value.picking = true; }
+    else { clearPlate(); draft.value.picking = true; }
   };
   const removeDish = (index: number) => {
     draft.value.dishes.splice(index, 1);
@@ -145,7 +152,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   };
   const reset = (which: MealTab) => {
     drafts[which] = { dishes: which === 'manual' ? [newDish('manual')] : [], active: 0, picking: which !== 'manual' };
-    if (which === 'ai') { handed.value = false; dropPhoto(); }
+    if (which === 'ai') { handed.value = false; wanted.value = null; dropPhoto(); }
   };
 
   const isFavorite = (item: Dish): FoodFavorite | undefined => quick.value.favorites.find((saved) => saved.name === item.profile.name.trim());
@@ -158,26 +165,44 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
       await loadQuick();
     } catch (reason) { error.value = toUserMessage(reason); }
   };
-  const dropFavorite = async (id: number) => {
-    clear();
-    try { await backend.foodFavoriteDelete(id); await loadQuick(); } catch (reason) { error.value = toUserMessage(reason); }
+
+  /** 把一张图交给 AI；`barcode` 是要一起记住的条码。 */
+  const askAi = (file: File, barcode: string | null = null) => {
+    setTab('ai');
+    draft.value.picking = true;
+    handed.value = false;
+    wanted.value = barcode;
+    incoming.value = file;
   };
 
-  const lookup = (barcode: string) => attempt('lookup', async () => {
+  /** 先看自己记过没有，没记过才联网；网上也没有就回 `null`。 */
+  const lookup = (barcode: string) => attempt('lookup', async (): Promise<Dish | null> => {
+    const known = await backend.foodKnownBarcode(barcode);
+    if (known) return newDish('barcode', known);
+    try {
+      return await fromProduct(barcode);
+    } catch (reason) {
+      if ((reason as { code?: string })?.code !== 'err.food.product_missing') throw reason;
+      return null;
+    }
+  });
+  const fromProduct = async (barcode: string): Promise<Dish> => {
     const product = await backend.foodBarcodeLookup(barcode);
     const amount = product.servingAmount ?? product.packageAmount ?? 100;
-    addDish(newDish('barcode', {
+    const made = newDish('barcode', {
       name: product.name ?? '',
       spec: [product.brand, product.quantity].filter(Boolean).join(' · ') || null,
-      category: 'snack',
+      category: product.unit === 'ml' ? 'drink' : 'snack',
       portionAmount: amount,
       portionUnit: product.unit,
       nutrients: Object.fromEntries(Object.entries(product.per100).map(([key, value]) => [key, { value: Math.round(value * amount * 100) / 10_000, source: 'database' as const }])),
       barcode: product.barcode,
-    }));
-    packs.set(draft.value.dishes[draft.value.active]!.key, { serving: product.servingAmount, pack: product.packageAmount });
-    return true;
-  });
+    });
+    packs.set(made.key, { serving: product.servingAmount, pack: product.packageAmount });
+    return made;
+  };
+  /** 条码查到的放上来核对；空白的那张说一声为什么。 */
+  const placeLooked = (found: Dish) => { clear(); addDish(found); if (!found.profile.name) notice.value = 'fillOnce'; };
   /** 条码商品的一份 / 整包各是多少，换份量时给两个现成的。 */
   const packs = reactive(new Map<number, { serving: number | null; pack: number | null }>());
 
@@ -196,7 +221,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
     await putOnClipboard(prompt);
     asked = prompt;
     if (!editing.value) handed.value = true;
-    if (open) await backend.openExternalUrl(assistant.url);
+    if (open) await backend.openExternalUrl(assistant.value.url);
   });
   const putOnClipboard = async (prompt: string) => {
     const image = editing.value
@@ -223,7 +248,10 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
       editing.value.dish = mergeReview(editing.value.dish, found[0]!);
       notice.value = 'reviewed';
     } else {
-      drafts.ai = { dishes: found, active: 0, picking: false };
+      if (wanted.value) { found[0]!.profile.barcode = wanted.value; wanted.value = null; }
+      // 已经核对过几道、又交了一张：接在后面，不冲掉。
+      const kept = drafts.ai.dishes;
+      drafts.ai = { dishes: [...kept, ...found], active: kept.length, picking: false };
       handed.value = false;
       tab.value = 'ai';
       notice.value = 'checkResult';
@@ -260,12 +288,18 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
     editing.value = null;
   };
   const save = () => {
-    if (onWheel.value) {
+    if (onPlate.value) {
       if (!offered.value) return undefined;
       // 已经有几道了：先放进去一起核对，不各存各的。
       if (adding.value) { addDish(offered.value); return undefined; }
     }
-    return store(onWheel.value ? [offered.value!] : filled.value);
+    return store(onPlate.value ? [offered.value!] : filled.value);
+  };
+  /** 吃惯的那几样：点一下就记好。这一餐已经放了几道时，放进去一起存。 */
+  const logUsual = (profile: FoodProfile | FoodFavorite) => {
+    if (adding.value) { pickProfile(profile); return undefined; }
+    const { id: _id, ...rest } = profile as FoodFavorite;
+    return store([newDish('favorite', rest)]);
   };
   const store = (list: readonly Dish[]) => attempt('save', async () => {
     const at = eatenAt(date.value, time.value);
@@ -277,7 +311,7 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
       const saved = await backend.foodSave(list.map((item) => toEntry(item, meal.value, at)), tab.value === 'ai' ? photo.value?.input ?? null : null);
       lastBatch.value = saved.batchId;
       reset(tab.value);
-      Object.assign(wheel, { key: '', plate: [], dish: null });
+      if (list.some((item) => item.key === plate.key)) clearPlate();
     }
     notice.value = 'saved';
     view.value = 'day';
@@ -321,9 +355,9 @@ const createMeal = (date: Ref<string>, onSaved: () => void) => {
   onBeforeUnmount(() => { alive = false; dropPhoto(); stopEditing(); });
 
   return reactive({
-    date, isToday, tab, view, time, meal, draft, dishes, dish, picking, photo, handed, assistant, editing, day, quick, packs, intake, busy, notice, error, lastBatch, canSave, onWheel, adding, offer, wheel, backToWheel,
+    date, isToday, tab, view, time, meal, draft, dishes, dish, picking, photo, handed, incoming, wanted, assistant, pickAssistant, editing, day, quick, packs, intake, busy, notice, error, lastBatch, canSave, onPlate, adding, offer, plate, backToPlate,
     setTab, setMeal, setTime, pickProfile, addAnother, addDish, removeDish, reset, clear,
-    isFavorite, toggleFavorite, dropFavorite, lookup, readImage, setPhoto, dropPhoto, copyForAi, pasteFromAi, peekReply, receive,
+    isFavorite, toggleFavorite, lookup, askAi, placeLooked, logUsual, readImage, setPhoto, dropPhoto, copyForAi, pasteFromAi, peekReply, receive,
     save, undo, edit, remove, setHidden, showDay, showEntry, stopEditing,
   });
 };

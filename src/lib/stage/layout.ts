@@ -6,8 +6,8 @@
  * w / h 是排版尺寸（内容按它折行），画出来的大小是 w·scale × h·scale。
  * 侧栏里的缩略卡就是真卡本身缩小——不拷贝，所以不会重放动画、图表也不重画。
  *
- * 两种排法（prefs.ts 的 StageView）：'stage' 台前调度；'classic' 老版两栏（概要、洞察通栏，下面主栏 + 侧栏），
- * 给不喜欢新版的人退回去用（2026-11-13 用户：这是实验性版本，必须允许回退）。
+ * 页面停在最顶上时，舞台外的卡在左侧栏里；往下滚，它们铺到舞台下面排成两栏（flowLayout）。侧栏里的卡从一开始就按
+ * 两栏里的宽和高排好，只是缩小、斜着、裁掉下半截：铺下去、收回来只改 transform 和裁切，内容不重排。
  */
 import { COLUMN_SNAP, FULL_SNAP, GRID_SNAP, ROW_SNAP, TOP_SNAP, type StageGroup, type StageState } from './state';
 
@@ -30,8 +30,8 @@ const PIP_LAYOUT_W = 300;
 /** 画中画离前卡边缘的距离。 */
 const PIP_INSET = 10;
 export const TAB_H = 44;
-/** 老版两栏：画布宽于这个才分两栏（老版是视口 1180，这里量的是画布本身）。 */
-export const CLASSIC_TWO_COL = 900;
+/** 舞台下面那片：画布宽于这个才分两栏。 */
+export const FLOW_TWO_COL = 900;
 /** 缩略卡最多露多高（宽的几成），再长的卡只露上半截、底下淡出。 */
 const THUMB_CROP = 1.1;
 /** 拖下边能拉到的最矮（排版像素）。最高是舞台高。 */
@@ -46,14 +46,14 @@ export const SINGLE = [0.66, 0.84, 1] as const;
 /** 两张：左右的比例。 */
 export const PAIR = [[1, 1], [2, 1], [1, 2]] as const;
 
-export type Mode = 'stage' | 'strip' | 'classic' | 'behind' | 'pip' | 'hidden';
+export type Mode = 'stage' | 'strip' | 'flow' | 'behind' | 'pip' | 'hidden';
 /**
  * 舞台上一张卡左 / 右边拖起来管什么（2026-11-13 用户：左右下三边都能拖，顶边挂在舞台顶线上）：
  * sym = 单张居中，两边一起长；seam = 和邻居共用的那条缝，拖比例；outer = 整组最外侧，拖整组宽（整组居中）。
  */
 export type SideRole = 'sym' | 'seam' | 'outer';
 export interface Sides { left: SideRole; right: SideRole }
-/** 老版两栏里卡排在哪：通栏 / 主栏 / 侧栏 / 哪栏矮放哪栏。 */
+/** 舞台下面那片里卡排在哪：通栏 / 主栏 / 侧栏 / 哪栏矮放哪栏。 */
 export type Column = 'full' | 'main' | 'side' | 'float';
 
 export interface Placement {
@@ -64,8 +64,8 @@ export interface Placement {
   pad?: number;
   /** 能拖边调大小时，左右两边各管什么（没有 = 不能调）。 */
   sides?: Sides;
-  /** 缩略卡只露了上半截：底部淡出，别像被一刀切掉。 */
-  crop?: boolean;
+  /** 缩略卡只露上半截：下面裁掉多少（排版像素，h 是露出来的高，窗口自己是 h + cut）。底部淡出，别像被一刀切掉。 */
+  cut?: number;
   /** 用户拉过下边：窗口高是拉的，内容按列排、能伸的（图表）吃掉多出来的高。 */
   fill?: boolean;
   /**
@@ -86,11 +86,8 @@ export interface LayoutInput {
   cards: readonly string[];
   /** 量到的内容高（按卡此刻的排版宽）。 */
   contentH: Readonly<Record<string, number>>;
-  /** 卡上一次在舞台上的排版宽（侧栏沿用它，回舞台时少一次重排）。 */
-  lastW: Readonly<Record<string, number>>;
   pip: ReadonlySet<string>;
-  view?: 'stage' | 'classic';
-  /** 老版两栏里每张卡的栏位（没写的进主栏）。 */
+  /** 舞台下面那片里每张卡的栏位（没写的进主栏）。 */
   columns?: Readonly<Record<string, Column>>;
   /** 舞台下面那片铺开了（页面往下滚了）：侧栏的卡飞下去铺成两栏；没铺开时地方照样留着，页面随时能往下滚。 */
   unfolded?: boolean;
@@ -104,7 +101,6 @@ export interface LayoutInput {
 export interface Layout {
   placements: Map<string, Placement>;
   narrow: boolean;
-  classic: boolean;
   /** 侧栏在不在画面里（全屏 / 窄窗口时自动收起，叫出来才在）。 */
   stripShown: boolean;
   /** 侧栏平时就让开了（全屏 / 窄窗口）：左边缘该给一个能把它叫出来的把手。 */
@@ -335,25 +331,27 @@ export const stageRects = (input: LayoutInput, narrow: boolean): Map<string, Sta
 };
 
 const columnOf = (input: LayoutInput, id: string): Column => input.columns?.[id] ?? 'main';
-/** 两栏排法里各栏多宽（老版两栏和舞台下面那片共用）。 */
+/** 舞台下面那片里各栏多宽。 */
 const columnWidths = (W: number) => {
-  const two = W >= CLASSIC_TWO_COL;
+  const two = W >= FLOW_TWO_COL;
   const side = two ? Math.max(310, ((W - GAP) * 0.72) / 2.12) : W;
   return { two, side, main: two ? W - GAP - side : W };
 };
+/** 主栏没有卡（泳池、羽毛球这类只剩导出、感受、来源）：两栏等宽、哪栏矮放哪栏，左边不空一大片。 */
+const evenFlow = (input: LayoutInput) => !input.state.strip.some((group) => group.ids.some((id) => columnOf(input, id) === 'main'));
 const flowWidth = (input: LayoutInput, id: string): number => {
-  const { side, main } = columnWidths(input.width);
+  const { two, side, main } = columnWidths(input.width);
+  if (two && columnOf(input, id) !== 'full' && evenFlow(input)) return r1((input.width - GAP) / 2);
   const column = columnOf(input, id);
-  return Math.round(column === 'full' ? input.width : column === 'side' ? side : main);
+  return r1(column === 'full' ? input.width : column === 'side' ? side : main);
 };
 
-/** 缩略卡的排版尺寸：沿用上次在舞台上的宽，高最多到宽的 1.1（太长的卡只露上半截）。 */
-const thumbBox = (input: LayoutInput, id: string, visualCap = Infinity) => {
-  // 没上过舞台的卡按下面那片两栏里的宽排：往下滚时直接飞下去，途中不用重排。
-  const w = input.lastW[id] ?? flowWidth(input, id);
-  const content = input.contentH[id] ?? DEFAULT_H;
+/** 缩略卡的排版尺寸：和铺到下面时一样宽，高最多露到宽的 1.1（太长的卡只露上半截）。 */
+const thumbBox = (input: LayoutInput, id: string, flow: ReadonlyMap<string, Placement>, visualCap = Infinity) => {
+  const w = flow.get(id)?.w ?? flowWidth(input, id);
+  const content = flow.get(id)?.h ?? Math.max(60, input.contentH[id] ?? DEFAULT_H);
   const h = Math.min(content, w * THUMB_CROP, (visualCap * w) / THUMB_W);
-  return { w, h, crop: content > h + 1 };
+  return { w, h, cut: content > h + 1 ? r1(content - h) : 0 };
 };
 /** 侧栏缩略卡画出来最矮多高：组多了先把每张压到这么高，还放不下才让各组互相压一点。 */
 const THUMB_MIN_H = 56;
@@ -362,12 +360,12 @@ const THUMB_MIN_H = 56;
  * 层次：舞台 200（画中画 210、叠在后面的 150）；侧栏 100 起，越往下的组越靠前——放不下互相压的时候，
  * 下一组盖住上一组的下半截，每组的上半截（标题那一行）都露着。窄窗口的侧栏叫出来时压在舞台上面（300 起）。
  */
-const stripLayout = (input: LayoutInput, shown: boolean, zBase: number, placements: Map<string, Placement>) => {
+const stripLayout = (input: LayoutInput, shown: boolean, zBase: number, placements: Map<string, Placement>, flow: ReadonlyMap<string, Placement>) => {
   const groups = input.state.strip;
   if (!groups.length) return;
   const cap = Math.max(THUMB_MIN_H, (input.height - 8) / groups.length - STRIP_GAP);
   const slots = groups.map((g) => {
-    const box = thumbBox(input, g.ids[0], cap);
+    const box = thumbBox(input, g.ids[0], flow, cap);
     const scale = THUMB_W / box.w;
     return { box, scale, visual: box.h * scale + STRIP_GAP + (g.ids.length - 1) * 6 };
   });
@@ -381,12 +379,12 @@ const stripLayout = (input: LayoutInput, shown: boolean, zBase: number, placemen
     const slot = slots[index];
     const x = shown ? THUMB_X : -THUMB_W - 80;
     group.ids.forEach((id, depth) => {
-      const box = depth === 0 ? slot.box : thumbBox(input, id, cap);
+      const box = depth === 0 ? slot.box : thumbBox(input, id, flow, cap);
       const scale = THUMB_W / box.w;
       // 一组几张：后面的往右下错开一点、垫在下面，像一小叠牌。
       placements.set(id, {
         x: r1(x + depth * 7), y: r1(y + depth * 6), w: r1(box.w), h: r1(box.h), scale, tilt: TILT,
-        z: zBase + index * 4 - depth, opacity: shown ? (depth === 0 ? 1 : 0.92) : 0, mode: 'strip', crop: box.crop || undefined,
+        z: zBase + index * 4 - depth, opacity: shown ? (depth === 0 ? 1 : 0.92) : 0, mode: 'strip', cut: box.cut || undefined,
       });
     });
     y += slot.visual * squeeze;
@@ -394,16 +392,16 @@ const stripLayout = (input: LayoutInput, shown: boolean, zBase: number, placemen
 };
 
 /**
- * 老版两栏（「全部卡片」）：通栏的卡在上（概要、洞察），下面主栏 + 侧栏（侧栏 ≈ 老版 0.72fr : 1.4fr，最窄 310），
+ * 舞台下面那片：通栏的卡在上（概要、洞察），下面主栏 + 侧栏（0.72fr : 1.4fr，最窄 310），
  * 「哪栏矮放哪栏」的卡最后排进较矮的那栏；画布窄就单栏。每张卡按内容全高，不截断，页面自己滚。
  */
-const classicLayout = (input: LayoutInput, placements: Map<string, Placement>, cards = input.cards, y0 = 0): number => {
+const flowLayout = (input: LayoutInput, placements: Map<string, Placement>, cards: readonly string[], y0: number): number => {
   const W = input.width;
   const column = (id: string) => columnOf(input, id);
   const { two, side: sideW, main: mainW } = columnWidths(W);
   const put = (id: string, x: number, y: number, w: number) => {
     const h = Math.max(60, input.contentH[id] ?? DEFAULT_H);
-    placements.set(id, { ...at(x, y, w, h, 'classic', 100) });
+    placements.set(id, { ...at(x, y, w, h, 'flow', 100) });
     return h + GAP;
   };
   let y = y0;
@@ -412,6 +410,15 @@ const classicLayout = (input: LayoutInput, placements: Map<string, Placement>, c
   if (!two) {
     for (const id of [...order('main'), ...order('side'), ...order('float')]) y += put(id, 0, y, W);
     return Math.max(0, y - GAP);
+  }
+  if (evenFlow(input)) {
+    const w = (W - GAP) / 2;
+    const ends = [y, y];
+    for (const id of [...order('side'), ...order('float')]) {
+      const c = ends[1]! < ends[0]! ? 1 : 0;
+      ends[c]! += put(id, c * (w + GAP), ends[c]!, w);
+    }
+    return Math.max(0, Math.max(...ends) - GAP);
   }
   let mainY = y;
   let sideY = y;
@@ -426,10 +433,6 @@ const classicLayout = (input: LayoutInput, placements: Map<string, Placement>, c
 
 export const solve = (input: LayoutInput): Layout => {
   const placements = new Map<string, Placement>();
-  if (input.view === 'classic') {
-    const canvasH = classicLayout(input, placements);
-    return { placements, narrow: input.width < NARROW_W, classic: true, stripShown: false, stripAuto: false, stageX: 0, canvasH, tabs: [] };
-  }
   const narrow = input.width < NARROW_W;
   const stage = stageRects(input, narrow);
   const full = input.state.stage.ids.length === 1 && input.state.stage.snap === FULL_SNAP;
@@ -458,15 +461,15 @@ export const solve = (input: LayoutInput): Layout => {
   // 窄窗口平时没有侧栏：一直铺着，叫出侧栏时才收过去。
   const unfolded = (narrow ? !input.stripOpen : !!input.unfolded) && rest.size > 0;
   const flow = new Map<string, Placement>();
-  if (rest.size) canvasH = Math.max(canvasH, classicLayout(input, flow, input.cards.filter((id) => rest.has(id)), stageBottom + GAP));
+  if (rest.size) canvasH = Math.max(canvasH, flowLayout(input, flow, input.cards.filter((id) => rest.has(id)), stageBottom + GAP));
   if (unfolded) for (const [id, p] of flow) placements.set(id, p);
-  else stripLayout(input, stripShown, narrow ? 300 : 100, placements);
+  else stripLayout(input, stripShown, narrow ? 300 : 100, placements, flow);
   for (const id of input.state.hidden) {
-    const box = thumbBox(input, id);
+    const box = thumbBox(input, id, flow);
     placements.set(id, { x: -THUMB_W - 80, y: 8, w: box.w, h: box.h, scale: THUMB_W / box.w, tilt: TILT, z: 0, opacity: 0, mode: 'hidden' });
   }
   const stageX = narrow || (full && !input.stripOpen) ? 0 : STRIP_W;
-  return { placements, narrow, classic: false, stripShown: stripShown && !unfolded, stripAuto: stripAuto && (narrow || !unfolded), stageX, canvasH: Math.ceil(canvasH), tabs: tabs.length > 1 ? tabs : [] };
+  return { placements, narrow, stripShown: stripShown && !unfolded, stripAuto: stripAuto && (narrow || !unfolded), stageX, canvasH: Math.ceil(canvasH), tabs: tabs.length > 1 ? tabs : [] };
 };
 
 /**

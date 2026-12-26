@@ -50,6 +50,7 @@
     "@tauri-apps/plugin-updater": "^2.10.1",
     "echarts": "^6.1.0",
     "leaflet": "^1.9.4",
+    "libheif-js": "^1.23.7",
     "postprocessing": "6.38.2",
     "vue": "^3.5.13",
     "vue-echarts": "^8.3.1",

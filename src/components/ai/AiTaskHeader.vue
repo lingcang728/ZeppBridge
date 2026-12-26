@@ -112,12 +112,14 @@ const cancelRename = () => { void morph(() => { editing.value = false; }); };
 <style scoped>
 /* 列宽封顶在头部自己的宽度：否则网格按任务名的完整长度撑开，窄窗口里右边的天数胶囊被挤出画面。
    放不下时任务名先省略。 */
-.head { display: grid; grid-template-columns: minmax(0, 100%); justify-items: start; gap: 6px; }
+.head { position: relative; display: grid; grid-template-columns: minmax(0, 100%); justify-items: start; gap: 6px; }
 .head-task { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; }
 .title-button { display: inline-flex; min-width: 104px; max-width: 300px; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; border: 0; border-radius: 999px;
   background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-md); font-weight: 650; cursor: text; }
 .title-button:hover { background: var(--glass-press); }
 .title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 「已保存」只出现一会儿：浮在标题下面，不占位置，下面的卡不跟着上下挪。 */
+.head > .status.ok { position: absolute; top: 100%; left: 0; margin: 6px 0 0; white-space: nowrap; pointer-events: none; }
 /* 任务名胶囊和「已保存 N 个」各是一块玻璃，并排；放不下时「已保存」换到下一行。 */
 .head-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
 .saved-link { display: inline-flex; height: 36px; align-items: center; gap: 4px; padding: 0 10px 0 14px; border-radius: 999px; color: var(--muted);

@@ -228,7 +228,7 @@ onBeforeUnmount(() => { round += 1; watcher?.disconnect(); watcher = null; });
 
 <template>
   <div ref="panel" class="letter-box-panel">
-    <PageHeader :title-id="titleId" :title="t.boxTitle" :intro="t.boxSub">
+    <PageHeader :title-id="titleId" :title="t.boxTitle">
       <SegmentTrack v-model="tab" :items="tabs" :aria-label="t.boxTitle" data-tour="letter-tabs">
         <template #default="{ item }">
           <span class="seg-label" :data-label="item.label">{{ item.label }}</span>

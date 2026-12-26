@@ -1,5 +1,6 @@
-/** 从别处导入的运动（GPX / FIT / Strava 整包 / Apple 健康 / unstrap 备份 / 训记）。和后端 core::storage::imports 同形。 */
+/** 从别处导入的运动（GPX / FIT / Strava 整包 / Apple 健康 / 训记）。和后端 core::storage::imports 同形。 */
 
+/** `unstrap` 是旧版本留下的来源：不再能导入，旧批次还要认得出、撤得掉。 */
 export type ImportSourceKey = 'gpx' | 'fit' | 'strava' | 'apple_health' | 'unstrap' | 'xunji' | 'manual';
 
 /** 训记（力量训练 App）的 Key 存没存（后端 commands/imports.rs 的 XunjiState）。 */
@@ -8,35 +9,12 @@ export interface XunjiState {
   credential_store_ok: boolean;
 }
 
-/** Beta 实验室：给 unstrap 的导出包（后端 commands/imports.rs 的 UnstrapExportResult）。 */
-export interface UnstrapExportResult {
-  path: string;
-  workouts: number;
-  heart_rate_points: number;
-}
-
-/** 关联的 unstrap 备份文件夹（后端 core::storage::unstrap_folder）。 */
-export interface UnstrapFolder {
-  path: string | null;
-  /** 撤销过它导入的某一批之后停下，等用户点「继续」。 */
-  paused: boolean;
-  last: {
-    stamp: { file: string; size: number; modified: number };
-    at: string;
-    added: number;
-    health_added: number;
-    failed: boolean;
-  } | null;
-}
-
 export interface ImportReport {
   /** 一条都没加进来时没有批次。 */
   batch_id: number | null;
   added: number;
   duplicates: number;
   unreadable: number;
-  /** 补进来的健康数据条数（只有 unstrap 备份有；本机已有的不算）。 */
-  health_added: number;
   /** 换掉了几条上一批导入的同一次运动（训记重导；算在 added 里）。 */
   refreshed?: number;
   /** 把组补进了几条手表运动（训记；算在 added 里）。 */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 defineOptions({ name: 'Overview' });
-import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { RouterLink } from 'vue-router';
 import CoverageNotice from '../components/CoverageNotice.vue';
@@ -20,14 +20,13 @@ import StepsCard from '../components/overview/StepsCard.vue';
 import StatusEntryCard, { type EntryFact } from '../components/overview/StatusEntryCard.vue';
 import SegmentTrack from '../components/SegmentTrack.vue';
 import AskStack from '../components/overview/AskStack.vue';
+import AskUndo from '../components/overview/AskUndo.vue';
 import CardStack from '../components/overview/CardStack.vue';
 import SourcesStrip from '../components/overview/SourcesStrip.vue';
 import WeeklyReportCard from '../components/WeeklyReportCard.vue';
 import PinnedMetrics from '../components/overview/PinnedMetrics.vue';
-import SuggestCards from '../components/overview/SuggestCards.vue';
 import SuggestChip from '../components/overview/SuggestChip.vue';
 import TodayJournalCard from '../components/overview/TodayJournalCard.vue';
-import BodyWeekCard from '../components/overview/BodyWeekCard.vue';
 import BodyAgeCard from '../components/overview/BodyAgeCard.vue';
 import RecapInvite from '../components/recap/RecapInvite.vue';
 import RecapChip from '../components/recap/RecapChip.vue';
@@ -35,9 +34,7 @@ import '../components/overview/panels.css';
 import { useDevices } from '../composables/useDevices';
 import { useSyncController } from '../composables/useSyncController';
 import { useRevisionReload } from '../composables/useRevisionReload';
-import { useDayJournal } from '../composables/useDayJournal';
 import { useBoardBalance } from '../composables/useBoardBalance';
-import { useFocusAreas, focusChoiceItems } from '../composables/useFocusAreas';
 import { today as currentToday } from '../lib/currentDay';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
 import { createLoadSeq } from '../lib/loadSeq';
@@ -50,10 +47,9 @@ import { vTilt } from '../lib/tilt';
 import { formatMetric, isFiniteNumber } from '../lib/format';
 import { displayDateTimeFormatter } from '../lib/dateTime';
 import { boardSide } from '../lib/boardSide';
-import type { FocusChoice } from '../lib/focusAreas';
 import { trainingLoadTierText } from '../lib/trainingLoadTier';
 import { pickLatestMainSleep } from '../lib/sleepMain';
-import type { HealthOverview, HeartRatePoint, MetricSeries, SleepSession, Workout } from '../types';
+import type { HealthOverview, HeartRatePoint, MetricSeries, MetricSeriesPoint, SleepSession, Workout } from '../types';
 import { defineMessages, useMessages } from '../i18n';
 
 const messages = defineMessages(
@@ -66,7 +62,6 @@ const messages = defineMessages(
     dataSleep: '睡眠',
     dataHeart: '心率',
     dataSteps: '步数',
-    record: '记录',
     unrecognizedSuffix: ' 还没有识别出型号',
     unrecognizedCta: '点这里指认',
     unrecognizedDismiss: '不再提示这台设备',
@@ -86,14 +81,9 @@ const messages = defineMessages(
     trainingPanelAria: '打开训练状态',
     trainingTitle: '训练状态',
     factLoad: '负荷',
-    entryWeek: '近 7 天',
     entrySparse: '近 90 天',
-    focusLabel: '我关注',
     trainingThin: '近 7 天记录不足以画出趋势',
     trainingEmpty: '同步后展示 VO₂max 与训练负荷',
-    focusQuestion: '你最关注什么？',
-    focusDone: '好了',
-    focusSkip: '跳过',
   },
   {
     overviewTitle: 'Overview',
@@ -104,7 +94,6 @@ const messages = defineMessages(
     dataSleep: 'Sleep',
     dataHeart: 'Heart rate',
     dataSteps: 'Steps',
-    record: 'Log',
     unrecognizedSuffix: ' has no model identified yet',
     unrecognizedCta: 'Pick it by hand',
     unrecognizedDismiss: "Don't remind me about this device",
@@ -124,14 +113,9 @@ const messages = defineMessages(
     trainingPanelAria: 'Open training status',
     trainingTitle: 'Training status',
     factLoad: 'Load',
-    entryWeek: 'Last 7 days',
     entrySparse: 'Last 90 days',
-    focusLabel: 'I care about',
     trainingThin: 'Too few records in the last 7 days for a trend',
     trainingEmpty: 'VO₂max and training load appear after a sync',
-    focusQuestion: 'What do you care about most?',
-    focusDone: 'Done',
-    focusSkip: 'Skip',
   },
   {
     overviewTitle: 'Resumen',
@@ -142,7 +126,6 @@ const messages = defineMessages(
     dataSleep: 'Sueño',
     dataHeart: 'Frecuencia',
     dataSteps: 'Pasos',
-    record: 'Anotar',
     unrecognizedSuffix: ' aún no tiene un modelo identificado',
     unrecognizedCta: 'Toca aquí para indicarlo',
     unrecognizedDismiss: 'No volver a avisar de este dispositivo',
@@ -162,14 +145,9 @@ const messages = defineMessages(
     trainingPanelAria: 'Abrir el estado de entrenamiento',
     trainingTitle: 'Estado de entrenamiento',
     factLoad: 'Carga',
-    entryWeek: 'Últimos 7 días',
     entrySparse: 'Últimos 90 días',
-    focusLabel: 'Me interesa',
     trainingThin: 'No hay suficientes registros en los últimos 7 días para trazar una tendencia',
     trainingEmpty: 'El VO₂máx y la carga de entrenamiento aparecen aquí después de sincronizar',
-    focusQuestion: '¿Qué es lo que más te interesa?',
-    focusDone: 'Listo',
-    focusSkip: 'Omitir',
   },
   'views/Overview',
 );
@@ -177,6 +155,8 @@ const t = useMessages(messages);
 const lock = useMessages(advancedLockMessages);
 
 const { streamUpdate, appStatus } = useSyncController();
+/** 库里一天数据都没有时，不请人去看年度回顾：点进去只有「没有数据」。 */
+const hasRecords = computed(() => appStatus.value?.coverage?.covered_days !== 0);
 /** 页头标题下面一行今天的日期（按界面语言），标题不再孤零零地占一整行。 */
 const todayLabel = computed(() => displayDateTimeFormatter({ month: 'long', day: 'numeric', weekday: 'long' }).format(currentToday()));
 const { models: deviceModels, error: deviceError, load: loadDevices, reloadAfterDataChange } = useDevices();
@@ -191,6 +171,8 @@ const heartRateSeries = ref<HeartRatePoint[]>([]);
 const recentSleep = ref<SleepSession[]>([]);
 const recentWorkouts = ref<Workout[]>([]);
 const statusSeries = ref<Record<string, MetricSeries>>({});
+/** 第一遍都读完了（读到或读不到）：在那之前不说「同步后展示」这种话。 */
+const allRead = ref(false);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const partialWarning = ref<string | null>(null);
@@ -291,31 +273,18 @@ const bodyEntry = computed(() => {
     facts,
     to: locked ? CONNECT_ROUTE : '/body',
     aria: locked ? lock.value.aria(t.value.bodyTitle) : t.value.bodyPanelAria,
-    caption: locked ? lock.value.lock : hasDays('readiness', 'stress', 'spo2') ? t.value.entryWeek : t.value.bodyEmpty,
+    caption: locked ? lock.value.lock : !allRead.value || hasDays('readiness', 'stress', 'spo2') ? null : t.value.bodyEmpty,
   };
 });
-
-/* 「长期」栏的身体状态：近 7 天有记录的那几天取平均（不放宽到 90 天，卡上写的就是 7 天）。 */
-const bodyWeek = computed(() => ({
-  figures: [
-    { key: 'readiness', label: t.value.factReadiness },
-    { key: 'stress', label: t.value.factStress },
-    { key: 'spo2', label: t.value.factSpo2, unit: '%' },
-  ].map((figure) => ({ ...figure, color: metricColor(figure.key), values: pointsOf(figure.key).map((point) => point.value) })),
-  caption: hasDays('readiness', 'stress', 'spo2') ? null : bodyEntry.value.caption,
-}));
 
 const board = ref<HTMLElement | null>(null);
 const todayColumn = ref<HTMLElement | null>(null);
 const longColumn = ref<HTMLElement | null>(null);
-const { rebalance } = useBoardBalance(board, [todayColumn, longColumn]);
+const { settled } = useBoardBalance(board, [todayColumn, longColumn], allRead);
 const sideItems = computed(() => [{ value: 'today', label: t.value.todayTitle }, { value: 'long', label: t.value.longTitle }]);
 
 /* 睡眠、心率、步数叠在一起。 */
 const dataCards = computed(() => [{ key: 'sleep', label: t.value.dataSleep }, { key: 'heart', label: t.value.dataHeart }, { key: 'steps', label: t.value.dataSteps }]);
-
-const journal = useDayJournal();
-const openRecord = (event: MouseEvent) => journal.open('home', { origin: event.currentTarget as HTMLElement });
 
 const trainingEntry = computed(() => {
   const vo2 = entryFact('vo2max', 'VO₂max', '', 1);
@@ -336,29 +305,18 @@ const trainingEntry = computed(() => {
     facts,
     to: locked ? CONNECT_ROUTE : '/training',
     aria: locked ? lock.value.aria(t.value.trainingTitle) : t.value.trainingPanelAria,
-    caption: locked ? lock.value.lock : !hasDays('training_load', 'vo2max') ? t.value.trainingEmpty : thin ? t.value.trainingThin : null,
+    caption: locked ? lock.value.lock : !allRead.value ? null : !hasDays('training_load', 'vo2max') ? t.value.trainingEmpty : thin ? t.value.trainingThin : null,
   };
 });
-const stepsWeek = computed(() => statusSeries.value.steps?.points ?? []);
+/** 步数卡画两个七天：这一周在前，上一周在后。 */
+const stepsWeek = ref<MetricSeriesPoint[]>([]);
 const distanceToday = computed(() => {
   const latest = statusSeries.value.distance?.latest;
   if (!latest || latest.date !== dayKey(currentToday()) || !isFiniteNumber(latest.value)) return null;
   return latest.value;
 });
 
-/* 「我关注」只决定谁在最上面：今天那一叠先摆哪张，长期那一列哪张排第一。卡一张不少，也不另起一套布局。 */
-const { asked: focusAsked, choice: focusChoice, setChoice: setFocusChoice, skipPrompt: skipFocusPrompt } = useFocusAreas();
-const firstData = computed(() => (focusChoice.value === 'daily' ? 'heart' : 'sleep'));
-const firstLong = computed(() => ({ all: null, sleep: null, daily: 'body', training: 'training' })[focusChoice.value]);
-/* 长期那一列各张卡和左边第几行对齐：1 等你回应、2 我的指标、3 今天的数据、4 日记和今日一问。换了谁排第一，行也跟着换。 */
-const longRows = computed(() => ({ all: { age: 1, body: 2, training: 2 }, daily: { age: 2, body: 2, training: 2 }, training: { age: 2, body: 2, training: 1 } })[firstLong.value === 'body' ? 'daily' : firstLong.value === 'training' ? 'training' : 'all']);
-watch(longRows, () => { void nextTick(rebalance); });
-
-/* 首次提问：还没答过、又已经连上并读出概览时，页面顶上问一次「你最关注什么」。
-   回答过或跳过就再也不出现（记在 localStorage，和选择本身同一处）。 */
-const focusPromptOpen = computed(() => !focusAsked.value && overview.value !== null && !showLoadError.value);
-const draftChoice = ref<FocusChoice>('all');
-
+/* 左右各三排：今日一问和记录对身体年龄，我的指标对身体状态和训练状态，今天的数据对这一周。 */
 // Each query publishes as soon as it resolves. Stream updates never clear visible cards.
 const queryVersions = new Map<string, number>();
 let active = true;
@@ -378,7 +336,8 @@ const queries = () => ({
   heart: () => publish('heart', () => backend.getHeartRateSeries(6), value => { heartRateSeries.value = value; }),
   sleep: () => publish('sleep', () => backend.getRecentSleep(6), value => { recentSleep.value = value; }),
   workouts: () => publish('workouts', () => backend.getRecentWorkouts(5), value => { recentWorkouts.value = value; }),
-  status: () => publish('status', () => Promise.all([backend.getMetricSeries(ENTRY_METRICS, 7), backend.getMetricSeries(SPARSE_METRICS, SPARSE_DAYS)]), ([week, wide]) => {
+  status: () => publish('status', () => Promise.all([backend.getMetricSeries(ENTRY_METRICS, 7), backend.getMetricSeries(SPARSE_METRICS, SPARSE_DAYS), backend.getMetricSeries(['steps'], 14)]), ([week, wide, steps]) => {
+    stepsWeek.value = steps[0]?.points ?? [];
     statusSeries.value = indexSeries(week);
     sparseSeries.value = indexSeries(wide);
   }),
@@ -386,11 +345,12 @@ const queries = () => ({
 const loadOverview = async () => {
   if (!active) { refreshOnActivate = true; return; }
   const seq = loadSeq.next();
-  if (!isDesktop()) { loading.value = false; error.value = t.value.desktopOnly; return; }
+  if (!isDesktop()) { loading.value = false; allRead.value = true; error.value = t.value.desktopOnly; return; }
   partialWarning.value = null;
   const q = queries();
   const results = await Promise.allSettled([q.heart(), q.health(), q.sleep(), q.workouts(), q.status()]);
   if (!loadSeq.isCurrent(seq)) return;
+  allRead.value = true;
   const rejected = results.filter(result => result.status === 'rejected');
   if (rejected.length === results.length) error.value = toUserMessage(rejected[0].reason, t.value.healthUnavailable);
   else if (rejected.length) partialWarning.value = toUserMessage(rejected[0].reason, t.value.partialUnavailable);
@@ -447,11 +407,6 @@ useSectionTour('home');
         <h1 id="overview-title">{{ t.overviewTitle }}</h1>
         <p class="overview-date">{{ todayLabel }}</p>
       </div>
-      <!-- 「我关注」随时在这里改：以前只在首次提问里问一次，答过以后只能去设置里找。 -->
-      <div v-if="!focusPromptOpen" class="overview-focus">
-        <span class="overview-focus-label">{{ t.focusLabel }}</span>
-        <SegmentTrack :model-value="focusChoice" :items="focusChoiceItems" :aria-label="t.focusLabel" compact @update:model-value="setFocusChoice" />
-      </div>
     </header>
 
     <!-- 认不出型号不是「坏了」，是可以自己指认的。不说这一句，用户只会以为
@@ -467,16 +422,6 @@ useSectionTour('home');
       </button>
     </div>
 
-    <!-- 首次提问：只有第一次连上并读出数据后问一遍，答过或跳过就再也不出现。 -->
-    <div v-if="focusPromptOpen" class="focus-prompt" role="note">
-      <span class="focus-ask">{{ t.focusQuestion }}</span>
-      <SegmentTrack v-model="draftChoice" :items="focusChoiceItems" :aria-label="t.focusQuestion" compact />
-      <span class="focus-actions">
-        <button type="button" class="pill-button" @click="setFocusChoice(draftChoice)">{{ t.focusDone }}</button>
-        <button type="button" class="pill-button quiet" @click="skipFocusPrompt">{{ t.focusSkip }}</button>
-      </span>
-    </div>
-
     <!--
       同步跑通却一条记录都没有，最先看到的是这一页。上面每个面板各自说一句
       「暂无数据」，谁也不解释为什么——而原因往往是登录时没确认对区域。
@@ -489,43 +434,45 @@ useSectionTour('home');
     <div v-if="deviceError" class="inline-alert warning" role="status"><Icon name="info" :size="15" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div>
 
     <!-- 年度回顾只在年底年初出现，横在两列上面：放进哪一列都会把那一列整体顶歪。 -->
-    <RecapInvite />
-    <!-- 整页就是两列：左边「今天」，右边「长期」，中间一条分割线，每一列都按一块手机屏来排，同一行的卡下沿对齐。
+    <RecapInvite v-if="hasRecords" />
+    <!-- 中间是两列三排：左边「今天」，右边「长期」，中间一条分割线，同一排左右一样高。两列下面是占一整行的最近记录。
          窄窗口放不下两列，换成一次看一列，用上面这条滑块切换。 -->
     <SegmentTrack v-model="boardSide" class="board-switch" :items="sideItems" :aria-label="t.sideAria" fill />
-    <div ref="board" class="board" :data-side="boardSide">
+    <div ref="board" :class="['board', { settling: !settled }]" :data-side="boardSide">
       <section ref="todayColumn" class="board-column is-today" aria-labelledby="today-title">
         <header class="board-head">
           <h2 id="today-title">{{ t.todayTitle }}</h2>
-          <span class="board-chips"><SuggestChip /></span>
-          <button type="button" class="pill-button board-record" data-record-button @click="openRecord"><Icon name="plus" :size="14" /><span>{{ t.record }}</span></button>
+          <AskUndo />
         </header>
-        <AskStack data-row="1" />
-        <PinnedMetrics data-row="2" />
+        <!-- 今日一问，有提醒时提醒叠在它上面；收起来就剩一条，还在原处。 -->
+        <SuggestChip />
+        <AskStack data-row="1" data-elastic />
+        <TodayJournalCard data-row="1" data-elastic />
+        <PinnedMetrics data-row="2" data-elastic />
         <Transition name="skeleton-out" @before-leave="holdInPlace">
           <div v-if="showSkeleton" class="overview-skeleton" aria-live="polite" :aria-label="t.loadingAria"><SkeletonBlock height="360px" /></div>
         </Transition>
         <div v-if="showLoadError" class="empty-wrap">
           <div class="empty-state" role="alert"><ObjectArt name="state-unplugged" :size="112" /><strong>{{ t.loadFailedTitle }}</strong><span>{{ error }}</span><button class="button button-secondary" type="button" @click="loadOverview">{{ t.retry }}</button></div>
         </div>
-        <CardStack v-if="!showSkeleton && !showLoadError" class="data-stack" data-row="3" data-elastic :items="dataCards" :first="firstData" :label="t.dataAria">
+        <CardStack v-if="!showSkeleton && !showLoadError" class="data-stack" data-row="3" data-elastic :items="dataCards" first="sleep" :label="t.dataAria" even>
           <template #sleep><SleepCard v-tilt :sleep="lastSleep" /></template>
           <template #heart><HeartRateCard v-tilt :points="heartRateSeries" :current-hr="overview?.current_hr ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" /></template>
           <template #steps><StepsCard v-tilt :steps="stepsToday" :distance-meters="distanceToday" :goal="overview?.steps_goal ?? null" :latest-at="overview?.latest_heart_rate_at ?? null" :week="stepsWeek" /></template>
         </CardStack>
-        <TodayJournalCard data-row="4" data-elastic />
-        <SuggestCards data-row="4" data-elastic />
       </section>
       <i class="board-rule" aria-hidden="true" />
       <section ref="longColumn" class="board-column is-long" aria-labelledby="long-title">
-        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip /></span></header>
-        <BodyAgeCard :data-row="longRows.age" data-elastic />
-        <BodyWeekCard :data-row="longRows.body" data-elastic :class="{ 'is-first': firstLong === 'body' }" :to="bodyEntry.to" :aria-label="bodyEntry.aria" :title="t.bodyTitle" :figures="bodyWeek.figures" :caption="bodyWeek.caption" />
-        <StatusEntryCard :class="['long-training', { 'is-first': firstLong === 'training' }]" :data-row="longRows.training" data-elastic stretch :to="trainingEntry.to" tone="training" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
+        <header class="board-head"><h2 id="long-title">{{ t.longTitle }}</h2><span class="board-chips"><RecapChip v-if="hasRecords" /></span></header>
+        <BodyAgeCard data-row="1" data-elastic />
+        <StatusEntryCard data-row="2" data-elastic stretch :to="bodyEntry.to" tone="body" :aria-label="bodyEntry.aria" :title="t.bodyTitle"
+          :facts="bodyEntry.facts" :caption="bodyEntry.caption" />
+        <StatusEntryCard data-row="2" data-elastic stretch :to="trainingEntry.to" tone="training" :aria-label="trainingEntry.aria" :title="t.trainingTitle"
           :facts="trainingEntry.facts" :caption="trainingEntry.caption" />
         <WeeklyReportCard data-row="3" data-elastic />
-        <RecentCard v-if="!showSkeleton && !showLoadError" v-tilt data-row="4" data-elastic :sleep="recentSleep" :workouts="recentWorkouts" />
       </section>
+      <!-- 时间线横着走，放在两列下面占满一行：左边要回应的卡都答完了，两列也不会一长一短。 -->
+      <RecentCard v-if="!showSkeleton && !showLoadError" v-tilt class="board-recent" :sleep="recentSleep" :workouts="recentWorkouts" />
     </div>
     <SourcesStrip />
   </section>
@@ -535,21 +482,24 @@ useSectionTour('home');
 .overview-backfill { margin: 0; }
 /* 两列一样宽，中间一条从头到尾的分割线。逐行的高低由 useBoardBalance 对齐：差额摊给标了 data-elastic 的几张（--grow）。 */
 .board { display: grid; grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr); column-gap: 30px; margin-top: 6px; }
+/* 刚打开时先不亮：几张卡的数据陆续到，排好了再一起淡进来。 */
+.board { transition: opacity 260ms ease; }
+.board.settling { opacity: 0; }
+.board-recent { grid-column: 1 / -1; margin-top: 16px; }
 .board-rule { border-radius: 2px; background: var(--mat-line-hover); }
 .board-column { position: relative; display: flex; flex-direction: column; align-self: start; gap: 16px; min-width: 0; container-type: inline-size; }
 .board-column > * { flex: none; }
 .board-head { display: flex; align-items: center; gap: 8px 12px; min-height: 40px; order: -2; }
 .board-head h2 { margin: 0; color: var(--ink); font-size: 26px; font-weight: 700; line-height: 1.2; }
 .board-chips { display: inline-flex; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 8px; }
-/* 名字长的语言在手机上放不下：让中间的小胶囊缩短，「记录」不许被挤出屏幕。 */
-.board-record { flex: none; min-height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
-.board-column > .is-first { order: -1; }
-.board-column > .long-training { height: auto; min-height: calc(240px + var(--grow, 0px)); }
+/* 今日一问收成一条时，图标条往上长，正好补满它让出来的高度（整叠的高 − 那一条 46）：这一排还和右边一样高，下面几排不动。 */
+@media (min-width: 1021px) { .board-column > .ask-dock.is-docked ~ .today-journal { --fill: calc(var(--lead, 218px) - 46px); } }
+.board-column > .entry-panel { height: auto; min-height: calc(196px + var(--grow, 0px)); }
 .overview-page > .board-switch { display: none; }
 @media (max-width: 1020px) {
   .overview-page > .board-switch { display: flex; }
   .board { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
-  .board-rule, .board[data-side='today'] > .is-long, .board[data-side='long'] > .is-today { display: none; }
+  .board-rule, .board[data-side='today'] > :is(.is-long, .board-recent), .board[data-side='long'] > .is-today { display: none; }
 }
 .overview-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; max-width: 1540px; margin: 0 auto; }
 .overview-header { flex-wrap: wrap; min-height: 58px; align-items: center; margin-bottom: 0; }
@@ -562,13 +512,6 @@ useSectionTour('home');
 .inline-alert { display: flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid var(--mat-line); border-radius: 12px; color: var(--muted); font-size: var(--fs-sm); }
 .inline-alert.warning { color: var(--warning); }
 
-/* 首次提问「你最关注什么？」：页面级的一行，不是卡中卡——同样的细线描边、
-   无底无投影。选择用和设置里同一条玻璃滑块。 */
-.focus-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border: 1px solid var(--mat-line); border-radius: var(--radius-md); color: var(--muted); font-size: var(--fs-sm); }
-.focus-ask { color: var(--ink); font-weight: 600; }
-.overview-focus { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; }
-.overview-focus-label { color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
-.focus-actions { display: inline-flex; gap: 8px; margin-left: auto; }
 .empty-wrap { display: grid; min-height: 300px; place-items: center; }
 .empty-state { display: grid; max-width: 360px; justify-items: center; gap: 9px; padding: 32px; color: var(--muted); text-align: center; }
 .empty-state strong { color: var(--ink); font-size: var(--fs-2xl); }
@@ -606,7 +549,5 @@ useSectionTour('home');
 
 @media (max-width: 820px) {
   .overview-page { padding-inline: 16px; }
-  /* 手机宽度：四个选项在多数语言里和标签排不成一行，标签自己占一行，选项放不下就折行。 */
-  .overview-focus { flex: 1 1 100%; flex-wrap: wrap; gap: 6px 10px; margin-left: 0; }
 }
 </style>

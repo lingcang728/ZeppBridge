@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AgeFactor, AgeFactorReport, BodyAgeReport, LabValues } from '../../../types/bodyAge';
 import { buildDemoData } from '../../../demo/dataset';
 import { createDemoBodyAge } from '../../../demo/bodyAge';
-import { shownYears, signedYears, wholeAge } from '../ageNumbers';
+import { shownYears, plainYears, wholeAge } from '../ageNumbers';
 import { LAB_FIELDS, parseLab, shownLab, storedLab } from '../bloodUnits';
 import { FACTORS } from '../factors';
 import { ageDomain } from '../ageScale';
-import { reelDigits, reelPath } from '../reel';
+import { reelDigits, reelStart } from '../reel';
 
 const factor = (key: AgeFactor, years: number | null): AgeFactorReport => ({
   factor: key, status: years === null ? 'no_data' : 'counted', years, parts: [], daysUsed: 90, daysFull: 90, daysNeeded: 0, coverage: 1, lastDate: null, curve: [],
@@ -20,12 +20,9 @@ describe('age wheels', () => {
       expect(Number(digits.join(''))).toBe(age);
       for (const digit of digits) {
         for (const from of [null, 0, 7, 3.6, 23.6]) {
-          const { start, rows } = reelPath(from, digit);
-          expect(rows[0]).toBe(digit);
-          expect(start).toBeGreaterThanOrEqual(10);
-          expect(rows.length).toBeGreaterThan(start);
-          if (from === null) expect(rows[start]).toBeNull();
-          else expect((((digit + start - from) % 10) + 10.5) % 10).toBeCloseTo(0.5, 6);
+          const start = reelStart(from, digit);
+          expect(start - digit).toBeGreaterThanOrEqual(10);
+          expect((((start - (from ?? 0)) % 10) + 10.5) % 10).toBeCloseTo(0.5, 6);
         }
       }
     }
@@ -40,10 +37,10 @@ describe('years on the six factors', () => {
     expect([...shown.values()].reduce((sum, one) => sum + one, 0)).toBeCloseTo(-3.8, 6);
     for (const one of report.factors) if (one.years !== null) expect(Math.abs(shown.get(one.factor)! - one.years)).toBeLessThan(0.1);
   });
-  it('writes a real minus and no sign on zero', () => {
-    expect(signedYears(-1.2)).toMatch(/^−1[.,]2$/);
-    expect(signedYears(0.3)).toMatch(/^\+0[.,]3$/);
-    expect(signedYears(-0.04)).toMatch(/^0[.,]0$/);
+  it('writes years without a sign', () => {
+    expect(plainYears(-1.2)).toMatch(/^1[.,]2$/);
+    expect(plainYears(0.3)).toMatch(/^0[.,]3$/);
+    expect(plainYears(-0.04)).toMatch(/^0[.,]0$/);
     expect(wholeAge(35.9)).toBe(35);
   });
   it('keeps both ages and the whole range inside the scale', () => {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/* 点开的那一项（弹窗）：拖着看多一点、少一点会怎样（FactorTry），下面一句为什么、用了多久的数据；没有计入的说清楚还缺什么。 */
+/* 点开的那一项（弹窗）：拖着看多一点、少一点会怎样（FactorTry）；没有计入的说清楚还缺什么。 */
 import { computed } from 'vue';
 import type { AgeFactorReport, BodyAgeReport, BodyAgeSettings } from '../../types/bodyAge';
-import { formatDate, formatMetric, formatNumber } from '../../lib/format';
+import { formatDate } from '../../lib/format';
 import FactorTry from './FactorTry.vue';
 import ObjectArt from '../art/ObjectArt.vue';
 import ModalDialog from '../ModalDialog.vue';
@@ -21,7 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 const t = useBodyAgeText();
 
-const share = computed(() => formatNumber(props.one.coverage, { style: 'percent' }));
 const missing = computed(() => {
   const { one } = props;
   switch (one.status) {
@@ -32,16 +31,6 @@ const missing = computed(() => {
     default: return null;
   }
 });
-const sources = computed(() => {
-  const { one } = props;
-  if (one.status !== 'counted') return [];
-  if (one.factor === 'vo2max') {
-    return [one.lastDate && t.value.lastReading(formatDate(one.lastDate, 'auto')), one.coverage < 0.995 && t.value.aging(share.value)].filter(Boolean);
-  }
-  return [t.value.usedDays(one.daysUsed), one.coverage < 0.995 && t.value.partial(share.value)].filter(Boolean);
-});
-const regularity = computed(() => (props.one.factor === 'sleep' && props.report.sleepRegularity
-  ? t.value.regularity(formatMetric(props.report.sleepRegularity.sri)) : null));
 </script>
 
 <template>
@@ -51,27 +40,21 @@ const regularity = computed(() => (props.one.factor === 'sleep' && props.report.
       <dl v-if="missing ? one.status !== 'no_data' : one.parts.length > 1" class="readings">
         <div v-for="part in missing ? one.parts : one.parts.slice(1)" :key="part.part">
           <dt>{{ t.parts[part.part] }}</dt><dd><strong>{{ partValue(part.part, part.value) }}</strong></dd>
-          <dd v-if="part.typical !== null" class="peers">{{ t.peers }} {{ partValue(part.part, part.typical) }}</dd>
         </div>
       </dl>
       <p v-if="missing" class="lead">{{ missing }}</p>
-      <template v-else>
-        <FactorTry :report="one" :years="years" />
-        <p class="lead">{{ t.why[one.factor] }}</p>
-        <ul class="sources"><li v-for="line in sources" :key="String(line)">{{ line }}</li><li v-if="regularity">{{ regularity }}</li></ul>
-      </template>
+      <FactorTry v-else :report="one" :years="years" />
     </article>
   </ModalDialog>
 </template>
 
 <style scoped>
 .factor-detail { display: grid; gap: var(--space-4); color: var(--ink); }
-h2, p, dl, dd, ul { margin: 0; padding: 0; }
+h2, p, dl, dd { margin: 0; }
 h2 { display: flex; align-items: center; gap: 12px; font-size: var(--fs-xl); font-weight: 700; }
 .readings { display: flex; flex-wrap: wrap; gap: 14px 40px; }
-dt, .peers { color: var(--muted); font-size: var(--fs-xs); }
+dt { color: var(--muted); font-size: var(--fs-xs); }
 dd { font-variant-numeric: tabular-nums; }
 strong { font-family: var(--font-num); font-size: var(--fs-2xl); font-weight: 650; line-height: 1.35; }
 .lead { font-size: var(--fs-md); line-height: 1.55; text-wrap: pretty; }
-.sources { display: grid; gap: 3px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; list-style: none; }
 </style>

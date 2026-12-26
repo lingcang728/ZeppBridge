@@ -15,48 +15,44 @@
   font-size: var(--fs-sm);
 }
 .detail-loading { display: grid; gap: 16px; }
-/* 这一晚（最宽）| 睡前日志 | 今晚需睡：并排一行；窄了这一晚独占一行，另两张在下面并排。 */
+/* 这一晚（最宽）| 今晚需睡：并排一行；窄了各占一行。 */
 .hero-row { display: flex; flex-wrap: wrap; gap: 16px; min-width: 0; }
 .hero-side { flex: 1 1 290px; min-width: 0; }
 .sleep-hero {
   display: grid;
-  flex: 1.9 1 560px;
+  flex: 2.6 1 780px;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px 24px;
+  gap: 20px 36px;
   min-width: 0;
   padding: 18px 22px;
   border-radius: var(--radius-lg);
   background: var(--mat-card); box-shadow: var(--mat-rim), var(--mat-shadow);
 }
-.hero-score { display: grid; grid-row: 1 / span 2; justify-items: center; gap: 4px; }
-.hero-ring { width: 124px; height: 124px; }
-.hero-duration { align-self: end; min-width: 0; }
-.hero-facts { display: grid; grid-auto-flow: column; align-self: end; gap: 8px 22px; margin: 0; }
-.hero-facts div { display: grid; gap: 4px; }
+/* 时长 | 几点睡几点醒 + 睡前日志 | 评分：中间那块填满，不留一大片空。 */
+.hero-duration, .hero-score { min-width: 0; }
+.hero-night { justify-self: center; width: 100%; max-width: 560px; }
+.hero-score { display: flex; align-items: center; gap: 14px; }
+.score-copy { display: grid; gap: 4px; min-width: 0; }
+.hero-ring { width: 96px; height: 96px; }
+.hero-facts { display: grid; gap: 10px; margin: 4px 0 0; }
+.hero-facts div { display: grid; gap: 1px; }
 .hero-facts dt { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
 .hero-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--ink); font-size: var(--fs-lg, 1.15rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 .hero-delta { padding: 1px 8px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 650; }
 .hero-delta.good { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .hero-delta.bad { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
-/* 几点睡着 —— 几点醒：放在浅槽里，中间一道睡眠色的细线。 */
-.hero-span { display: flex; grid-column: 2 / -1; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-.hero-span span { display: inline-flex; flex: none; align-items: center; gap: 6px; }
-.hero-span b { font-weight: 700; }
-.hero-span :deep(svg) { color: var(--sleep); }
-.hero-span i { flex: 1; min-width: 20px; height: 3px; border-radius: 999px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--sleep) 70%, transparent), color-mix(in srgb, var(--sleep) 25%, transparent)); }
+.mark { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 999px; color: var(--sleep); background: var(--sleep-wash); }
 .kicker {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   color: var(--muted);
   font-size: var(--fs-sm);
 }
 .value {
-  margin: 2px 0 0;
+  margin: 10px 0 0;
   color: var(--ink);
   font-size: clamp(32px, 4vw, 42px);
   font-variant-numeric: tabular-nums;
@@ -70,7 +66,6 @@
   font-weight: 600;
 }
 .stage-card, .chart-card { margin: 0; padding: 16px 18px; background: var(--mat-card); border-radius: var(--radius-lg); box-shadow: var(--mat-rim), var(--mat-shadow); }
-.weekly-sleep-chart { width: 100%; height: 180px; }
 .stage-head {
   display: flex;
   align-items: baseline;
@@ -218,12 +213,11 @@
   font-size: var(--fs-md);
 }
 .note { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+@media (max-width: 1080px) {
+  .sleep-hero { grid-template-columns: minmax(0, 1fr) auto; flex-basis: 100%; }
+  .hero-night { grid-column: 1 / -1; order: 3; max-width: none; }
+}
 @media (max-width: 760px) {
-  .meta-grid { grid-template-columns: 1fr; }
-  .sleep-hero { grid-template-columns: auto minmax(0, 1fr); flex-basis: 100%; gap: 14px 18px; padding: 16px; }
-  .hero-score { grid-row: auto; }
-  .hero-ring { width: 92px; height: 92px; }
-  .hero-duration { align-self: center; }
-  .hero-facts, .hero-span { grid-column: 1 / -1; }
-  .hero-facts { justify-content: start; }
+  .sleep-hero, .meta-grid { grid-template-columns: 1fr; }
+  .hero-score { justify-content: flex-start; }
 }

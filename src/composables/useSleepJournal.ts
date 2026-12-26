@@ -16,17 +16,18 @@ const prompt = ref<SleepJournalPrompt | null>(null);
 /** 醒来那天 → 那一晚。只放读到过的日期。 */
 const entries = shallowRef(new Map<string, SleepJournalEntry>());
 const factors = ref<SleepFactors | null>(null);
-/** 每存一次加一：睡前因素据此重读。 */
-const saves = ref(0);
-/** 想改今天这条（今日一问上的「改」）：加一，首页打卡卡原路展开回来、进入编辑。 */
-const editRequests = ref(0);
 let promptSeq = 0;
 let factorsSeq = 0;
 const timers = new Map<string, number>();
+/** 刚改过、还没存完的那几晚，和每晚最后一次改动的次序：早些时候发出去的读取晚到，不能盖掉它们。 */
+const unsaved = new Set<string>();
+const touched = new Map<string, number>();
+let clock = 0;
 const SAVE_DELAY = 700;
 
 const put = (entry: SleepJournalEntry) => {
   entries.value.set(entry.date, entry);
+  touched.set(entry.date, ++clock);
   triggerRef(entries);
 };
 
@@ -48,9 +49,10 @@ export const useSleepJournal = () => {
 
   const loadRange = async (from: string, to: string) => {
     if (!isDesktop()) return;
+    const asked = clock;
     try {
       const list = await backend.sleepJournalList(from, to);
-      for (const entry of list) entries.value.set(entry.date, entry);
+      for (const entry of list) if (!unsaved.has(entry.date) && (touched.get(entry.date) ?? 0) <= asked) entries.value.set(entry.date, entry);
       triggerRef(entries);
     } catch {
       // 标记读不到就不画，不影响列表本身。
@@ -73,10 +75,16 @@ export const useSleepJournal = () => {
   const save = async (date: string, behaviors: Iterable<BedtimeCode>, mood: WakeMood | null) => {
     const pendingTimer = timers.get(date);
     if (pendingTimer) { window.clearTimeout(pendingTimer); timers.delete(date); }
-    const saved = await backend.sleepJournalSave({ date, behaviors: sortCodes(behaviors), mood });
-    put(saved);
-    saves.value += 1;
-    return saved;
+    unsaved.add(date);
+    try {
+      const saved = await backend.sleepJournalSave({ date, behaviors: sortCodes(behaviors), mood });
+      // 存的这一会儿又改了：界面上留着新的，等它自己存。
+      if (!timers.has(date)) put(saved);
+      if (factors.value) void loadFactors();
+      return saved;
+    } finally {
+      if (!timers.has(date)) unsaved.delete(date);
+    }
   };
 
   /** 先在界面上改好，过一会儿再存（连点只存最后一次）。 */
@@ -84,6 +92,7 @@ export const useSleepJournal = () => {
     const codes = sortCodes(behaviors);
     const previous = entries.value.get(date);
     put({ date, behaviors: codes, mood, source: 'local', updated_at: previous?.updated_at ?? '' });
+    unsaved.add(date);
     window.clearTimeout(timers.get(date));
     timers.set(date, window.setTimeout(() => {
       timers.delete(date);
@@ -100,8 +109,5 @@ export const useSleepJournal = () => {
   /** 这周别问（到下周一）。 */
   const snooze = () => leave('journal_snooze');
 
-  /** 请首页打卡卡展开回来改今天这条（它还挂着、今天的问还在时才有用）。 */
-  const requestEdit = () => { editRequests.value += 1; };
-
-  return { prompt, entries, factors, saves, editRequests, loadPrompt, loadRange, loadFactors, entry, save, saveSoon, dismiss, snooze, requestEdit };
+  return { prompt, entries, factors, loadPrompt, loadRange, loadFactors, entry, save, saveSoon, dismiss, snooze };
 };

@@ -14,7 +14,7 @@
 .health-note.ok { color: var(--accent); }
 
 .timing-grid, .fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.timing-grid > div { display: grid; gap: 2px; }
+.timing-grid > div { display: grid; gap: 2px; align-content: start; }
 .timing-label { color: var(--muted); font-size: var(--fs-xs); }
 .timing-grid strong { color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
 .timing-note { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }
@@ -46,7 +46,7 @@
 
 .stream-message { margin: 0; color: var(--danger); font-size: var(--fs-xs); line-height: 1.5; }
 .stream-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 0; }
-.stream-facts div { display: grid; gap: 1px; }
+.stream-facts div { display: grid; gap: 1px; align-content: start; }
 .stream-facts dt { color: var(--muted); font-size: var(--fs-xs); }
 .stream-facts dd { margin: 0; color: var(--ink); font-size: var(--fs-sm); }
 .coverage-note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
@@ -63,6 +63,7 @@
 
 .action-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .action-row:last-child { border-bottom: 0; }
+.action-row .action-result { grid-column: 1 / -1; margin: 0; }
 .action-row div { display: grid; gap: 2px; }
 .action-row strong { color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
 .action-row span { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }

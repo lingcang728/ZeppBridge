@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  byMonth, clockFromNoon, heatDays, periodDelta, previousMonth, readAlbumZoom, sleepMonthPeriods, sleepYearAnalysis, stageRing, stretchAtEdge,
+  byMonth, clockFromNoon, heatDays, monthBaseline, periodDelta, previousMonth, readAlbumZoom, sleepMonthPeriods, sleepYearAnalysis, stageRing, stretchAtEdge,
   trayZoomAt, wheelFactor, workoutMonthPeriods, writeAlbumZoom, zoomStep, type AlbumTile,
 } from '../album/album';
 import type { SleepMonth, WorkoutMonth } from '../../types/album';
@@ -19,32 +19,42 @@ const tile = (id: string, day: string, weight: number, strength = 0.4): AlbumTil
 describe('album zoom gesture', () => {
   it('one mouse wheel notch is a whole step, a touchpad pinch accumulates', () => {
     // 缩小（deltaY > 0）往粗走：日 → 月。
-    expect(zoomStep(wheelFactor(100), 0)).toBe(1);
-    expect(zoomStep(wheelFactor(-100), 2)).toBe(-1);
-    expect(zoomStep(wheelFactor(4), 0)).toBe(0);
+    expect(zoomStep(wheelFactor(100), 0, 2)).toBe(1);
+    expect(zoomStep(wheelFactor(-100), 2, 2)).toBe(-1);
+    expect(zoomStep(wheelFactor(4), 0, 2)).toBe(0);
     let scale = 1;
-    for (let i = 0; i < 40 && !zoomStep(scale, 1); i += 1) scale *= wheelFactor(4);
-    expect(zoomStep(scale, 1)).toBe(1);
+    for (let i = 0; i < 40 && !zoomStep(scale, 1, 2); i += 1) scale *= wheelFactor(4);
+    expect(zoomStep(scale, 1, 2)).toBe(1);
   });
 
   it('stops at day and year with only a little stretch', () => {
-    expect(zoomStep(0.5, 2)).toBe(0);
-    expect(zoomStep(2, 0)).toBe(0);
-    expect(stretchAtEdge(1.6, 0)).toBeLessThan(1.1);
-    expect(stretchAtEdge(0.6, 2)).toBeGreaterThan(0.9);
-    expect(stretchAtEdge(1.1, 1)).toBe(1.1);
+    expect(zoomStep(0.5, 2, 2)).toBe(0);
+    expect(zoomStep(2, 0, 2)).toBe(0);
+    expect(stretchAtEdge(1.6, 0, 2)).toBeLessThan(1.1);
+    expect(stretchAtEdge(0.6, 2, 2)).toBeGreaterThan(0.9);
+    expect(stretchAtEdge(1.1, 1, 2)).toBe(1.1);
   });
 
   it('snaps a tray drag to the nearest level, up is coarser', () => {
-    expect(trayZoomAt(0, -14, 30)).toBe(0);
-    expect(trayZoomAt(0, -16, 30)).toBe(1);
-    expect(trayZoomAt(0, -200, 30)).toBe(2);
-    expect(trayZoomAt(2, 61, 30)).toBe(0);
-    expect(trayZoomAt(1, 400, 30)).toBe(0);
+    expect(trayZoomAt(0, -14, 30, 2)).toBe(0);
+    expect(trayZoomAt(0, -16, 30, 2)).toBe(1);
+    expect(trayZoomAt(0, -200, 30, 2)).toBe(2);
+    expect(trayZoomAt(2, 61, 30, 2)).toBe(0);
+    expect(trayZoomAt(1, 400, 30, 2)).toBe(0);
   });
 });
 
 describe('album months', () => {
+  it('compares an unfinished month only with the same days of the month before', () => {
+    const november = { ...workoutMonth('2026-11', 30, 280), so_far: { count: 24, active_days: 20, distance_m: 210_000, duration_s: 9000 } };
+    const periods = workoutMonthPeriods([workoutMonth('2026-12', 25, 260), november, workoutMonth('2026-09', 3, 20)]);
+    expect(monthBaseline(periods, '2026-12', '2026-12-25')?.distance_m).toBe(210_000);
+    expect(monthBaseline(periods, '2026-12', '2027-01-03')?.distance_m).toBe(280_000);
+    expect(monthBaseline(periods, '2026-11', '2026-12-25')).toBeNull();
+    // 旧数据没给「同样几天」的合计：不拿整个上月来比。
+    expect(monthBaseline(workoutMonthPeriods([workoutMonth('2026-12', 1, 1), workoutMonth('2026-11', 9, 9)]), '2026-12', '2026-12-25')).toBeNull();
+  });
+
   it('compares a month with the calendar month before it, never with a gap', () => {
     const periods = workoutMonthPeriods([workoutMonth('2026-11', 6, 181.8), workoutMonth('2026-10', 5, 219.4), workoutMonth('2026-08', 2, 10)]);
     expect(periodDelta(periods, '2026-11', (p) => p.distance_m)).toBeCloseTo(-37_600);
@@ -132,6 +142,9 @@ describe('album zoom prefs', () => {
     vi.stubGlobal('window', { localStorage: { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => { values.set(k, v); } } });
     writeAlbumZoom('sleep', 'month');
     expect(readAlbumZoom('sleep')).toBe('month');
+    // 「周」只有运动有：睡眠读到就退回日。
+    writeAlbumZoom('sleep', 'week'); writeAlbumZoom('workouts', 'week');
+    expect([readAlbumZoom('sleep'), readAlbumZoom('workouts')]).toEqual(['day', 'week']);
     const old = (value: object) => { window.localStorage.setItem('zeppbridge-album-workouts', JSON.stringify(value)); return readAlbumZoom('workouts'); };
     expect(old({ level: 'day', density: 0 })).toBe('day');
     expect(old({ level: 'day', density: 1 })).toBe('month');

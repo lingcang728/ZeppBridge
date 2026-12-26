@@ -423,8 +423,8 @@ pub struct AiTaskAttachmentStat {
     pub mtime: Option<String>,
 }
 
-/// 批量删除时删掉的一份任务（撤销 = 原样存回去，再按 `pinned` 置顶）。
-#[derive(Debug, Clone, Serialize)]
+/// 删掉的一份任务（撤销 = `restore_ai_tasks` 原样放回去）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeletedAiTask {
     pub task: AiTask,
     pub pinned: bool,

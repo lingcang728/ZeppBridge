@@ -1,4 +1,4 @@
-//! 导出黄金测试：一个全是虚构值的库，导成 JSON / CSV / GPX / FIT / Markdown / unstrap，
+//! 导出黄金测试：一个全是虚构值的库，导成 JSON / CSV / GPX / FIT / Markdown，
 //! 和 `golden/` 里存好的结果逐字对比。
 //!
 //! 夹具覆盖：轨迹和心率、力量逐组、泳池逐趟、跨零点、跨时区（起止带不同偏移）、缺失字段、
@@ -19,7 +19,6 @@ use crate::decoder::{
 };
 use crate::export_fit::to_fit;
 use crate::export_formats::{to_csv, to_gpx};
-use crate::export_unstrap::unstrap_files;
 use crate::models::{
     DailyMetric, ExportDetail, ExportScope, ExportSelection, MetricSample, SleepSession,
     SleepStageSlice, SourceScope, StrengthSetRow, Workout,
@@ -431,20 +430,6 @@ fn golden_fit() {
         text.push_str(&format!("== {name}\n{}", dump_fit(bytes)));
     }
     check("export.fit.txt", &text);
-}
-
-#[test]
-fn golden_unstrap() {
-    let today = chrono::NaiveDate::from_ymd_opt(2026, 2, 1).unwrap();
-    let files = unstrap_files(&library(), None, today).unwrap();
-    let text: String = files
-        .files
-        .iter()
-        // 按天的健康表以本机时区切天，各自的测试已经覆盖；这里只锁运动两张表。
-        .filter(|(name, _)| name.starts_with("workout"))
-        .map(|(name, text)| format!("== {name}\n{text}"))
-        .collect();
-    check("export.unstrap.txt", &text);
 }
 
 /// 交给 AI 的 Markdown。窗口锚在运动上；日期按本机时区归日，所以只用中午的几场。

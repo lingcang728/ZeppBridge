@@ -45,8 +45,6 @@ pub struct ImportReport {
     pub added: usize,
     pub duplicates: usize,
     pub unreadable: usize,
-    /// 补进来的健康数据条数（样本 + 日值 + 睡眠，只有 unstrap 备份有；本机已有的不算）。
-    pub health_added: usize,
     /// 换掉了几条上一批导入的同一次运动（算在 `added` 里）。
     pub refreshed: usize,
     /// 把组补进了几条手表运动（算在 `added` 里）。
@@ -74,6 +72,7 @@ pub struct ImportBatch {
     pub added: i64,
     pub duplicates: i64,
     pub unreadable: i64,
+    /// 旧版本的备份导入补进来的健康数据条数；现在没有来源会写它，只用来显示旧批次。
     pub health_added: i64,
     /// 撤销过的批次留一行记录（什么时候撤的），运动已经删掉。
     pub undone_at: Option<String>,
@@ -103,7 +102,6 @@ impl Database {
         options: ImportOptions,
         now: DateTime<Utc>,
     ) -> Result<ImportReport> {
-        let health = parsed.health.unwrap_or_default();
         let mut activities = parsed.activities;
         activities.sort_by_key(|activity| activity.start_time);
         let mut fresh: Vec<ParsedActivity> = Vec::new();
@@ -143,17 +141,16 @@ impl Database {
             added: 0,
             duplicates,
             unreadable: parsed.unreadable,
-            health_added: 0,
             refreshed: 0,
             filled: 0,
             failed_days: 0,
         };
-        if touched == 0 && health.is_empty() {
+        if touched == 0 {
             return Ok(nothing());
         }
 
         self.conn.execute_batch("BEGIN IMMEDIATE;")?;
-        let written = (|| -> Result<(i64, usize)> {
+        let written = (|| -> Result<i64> {
             self.conn.execute(
                 "INSERT INTO import_batches(source, file_name, imported_at, added, duplicates, unreadable)
                  VALUES(?1, ?2, ?3, ?4, ?5, ?6)",
@@ -208,27 +205,16 @@ impl Database {
                 self.put_strength_overlay(workout_id, batch_id, source.as_str(), sets, now)?;
             }
             self.settle_strength_logs()?;
-            let health = self.insert_imported_health(batch_id, &health, now)?;
-            self.conn.execute(
-                "UPDATE import_batches SET health_added = ?2 WHERE id = ?1",
-                params![batch_id, health.total() as i64],
-            )?;
-            Ok((batch_id, health.total()))
+            Ok(batch_id)
         })();
         match written {
-            // 运动全是重复、健康数据本机也都有：什么都没加，不留空批次。
-            Ok((_, 0)) if touched == 0 => {
-                self.conn.execute_batch("ROLLBACK;")?;
-                Ok(nothing())
-            }
-            Ok((batch_id, health_added)) => {
+            Ok(batch_id) => {
                 self.conn.execute_batch("COMMIT;")?;
                 Ok(ImportReport {
                     batch_id: Some(batch_id),
                     added: touched,
                     duplicates,
                     unreadable: parsed.unreadable,
-                    health_added,
                     refreshed: refresh.len(),
                     filled: fill.len(),
                     failed_days: 0,
@@ -349,7 +335,7 @@ impl Database {
         )?)
     }
 
-    /// 撤销一批：删掉这一批的运动和它们的序列、它补进来的健康数据，批次留一行「什么时候撤的」。
+    /// 撤销一批：删掉这一批的运动和它们的序列、旧版本补进来的健康数据，批次留一行「什么时候撤的」。
     /// 返回删了几条运动。
     pub fn undo_import_batch(&self, batch_id: i64, now: DateTime<Utc>) -> Result<usize> {
         self.conn.execute_batch("BEGIN IMMEDIATE;")?;
@@ -367,7 +353,6 @@ impl Database {
             self.delete_imported_health(batch_id)?;
             self.drop_strength_overlays_for_batch(batch_id)?;
             self.settle_strength_logs()?;
-            self.pause_unstrap_folder_for(batch_id)?;
             let photos = self.drop_food_batch(batch_id)?.unwrap_or_default();
             self.conn.execute(
                 "UPDATE import_batches SET undone_at = ?2 WHERE id = ?1 AND undone_at IS NULL",

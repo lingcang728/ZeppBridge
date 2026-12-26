@@ -155,14 +155,10 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await find('.table-layer:last-child .pcard.month:not(.empty)'); await settle();
     const months = doc.querySelectorAll('.table-layer:last-child .pcard.month:not(.empty)');
     await tap(months[months.length - 1]!, 1100);
-    await find('.table-layer:last-child .pcard.week:not(.empty)'); await settle(); stage.beat('month-open'); await wait(1300);
-    const weeks = doc.querySelectorAll('.table-layer:last-child .pcard.week:not(.empty)');
-    await tap(weeks[Math.min(1, weeks.length - 1)]!, 1100);
-    await find('.table-layer:last-child .pcard.day'); await settle(); stage.beat('week-open'); await wait(1600);
+    await find('.table-layer:last-child .pcard.day'); await settle(); stage.beat('month-open'); await wait(1300); stage.beat('week-open'); await wait(1200);
     await tap('.table-layer:last-child .pcard.day:not(.disabled)', 900);
     stage.beat('collected');
-    await tap('.table-head button.table-icon:not([data-table-close])', 900); stage.beat('back-month');
-    await tap('.table-head button.table-icon:not([data-table-close])', 900); stage.beat('back-months');
+    await tap('.table-head button.table-icon:not([data-table-close])', 900); stage.beat('back-month'); stage.beat('back-months');
     await blank(); await tap('#card-collection-box:not(.empty)', 1100);
     await find('.box-spread'); stage.beat('collection'); await wait(2000); api.escape();
     stage.beat('complete'); return;
@@ -241,8 +237,6 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await scroll(650); await wait(1800); await scroll(0);
   } else if (id === 'gaps') {
     await openTable(); await tap(doc.querySelectorAll('.card-table .segment-item')[1]!, 900);
-    await find('.pcard.week'); await settle();
-    const weeks = doc.querySelectorAll('.pcard.week:not(.empty)'); await tap(weeks[Math.min(3, weeks.length - 1)]!, 1000);
     const gap = await find('.table-layer:last-child .pcard.day.disabled'); await settle();
     await focus(gap, 1.5); stage.beat('missing'); await wait(2800); await focus(null); await blank();
   } else if (id === 'prompt') {
@@ -332,7 +326,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
   } else if (id === 'normal') {
     await go('/'); const pins = await find('.pins'); await scrollTo(pins);
     await focus(pins, 1.4); stage.beat('normal-range'); await wait(2200); await focus(null);
-    await tap('.data-stack .stack-names .segment-item:nth-of-type(2)', 700);
+    await tap('.data-stack .stack-dot:nth-of-type(2)', 700);
     await tap('a.hr-panel[href]', 1100); await find('.main-content .page');
     const help = await find('[data-tour="metric-info"]'); await tap(help, 300);
     stage.beat('metric-note'); await wait(2400); api.escape(); await wait(700); await focus(null);
@@ -346,18 +340,21 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     }
     await focus(null); await scroll(0);
   } else if (id === 'feel') {
-    await go('/workouts?zoom=day'); await tap('.record-list a[href]', 1100);
+    await go('/workouts?zoom=day'); await tap('.album-row a[href]', 1100);
     const card = await find('.feel-card'); await scrollTo(card); await focus(card, 1.2); stage.beat('feel');
-    const rpe = card.querySelectorAll('.rpe button');
-    if (rpe[6]) await tap(rpe[6], 1300);
+    const rpe = card.querySelector('.rpe [role="slider"]');
+    if (rpe) {
+      for (let i = 0; i < 3; i += 1) { rpe.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await wait(240); }
+      await wait(900);
+    }
     // 第二块是酸痛：展开身体图点一处（找按钮不按文字，界面语言一变就找不到）。
     const sore = card.querySelectorAll('.block')[1]?.querySelector('.link');
     if (sore) { await tap(sore, 1000); await tap(await find('.feel-card .body-map .hit'), 1800); stage.beat('soreness'); }
     await focus(null); await wait(800);
   } else if (id === 'import') {
     await go('/workouts?zoom=day'); const actions = () => doc.querySelectorAll('.selection-actions > button');
-    await tap(actions()[2]!, 1000); const panel = await find('#workout-import'); await scrollTo(panel);
-    await focus(panel, 1.2); stage.beat('import'); await wait(2400); await focus(null); await tap(actions()[2]!, 700);
+    await tap(actions()[1]!, 1000); const panel = await find('#workout-import'); await scrollTo(panel);
+    await focus(panel, 1.2); stage.beat('import'); await wait(2400); await focus(null); await tap(actions()[1]!, 700);
     await tap(actions()[0]!, 800); stage.beat('select');
     for (const box of [...doc.querySelectorAll('.selectable-record input[type="checkbox"]')].slice(0, 3)) await tap(box, 450);
     await focus(await find('.list-tools .tool-bar'), 1.3); stage.beat('batch'); await wait(2400); await focus(null);
@@ -374,11 +371,9 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     }
   } else if (id === 'overview') {
     await go('/'); await find('.board'); stage.beat('trends'); await wait(1200);
-    const choices = doc.querySelectorAll('.overview-focus .segment-item');
-    for (const index of [1, 2, 0]) if (choices[index]) await tap(choices[index]!, 1000);
     await scroll(500); await wait(1500); await scroll(1050); await wait(1500);
     await scroll(0); await wait(900);
-    await tap('.data-stack .stack-names .segment-item:nth-of-type(2)', 700);
+    await tap('.data-stack .stack-dot:nth-of-type(2)', 700);
     await tap('a.hr-panel[href]', 1100); stage.beat('detail');
     await find('.main-content .page'); await scroll(520); await wait(1700);
     await scroll(1050); await wait(1500); await scroll(0); await wait(900);
@@ -393,7 +388,7 @@ export async function runReel(view: Window, id: string, clock: PlaybackClock, st
     await scroll(0); await wait(900);
     await go('/sleep'); stage.focus(null);
   } else if (id === 'workouts') {
-    await go('/workouts?zoom=day'); await wait(1000); await tap('.record-list a[href]', 1100); stage.beat('detail');
+    await go('/workouts?zoom=day'); await wait(1000); await tap('.album-row a[href]', 1100); stage.beat('detail');
     // 运动详情是台前调度（2026-11-13）：洞察卡可能在侧栏里缩着，先请它上舞台。
     await find('.stage-shell');
     view.dispatchEvent(new (view as Window & typeof globalThis).CustomEvent('zb:stage-show', { detail: 'insight' }));

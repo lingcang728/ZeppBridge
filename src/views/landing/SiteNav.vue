@@ -67,9 +67,9 @@ const columns = computed(() => props.p4?.nav ?? [
   },
 ]);
 const themes = computed(() => [
-  { value: 'dark' as ThemeMode, label: props.journey.themes[0], icon: 'moon' as const },
-  { value: 'light' as ThemeMode, label: props.journey.themes[1], icon: 'sun' as const },
-  { value: 'system' as ThemeMode, label: props.journey.themes[2], icon: 'monitor' as const },
+  { value: 'dark' as ThemeMode, label: props.journey.themes[0], icon: 'theme-dark' as const },
+  { value: 'light' as ThemeMode, label: props.journey.themes[1], icon: 'theme-light' as const },
+  { value: 'system' as ThemeMode, label: props.journey.themes[2], icon: 'theme-system' as const },
 ]);
 const productOn = computed(() => ['connection', 'records', 'journal', 'ai', 'ai-plan', 'connect'].includes(props.active));
 const docsHref = computed(() => (

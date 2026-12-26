@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Reconoce cada reloj que usas.', sub: 'Identificación automática; si se equivoca, corrígelo a mano.' },
     local: { title: 'Tus datos de salud se quedan en tu ordenador.', sub: 'Nunca pasan por nuestros servidores.' },
     metrics: { title: 'Decenas de métricas, de un vistazo.' },
-    focusAreas: { title: 'Sueño o entrenamientos. Tu inicio, a tu manera.' },
     hourly: { title: 'Tus pasos del día, hora a hora.' },
     workout: { title: 'Cada carrera deja su eco.', sub: 'Comparada con tus propias carreras de distancia similar.' },
     blank: { title: 'Ni un solo dato inventado.' },

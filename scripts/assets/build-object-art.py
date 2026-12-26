@@ -22,7 +22,7 @@ POSES_OUT = ROOT / "src" / "lib" / "strength" / "poses.ts"
 OBJECT_SIDE = 320
 # 这几类在界面上最大只显示 84px，两倍就够，不必和 104px 以上的图用同一个尺寸。
 SMALL_SIDE = 192
-SMALL = re.compile(r"^(sport-|body-|log-(week|race|unwell|travel)$)")
+SMALL = re.compile(r"^(sport-|body-|set-|data-|import-|move-|zepp-|log-(week|race|unwell|travel)$)")
 OBJECT_LIMIT = 20 * 1024
 POSE_VIEW = 512
 

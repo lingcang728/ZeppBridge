@@ -1,5 +1,5 @@
 //! 静默更新（v3）：一打开就在后台查，有新版本就下载（updater 插件下载时按内置公钥验签），
-//! 下好了只让左上角的标志亮一圈绿环；用户点「更新」才替换。
+//! 下好了只让左上角的标志亮一圈绿环；用户点「更新」就替换，不点也会在退出应用时装好（[`super::on_exit`]）。
 //!
 //! - 状态只有一份，放在这里；界面开着时经 [`EVENT`] 推给前端（标志的进度环、设置页那一行），
 //!   刚挂上的页面用 [`update_view`] 补一次。
@@ -8,15 +8,18 @@
 //! - 安装版（NSIS / MSI、macOS 的 .app）交给插件安装（Windows 是 passive 模式的安装器）；
 //!   便携版原地换文件，见 [`super::portable`]。
 //!
+//! 紧急修复（`latest.json` 带 `urgent`）不等用户点，见 [`super::urgent`]。
+//!
 //! 失败一律安静：标志保持原样，原因只在设置页那一行里说。
 
-use super::portable;
+use super::{on_exit, portable, urgent};
 use crate::app_state::AppState;
 use crate::ipc_error::AppError;
+use crate::main_window;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Update, UpdaterExt};
 use zeppbridge_core::storage::write_lock::{self, WritePurpose};
@@ -31,9 +34,11 @@ const PORTABLE_TARGET: &str = "windows-x86_64-portable-cli";
 /// 只换查询地址、不换公钥：指到哪里，下载下来的包都要过内置公钥的签名核对。
 /// 用来在本机对着一份自己起的 latest.json 走一遍整条链路。
 const ENDPOINT_ENV: &str = "ZEPPBRIDGE_UPDATE_ENDPOINT";
-/// 托盘常驻时隔多久再查一次。一天发一版，只在打开时查一次的话，挂在托盘里的人会一连
-/// 错过好几版（#143：3.0.1 一直没见到 3.0.2）。
-const RECHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// 托盘常驻时隔多久再查一次。只在打开时查一次的话，挂在托盘里的人会一连错过好几版
+/// （#143：3.0.1 一直没见到 3.0.2）；一小时一次，紧急修复才来得及送到。每次只取一个小文件。
+const RECHECK_EVERY: Duration = Duration::from_secs(60 * 60);
+/// 每次拉完数据顺便查一次（[`check_after_sync`]），但离上一次查不到这么久就算了：连点「立即同步」不必跟着连查。
+const AFTER_SYNC_GAP: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -69,6 +74,8 @@ pub(crate) struct UpdateView {
     /// 不自己更新时，新版本从哪来：`appimage`（下载新文件替换）、`linux`（deb / rpm / Flatpak 包下载后重装，
     /// AUR 重新构建）。别的平台为空。
     pub manual_kind: Option<&'static str>,
+    /// 紧急修复：窗口不在眼前时自己装，不等用户点。
+    pub urgent: bool,
 }
 
 impl Default for UpdateView {
@@ -84,6 +91,7 @@ impl Default for UpdateView {
             portable: false,
             error_code: None,
             manual_kind: None,
+            urgent: false,
         }
     }
 }
@@ -112,8 +120,12 @@ pub(crate) struct SilentUpdater {
     inner: Mutex<Inner>,
     /// 用户在设置里关了自动更新：定时复查跳过，只有手动「检查更新」才查。
     manual_only: AtomicBool,
+    /// 上一次开始查的时刻。
+    last_check: Mutex<Option<Instant>>,
     /// 已就绪时正在后台查有没有更新的一版（[`replace_stale_staged`]），别叠着开第二个。
     rechecking: AtomicBool,
+    /// 这次运行已经自动装过一次：没装成就等用户点，不每小时重下重试。
+    unattended_tried: AtomicBool,
 }
 
 impl SilentUpdater {
@@ -125,6 +137,24 @@ impl SilentUpdater {
 
     fn view(&self) -> UpdateView {
         self.lock().view.clone()
+    }
+
+    /// 退出应用时取走下好的那一版。关了自动更新、还没下好、正在装的都不给。
+    pub(super) fn take_for_exit(&self) -> Option<(Update, Vec<u8>)> {
+        let mut inner = self.lock();
+        if inner.view.phase != Phase::Ready || self.manual_only.load(Ordering::Relaxed) {
+            return None;
+        }
+        inner.staged.take()
+    }
+
+    /// 有一版紧急修复下好了，而且可以不等用户点就装。
+    pub(super) fn urgent_ready(&self) -> bool {
+        let view = self.view();
+        view.phase == Phase::Ready
+            && view.urgent
+            && !self.manual_only.load(Ordering::Relaxed)
+            && !self.unattended_tried.load(Ordering::Relaxed)
     }
 }
 
@@ -158,6 +188,7 @@ fn is_portable() -> bool {
 #[tauri::command]
 pub(crate) fn update_set_auto(updater: tauri::State<'_, SilentUpdater>, enabled: bool) {
     updater.manual_only.store(!enabled, Ordering::Relaxed);
+    on_exit::set_auto(enabled);
 }
 
 #[tauri::command]
@@ -188,13 +219,32 @@ pub(crate) fn spawn_periodic_recheck(app: AppHandle) {
     });
 }
 
-/// 开始一次后台检查（打开应用时、设置页手动「检查更新」时）。已经在查 / 在下 / 下好了 /
+/// 拉完数据顺便查一次更新（commands/sync.rs）：开着自动同步的人就按同步的间隔查，不必等满一小时。
+/// 自动更新关着时不查。
+pub(crate) fn check_after_sync(app: &AppHandle) {
+    let updater = app.state::<SilentUpdater>();
+    let checked_lately = updater
+        .last_check
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .is_some_and(|at| at.elapsed() < AFTER_SYNC_GAP);
+    if checked_lately || updater.manual_only.load(Ordering::Relaxed) {
+        return;
+    }
+    update_start(app.clone());
+}
+
+/// 开始一次后台检查（打开应用时、拉完数据时、设置页手动「检查更新」时）。已经在查 / 在下 / 下好了 /
 /// 在装就原样返回当前状态，不重复开。
 #[tauri::command]
 pub(crate) fn update_start(app: AppHandle) -> UpdateView {
     if crate::EXIT_GATE.is_exiting() {
         return app.state::<SilentUpdater>().view();
     }
+    *app.state::<SilentUpdater>()
+        .last_check
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Instant::now());
     let supported = super::self_update_supported();
     let mut start = false;
     let mut staged_version = None;
@@ -236,6 +286,22 @@ pub(crate) fn update_start(app: AppHandle) -> UpdateView {
     view
 }
 
+/// 把下好的包存到硬盘，下次打开不用重新下载，也才能不点就装。
+async fn keep_on_disk(app: &AppHandle, update: &Update, bytes: Vec<u8>) -> Vec<u8> {
+    let (version, signature) = (update.version.clone(), update.signature.clone());
+    let auto = !app
+        .state::<SilentUpdater>()
+        .manual_only
+        .load(Ordering::Relaxed);
+    let bytes = std::sync::Arc::new(bytes);
+    let copy = bytes.clone();
+    let _ = tokio::task::spawn_blocking(move || {
+        on_exit::keep(&version, &signature, is_portable(), auto, &copy);
+    })
+    .await;
+    std::sync::Arc::try_unwrap(bytes).unwrap_or_else(|shared| shared.to_vec())
+}
+
 fn build_updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
     let mut builder = app.updater_builder().timeout(Duration::from_secs(60));
     if is_portable() {
@@ -266,6 +332,7 @@ async fn replace_stale_staged(app: AppHandle, staged_version: String) {
             return None;
         }
         let bytes = update.download(|_, _| {}, || {}).await.ok()?;
+        let bytes = keep_on_disk(&app, &update, bytes).await;
         Some((update, bytes))
     }
     .await;
@@ -283,6 +350,7 @@ async fn replace_stale_staged(app: AppHandle, staged_version: String) {
             inner.view.version = Some(update.version.clone());
             inner.view.notes = update.body.clone();
             inner.view.date = update.date.map(|date| date.to_string());
+            inner.view.urgent = urgent::is_urgent(&update.raw_json);
             inner.view.downloaded = bytes.len() as u64;
             inner.view.total = Some(bytes.len() as u64);
             inner.staged = Some((update, bytes));
@@ -330,9 +398,26 @@ async fn check_and_download(app: AppHandle) {
         inner.view.version = Some(update.version.clone());
         inner.view.notes = update.body.clone();
         inner.view.date = update.date.map(|date| date.to_string());
+        inner.view.urgent = urgent::is_urgent(&update.raw_json);
         inner.view.downloaded = 0;
         inner.view.total = size;
     });
+
+    let kept = {
+        let (app, version, signature) = (
+            app.clone(),
+            update.version.clone(),
+            update.signature.clone(),
+        );
+        tokio::task::spawn_blocking(move || on_exit::reuse(&app, &version, &signature))
+            .await
+            .ok()
+            .flatten()
+    };
+    if let Some(bytes) = kept {
+        crate::diagnostics::log(&format!("静默更新：{} 上次已下好", update.version));
+        return stage(&app, update, bytes);
+    }
 
     // 进度每多 1% 推一次，别每个网络块都推一遍。
     let mut downloaded = 0u64;
@@ -362,15 +447,20 @@ async fn check_and_download(app: AppHandle) {
                 update.version,
                 bytes.len()
             ));
-            publish(&app, |inner| {
-                inner.view.phase = Phase::Ready;
-                inner.view.downloaded = bytes.len() as u64;
-                inner.view.total = Some(bytes.len() as u64);
-                inner.staged = Some((update, bytes));
-            });
+            let bytes = keep_on_disk(&app, &update, bytes).await;
+            stage(&app, update, bytes);
         }
         Err(error) => fail(&app, "err.update.download_failed", error),
     }
+}
+
+fn stage(app: &AppHandle, update: Update, bytes: Vec<u8>) {
+    publish(app, |inner| {
+        inner.view.phase = Phase::Ready;
+        inner.view.downloaded = bytes.len() as u64;
+        inner.view.total = Some(bytes.len() as u64);
+        inner.staged = Some((update, bytes));
+    });
 }
 
 /// 等同步租约和写锁都空出来（同步、补拉、重放在跑就等），拿到后一直攥着直到进程退出。
@@ -413,8 +503,8 @@ async fn hold_the_library(
     }
 }
 
-/// 用户点了「更新」：等同步结束、核对数据位置，再替换。成功时进程会退出（便携版和 Windows
-/// 安装版）或重启（macOS），所以这个命令正常情况下不会返回。
+/// 用户点了「更新」（或紧急修复趁窗口不在眼前时自己来）：等同步结束、核对数据位置，再替换。
+/// 成功时进程会退出（便携版和 Windows 安装版）或重启（macOS），所以这个命令正常情况下不会返回。
 #[tauri::command]
 pub(crate) async fn update_apply(
     app: AppHandle,
@@ -435,10 +525,18 @@ pub(crate) async fn update_apply(
         return Err(AppError::new("err.update.not_ready", "新版本还没下载好"));
     };
 
+    if main_window::place(&app) != main_window::Place::Visible {
+        app.state::<SilentUpdater>()
+            .unattended_tried
+            .store(true, Ordering::Relaxed);
+    }
+
     let result: Result<(), AppError> = async {
         let _guards = hold_the_library(&app, state.data_dir.clone()).await?;
         super::validate_data_location(&state.data_dir)?;
         crate::diagnostics::log(&format!("静默更新：开始替换为 {}", update.version));
+        // 等同步的工夫窗口可能又被打开了，所以这时才看它在哪。
+        urgent::remember_place(&state.data_dir, main_window::place(&app));
         if is_portable() {
             let exe = std::env::current_exe()?;
             let staged = portable::stage(&exe, &bytes).map_err(|error| {
@@ -475,6 +573,8 @@ pub(crate) async fn update_apply(
     .await;
     if let Err(error) = &result {
         // 没换成：包已经用掉了，回到失败，下次打开重新下。
+        urgent::forget_place(&state.data_dir);
+        on_exit::discard(&state.data_dir);
         fail(&app, &error.code, &error.message);
     }
     result

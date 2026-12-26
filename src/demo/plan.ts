@@ -6,11 +6,12 @@
  */
 import { at, dayKey, iso } from './rng';
 import { demoText } from './texts';
+import { targetText } from '../lib/trainingPlan/edit';
 import type { FeedbackRating, PlanHistoryEntry, PlanHistoryWorkout } from '../types/feedback';
 import type {
   PlanDayPreview, PlanDraftPreview, PlanPublishAction, PlanPublishRecord, PlanPublishResult,
   PlanStepNode, PlanWorkout, TrainingPlanState,
-  PlanDocument, PlanStepInput, PlanStep,
+  PlanDocument, PlanStepInput, PlanStep, PlanTarget,
 } from '../types/trainingPlan';
 
 const hr = (low: number, high: number) => ({ type: 'heart_rate' as const, low, high });
@@ -45,12 +46,19 @@ export interface DemoPlan {
 
 const writtenStep = (node: PlanStepNode | PlanStep): PlanStepInput => 'type' in node && node.type === 'repeat'
   ? { repeat: node.times, steps: node.steps.map(writtenStep) }
-  : (() => { const s = node as PlanStep; return { kind: s.intensity, duration: s.length.type === 'time' ? `${s.length.seconds}s` : `${s.length.meters}m`, target: s.target.type === 'heart_rate' ? `hr ${s.target.low}-${s.target.high}` : undefined }; })();
+  : (() => { const s = node as PlanStep; return { kind: s.intensity, duration: s.length.type === 'time' ? `${s.length.seconds}s` : `${s.length.meters}m`, target: targetText(s.target) }; })();
+const readTarget = (text = ''): PlanTarget => {
+  const [, kind, from = '', to = ''] = /^(hr|pace|power)\s+([\d:]+)\s*-\s*([\d:]+)/.exec(text) ?? [];
+  const seconds = (pace: string) => pace.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  if (kind === 'pace') return { type: 'pace', fast: seconds(from), slow: seconds(to) };
+  if (kind === 'power') return { type: 'power', low: Number(from), high: Number(to) };
+  return kind ? hr(Number(from), Number(to)) : { type: 'open' };
+};
 const readStep = (input: PlanStepInput): PlanStepNode => {
   if ('repeat' in input) return { type: 'repeat', times: input.repeat, steps: input.steps.map(readStep).flatMap(n => n.type === 'step' ? [n] : n.steps) };
   const amount = Number.parseFloat(input.duration), distance = /(?:km|\d+m)$/.test(input.duration);
-  const match = input.target?.match(/hr\s+(\d+)\s*-\s*(\d+)/);
-  return { type: 'step', intensity: input.kind as PlanStep['intensity'], length: distance ? { type: 'distance', meters: amount * (input.duration.endsWith('km') ? 1000 : 1) } : { type: 'time', seconds: amount * (input.duration.includes('min') ? 60 : 1) }, target: match ? hr(Number(match[1]), Number(match[2])) : { type: 'open' }, note: input.note };
+  const target = readTarget(input.target);
+  return { type: 'step', intensity: input.kind as PlanStep['intensity'], length: distance ? { type: 'distance', meters: amount * (input.duration.endsWith('km') ? 1000 : 1) } : { type: 'time', seconds: amount * (input.duration.includes('min') ? 60 : 1) }, target, note: input.note };
 };
 
 export const createDemoPlan = (now: Date): DemoPlan => {
@@ -113,7 +121,7 @@ export const createDemoPlan = (now: Date): DemoPlan => {
         ai_may_publish: aiMayPublish,
         drafts: draftOpen ? [{
           id: 'demo-draft', origin: 'ai_paste', status: 'open', created_at: iso(now), updated_at: iso(now),
-          document: edited ?? { format: 'zeppbridge-plan/3', from: day(1), to: day(7), workouts: b.proposed.map((item) => ({ date: item.date, sport: item.sport, name: item.name, focus: item.name, description: item.name, steps: item.steps.map(writtenStep) })) },
+          document: edited ?? { format: 'zeppbridge-plan/3', from: day(1), to: day(7), workouts: b.proposed.map((item) => ({ date: item.date, sport: item.sport, name: item.name, focus: item.focus, description: item.description, steps: item.steps.map(writtenStep) })) },
         }] : [],
       };
     },
@@ -175,8 +183,9 @@ export const demoPlanHistory = (
   let next = 100;
   const doneAt = (date: string, sport: PlanWorkout['sport'], name: string, steps: PlanStepNode[], rating: FeedbackRating | null): PlanHistoryWorkout =>
     ({ date, sport, variant: 'outdoor', name, steps, plan_workout_id: next++, rating });
-  const done = (offset: number, sport: PlanWorkout['sport'], name: string, steps: PlanStepNode[], rating: FeedbackRating | null): PlanHistoryWorkout =>
-    doneAt(day(offset), sport, name, steps, rating);
+  /** 那天真跑过才有打分：没练的不会有。 */
+  const done = (offset: number, sport: PlanWorkout['sport'], name: string, steps: PlanStepNode[], rating: FeedbackRating): PlanHistoryWorkout =>
+    doneAt(day(offset), sport, name, steps, workouts.some((w) => w.effective_type === sport && dayKey(new Date(w.start_time)) === day(offset)) ? rating : null);
   const record = (id: number, offset: number, count: number): PlanPublishRecord => ({
     id, batch_id: id, kind: 'publish', role: 'window', window_start: day(offset), workout_count: count, state: 'sent', http_status: 200, error_code: null,
     undone: false, created_at: iso(at(now, offset - 1, 21, 4)), finished_at: iso(at(now, offset - 1, 21, 5)) });
@@ -188,12 +197,21 @@ export const demoPlanHistory = (
     .sort((a, b) => a.start_time.localeCompare(b.start_time));
   // 按真实的强度属性配对：高心率间歇/节奏配节奏跑、低心率慢跑配轻松跑、长距离配长距离慢跑，避免张冠李戴。
   const hardRun = recentRuns.find((w) => new Date(w.start_time).getDay() === 3) ?? recentRuns.find((w) => (w.avg_hr ?? 0) >= 150);
-  const longRunActual = recentRuns.find((w) => (w.distance_meters ?? 0) >= 9500 && w !== hardRun);
-  const easyRunActual = recentRuns.find((w) => w !== hardRun && w !== longRunActual);
+  const dayOf = (w: import('../types').Workout) => dayKey(new Date(w.start_time));
+  // 一天只排一条：两条挤在同一天，只有一次运动时就会有一条没练、却又打了分。
+  const longRunActual = recentRuns.find((w) => (w.distance_meters ?? 0) >= 9500 && (!hardRun || dayOf(w) !== dayOf(hardRun)));
+  const easyRunActual = recentRuns.find((w) => [hardRun, longRunActual].every((other) => !other || dayOf(w) !== dayOf(other)));
 
-  const hardDate = hardRun ? dayKey(new Date(hardRun.start_time)) : day(-5);
-  const easyDate = easyRunActual ? dayKey(new Date(easyRunActual.start_time)) : day(-4);
-  const longDate = longRunActual ? dayKey(new Date(longRunActual.start_time)) : day(-1);
+  // 先占住真有运动的日子，没对上的再挑空着的日子。
+  const usedDates = new Set([hardRun, easyRunActual, longRunActual].flatMap((w) => (w ? [dayOf(w)] : [])));
+  const place = (run: import('../types').Workout | undefined, offsets: number[]) => {
+    const date = run ? dayOf(run) : offsets.map(day).find((d) => !usedDates.has(d)) ?? day(offsets[0]!);
+    usedDates.add(date);
+    return date;
+  };
+  const hardDate = place(hardRun, [-5, -3, -6, -2]);
+  const easyDate = place(easyRunActual, [-4, -2, -6, -3]);
+  const longDate = place(longRunActual, [-1, -6, -2, -7]);
   // 轻松跑设合理偏紧上限（比实际均心率低 7 bpm），展示真实的「轻松跑略超上限进灰区」；节奏跑与长距离均达标。
   const easyCap = easyRunActual?.avg_hr ? Math.max(120, Math.round(easyRunActual.avg_hr) - 7) : 130;
   const easyOvershoot = (): PlanStepNode[] => [
@@ -201,8 +219,7 @@ export const demoPlanHistory = (
     step('active', 1980, easyCap - 12, easyCap),
     step('cooldown', 360, 100, 115),
   ];
-  const usedDates = new Set([hardDate, easyDate, longDate]);
-  const missedDate = [-2, -3, -5, -6].map(day).find((d) => !usedDates.has(d)) ?? day(-2);
+  const missedDate = place(undefined, [-2, -3, -5, -6]);
 
   const entries: PlanHistoryEntry[] = [
     {
@@ -211,10 +228,10 @@ export const demoPlanHistory = (
       summary: text.planSummary,
       replaced: 0,
       workouts: [
-        doneAt(hardDate, 'running', text.tempoRun, tempo(), 4),
-        doneAt(easyDate, 'running', text.easyRun, easyOvershoot(), 3),
+        doneAt(hardDate, 'running', text.tempoRun, tempo(), hardRun ? 4 : null),
+        doneAt(easyDate, 'running', text.easyRun, easyOvershoot(), easyRunActual ? 3 : null),
         doneAt(missedDate, 'running', text.easyRun, easy(), null),
-        doneAt(longDate, 'running', text.longRun, longRun(), 3),
+        doneAt(longDate, 'running', text.longRun, longRun(), longRunActual ? 3 : null),
       ].sort((a, b) => a.date.localeCompare(b.date)),
     },
     {

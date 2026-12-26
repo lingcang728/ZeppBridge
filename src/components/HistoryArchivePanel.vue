@@ -12,17 +12,16 @@ import WorkoutDetailBackfill from './WorkoutDetailBackfill.vue';
 import { workoutToolsMessages } from './WorkoutTools.i18n';
 import { useMessages } from '../i18n';
 import type { useHistoryBackfill } from '../composables/useHistoryBackfill';
-import type { UserPrefs } from '../types';
 
 defineOptions({ name: 'HistoryArchivePanel' });
 
-const props = defineProps<{ state: ReturnType<typeof useHistoryBackfill>; prefs: UserPrefs | null }>();
+const props = defineProps<{ state: ReturnType<typeof useHistoryBackfill> }>();
 const tools = useMessages(workoutToolsMessages);
 
 const {
-  t, streamLabel, ledger, busy, error, message, estimate, startChoice, customFrom, customMin, customMax, START_CHOICES,
-  requestedDays, wouldBeCleanedUp, remaining, formatBytes, measuredStreams, unmeasuredStreams,
-  estimateText, stopReasonText, chunkErrorText, autoContinue, isSyncing,
+  t, streamLabel, ledger, busy, estimate, startChoice, customFrom, customMin, customMax, START_CHOICES,
+  remaining, formatBytes, measuredStreams, unmeasuredStreams,
+  estimateText, chunkErrorText, autoContinue, isSyncing,
   retryFailed,
 } = props.state;
 </script>
@@ -35,7 +34,7 @@ const {
           <SegmentTrack v-model="startChoice" compact :items="START_CHOICES" :aria-label="t.startAria" :disabled="busy" />
         </div>
       </div>
-      <FoldTransition>
+      <FoldTransition padded>
       <div v-if="startChoice === 'custom'" class="s-row">
         <div class="s-row-main"><span class="s-row-title">{{ t.customDateLabel }}</span></div>
         <div class="s-row-control">
@@ -85,12 +84,6 @@ const {
         </div>
       </div>
       <WorkoutDetailBackfill />
-      <div v-if="estimate?.stop_reason || wouldBeCleanedUp || error || message" class="s-row is-block notes-row">
-        <p v-if="estimate?.stop_reason" class="api-error" role="alert">{{ stopReasonText }}</p>
-        <p v-if="wouldBeCleanedUp" class="api-error" role="alert">{{ t.wouldBeCleanedUp(requestedDays, prefs?.retention_days ?? 0) }}</p>
-        <p v-if="error" class="api-error" role="alert">{{ error }}</p>
-        <p v-else-if="message" class="hint-line ok" role="status">{{ message }}</p>
-      </div>
       <div v-if="ledger && ledger.total_chunks > 0" class="s-row is-block">
         <CoverageLedger
           :ledger="ledger"
@@ -104,8 +97,6 @@ const {
 
 <style scoped src="../views/settings/settings-local.css"></style>
 <style scoped>
-.notes-row { gap: 6px; }
-.notes-row p { margin: 0; }
 .estimate > summary {
   display: flex;
   align-items: center;

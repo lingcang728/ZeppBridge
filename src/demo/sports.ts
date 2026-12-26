@@ -43,10 +43,12 @@ const pickFor = (day: Date, back: number): Pick | null => {
 const LOAD_PER_MIN: Record<string, number> = {
   pool_swimming: 1.1, yoga: 0.35, padel: 1.2, hiking: 0.9, free_training: 1.0,
   indoor_cycling: 1.15, treadmill: 1.25, elliptical: 0.95, jump_rope: 1.3,
+  badminton: 1.1, table_tennis: 0.8, boxing: 1.4, ice_skating: 0.9, bowling: 0.4,
 };
 const KCAL_PER_MIN: Record<string, number> = {
   pool_swimming: 9.2, yoga: 3.4, padel: 8.6, hiking: 6.8, free_training: 7.4,
   indoor_cycling: 8.8, treadmill: 10.2, elliptical: 8.2, jump_rope: 11.4,
+  badminton: 8.1, table_tennis: 5.9, boxing: 11.2, ice_skating: 7.6, bowling: 4.1,
 };
 
 const DEMO_ZONE_UPPER = [114, 133, 152, 171, 190, 220];
@@ -90,6 +92,11 @@ const INDOOR_SLOTS: ReadonlyArray<{ back: number; kind: string; zepp: number; ho
   { back: 248, kind: 'indoor_cycling', zepp: 10, hour: 12, minute: 15, km: [17, 23], pace: [118, 140], hr: [132, 146] },
   { back: 278, kind: 'jump_rope', zepp: 21, hour: 12, minute: 20, minutes: [18, 25], hr: [139, 152] },
   { back: 312, kind: 'elliptical', zepp: 12, hour: 12, minute: 25, minutes: [32, 42], hr: [125, 137] },
+  { back: 3, kind: 'badminton', zepp: 92, hour: 15, minute: 10, minutes: [45, 60], hr: [128, 142] },
+  { back: 10, kind: 'table_tennis', zepp: 89, hour: 15, minute: 10, minutes: [35, 50], hr: [112, 126] },
+  { back: 17, kind: 'boxing', zepp: 97, hour: 15, minute: 10, minutes: [30, 40], hr: [142, 156] },
+  { back: 24, kind: 'ice_skating', zepp: 44, hour: 15, minute: 10, minutes: [50, 70], hr: [116, 130] },
+  { back: 31, kind: 'bowling', zepp: 80, hour: 15, minute: 10, minutes: [55, 80], hr: [92, 104] },
 ];
 
 const buildIndoorWorkouts = (now: Date, days: number, deviceId: string): Workout[] => {

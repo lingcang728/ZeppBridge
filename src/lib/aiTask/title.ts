@@ -23,6 +23,12 @@ export const recentWindowDays = (task: Pick<AiTask, 'categories'>): number =>
     .filter((range) => range.enabled && AI_TASK_CATEGORY_META[range.category].hasWindow)
     .reduce((max, range) => Math.max(max, range.days_before + (range.include_workout_day ? 1 : 0)), 0) || 14;
 
+/** 「最近 14 天」或「挑了 3 天」：任务名和往返详情说的是同一句。 */
+export const taskRangeText = (categories: AiTask['categories']): string => {
+  const picked = pickedDayCount(categories);
+  return picked ? messagesOf(messages).pickedDays(picked) : messagesOf(messages).recentDays(recentWindowDays({ categories }));
+};
+
 export const autoTaskTitle = (
   task: Pick<AiTask, 'categories'>,
   selectedWorkouts: Workout[],
@@ -32,10 +38,9 @@ export const autoTaskTitle = (
   const t = messagesOf(messages);
   const [first] = [...selectedWorkouts].sort((a, b) => a.start_time.localeCompare(b.start_time));
   // 收集箱开的任务只交挑的那几天：叫「挑了 N 天」，不叫「最近 N 天」。
-  const picked = pickedDayCount(task.categories);
   const subject = first
     ? `${workoutDisplayLabel(first)}${selectedWorkouts.length > 1 ? t.andMore(selectedWorkouts.length) : ''}`
-    : picked ? t.pickedDays(picked) : t.recentDays(recentWindowDays(task));
+    : taskRangeText(task.categories);
   const head = templateLabel ?? subject;
   const date = formatDate(first ? first.start_time : now.toISOString());
   return `${head} · ${date}`;

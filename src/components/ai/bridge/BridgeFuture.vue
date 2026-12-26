@@ -15,7 +15,8 @@
  * 长短还能横着比；以前满宽 = 至少 1 小时，6 分钟的泳池课只剩左边一根细条）。一天排了几条就画几条（最多三条），
  * 名字后面写 +N，时长是合计。
  */
-import { computed, ref, watch } from 'vue';
+import ObjectArt from '../../art/ObjectArt.vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import PlanShape from '../../plan/PlanShape.vue';
 import RestFigure from '../../plan/RestFigure.vue';
@@ -86,7 +87,16 @@ const bedtime = (minutes: number | null | undefined) => minutes == null ? '' : `
 const key = (event: KeyboardEvent, date: string) => {
   if (props.readonly || plan.busy.value) return;
   if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); emit('delete',date); }
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); emit('move',date,addDays(date,event.key === 'ArrowLeft' ? -1 : 1)); }
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    const to = addDays(date, event.key === 'ArrowLeft' ? -1 : 1);
+    const at = props.preview?.days.findIndex((day) => day.date === to) ?? -1;
+    if (at < 0) return;
+    emit('move', date, to);
+    // 焦点跟着这条训练走（跨周就翻过去）：留在原地的话，再按一次就把它换回来了。
+    page.value = Math.floor(at / 7);
+    void nextTick(() => board.value?.querySelector<HTMLElement>(`[data-day="${to}"]`)?.focus());
+  }
 };
 const canDrag = computed(() => !props.readonly && !plan.busy.value && plan.accepted.value);
 const drag = useDayDrag({
@@ -98,12 +108,17 @@ const drag = useDayDrag({
 const short = (date: string) => displayDateTimeFormatter({ month: 'numeric', day: 'numeric' }).format(parseDisplayDate(date));
 const weekItems = computed(() => Array.from({ length: pages.value }, (_, i) => {
   const list = props.preview?.days.slice(i * 7, i * 7 + 7) ?? [];
-  return { value: i, label: list.length ? `${short(list[0]!.date)}–${short(list[list.length - 1]!.date)}` : String(i + 1) };
+  return { value: i, label: list.length > 1 ? `${short(list[0]!.date)}–${short(list[list.length - 1]!.date)}` : list.length ? short(list[0]!.date) : String(i + 1) };
 }));
 watch(pages, (n) => { if (page.value > n - 1) page.value = Math.max(0, n - 1); });
 /** 翻过周以后新的一周才淡入；第一次挂载不动——它正被卡↔页形变整页带进来，再自己挪 6px 就是「跳一下」。 */
 const flipped = ref(false);
-watch(page, () => { flipped.value = true; });
+/** 翻周时格子保持原来那么高，不然少一个「今天」标签就矮十几像素，底下的按钮跟着跳。窄窗里一周折成两行，不管。 */
+const boardHeight = ref(0);
+watch(page, () => {
+  flipped.value = true;
+  boardHeight.value = window.innerWidth > 900 ? board.value?.offsetHeight ?? 0 : 0;
+});
 /* 触控板横向滑动翻周：攒够一段再翻，翻完歇一会儿，免得一甩翻过好几页。 */
 let swipe = 0;
 let swipeAt = 0;
@@ -123,7 +138,7 @@ const onWheel = (event: WheelEvent) => {
   <div class="bridge-future" :class="{ 'is-empty': !preview, stamped }">
     <template v-if="preview">
       <SegmentTrack v-if="pages > 1" class="week-track" variant="glass" compact :items="weekItems" :model-value="page" :aria-label="t.future" @update:model-value="page = $event" />
-      <div ref="board" :key="page" class="future-days" :class="{ 'is-dragging': drag.dragging.value, flipped }" @pointerdown="drag.onPointerDown" @click.capture="drag.onClickCapture" @wheel="onWheel">
+      <div ref="board" :key="page" class="future-days" :class="{ 'is-dragging': drag.dragging.value, flipped }" :style="boardHeight ? { minHeight: `${boardHeight}px` } : undefined" @pointerdown="drag.onPointerDown" @click.capture="drag.onClickCapture" @wheel="onWheel">
         <component :is="linkDays ? RouterLink : 'div'" v-for="(cell, i) in days" :key="cell.day.date"
           v-bind="linkDays ? { to: `/ai/plan/${cell.day.date}`, 'data-morph-card': '' } : { tabindex: 0 }"
           :data-day="cell.day.date" data-paper-row draggable="false"
@@ -142,7 +157,7 @@ const onWheel = (event: WheelEvent) => {
           <span v-if="cell.day.after.length" class="day-foot"><b>{{ cell.minutes }}</b> {{ t.unitMin }}</span>
           <span v-else-if="cell.held" class="day-foot badge warn">{{ pt.heldBadge }}</span>
           <span v-else-if="cell.fix" class="day-foot badge bad"><Icon name="warning" :size="12" />{{ pt.issueError }}</span>
-          <span v-else-if="cell.day.rest?.bedtime_minutes != null" class="day-foot sleep"><Icon name="moon" :size="12" />{{ bedtime(cell.day.rest.bedtime_minutes) }}</span>
+          <span v-else-if="cell.day.rest?.bedtime_minutes != null" class="day-foot sleep"><ObjectArt name="night-moon" :size="18" flat />{{ bedtime(cell.day.rest.bedtime_minutes) }}</span>
           <span v-else class="day-foot" aria-hidden="true"></span>
           <span v-if="stamped && cell.day.after.length" class="stamp"><Icon name="watch" :size="13" /></span>
         </component>

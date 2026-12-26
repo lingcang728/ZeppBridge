@@ -1,4 +1,3 @@
-import type { DesignIconName } from '../../components/DesignIcon.vue';
 import type { GlyphTone } from '../../lib/glyphs';
 
 /** 设置卡叠里的十张卡，按总览里从上到下的顺序。id 也是路由 /settings/:card 的那一段。
@@ -6,19 +5,6 @@ import type { GlyphTone } from '../../lib/glyphs';
     「同步与更新」卡里还有信匣那一行。旧链接 /settings/feedback 由 Settings.vue 的 redirectLegacy 送回总览。 */
 export const SETTINGS_CARD_IDS = ['account', 'sync', 'archive', 'data', 'ai', 'display', 'labs', 'guide', 'privacy', 'advanced'] as const;
 export type SettingsCardId = (typeof SETTINGS_CARD_IDS)[number];
-
-export const SETTINGS_CARD_ICONS: Record<SettingsCardId, DesignIconName> = {
-  account: 'profile',
-  sync: 'auto-sync',
-  archive: 'database',
-  data: 'structured-data',
-  ai: 'handoff',
-  display: 'overview',
-  labs: 'oscillation',
-  guide: 'ai-ready',
-  privacy: 'secure',
-  advanced: 'maintenance',
-};
 
 /** 每张卡一个颜色：叠在一起时像钱包里颜色不同的卡，一眼分得开。 */
 export const SETTINGS_CARD_TONES: Record<SettingsCardId, GlyphTone> = {

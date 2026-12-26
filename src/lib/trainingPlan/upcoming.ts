@@ -9,7 +9,7 @@
  */
 import { addDays, dayKey } from '../aiTask/bridgeScale';
 import { workoutProfile } from './profile';
-import type { PlanWorkout } from '../../types/trainingPlan';
+import type { PlanSport, PlanVariant, PlanWorkout } from '../../types/trainingPlan';
 
 export const UPCOMING_DAYS = 3;
 
@@ -20,6 +20,9 @@ export interface UpcomingDay {
   rest: boolean;
   /** 训练名；休息日为 null。这天排了多条时取第一条，不拼长串。 */
   name: string | null;
+  /** 练的是哪一类；休息日为 null。 */
+  sport: PlanSport | null;
+  variant: PlanVariant | null;
   /** 总分钟（取整）。按距离写的步骤时长取决于配速，不能当真时长，所以为 null。 */
   minutes: number | null;
   /** 有间歇步 = 高强度（三角）；没有 = 有氧 / 轻松（实心圆）。 */
@@ -28,12 +31,14 @@ export interface UpcomingDay {
 
 const dayEntry = (workouts: readonly PlanWorkout[], date: string): UpcomingDay => {
   const first = workouts.find((workout) => workout.date === date);
-  if (!first) return { date, rest: true, name: null, minutes: null, interval: false };
+  if (!first) return { date, rest: true, name: null, sport: null, variant: null, minutes: null, interval: false };
   const profile = workoutProfile(first);
   return {
     date,
     rest: false,
     name: first.name,
+    sport: first.sport,
+    variant: first.variant ?? null,
     minutes: profile.approx ? null : Math.round(profile.seconds / 60),
     interval: profile.segments.some((segment) => segment.intensity === 'interval'),
   };

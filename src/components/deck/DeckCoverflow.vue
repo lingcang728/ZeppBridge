@@ -17,21 +17,21 @@ import { defineMessages, useMessages } from '../../i18n';
 
 const t = useMessages(defineMessages(
   {
-    label: '设置卡组，左右滑动挑一张',
+    label: '设置卡组，滚轮或左右拖动挑一张',
     previous: '上一张',
     next: '下一张',
     open: (title: string) => `打开「${title}」`,
     position: (index: number, total: number) => `${index} / ${total}`,
   },
   {
-    label: 'Settings cards — swipe sideways to pick one',
+    label: 'Settings cards — scroll or drag to pick one',
     previous: 'Previous card',
     next: 'Next card',
     open: (title: string) => `Open “${title}”`,
     position: (index: number, total: number) => `${index} / ${total}`,
   },
   {
-    label: 'Tarjetas de configuración: desliza para elegir una',
+    label: 'Tarjetas de configuración: usa la rueda o arrastra para elegir una',
     previous: 'Tarjeta anterior',
     next: 'Tarjeta siguiente',
     open: (title: string) => `Abrir «${title}»`,

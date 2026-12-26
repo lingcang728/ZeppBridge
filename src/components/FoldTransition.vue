@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { lessMotion } from '../lib/motion/lessMotion';
+import { foldIn, foldOut } from '../lib/motion/foldBox';
 /**
  * 点了以后插进来 / 收起来的一块（审计 B 组，2026-10-07）：高度从 0 平滑长到自己的高度、同时淡入并轻轻落下；
  * 收起反过来。下面的内容跟着平滑让位，不再「啪」地被推下去。
@@ -13,43 +13,13 @@ const props = withDefaults(defineProps<{
   origin?: string;
   /** 起点的缩放：1 = 只是向下展开；.94 = 从 origin 那一角长出来。 */
   scale?: number;
-}>(), { duration: 320, origin: '50% 0', scale: 1 });
-const from = () => `translateY(-6px) scale(${props.scale})`;
-const EASE = 'cubic-bezier(.4, .6, .2, 1)';
-const reduced = () => lessMotion();
-
-const enter = (el: Element, done: () => void) => {
-  const node = el as HTMLElement;
-  if (reduced()) { done(); return; }
-  const height = node.scrollHeight;
-  node.style.overflow = 'clip';
-  node.style.transformOrigin = props.origin;
-  const animation = node.animate(
-    [
-      { height: '0px', opacity: 0, transform: from(), marginTop: '0px', marginBottom: '0px' },
-      { height: `${height}px`, opacity: 1, transform: 'none' },
-    ],
-    { duration: props.duration, easing: EASE },
-  );
-  const finish = () => { node.style.overflow = ''; node.style.transformOrigin = ''; done(); };
-  animation.finished.then(finish, finish);
-};
-
-const leave = (el: Element, done: () => void) => {
-  const node = el as HTMLElement;
-  if (reduced()) { done(); return; }
-  const height = node.offsetHeight;
-  node.style.overflow = 'clip';
-  node.style.transformOrigin = props.origin;
-  const animation = node.animate(
-    [
-      { height: `${height}px`, opacity: 1, transform: 'none' },
-      { height: '0px', opacity: 0, transform: from(), marginTop: '0px', marginBottom: '0px' },
-    ],
-    { duration: Math.round(props.duration * 0.8), easing: 'cubic-bezier(.4, 0, .7, .2)', fill: 'forwards' },
-  );
-  animation.finished.then(done, done);
-};
+  /** 这一块自己带上下内边距（提示条、面板）。 */
+  padded?: boolean;
+  /** 有另一块同时展开：收起也走同一条曲线。 */
+  even?: boolean;
+}>(), { duration: 320, origin: '50% 0', scale: 1, padded: false, even: false });
+const enter = (el: Element, done: () => void) => foldIn(el, done, props);
+const leave = (el: Element, done: () => void) => foldOut(el, done, props);
 </script>
 
 <template>

@@ -148,6 +148,8 @@ const ratio = (row: Row) => {
   const { fast, slow } = paceRange.value;
   return Math.min(1, Math.max(0, (slow - row.paceSeconds) / Math.max(1, slow - fast)));
 };
+/** 按公里看配速时，一公里的用时就是配速：同一个数不写两遍。英制下两者不同，照写。 */
+const timeRepeatsPace = computed(() => tab.value === 'km' && rows.value.every((row) => row.minor || row.time === formatPaceSeconds(row.paceSeconds)));
 const isFastest = (row: Row) => tab.value === 'km' && !row.minor && row.paceSeconds === paceRange.value?.fast;
 const spanOf = (row: Row): WorkoutFocusSpan => ({ key: row.key, ...row.span });
 </script>
@@ -165,7 +167,7 @@ const spanOf = (row: Row): WorkoutFocusSpan => ({ key: row.key, ...row.span });
           <th>{{ tab === 'km' ? t.colKm : tab === 'laps' ? t.colIndex : t.colType }}</th>
           <th v-if="tab !== 'km'" class="num">{{ t.colDistance }}</th>
           <th class="bar-col">{{ t.colPace }} <small>{{ paceUnitLabel() }}</small></th>
-          <th class="num">{{ t.colTime }}</th>
+          <th v-if="!timeRepeatsPace" class="num">{{ t.colTime }}</th>
           <th class="num">{{ t.colHr }}</th>
           <th class="num opt">{{ t.colCadence }}</th>
         </tr>
@@ -181,15 +183,14 @@ const spanOf = (row: Row): WorkoutFocusSpan => ({ key: row.key, ...row.span });
           <td class="label"><i v-if="row.name">{{ row.label }}</i>{{ row.name || row.label }}</td>
           <td v-if="tab !== 'km'" class="num">{{ row.distance }}</td>
           <td class="bar-col">
-            <span class="pace-bar"><i :style="{ '--share': 0.18 + ratio(row) * 0.82, '--alpha': 0.4 + ratio(row) * 0.6 }"></i><b>{{ formatPaceSeconds(row.paceSeconds) }}</b></span>
-          </td>
-          <td class="num">
-            <span v-if="row.paused" class="pause-mark" :title="t.paused(row.paused)">
-              <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="2.6" height="8" rx="1" /><rect x="7.4" y="2" width="2.6" height="8" rx="1" /></svg>
-              {{ row.paused }}
+            <span class="pace-bar"><i :style="{ '--share': 0.18 + ratio(row) * 0.82, '--alpha': 0.4 + ratio(row) * 0.6 }"></i><b>{{ formatPaceSeconds(row.paceSeconds) }}</b>
+              <span v-if="row.paused" class="pause-mark" :title="t.paused(row.paused)">
+                <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="2.6" height="8" rx="1" /><rect x="7.4" y="2" width="2.6" height="8" rx="1" /></svg>
+                {{ row.paused }}
+              </span>
             </span>
-            {{ row.time }}
           </td>
+          <td v-if="!timeRepeatsPace" class="num">{{ row.time }}</td>
           <td class="num" :title="row.hrTitle || undefined">{{ row.hr }}</td>
           <td class="num opt">{{ row.cadence }}</td>
         </tr>
@@ -227,12 +228,12 @@ tbody tr:hover td, .focused td { background: color-mix(in srgb, var(--ink) 5%, t
 .pace-bar { --tone: var(--pace); display: flex; align-items: center; gap: 10px; }
 .work .pace-bar { --tone: var(--heart); }
 .rest .pace-bar { --tone: var(--subtle); }
-.pace-bar i { flex: none; width: calc((100% - 56px) * var(--share)); height: 10px; border-radius: 99px; background: var(--tone); opacity: var(--alpha); }
+.pace-bar i { flex: none; width: calc((100% - 104px) * var(--share)); height: 10px; border-radius: 4px; background: var(--tone); opacity: var(--alpha); }
 .pace-bar b { font-family: var(--font-num); font-weight: 650; }
 .rest .pace-bar b { font-weight: 500; }
 .fastest .label, .fastest .pace-bar b { color: var(--pace); }
 
-.pause-mark { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; color: var(--warning); font-size: var(--fs-2xs); font-weight: 600; }
+.pause-mark { display: inline-flex; align-items: center; gap: 2px; color: var(--warning); font-size: var(--fs-2xs); font-weight: 600; }
 
 @container (max-width: 600px) {
   .seg-tabs { margin-left: 0; }

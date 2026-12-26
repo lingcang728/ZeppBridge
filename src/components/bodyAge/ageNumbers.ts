@@ -22,12 +22,7 @@ export const shownYears = (report: BodyAgeReport | null): Map<AgeFactor, number>
   return new Map(rows.map((row) => [row.factor, row.tenths / 10]));
 };
 
-/** 「−1.2」「+0.3」「0.0」。 */
-export const signedYears = (years: number): string => {
-  const rounded = Math.round(years * 10) / 10;
-  const text = formatNumber(Math.abs(rounded), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return rounded < 0 ? `−${text}` : rounded > 0 ? `+${text}` : text;
-};
+/** 几年，不带正负：方向由钟面（AgeClock）和颜色说。 */
 export const plainYears = (years: number): string => formatNumber(Math.abs(years), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** 页面上写的三个数：实际、总差、估算，都是一位小数，并且相减正好对得上。 */

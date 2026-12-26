@@ -1,8 +1,8 @@
 /* 练得最多的几项各有一幅像素画，都只用一招：一条线从起点走到你到的地方，经过的东西跟着亮。
- * 跑步 = 一路上的城市；骑行 = 四条河；游泳 = 潜到海底再回来；徒步 = 绕湖转圈；力量 = 白天黑夜连着过。 */
+ * 跑步 = 一路上的城市；骑行 = 环法的 21 个赛段；游泳 = 潜到马里亚纳海沟底再回来；徒步 = 绕湖转圈；力量 = 白天黑夜连着过。 */
 import type { CardLook } from './palette';
 import { drawClimb } from './climb';
-import { LAPS, OCEAN, RIVERS, ROUTES, type FeatId, type Stop } from './feats';
+import { LAPS, ROUTES, TOUR, TRENCH, type FeatId, type Stop } from './feats';
 
 type Ctx = CanvasRenderingContext2D;
 const art = (rows: string) => rows.trim().split(/\s+/);
@@ -21,7 +21,6 @@ const LANDMARKS: Record<Stop, string[]> = {
 };
 const SUN = art(`...#... .#...#. ..###.. #.###.# ..###.. .#...#. ...#...`);
 const MOON = art(`..###.. .##.... ##..... ##..... ##..... .##.... ..###..`);
-const WRECK = art(`...oo.oo.oo.oo... ...##.##.##.##... ...##.##.##.##... ..#############.. ################# #o#o#o#o#o#o#o#o. .###############. ..#############..`);
 /** 湖心：西湖一座塔，中央公园几棵树。 */
 const PAGODA = art(`.....+..... .....#..... ....###.... ...#####... ....#o#.... ..#######.. ....#o#.... .#########. ...##o##... ...##o##... .ooooooooo. ooooooooooo`);
 const GROVE = art(`...#....... ..###...#.. .#####.###. ..###.##### .#####.###. #######o### ...o...o#.. ...o...o... .ooooooooo. ooooooooooo`);
@@ -85,39 +84,77 @@ const drawRun = (ctx: Ctx, { look, amount, china }: FeatPaint, width: number, he
   if (lit < 1 || !stops.some((stop, index) => stop.meters <= amount && Math.abs(slotAt(index) - goal) < 1)) for (const dx of [0, 1]) for (const y of [0, 1, 2, 3]) dot(Math.round(now) + dx, ground + y, look.second);
 };
 
-const RIDE_COLUMNS = 60;
-const riverLength = (meters: number) => Math.max(3, Math.round(meters / RIVERS[RIVERS.length - 1]!.meters * (RIDE_COLUMNS - 8)));
+const RIDE_COLUMNS = 73;
+const RIDE_EDGE = 5;
+const RIDE_LANES = 3;
+const STAGE_CELLS = 9;
+const LANE_CELLS = STAGE_CELLS * TOUR.stages / RIDE_LANES;
+/** 领骑的黄衫。车手里 # 是轮子和身体，o 是黄衫，+ 是车架；两条腿的位置轮着画，就是在踩。 */
+const JERSEY = '#f2c019';
+const RIDER = art(`..........###...... .........#####..... ....ooooo.###...... ...oooooooo........ ...oooo..ooo....... ..####.....oo++.... .....###+++++...... ..###......+.+###.. .#...#....+..#+..#. .#.+++++++...#.+.#. .#...#.......#...#. ..###.........###..`);
+const LEGS = [[[6, 7], [7, 7], [7, 8], [8, 8], [7, 9], [8, 9], [7, 10], [8, 10], [9, 10]], [[6, 7], [7, 7], [8, 7], [8, 8], [9, 8], [8, 9], [9, 9], [10, 9]]] as const;
+const ARC = art(`+++++++++++++ ############# #ooooooooooo# ############# ####.....#### ###.......### #o#.......#o# #o#.......#o# ###.......### ###.......###`);
+/** 赛道来回盘三道，每道七个赛段；弯道接在牌边上。 */
+const raceTrack = (rows: number) => {
+  const lane = Math.floor(rows / RIDE_LANES);
+  const cells: { x: number; y: number; stage: number; back: boolean }[] = [];
+  for (let row = 0; row < RIDE_LANES; row += 1) {
+    const y = rows - 3 - (RIDE_LANES - 1 - row) * lane;
+    const back = row % 2 === 1;
+    for (let step = 0; step < LANE_CELLS; step += 1) cells.push({ x: RIDE_EDGE + (back ? LANE_CELLS - 1 - step : step), y, stage: row * LANE_CELLS + step, back });
+    if (row < RIDE_LANES - 1) for (let down = 0; down < lane + 3; down += 1) cells.push({ x: back ? 1 : RIDE_COLUMNS - 4, y: y + down, stage: -1, back });
+  }
+  return cells;
+};
 const drawRide = (ctx: Ctx, { look, amount }: FeatPaint, width: number, height: number, lit: number) => {
-  const { rows, dot, flag } = board(ctx, width, height, RIDE_COLUMNS);
-  const reach = amount * lit;
-  RIVERS.forEach((river, index) => {
-    const base = Math.round(rows * index / RIVERS.length) + 3;
-    const length = riverLength(river.meters);
-    const bend = (x: number) => Math.round(Math.sin(x * 0.55 + index * 1.7) * 1.3);
-    for (let x = 0; x < length; x += 1) {
-      const wet = x / length * river.meters < reach;
-      for (const y of [0, 1]) dot(3 + x, base + bend(x) + y, wet ? look.accent : look.ink, wet ? 1 : 0.16);
-    }
-    if (reach >= river.meters) flag(3 + length, base + bend(length) + 2, look.ink, look.second);
-    else { const x = Math.floor(reach / river.meters * length); for (const dx of [0, 1]) for (const dy of [-1, 0, 1, 2]) dot(3 + x + dx, base + bend(x) + dy, look.second); }
+  const { rows, dot, stamp } = board(ctx, width, height, RIDE_COLUMNS);
+  const track = raceTrack(rows);
+  const all = STAGE_CELLS * TOUR.stages;
+  const last = Math.min(all - 1, Math.floor(amount / TOUR.meters * all));
+  const goal = track.findIndex((cell) => cell.stage === last);
+  const now = Math.round(goal * lit);
+  track.forEach(({ x, y, stage }, index) => {
+    if (stage % STAGE_CELLS === STAGE_CELLS - 1 && (stage + 1) % LANE_CELLS) return;
+    const ridden = index <= now;
+    // 弯道横着三格，直道竖着三格。
+    for (const by of [0, 1, 2]) dot(stage < 0 ? x + by : x, stage < 0 ? y : y + by, ridden ? look.accent : look.ink, ridden ? 1 : 0.16);
   });
+  const finish = track[track.length - 1]!;
+  const arch = finish.x - ARC[0]!.length + 1;
+  const won = amount >= TOUR.meters && now >= goal;
+  stamp(ARC, arch, finish.y - ARC.length, won ? { '#': look.ink, o: look.second, '+': JERSEY } : { '#': look.ink }, won ? 1 : 0.3);
+  const head = track[now]!;
+  const wide = RIDER[0]!.length;
+  const home = head.y === finish.y ? arch - wide - 1 : RIDE_COLUMNS - wide - 1;
+  const left = Math.max(1, Math.min(home, head.x - (wide >> 1)));
+  const top = head.y - RIDER.length;
+  const flip = (line: string) => (head.back ? [...line].reverse().join('') : line);
+  stamp(RIDER.map(flip), left, top, { '#': look.ink, o: JERSEY, '+': look.second });
+  for (const [x, y] of LEGS[lit < 1 ? (now >> 1) % 2 : 0]!) dot(left + (head.back ? wide - 1 - x : x), top + y, look.ink);
 };
 
 const SWIM_COLUMNS = 52;
-/** 海沟在右边，左边是搁着沉船的浅一点的海床。 */
+/** 海沟的正中间，和沟底半边的宽。 */
+const TRENCH_AT = 33;
+const TRENCH_HALF = 8;
+/** 戴圆头盔的潜水员，头朝上；往下潜时倒过来。h 头盔，o 面窗，s 潜水服，b 靴子。 */
+const DIVER = art(`..hhhhh.. .hho++hh. .hoooooh. .hhooohh. ..hhhhh.. .sssssss. ss.sss.ss s..sss..s ..sssss.. ..ss.ss.. ..ss.ss.. ..bb.bb..`);
+const DIVER_INK = { h: '#d9793a', o: '#0d2233', '+': '#d6f3ff', s: '#f1e6cf', b: '#8d5230' };
+/** 两边是四千米不到的普通海床，中间一下子陷到底。 */
 const seabed = (x: number, rows: number) => {
-  const shelf = Math.round(rows * OCEAN.titanic / OCEAN.floor);
-  if (x < 22) return shelf + (x % 7 === 3 ? 1 : 0);
-  const middle = 38;
-  const span = Math.abs(x - middle);
-  return span < 7 ? rows : Math.max(shelf, Math.round(rows - (span - 6) * rows * 0.085));
+  const shelf = Math.round(rows * 0.35) + (x % 7 === 3 ? 1 : 0);
+  const span = Math.abs(x - TRENCH_AT);
+  return span <= TRENCH_HALF ? rows : Math.max(shelf, Math.round(rows - (span - TRENCH_HALF) * rows * 0.085));
 };
 /** 画几程：来回很多趟时只留最后不满的那一趟和前两趟，线头停在真实的深度。 */
 const swimLegs = (meters: number) => {
-  const all = meters / OCEAN.floor;
+  const all = meters / TRENCH;
   const done = Math.floor(all / 2) * 2;
   return Math.min(4, done) + all - done;
 };
+const BUBBLE_RISE = 10;
+const bubbleSide = (x: number) => (x > TRENCH_AT ? -6 : 5);
+const swimLane = (legs: number, leg: number) => TRENCH_AT - Math.round((Math.ceil(legs) - 1) * 1.5) + leg * 3;
 const drawSwim = (ctx: Ctx, { look, amount }: FeatPaint, width: number, height: number, lit: number) => {
   const { rows, dot, stamp } = board(ctx, width, height, SWIM_COLUMNS);
   const deep = rows - 2;
@@ -127,20 +164,27 @@ const drawSwim = (ctx: Ctx, { look, amount }: FeatPaint, width: number, height: 
     else if (water) dot(x, y, look.second, 0.5 - 0.42 * (y / rows));
     else dot(x, y, '#000000', 0.34);
   }
-  const shelf = seabed(0, deep);
   const legs = swimLegs(amount);
   const reach = legs * lit;
-  stamp(WRECK, 4, shelf - WRECK.length + 1, { '#': look.ink, o: look.accent }, reach * OCEAN.floor >= OCEAN.titanic ? 1 : 0.34);
-  // 一程下去、一程上来，挨着排。
-  let head: [number, number] = [32, 0];
+  // 一程下去、一程上来，挨着排在海沟正中。
+  let head = { x: swimLane(legs, 0), y: 0, up: false };
   for (let leg = 0; leg < Math.ceil(reach); leg += 1) {
     const share = Math.min(1, reach - leg);
-    const x = 32 + leg * 2 + (leg >> 1);
+    const up = leg % 2 === 1;
+    const x = swimLane(legs, leg);
     const end = Math.round(share * (deep - 1));
-    for (let step = 0; step <= end; step += 1) { const y = leg % 2 ? deep - 1 - step : step; dot(x, y, look.accent); head = [x, y]; }
-    if (share >= 1 && leg + 1 < reach) dot(x + 1, leg % 2 ? 0 : deep - 1, look.accent);
+    for (let step = 0; step <= end; step += 1) { const y = up ? deep - 1 - step : step; dot(x, y, look.accent); head = { x, y, up }; }
+    if (share >= 1 && leg + 1 < reach) for (const dx of [1, 2]) dot(x + dx, up ? 0 : deep - 1, look.accent);
   }
-  for (const dx of [0, 1]) for (const dy of [0, 1]) dot(head[0] + dx, head[1] + dy, '#ffffff');
+  const body = head.up ? DIVER : [...DIVER].reverse();
+  const top = Math.max(1, Math.min(deep - body.length, head.up ? head.y : head.y - body.length + 1));
+  stamp(body, head.x - 4, top, DIVER_INK);
+  // 潜着的时候气泡从头盔边往海面飘；停下以后由牌面接着冒（RecapFace 的 .bubble）。
+  if (lit < 1) for (let bubble = 0; bubble < 3; bubble += 1) {
+    const rise = (lit * 5 + bubble / 3) % 1;
+    const y = Math.round((head.up ? top + 2 : top + body.length - 3) - rise * BUBBLE_RISE);
+    if (y > 0) dot(head.x + bubbleSide(head.x) + bubble % 2, y, look.glow ?? look.ink, 1 - rise * 0.8);
+  }
 };
 
 const HIKE_COLUMNS = 56;
@@ -210,17 +254,20 @@ export const drawFeat = (ctx: Ctx, id: FeatId, paint: FeatPaint, width: number, 
   ctx.restore();
 };
 
-/** 跑步的城市名排在路下面，骑行的河名排在各自那条河上面，游泳的两个深度写在海床里。 */
+/** 跑步的城市名排在路下面，海沟的名字写在海床里。 */
 export const roadMarks = (amount: number, china: boolean): Mark[] => {
   const stops = china ? ROUTES.china : ROUTES.europe;
   const goal = roadAt(stops, amount) - slotAt(0);
   return stops.map((stop, index) => ({ key: stop.key, left: (slotAt(index) + 0.5) / RUN_COLUMNS, top: 1, at: stop.meters > amount ? 2 : uneased((slotAt(index) - slotAt(0)) / Math.max(1, goal)) }));
 };
-export const riverMarks = (amount: number): Mark[] => RIVERS.map((river, index) => ({ key: river.key, left: 3 / RIDE_COLUMNS, top: (index + 1) / RIVERS.length, at: river.meters > amount ? 2 : uneased(river.meters / amount) }));
-export const oceanMarks = (amount: number): Mark[] => {
+export const trenchMarks = (amount: number): Mark[] => [{ key: 'trench', left: 0.06, top: 1, at: amount >= TRENCH ? uneased(1 / swimLegs(amount)) : 2 }];
+/** 潜水员停下以后头盔边冒泡的地方，和气泡能往上飘几格（没到海面为止）。 */
+export const bubbleSpot = (amount: number) => {
   const legs = swimLegs(amount);
-  return [
-    { key: 'titanic', left: 0.06, top: OCEAN.titanic / OCEAN.floor, at: amount >= OCEAN.titanic ? uneased(OCEAN.titanic / OCEAN.floor / legs) : 2 },
-    { key: 'floor', left: 0.06, top: 1, at: amount >= OCEAN.floor ? uneased(1 / legs) : 2 },
-  ];
+  const leg = Math.max(0, Math.ceil(legs) - 1);
+  const share = legs - leg;
+  // 人在沟底和海面附近会让出整个身子，头盔到不了最边上。
+  const depth = leg % 2 ? Math.min(0.68, 1 - share) : Math.max(0.3, share);
+  const x = swimLane(legs, leg);
+  return { left: (x + bubbleSide(x)) / SWIM_COLUMNS, top: depth, rise: Math.min(BUBBLE_RISE, Math.floor(depth * 20)) };
 };

@@ -9,14 +9,15 @@ import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import type { AgeFactorReport } from '../../types/bodyAge';
 import { tween } from '../../composables/useTween';
 import { paced } from '../../lib/motion/timing';
-import { signedYears, splitUnit } from './ageNumbers';
+import AgeClock from './AgeClock.vue';
+import { resultTone } from './factors';
+import { plainYears } from './ageNumbers';
 import { partValue } from './partValue';
 import { useBodyAgeText } from './bodyAge.i18n';
 
 const props = defineProps<{ report: AgeFactorReport; /** 页面上写的那个岁数：停在原位时和它一致。 */ years: number | null }>();
 const t = useBodyAgeText();
 const fillId = `age-try-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-const unit = computed(() => splitUnit(t.value.years));
 const host = ref<HTMLElement | null>(null);
 const size = ref({ width: 560, height: 250 });
 const PAD = { top: 16, right: 22, bottom: 34, left: 52 };
@@ -51,7 +52,7 @@ const plot = computed(() => {
   const typical = main.value.typical;
   return {
     x, y, line, area: `${line}L${x(high)} ${height - PAD.bottom}L${x(low)} ${height - PAD.bottom}Z`, right: width - PAD.right, floor: height - PAD.bottom,
-    ticks: Array.from({ length: Math.floor(worst / step + 1e-6) - first + 1 }, (_, index) => { const value = (first + index) * step; return { value, y: y(value), text: value ? signedYears(value) : '0' }; }),
+    ticks: Array.from({ length: Math.floor(worst / step + 1e-6) - first + 1 }, (_, index) => { const value = (first + index) * step; return { value, y: y(value), text: value ? plainYears(value) : '0', side: Math.sign(value) }; }),
     marks: [0, 0.5, 1].map((share) => { const value = low + (high - low) * share; return { x: x(value), text: partValue(main.value.part, value), side: share === 0 ? 'start' : share === 1 ? 'end' : 'middle' }; }),
     peer: typical === null ? null : { x: x(clamp(typical)), y: y(yearsAt(clamp(typical))) },
   };
@@ -93,13 +94,13 @@ onBeforeUnmount(() => { stop(); watcher?.disconnect(); });
   <div class="factor-try">
     <p class="now" aria-hidden="true">
       <span><small>{{ t.parts[main.part] }}</small><b class="tabular-nums">{{ spot.text }}</b></span>
-      <span class="gap"><small>{{ t.title }}</small><b class="tabular-nums"><i v-if="unit[0]">{{ unit[0] }}</i>{{ signedYears(spot.years) }}<i v-if="unit[1]">{{ unit[1] }}</i></b></span>
+      <span class="gap-clock"><AgeClock :years="spot.years" :size="92" :ms="0" /></span>
     </p>
-    <div ref="host" :class="['chart', { held }]" tabindex="0" role="slider" :aria-label="t.explore(t.factors[report.factor])" :aria-valuemin="ends.low" :aria-valuemax="ends.high" :aria-valuenow="at" :aria-valuetext="`${spot.text} · ${t.years(signedYears(spot.years))}`"
+    <div ref="host" :class="['chart', { held }]" tabindex="0" role="slider" :aria-label="t.explore(t.factors[report.factor])" :aria-valuemin="ends.low" :aria-valuemax="ends.high" :aria-valuenow="at" :aria-valuetext="`${spot.text} · ${spot.years > 0 ? t.axisOlder : t.axisYounger} ${t.years(plainYears(spot.years))}`"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @keydown="key" @blur="go(home)">
       <svg :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
         <defs><linearGradient :id="fillId" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--tone)" stop-opacity=".3" /><stop offset="1" stop-color="var(--tone)" stop-opacity="0" /></linearGradient></defs>
-        <g v-for="tick in plot.ticks" :key="tick.value"><line :class="['grid', { zero: !tick.value }]" :x1="PAD.left" :x2="plot.right" :y1="tick.y" :y2="tick.y" /><text :x="PAD.left - 12" :y="tick.y + 4" text-anchor="end">{{ tick.text }}</text></g>
+        <g v-for="tick in plot.ticks" :key="tick.value"><line :class="['grid', { zero: !tick.value }]" :x1="PAD.left" :x2="plot.right" :y1="tick.y" :y2="tick.y" /><text :x="PAD.left - 12" :y="tick.y + 4" :style="tick.side ? { fill: resultTone(tick.side) } : undefined" text-anchor="end">{{ tick.text }}</text></g>
         <text v-for="mark in plot.marks" :key="mark.side" :x="mark.x" :y="size.height - 8" :text-anchor="mark.side">{{ mark.text }}</text>
         <path :d="plot.area" :fill="`url(#${fillId})`" /><path class="line" :d="plot.line" />
         <path class="guide" :d="`M${PAD.left} ${spot.y}H${spot.x}V${plot.floor}`" />
@@ -114,12 +115,10 @@ onBeforeUnmount(() => { stop(); watcher?.disconnect(); });
 <style scoped>
 .factor-try { display: grid; gap: 14px; }
 .now { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 28px; margin: 0; }
-.now span { display: grid; gap: 1px; }
+.now > span { display: grid; gap: 1px; }
 .now small { color: var(--muted); font-size: var(--fs-sm); }
 .now b { font-family: var(--font-num); font-size: 34px; font-weight: 650; line-height: 1.2; letter-spacing: -.01em; }
 .now i { margin: 0 3px; color: var(--muted); font-size: var(--fs-md); font-style: normal; font-weight: 500; letter-spacing: 0; }
-.gap { text-align: end; }
-.gap b { color: color-mix(in srgb, var(--tone) 78%, var(--ink)); }
 .chart { position: relative; height: 250px; border-radius: 18px; background: var(--mat-inset); cursor: grab; touch-action: pan-y; user-select: none; }
 .chart.held { cursor: grabbing; }
 .chart:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

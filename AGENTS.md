@@ -9,6 +9,7 @@ Repository engineering rules for `lingcang728/ZeppBridge`. Local maintainer path
 - Parallel worktrees/checkouts MUST use separate `CARGO_TARGET_DIR` paths to avoid build-fingerprint collisions. `cfg(not(windows))` branches are verified only on Linux/macOS CI.
 - Executable IPC, theme-token, VChart, keyframe/selector performance, `intlLocale()`, version, doc-link, CLI/MCP contract, and migration guards run in `npm run test:functions`, `npm test`, and `cargo test --workspace --locked` (always pass `--workspace`).
 - Add tests for data safety, privacy, interface contracts, migrations, and fixed bugs. Do not add tests that assert copy, style values, or motion parameters.
+- The browser preview (`?demo=1`) must look, move, and perform exactly like the desktop build; only the data is synthetic. Demo handlers run on the main thread, so answer within 8 ms (the runtime logs `demo: … blocked the page` when one does not), and never fix or excuse a problem as "preview only". Judge motion and speed on a production build (`vite build` + `vite preview`), not on the dev server.
 - While iterating, run only the tests related to the change; leave clippy and the full gates for the finished batch.
 
 ## Privacy & Public Hygiene

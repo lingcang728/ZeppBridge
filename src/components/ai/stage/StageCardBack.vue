@@ -11,7 +11,7 @@ import ModalDialog from '../../ModalDialog.vue';
 import SegmentTrack from '../../SegmentTrack.vue';
 import GlassSwitch from '../../GlassSwitch.vue';
 import Icon from '../../Icon.vue';
-import TintIcon from '../TintIcon.vue';
+import ObjectArt from '../../art/ObjectArt.vue';
 import BackfillOffer from '../../BackfillOffer.vue';
 import { addDays, ALL_RANGE_DAYS, BRIDGE_RANGES, dayKey, LONG_RANGE_DAYS, snapRange } from '../../../lib/aiTask/bridgeScale';
 import { formatTokens } from '../../../lib/aiTask/budget';
@@ -55,7 +55,7 @@ const drop = () => { ctl.setCategoryEnabled(props.card.category!, false); emit('
   <ModalDialog :labelledby="titleId" :origin="anchor ?? null" @close="emit('close')">
     <div class="back" :style="{ '--tint': card.tint }">
       <header>
-        <TintIcon :name="card.icon" :tint="card.tint" :size="34" />
+        <ObjectArt :name="card.art" :size="48" flat />
         <div>
           <h2 :id="titleId">{{ card.title }}</h2>
           <p>{{ card.have !== null && card.total !== null ? s.haveOf(card.have, card.total) : b.missing }}<template v-if="card.sub"> · {{ card.sub }}</template></p>
@@ -84,7 +84,7 @@ const drop = () => { ctl.setCategoryEnabled(props.card.category!, false); emit('
 </template>
 
 <style scoped>
-.back { display: grid; gap: 18px; width: min(420px, 100%); }
+.back { display: grid; gap: 18px; width: 100%; }
 header { display: flex; gap: 12px; align-items: center; }
 h2 { margin: 0; font-size: var(--fs-lg); font-weight: 700; }
 header p { margin: 3px 0 0; color: var(--muted); font-size: var(--fs-xs); }

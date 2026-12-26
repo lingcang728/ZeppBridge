@@ -20,6 +20,7 @@ import DeckCoverflow from './DeckCoverflow.vue';
 import { useCardDeck } from '../../composables/useCardDeck';
 import { useDeckMorph } from '../../composables/useDeckMorph';
 import { staggerOrder } from '../../lib/deck/morph';
+import { revealTop } from '../../lib/deck/revealTop';
 import { wrapIndex } from '../../lib/deck/physics';
 import { onMotionEscape } from '../../lib/motion/interrupt';
 import { defineMessages, useMessages } from '../../i18n';
@@ -200,7 +201,7 @@ const step = (direction: -1 | 1) => new Promise<void>((resolve) => {
   if (!next) { resolve(); return; }
   morph.settleNow();
   ownSwapIds.add(next.id);
-  emit('change', next.id, resolve);
+  emit('change', next.id, () => { revealTop(cardEl.value); resolve(); });
 });
 
 const {
@@ -224,7 +225,8 @@ const jumpTo = (id: string) => {
   const target = props.cards.findIndex((card) => card.id === id);
   const direction: -1 | 1 = target < activeIndex.value ? -1 : 1;
   ownSwapIds.add(id);
-  emit('change', id, () => morph.swap(direction));
+  // 在长卡的底下点圆点：新的一张从卡头看起，不停在上一张滚到的地方。
+  emit('change', id, () => { revealTop(cardEl.value); morph.swap(direction); });
 };
 
 /* 开卡、关卡都从人刚才看到的位置出发：路由一换，滚动区就被拉回顶部（lib/returnScroll.ts），
@@ -315,6 +317,7 @@ watch(() => props.activeId, async (id, previous) => {
     const from = props.cards.findIndex((card) => card.id === previous);
     const to = props.cards.findIndex((card) => card.id === id);
     await nextTick();
+    revealTop(cardEl.value);
     morph.swap(to < from ? -1 : 1);
   }
 });

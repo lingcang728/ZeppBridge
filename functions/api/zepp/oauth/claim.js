@@ -1,5 +1,5 @@
 import {
-  PENDING_TTL_MS, isState, jsonResponse, officialConfig, sameHex, sha256Hex, unseal,
+  PENDING_TTL_MS, busyResponse, isMarkedBusy, isState, jsonResponse, officialConfig, sameHex, sha256Hex, unseal,
 } from '../../../../server/zepp/official.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -25,17 +25,29 @@ export async function onRequest({ request, env }) {
   const { state, claim_secret: claimSecret } = body ?? {};
   if (!isState(state) || !isState(claimSecret)) return jsonResponse({ error: 'invalid_request' }, 400);
 
-  const stateHash = await sha256Hex(state);
+  try {
+    return await handOver(config, await sha256Hex(state), claimSecret);
+  } catch (error) {
+    // 令牌还在库里：数据库恢复后、过期之前仍然领得到。
+    console.error('oauth claim: database unavailable', error?.message);
+    return busyResponse();
+  }
+}
+
+async function handOver(config, stateHash, claimSecret) {
   const row = await config.db
     .prepare('SELECT claim_hash, status, error, tokens_enc, created_at FROM oauth_pending WHERE state_hash = ?')
     .bind(stateHash)
     .first();
+  if (!row && await isMarkedBusy('start', stateHash)) return busyResponse();
   // 不存在、过期、密钥不对，一律同一个回答：不让人借此探测哪些 state 存在。
   if (!row || row.created_at < Date.now() - PENDING_TTL_MS
       || !sameHex(row.claim_hash, await sha256Hex(claimSecret))) {
     return jsonResponse({ status: 'expired' }, 404);
   }
-  if (row.status === 'pending') return jsonResponse({ status: 'pending' }, 202);
+  if (row.status === 'pending') {
+    return await isMarkedBusy('callback', stateHash) ? busyResponse() : jsonResponse({ status: 'pending' }, 202);
+  }
 
   const tokens = row.status === 'ready' ? await unseal(config.relayKey, row.tokens_enc) : null;
   const now = Date.now();

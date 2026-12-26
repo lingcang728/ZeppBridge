@@ -2,7 +2,7 @@
 /* 隐私与安全：一句话 +「了解更多」，再加一行本机 API 的入口（开关本体在高级卡）。
    以前卡上的三块说明（库未加密、令牌存哪、没有埋点）是诚实的披露，不能删，挪进了弹窗顶上；
    诊断报告挪到高级卡「反馈问题」。 */
-import { onMounted, ref } from 'vue';
+import { onActivated, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Icon from '../../../components/Icon.vue';
 import ModalDialog from '../../../components/ModalDialog.vue';
@@ -29,8 +29,9 @@ const STALE_PRIVACY_PREF_KEYS = [
 ];
 onMounted(() => {
   for (const key of STALE_PRIVACY_PREF_KEYS) window.localStorage.removeItem(key);
-  void loadLocalApiStatus();
 });
+/* 开关在高级卡：在那边改完翻回来，这一行要跟着变。 */
+onActivated(() => { void loadLocalApiStatus(); });
 </script>
 
 <template>

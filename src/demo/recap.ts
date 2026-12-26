@@ -1,7 +1,5 @@
-/** 演示里的年度回顾：从演示数据集汇总，口径和后端 `storage/recap.rs` 一致；地点用几座虚构的粗格。 */
-import { shapeOf } from './album';
+/** 演示里的年度回顾：从演示数据集汇总，口径和后端 `storage/recap.rs` 一致；地点用几座虚构的粗格，界面不画的轨迹轮廓不算。 */
 import type { DemoData } from './dataset';
-import { demoWorkoutSeries } from './details';
 import { dayKey } from './rng';
 import type { RecapKind, RecapWorkout, YearRecap } from '../types/recap';
 
@@ -38,7 +36,7 @@ export const demoYearRecap = (data: DemoData, year: number): YearRecap | null =>
   const nights = data.sleeps.filter((s) => dayKey(new Date(s.end_time)).startsWith(`${year}-`));
   const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
   const tracked = mine.filter((w) => w.gps_available).sort((a, b) => (b.distance_meters ?? 0) - (a.distance_meters ?? 0))
-    .flatMap((w) => { const shape = shapeOf(w.workout_id, demoWorkoutSeries(w).route); return shape ? [shape] : []; });
+    .filter((w) => (w.distance_meters ?? 0) > 0);
   const cells = [[100, 19, 0.62], [104, 18, 0.14], [106, 17, 0.09], [97, 21, 0.07], [60, 14, 0.05], [79, 23, 0.03]]
     .map(([column, row, share]) => ({ column, row, count: Math.max(1, Math.round(tracked.length * share)) }));
   const best = steps.reduce<(typeof steps)[number] | null>((a, b) => (!a || b.value > a.value ? b : a), null);
@@ -51,7 +49,7 @@ export const demoYearRecap = (data: DemoData, year: number): YearRecap | null =>
     days: [...days].map(([date, list]) => ({
       date, kind: list.reduce((a, b) => ((b.seconds ?? 0) > (a.seconds ?? 0) ? b : a)).kind, count: list.length, seconds: list.reduce((total, w) => total + (w.seconds ?? 0), 0),
     })),
-    places: { tracks: tracked.length, places: 12, cells, shapes: tracked.slice(0, 48) },
+    places: { tracks: tracked.length, places: 12, cells, shapes: [] },
     longest_time: most((w) => w.seconds), most_ascent: most((w) => w.ascent_m),
     steps_total: steps.length ? Math.round(steps.reduce((total, p) => total + p.value, 0)) : null,
     best_steps: best ? { date: best.date.slice(0, 10), value: Math.round(best.value) } : null,

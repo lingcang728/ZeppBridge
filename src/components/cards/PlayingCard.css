@@ -16,7 +16,7 @@
   linear-gradient(135deg, color-mix(in srgb, var(--tint) 20%, transparent) 0 50%, color-mix(in srgb, var(--tint2) 20%, transparent) 50% 100%), var(--mat-raised); }
 .pcard.duo .pcard-value.second { color: var(--tint2); }
 .pcard.duo.day .pcard-value { font-size: min(calc(var(--w) * .15), calc(var(--w) * .8 / var(--fit, 2))); }
-.pcard:not(.disabled):hover .pcard-face { transform: translateY(-8px); box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 30%, transparent), var(--pcard-drop-hi); }
+.pcard:not(.disabled):not(.confirm):not(.boxed):hover .pcard-face { transform: translateY(-8px); box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 30%, transparent), var(--pcard-drop-hi); }
 .pcard.focused .pcard-face { box-shadow: var(--mat-raised-rim), inset 0 0 0 2px color-mix(in srgb, var(--tint) 70%, transparent), 0 30px 50px -24px color-mix(in srgb, var(--tint) 40%, rgb(var(--drop) / calc(.8 * var(--drop-k)))); }
 .pcard:focus-visible { outline: none; }
 .pcard:focus-visible .pcard-face { box-shadow: var(--mat-raised-rim), 0 0 0 2px var(--focus), var(--pcard-drop); }
@@ -42,19 +42,10 @@
 .pcard.group.month:not(.disabled):not(.empty):hover::before { transform: translate(calc(var(--w) * .06), calc(var(--w) * .03)) rotate(5deg) scale(.97); }
 .pcard.group.month:not(.disabled):not(.empty):hover::after { transform: translate(calc(var(--w) * -.06), calc(var(--w) * .07)) rotate(-6deg) scale(.95); }
 .pcard.group.month .pcard-title { font-size: min(max(13px, calc(var(--w) * .15)), calc(var(--w) * .8 / var(--tfit, 4))); }
-/* 选上：整张抬起一点、牌面多一层这一项的颜色；抬的是牌面，发牌动画动的是整张牌，两样不打架。 */
-.pcard.picked-all .pcard-face, .pcard.picked-all:hover .pcard-face { transform: translateY(calc(var(--w) * -.09)); }
-.pcard.picked-all .pcard-face { background: linear-gradient(color-mix(in srgb, var(--tint) 8%, transparent), color-mix(in srgb, var(--tint) 8%, transparent)), var(--mat-raised); box-shadow: var(--mat-raised-rim), var(--pcard-drop-hi); }
-/* 牌角的选择圆。一叠的这枚是真的按钮区，热区比画出来的大一圈。 */
-.pcard-mark { --mark: clamp(20px, calc(var(--w) * .16), 28px); position: absolute; top: calc(var(--w) * .055); right: calc(var(--w) * .055); display: grid; place-items: center; width: var(--mark); height: var(--mark);
-  border-radius: 50%; background: var(--mat-inset); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent); color: var(--ink); transition: background 180ms ease, box-shadow 180ms ease; }
-.pcard-mark::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
-.pcard.group:not(.picked-all) .pcard-mark:hover { box-shadow: inset 0 0 0 2px var(--tint); }
-.pcard-mark i, .pcard-mark b { grid-area: 1 / 1; display: grid; place-items: center; opacity: 0; scale: .5; transition: opacity 160ms ease, scale 220ms cubic-bezier(.2, .8, .2, 1); }
-.pcard-mark b { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.pcard.picked-some .pcard-mark { background: color-mix(in srgb, var(--accent) 34%, var(--mat-inset)); box-shadow: none; }
-.pcard.picked-some .pcard-mark b, .pcard.picked-all .pcard-mark i { opacity: 1; scale: 1; }
-.pcard.picked-all .pcard-mark { background: var(--accent); box-shadow: none; color: var(--accent-ink, #10140a); }
+/* 一叠挑了一部分：虚线框；整叠挑满：实线框 + 实底角标（10-08 H5「挑 5 选 5 要虚实区分」）。 */
+.pcard.picked-some .pcard-face { outline: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 3px; }
+.pcard.picked-all .pcard-face { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pcard.picked-some .pcard-badge { padding: 2px 8px; border: 1.5px dashed var(--accent); background: color-mix(in srgb, var(--canvas, #0d0f12) 82%, transparent); color: var(--accent); box-shadow: none; }
 .pcard.group.empty { scale: .86; }
 .pcard.group.empty .pcard-face { background: var(--mat-raised); opacity: .62; }
 .pcard.group.empty::before, .pcard.group.empty::after { opacity: .3; }
@@ -85,12 +76,54 @@
 .pcard-dots { display: grid; grid-template-columns: repeat(var(--cols, 7), auto); gap: calc(var(--w) * .022); }
 .pcard-dots i { width: max(4px, calc(var(--w) * .034)); height: max(4px, calc(var(--w) * .034)); border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .pcard-dots i.on { background: var(--tint); }
-/* 有已挑的时候，没挑的退一档，一眼看出挑了哪几天。 */
-.pcard-dots.has-picked i.on { background: color-mix(in srgb, var(--tint) 34%, transparent); }
-.pcard-dots i.picked { background: var(--tint); }
-/* 闪一下：一圈光，只淡入淡出它自己（牌桌落定后）。 */
+/* 已挑进收集箱的日子点亮（放大一圈、描一道亮边）；有已挑的时候，没挑的有记录的点退一档，一眼看出挑了哪几天。 */
+.pcard-dots.has-picked i.on { background: color-mix(in srgb, var(--tint) 42%, transparent); }
+.pcard-dots i.picked { background: var(--tint); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 75%, transparent), 0 0 6px color-mix(in srgb, var(--tint) 70%, transparent); scale: 1.3; }
+.pcard-badge { position: absolute; top: -9px; right: -9px; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #10140a);
+  font-size: var(--fs-2xs); font-style: normal; font-weight: 750; box-shadow: 0 6px 14px -6px rgb(var(--drop) / calc(.6 * var(--drop-k))); }
+/* 背面：翻过来等确认——牌抬起来、阴影加深；点大圆勾放进收集箱，点「放回」翻回去。 */
+.pcard.confirm .pcard-face { transform: translateY(-14px) scale(1.06); }
+.pcard-face.back { grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: calc(var(--w) * .04); padding-bottom: calc(var(--w) * .08); text-align: center;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)), var(--mat-raised);
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent), 0 40px 56px -26px color-mix(in srgb, var(--accent) 45%, rgb(var(--drop) / calc(.85 * var(--drop-k))));
+  color: var(--accent); }
+.back-mark { display: grid; place-items: center; width: calc(var(--w) * .42); height: calc(var(--w) * .42); border-radius: 50%; background: var(--accent); color: var(--accent-ink, #10140a);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--accent) 80%, transparent); transition: transform 160ms ease; }
+.pcard.confirm:hover .back-mark { transform: scale(1.06); }
+.pcard-face.back strong { font-size: max(13px, calc(var(--w) * .1)); }
+.back-title { color: var(--muted); font-size: max(10px, calc(var(--w) * .075)); font-variant-numeric: tabular-nums; }
+/* 上半块（大圆勾 + 交给 AI）= 放进箱子；下面「放回」是一枚看得出能点的胶囊，牌边别处也都算放回（H10）。 */
+.back-send { display: grid; place-items: center; align-content: center; gap: calc(var(--w) * .045); width: 100%; height: 100%; }
+.back-cancel { padding: calc(var(--w) * .03) calc(var(--w) * .1); border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink);
+  font-size: max(11px, calc(var(--w) * .078)); font-weight: 650; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); transition: background 140ms ease; }
+.back-cancel:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+/* 已在收集箱里：牌位只剩一圈虚线轮廓；点它把牌从箱子里拿回来。 */
+.pcard-face.outline { grid-template-rows: auto auto auto; place-items: center; align-content: center; gap: calc(var(--w) * .04); text-align: center;
+  background: color-mix(in srgb, var(--ink) 3%, transparent); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -1.5px;
+  color: var(--muted); animation: pcard-outline-in 280ms 140ms cubic-bezier(.2, .8, .2, 1) both; }
+.pcard-face.outline :deep(svg) { color: var(--accent); }
+.pcard-face.outline small { font-size: max(10px, calc(var(--w) * .075)); }
+.pcard-face.outline b { font-size: max(12px, calc(var(--w) * .1)); font-variant-numeric: tabular-nums; }
+.pcard.boxed:hover .pcard-face.outline { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+@keyframes pcard-outline-in { from { opacity: 0; } }
+/* 闪一下：一圈光，只淡入淡出它自己（牌桌落定后、从箱子拿回来时）。 */
 .pcard-glow { position: absolute; inset: -3px; z-index: 2; border-radius: calc(var(--w) * .1 + 3px); opacity: 0; pointer-events: none;
   box-shadow: 0 0 0 2px var(--tint), 0 0 30px 6px color-mix(in srgb, var(--tint) 45%, transparent); }
+/* 长按（10-13 重做，原来边框描一圈绿线）：按住的 450ms 里整叠慢慢往下压、垫牌理齐贴到封面底下，
+   这一项的颜色从牌底往上灌满，光圈跟着亮起来；没按满松手就按基础过渡弹回、颜色退下去。只动 scale / transform / opacity。 */
+.pcard.holding { scale: .95; transition: scale 450ms cubic-bezier(.3, .6, .35, 1), opacity var(--dur-base) ease; }
+.pcard.group.holding::before, .pcard.group.holding::after { transform: translateY(calc(var(--w) * .015)) scale(.98); transition-duration: 450ms; }
+.pcard-charge { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: calc(var(--w) * .1); opacity: 0; pointer-events: none;
+  transition: opacity 240ms ease-out; }
+.pcard-charge i { position: absolute; inset: 0; transform: scaleY(0); transform-origin: 50% 100%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--tint) 34%, transparent), color-mix(in srgb, var(--tint) 12%, transparent) 70%, color-mix(in srgb, var(--tint) 24%, transparent) 92%, transparent);
+  transition: transform 220ms cubic-bezier(.4, 0, .6, 1); }
+.pcard.holding .pcard-charge { opacity: 1; transition-duration: 120ms; }
+.pcard.holding .pcard-charge i { transform: scaleY(1); transition: transform 450ms cubic-bezier(.45, .05, .55, .95); }
+.pcard-glow { transition: opacity 220ms ease-out; }
+.pcard.holding .pcard-glow { opacity: .55; transition: opacity 450ms ease-in; }
+/* 飞进箱子的那一张（替身）：只带封面，垫牌留在原处——看上去是从这一叠上抽走了一张。 */
+.pcard.peel::before, .pcard.peel::after { opacity: 0; }
 /* 发牌桌（建议 → 发牌）：第二行读数小一号、灰一级；小图是一条细线（轨迹缩略 / 心率小线），颜色跟这一项走，不抢读数。 */
 .pcard-note { max-width: 100%; overflow: hidden; color: var(--muted); font-size: max(10px, calc(var(--w) * .075)); font-weight: 600; font-variant-numeric: tabular-nums;
   white-space: nowrap; text-overflow: ellipsis; }
@@ -98,5 +131,6 @@
 .pcard-sketch.line { width: calc(var(--w) * .62); height: calc(var(--w) * .16); }
 .pcard-sketch path { fill: none; stroke: var(--tint); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .85; }
 @media (prefers-reduced-motion: reduce) {
-  .pcard, .pcard-face, .pcard.group::before, .pcard.group::after, .pcard-mark, .pcard-mark i, .pcard-mark b { transition: none !important; }
+  .pcard, .pcard-face, .pcard.group::before, .pcard.group::after, .pcard-charge, .pcard-charge i, .pcard-glow { transition: none !important; }
+  .pcard-face.outline { animation-duration: 1ms; }
 }

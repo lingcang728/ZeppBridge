@@ -160,7 +160,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.report { position: relative; display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+/* 不自己定位：板子的底边对着外面那一排标签（.clips）的上沿，标签折成两行时也不会盖住上一行。 */
+.report { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
 .report-tag {
   display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 26px; padding: 0 10px;
   border: 1px solid rgb(60 50 40 / .22); border-radius: 13px; background: none; cursor: pointer; white-space: nowrap;
@@ -178,7 +179,7 @@ onBeforeUnmount(() => {
 .report-drop:hover:not(:disabled) { color: var(--paper-ink); background: rgb(120 95 60 / .1); }
 /* 外面这层只管裁切和位置，不画底：玻璃就是胶囊自己。不加 backdrop-filter / filter（胶囊的透镜要看得见背后）。 */
 .report-panel {
-  position: absolute; bottom: calc(100% + 8px); inset-inline-start: 0; z-index: 3; width: max-content; max-width: min(480px, calc(100vw - 96px));
+  position: absolute; bottom: calc(100% + 8px); z-index: 3; width: max-content; max-width: min(480px, calc(100vw - 96px));
   border-radius: 999px; box-shadow: 0 12px 26px -12px rgb(30 22 10 / .55); will-change: transform, clip-path;
 }
 .report-body { display: block; }

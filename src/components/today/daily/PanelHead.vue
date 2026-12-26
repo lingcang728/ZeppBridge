@@ -18,7 +18,7 @@ defineEmits<{ back: [] }>();
 <style scoped>
 .panel-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 40px; }
 h2 { flex: 1; min-width: 0; margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 750; }
-.panel-back { display: grid; width: 38px; height: 38px; flex: none; margin-left: -8px; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
-.panel-back:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.panel-back { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border: 0; border-radius: 50%; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--ink); cursor: pointer; }
+.panel-back:hover { background: var(--surface-hover); }
 .panel-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 </style>

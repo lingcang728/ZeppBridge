@@ -154,6 +154,30 @@ export function jsonResponse(payload, status = 200, extraHeaders = {}) {
   });
 }
 
+// 数据库写不进去（例如当天额度用完）时，这次授权没法记进库里，桌面端来领取只会查不到。
+// 所以在边缘缓存里按 state 哈希留个记号，让桌面端拿到「服务繁忙」，而不是误以为浏览器没打开。
+// 缓存只在同一个机房内有效、随时可能丢：丢了就退回原来的回答，不影响正常授权。
+const busyKey = (stage, stateHash) => new Request(`https://zeppbridge.com/api/zepp/oauth/busy-${stage}/${stateHash}`);
+
+export async function markBusy(stage, stateHash) {
+  try {
+    await globalThis.caches?.default?.put(busyKey(stage, stateHash), new Response('1', {
+      headers: { 'Cache-Control': `max-age=${PENDING_TTL_MS / 1000}` },
+    }));
+  } catch { /* 记号留不下就算了 */ }
+}
+
+export async function isMarkedBusy(stage, stateHash) {
+  try {
+    return Boolean(await globalThis.caches?.default?.match(busyKey(stage, stateHash)));
+  } catch {
+    return false;
+  }
+}
+
+/** 桌面端据 `busy` 显示「服务繁忙」；旧版应用看到 503 也会停下来，提示稍后再试。 */
+export const busyResponse = () => jsonResponse({ error: 'busy' }, 503, { 'Retry-After': '600' });
+
 /** 过期的待领授权顺手清掉：每次有人来都扫一遍，不需要定时任务。 */
 export function purgeExpired(db, now) {
   return db.prepare('DELETE FROM oauth_pending WHERE created_at < ?').bind(now - PENDING_TTL_MS).run();

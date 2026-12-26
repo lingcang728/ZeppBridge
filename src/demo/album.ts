@@ -1,14 +1,14 @@
 /* 演示里的相册命令：按月汇总、轨迹轮廓、分期条。和后端 storage/record_album.rs 同一套算法（缩成轮廓、按本地月份分组）。 */
 import type { DemoData } from './dataset';
 import { sleepStageSlices } from './dataset';
-import { demoWorkoutSeries } from './details';
+import { demoRouteOutline } from './details';
 import type { RouteShape, SleepMonth, SleepStrip, WorkoutMonth } from '../types/album';
 import type { SleepSession, Workout } from '../types';
 
-const SHAPE_POINTS = 40;
+const SHAPE_POINTS = 160;
 const r3 = (value: number) => Math.round(value * 1000) / 1000;
 
-/** 轨迹 → 轮廓（长边为 1、北在上、最多 40 个点）。 */
+/** 轨迹 → 轮廓（长边为 1、北在上、最多 160 个点）。 */
 export const shapeOf = (workoutId: string, points: { latitude: number; longitude: number }[]): RouteShape | null => {
   if (points.length < 2) return null;
   const lat0 = points.reduce((sum, p) => sum + p.latitude, 0) / points.length;
@@ -37,10 +37,17 @@ const afterNoon = (iso: string) => {
   return (d.getHours() * 60 + d.getMinutes() - 720 + 1440) % 1440;
 };
 
+const tally = (list: Workout[]) => ({
+  count: list.length,
+  active_days: new Set(list.map((w) => new Date(w.start_time).toDateString())).size,
+  distance_m: list.reduce((sum, w) => sum + (w.distance_meters ?? 0), 0),
+  duration_s: Math.round(list.reduce((sum, w) => sum + seconds(w), 0)),
+});
+
 export const createDemoAlbum = (data: DemoData) => {
   const shapes = new Map<string, RouteShape | null>();
   const shape = (w: Workout) => {
-    if (!shapes.has(w.workout_id)) shapes.set(w.workout_id, w.gps_available ? shapeOf(w.workout_id, demoWorkoutSeries(w).route) : null);
+    if (!shapes.has(w.workout_id)) shapes.set(w.workout_id, w.gps_available ? shapeOf(w.workout_id, demoRouteOutline(w)) : null);
     return shapes.get(w.workout_id) ?? null;
   };
   const workoutMonths = (): WorkoutMonth[] => {
@@ -49,10 +56,7 @@ export const createDemoAlbum = (data: DemoData) => {
     return [...groups.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([month, list]) => {
       const longest = list.filter((w) => w.gps_available).sort((a, b) => (b.distance_meters ?? 0) - (a.distance_meters ?? 0))[0];
       return {
-        month, count: list.length,
-        active_days: new Set(list.map((w) => new Date(w.start_time).toDateString())).size,
-        distance_m: list.reduce((sum, w) => sum + (w.distance_meters ?? 0), 0),
-        duration_s: Math.round(list.reduce((sum, w) => sum + seconds(w), 0)),
+        month, ...tally(list), so_far: tally(list.filter((w) => new Date(w.start_time).getDate() <= new Date().getDate())),
         cover: longest ? shape(longest) : null,
         cover_distance_m: longest?.distance_meters ?? null,
       };
@@ -94,11 +98,17 @@ export const createDemoAlbum = (data: DemoData) => {
   return {
     get_workout_months: () => workoutMonths(),
     get_sleep_months: () => sleepMonths(),
-    get_workout_route_shapes: (args: Record<string, unknown>) => ids(args, 'workoutIds').flatMap((id) => {
-      const w = data.workouts.find((each) => each.workout_id === id);
-      const s = w ? shape(w) : null;
-      return s ? [s] : [];
-    }),
+    // 一批五十条现算要几十毫秒：每新算一条就让一次，不占住界面。
+    get_workout_route_shapes: async (args: Record<string, unknown>) => {
+      const out: RouteShape[] = [];
+      for (const id of ids(args, 'workoutIds')) {
+        if (!shapes.has(id)) await new Promise((resolve) => { setTimeout(resolve, 0); });
+        const w = data.workouts.find((each) => each.workout_id === id);
+        const s = w ? shape(w) : null;
+        if (s) out.push(s);
+      }
+      return out;
+    },
     get_sleep_stage_strips: (args: Record<string, unknown>) => strips(ids(args, 'sleepIds')),
   };
 };

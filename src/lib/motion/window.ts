@@ -2,8 +2,9 @@
  * 卡片 ↔ 整页的「窗口」形变的几何（2026-10-03 起和设置卡叠同一种做法，见 composables/usePageMorph.ts）：
  *
  * - **从哪里来回哪里去**：窗口从那张卡的矩形长出来，收回时落回同一张卡的矩形，宽高比一路从卡变成页。
- * - **轻微的抛物线**：竖直方向先走、水平方向稍晚（关键帧中点竖直走了六成多、水平刚过一半），
+ * - **轻微的抛物线**（弹窗、胶囊）：竖直方向先走、水平方向稍晚（关键帧中点竖直走了六成多、水平刚过一半），
  *   窗口的中心走的是一段弧，而不是直线平移。曲线先快后慢、没有回弹（ColorOS 17 录屏逐帧看过）。
+ *   卡 ↔ 页不走弧线，位置和大小同一个进度（cardPoses 上面的说明）。
  * - **窗口里是真的新页**，1:1 不缩放：页面的左上角跟着窗口从卡的左上角滑到原位，页头天然落在卡所在处，
  *   像设置大卡的卡头；卡的拷贝叠在上面跟着走、淡掉（lib/motion/replica.ts）。垫底和拷贝都是页面的子元素，
  *   一道裁切动画管三样（pageBackdrop）。
@@ -66,6 +67,23 @@ export function belowLine(rect: WindowRect, line: number, minH = 24): WindowRect
   return { left: rect.left, top: line, width: rect.width, height: bottom - line };
 }
 
+/**
+ * 卡自己的底色（不透明的纯色，而且和普通卡片的底不一样，比如年度回顾那条米色横条）；普通卡返回 null。
+ * 飞行时垫在卡拷贝底下的那层要用它：垫普通卡片的深色，窗口比拷贝宽出来的地方就露出一圈黑边，看着像卡和框错开了。
+ */
+export function ownTone(card: Element | null | undefined): string | null {
+  if (!card) return null;
+  const style = getComputedStyle(card);
+  const color = style.backgroundColor;
+  if (style.backgroundImage !== 'none' || !/^rgb\(/.test(color)) return null;
+  const probe = document.createElement('i');
+  Object.assign(probe.style, { position: 'fixed', visibility: 'hidden', background: 'var(--mat-card-solid)' });
+  document.body.appendChild(probe);
+  const plain = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return color === plain ? null : color;
+}
+
 /** 圆角为 0 的那一端：矩形往外多放一个圆角半径，圆弧落到板外，四个角就是方的。 */
 export function bleedRect(rect: WindowRect, radius: number): WindowRect {
   return { left: rect.left - radius, top: rect.top - radius, width: rect.width + radius * 2, height: rect.height + radius * 2 };
@@ -102,28 +120,35 @@ const PROGRESS: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.5, 0.64],
  * 页面、垫在它下面的底板、叠在上面的卡拷贝都用这一组，三层逐帧严丝合缝。
  */
 export function windowPoses(from: WindowPose, to: WindowPose): WindowPose[] {
-  return PROGRESS.map(([px, py]) => ({
-    rect: {
-      left: lerp(from.rect.left, to.rect.left, px),
-      width: lerp(from.rect.width, to.rect.width, px),
-      top: lerp(from.rect.top, to.rect.top, py),
-      height: lerp(from.rect.height, to.rect.height, py),
-    },
-    anchor: { x: lerp(from.anchor.x, to.anchor.x, px), y: lerp(from.anchor.y, to.anchor.y, py) },
-  }));
+  return PROGRESS.map(([px, py]) => poseAt(from, to, px, py));
 }
+const poseAt = (from: WindowPose, to: WindowPose, px: number, py: number): WindowPose => ({
+  rect: {
+    left: lerp(from.rect.left, to.rect.left, px),
+    width: lerp(from.rect.width, to.rect.width, px),
+    top: lerp(from.rect.top, to.rect.top, py),
+    height: lerp(from.rect.height, to.rect.height, py),
+  },
+  anchor: { x: lerp(from.anchor.x, to.anchor.x, px), y: lerp(from.anchor.y, to.anchor.y, py) },
+});
 
 /**
  * 卡 ↔ 页的窗口：中间几帧比卡扁的，先从两边收到卡的宽高比（纯函数，方便测）。不收的话卡拷贝放得进窗口、两侧却空出两条，
- * 看着是卡外面又套了一个框。比卡高的不动：压扁成一条会太突然，拷贝钉在窗口顶上就好。两端原样。
+ * 看着是卡外面又套了一个框。比卡高的，快落地时先收到卡的宽高比：不收的话卡底下拖着一截空框。两端原样。
+ *
+ * 位置和大小同一个进度，不走弧线：窗口里的内容按窗口宽缩放，框的上沿先到位、宽度还在长的话，
+ * 靠下的内容会先冲过终点、再被推下来（心率页下面那排卡冲过 16px）。
+ * 打开时 `card` 给 null：拷贝一开头就淡掉了，收窄只会让内容往里一缩、最后再往外一弹。
  */
 export function cardPoses(from: WindowPose, to: WindowPose, card: { width: number; height: number } | null): WindowPose[] {
-  const poses = windowPoses(from, to);
+  const poses = WINDOW_OFFSETS.map((p) => poseAt(from, to, p, p));
   if (!card || card.height < 1) return poses;
   return poses.map((pose, index) => {
     if (index === 0 || index === poses.length - 1) return pose;
     const width = Math.min(pose.rect.width, (pose.rect.height * card.width) / card.height);
-    return { ...pose, rect: { ...pose.rect, left: pose.rect.left + (pose.rect.width - width) / 2, width } };
+    const fit = (width * card.height) / card.width;
+    const height = fit < pose.rect.height ? lerp(pose.rect.height, fit, WINDOW_OFFSETS[index]! < 0.9 ? 0.6 : 1) : pose.rect.height;
+    return { ...pose, rect: { ...pose.rect, left: pose.rect.left + (pose.rect.width - width) / 2, width, height } };
   });
 }
 
@@ -149,9 +174,11 @@ export function contentPlacement(pose: WindowPose, full: WindowPose): Placement 
  * 卡拷贝的位置（纯函数，方便测）：整张卡始终放得进窗口——缩放取宽、高两边里小的那个，窗口比卡扁时左右居中。
  * 只按宽缩放的话，窗口途中比卡扁，卡的下半截（圆环的下半圈）被裁掉，落地才露全。
  * `scale` 为 false（来处是一枚小按钮）保持原尺寸，钉在窗口左上角。
+ * `fill`（打开）：铺满窗口的宽。窗口不收窄，按高缩放两边会空出来；下沿裁掉的一点随拷贝一起很快淡掉。
  */
-export function replicaPlacement(pose: WindowPose, card: { width: number; height: number }, scale = true): Placement {
-  const k = scale ? Math.min(pose.rect.width / Math.max(1, card.width), pose.rect.height / Math.max(1, card.height)) : 1;
+export function replicaPlacement(pose: WindowPose, card: { width: number; height: number }, scale = true, fill = false): Placement {
+  const wide = pose.rect.width / Math.max(1, card.width);
+  const k = !scale ? 1 : fill ? wide : Math.min(wide, pose.rect.height / Math.max(1, card.height));
   return {
     x: pose.rect.left - pose.anchor.x + (scale ? (pose.rect.width - card.width * k) / 2 : 0),
     y: pose.rect.top - pose.anchor.y,

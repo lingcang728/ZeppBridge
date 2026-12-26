@@ -262,7 +262,7 @@ const weeklyOption = computed(() => {
 onMounted(() => { if (preloaded) afterMotion(() => { void load(); }); else void load(); });
 watch(() => props.days, () => { void load(); });
 watch(() => props.revision, () => { void load(); });
-/** 「?」里的几句：区间怎么算的、用了哪几个基准、落在区间外的时间。 */
+/** 「?」里怎么算的那几句：区间怎么算的、用了哪几个基准、落在区间外的时间。 */
 const how = computed(() => {
   const now = report.value;
   if (!now) return '';
@@ -274,7 +274,7 @@ const how = computed(() => {
 <template>
   <section class="zone-card" aria-labelledby="zone-title">
     <header class="zone-head">
-      <h2 id="zone-title">{{ t.title }}<InfoNote v-if="report" :label="t.title" :text="how" /></h2>
+      <h2 id="zone-title">{{ t.title }}<InfoNote v-if="report" :label="t.title" :what="t.what" :how="how" trust="computed" /></h2>
       <button v-if="preference.model" class="pill-button quiet" type="button" :disabled="saving" @click="clearChoice">
         <Icon name="undo" :size="13" />{{ t.clearChoice }}
       </button>

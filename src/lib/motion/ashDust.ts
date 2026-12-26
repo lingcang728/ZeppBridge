@@ -76,7 +76,8 @@ export type DustLayer = {
   dispose: () => void;
 };
 
-const BATCH_MS = LOCALE_REVEAL_MS + 60 + LIFE_MIN + LIFE_SPAN;
+/** 一圈从开跑到灰全部飘完。 */
+export const BATCH_MS = LOCALE_REVEAL_MS + 60 + LIFE_MIN + LIFE_SPAN;
 
 let dust: DustLayer | null = null;
 

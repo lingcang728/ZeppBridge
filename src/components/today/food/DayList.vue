@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* 一天里吃过的：Zepp 同步来的和自己记的排在一起，各写各的来处。
+/* 一天里吃过的：Zepp 同步来的（云朵）和自己记的（食物图）排在一起，区别写在标题旁的「?」里。
  * 两边重复了由用户挑一条不算，不替他合并；Zepp 的只能不算，不能删。 */
 import { computed, onBeforeUnmount, ref } from 'vue';
 import Icon from '../../Icon.vue';
@@ -27,7 +27,7 @@ const clock = (item: FoodDayItem) => {
 const detail = (item: FoodDayItem) => [
   [mealOf(item), clock(item)].filter(Boolean).join(' '),
   item.local && item.local.eatenPercent < 100 ? t.value.ate(formatNumber(item.local.eatenPercent / 100, { style: 'percent' })) : '',
-  item.hidden ? t.value.hidden : item.local ? t.value.fromHere : t.value.fromZepp,
+  item.hidden ? t.value.hidden : '',
 ].filter(Boolean).join(' · ');
 const kcal = (item: FoodDayItem) => { const value = item.entry.nutrients.intake_calories; return value === undefined ? '—' : formatNumber(Math.round(value)); };
 const total = (key: typeof NUTRIENTS[number]) => { const value = meal.day?.totals[key]; return value === undefined ? '—' : formatNumber(Math.round(value)); };
@@ -65,7 +65,7 @@ onBeforeUnmount(() => { alive = false; for (const url of Object.values(thumbs.va
       <li v-for="(item, index) in items" :key="item.entry.entryKey ?? index" :class="['item', { off: item.hidden }]">
         <img v-if="thumb(item)" class="thumb" :src="thumb(item)" alt="" width="44" height="44">
         <ObjectArt v-else-if="item.local?.category" :name="`food-${item.local.category}`" :size="44" flat />
-        <span v-else class="plate" aria-hidden="true"><Icon v-if="!item.local" name="cloud" :size="18" /></span>
+        <span v-else class="plate" aria-hidden="true"><ObjectArt v-if="!item.local" name="zepp-cloud" :size="26" flat /></span>
         <div class="text"><b>{{ nameOf(item) }}</b><span class="tabular-nums">{{ detail(item) }}</span></div>
         <span class="energy tabular-nums">{{ kcal(item) }} <small>kcal</small></span>
         <div class="actions">
@@ -74,7 +74,7 @@ onBeforeUnmount(() => { alive = false; for (const url of Object.values(thumbs.va
             <button v-if="asking !== item.entry.entryKey" type="button" class="icon" :title="t.remove" :aria-label="`${t.remove} ${nameOf(item)}`" @click="drop(item)"><Icon name="trash" :size="17" /></button>
             <button v-else type="button" class="pill-button confirm" :disabled="meal.busy !== null" @click="drop(item)" @blur="asking = null">{{ t.confirmRemove }}</button>
           </template>
-          <button v-else-if="item.entry.entryKey" type="button" class="pill-button quiet" :disabled="meal.busy !== null" @click="meal.setHidden(item, !item.hidden)">{{ item.hidden ? t.restore : t.hide }}</button>
+          <button v-else-if="item.entry.entryKey" type="button" class="pill-button" :disabled="meal.busy !== null" @click="meal.setHidden(item, !item.hidden)"><Icon :name="item.hidden ? 'undo' : 'eye-off'" :size="15" />{{ item.hidden ? t.restore : t.hide }}</button>
         </div>
       </li>
     </ul>

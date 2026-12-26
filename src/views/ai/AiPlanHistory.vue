@@ -15,6 +15,7 @@ import { usePlanText } from '../../components/plan/usePlanText';
 import { useFeedbackText } from '../../components/feedback/feedback.i18n';
 import { backend, isDesktop, toUserMessage } from '../../lib/bridge';
 import { dayKey } from '../../lib/aiTask/bridgeScale';
+import { workoutsSince } from '../../lib/workoutsSince';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { formatFullDateTime } from '../../lib/format';
 import { matchPlanExecutions } from '../../lib/planReconcile';
@@ -34,18 +35,16 @@ const f = useFeedbackText();
 const { sport } = usePlanText();
 
 const entries = ref<PlanHistoryEntry[] | null>(null);
-const actualWorkouts = ref<Workout[]>([]);
+/** 没读出来是 null：这时不对账，只画计划的样子，不能写成没练。 */
+const actualWorkouts = ref<Workout[] | null>(null);
 const error = ref<string | null>(null);
 onMounted(async () => {
   if (!isDesktop()) { entries.value = []; return; }
   try {
-    const [history, workouts] = await Promise.allSettled([
-      backend.trainingPlanHistory(),
-      backend.getWorkoutPage(80, 0),
-    ]);
-    if (history.status === 'fulfilled') entries.value = history.value;
-    else { error.value = toUserMessage(history.reason, ''); entries.value = []; }
-    if (workouts.status === 'fulfilled') actualWorkouts.value = workouts.value.items;
+    const history = await backend.trainingPlanHistory();
+    const first = history.flatMap((entry) => entry.workouts.map((w) => w.date)).sort()[0];
+    if (first && first < dayKey()) actualWorkouts.value = await workoutsSince(first).catch(() => null);
+    entries.value = history;
   } catch (e) { error.value = toUserMessage(e, ''); entries.value = []; }
 });
 
@@ -53,7 +52,8 @@ onMounted(async () => {
 const profiled = computed(() => {
   const today = dayKey();
   return (entries.value ?? []).map((entry) => {
-    const matched = matchPlanExecutions(entry.workouts, actualWorkouts.value, today);
+    // 运动没读出来：拿最早的日子当「今天」，整份都算还没到，只画计划的样子。
+    const matched = matchPlanExecutions(entry.workouts, actualWorkouts.value ?? [], actualWorkouts.value ? today : '0000-00-00');
     const rows = entry.workouts.map((workout, index) => ({
       workout,
       profile: workoutProfile(workout),
@@ -154,7 +154,7 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .entry-summary { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
 .entry-cols-head {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 340px 64px;
+  grid-template-columns: 112px minmax(0, 1fr) 340px 88px;
   align-items: end;
   gap: 12px;
   padding-bottom: 6px;
@@ -174,7 +174,7 @@ const openWorkout = (event: MouseEvent, workoutId: string) => {
 .entry-workouts { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .entry-workouts li {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 340px 64px;
+  grid-template-columns: 112px minmax(0, 1fr) 340px 88px;
   align-items: center;
   gap: 12px;
   padding: 8px 0;

@@ -92,7 +92,6 @@ const close = () => { if (!busy.value) emit('close'); };
           </ul>
         </div>
       </fieldset>
-      <p class="hint">{{ t.local }}</p>
       <p v-if="error" class="save-error" role="alert">{{ error }}</p>
       <footer>
         <button v-if="saved" type="button" class="button button-secondary reset" :disabled="busy" @click="reset">{{ t.reset }}</button>
@@ -112,7 +111,6 @@ label, .field { display: grid; gap: 6px; min-width: 0; color: var(--muted); font
 .field :deep(.wheel) { justify-self: start; }
 input { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 14px; border: 0; border-radius: 14px; outline: none; background: var(--cap-track); box-shadow: var(--cap-track-shadow); color: var(--ink); font: inherit; }
 input:focus { box-shadow: var(--cap-track-shadow), 0 0 0 2px var(--focus); }
-.hint { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; overflow-wrap: anywhere; }
 .merged { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .merged li { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); }
 .merged small { color: var(--subtle); }

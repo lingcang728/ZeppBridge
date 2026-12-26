@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * 卡片底行「状态词 ←→ 常态范围」（3.1，取自 tobi 稿，去掉人群常模）：左边是和自己比的结论
- * （平时 / 比平时高 6 / 比平时低 3，规则同 BaselineTag），右边是你自己的常态：有满一年的历史时
+ * 大数字旁边的一枚小标：比你平时高多少（↑ 6）或低多少（↓ 3），规则同 BaselineTag；和平时一样就什么都不写。
+ * 你的常态范围和完整的话在悬停提示和读屏里。
+ * 常态怎么算：有满一年的历史时
  * 用全部历史（最多十年）中间八成——「你的常态」不该被一个季节带偏；不满一年才退回近 90 天。
- * 范围只来自本机的历史，数据不够（少于 14 天）整行不画，不拿人群常模顶上。
+ * 范围只来自本机的历史，数据不够（少于 14 天）什么都不画，不拿人群常模顶上。
  */
 import { computed } from 'vue';
 import { useMetricBaselines } from '../../composables/useMetricBaselines';
@@ -12,7 +13,7 @@ import { useAskText } from './ask.i18n';
 const props = defineProps<{
   metric: string | null | undefined;
   format: (value: number) => string;
-  /** 只画右边的范围（二级页：状态词已经由大数字旁的标记说了）。 */
+  /** 写出范围（二级页：状态词已经由大数字旁的标记说了）。 */
   rangeOnly?: boolean;
 }>();
 const a = useAskText();
@@ -31,6 +32,11 @@ const range = computed(() => {
   const long = baseline.value?.long_term;
   return long ? span(long.low, long.high) : recentRange.value;
 });
+const change = computed(() => {
+  const b = baseline.value;
+  if (b?.message_code !== 'ui.metric_baseline.above' && b?.message_code !== 'ui.metric_baseline.below') return null;
+  return { up: b.message_code === 'ui.metric_baseline.above', text: props.format(Math.abs(b.delta)) };
+});
 const word = computed(() => {
   const b = baseline.value;
   if (!b) return '';
@@ -48,18 +54,11 @@ const hint = computed(() => {
 </script>
 
 <template>
-  <span v-if="range" :class="['usual-row', { 'range-only': rangeOnly }]" :title="hint">
-    <span v-if="!rangeOnly" :class="['usual-word', baseline?.direction]">{{ word }}</span>
-    <span class="usual-range">{{ a.usualRange(range) }}</span>
-  </span>
+  <span v-if="range && rangeOnly" class="usual-range" :title="hint">{{ a.usualRange(range) }}</span>
+  <span v-else-if="range && change" class="usual-change" role="img" :title="hint" :aria-label="`${word} · ${a.usualRange(range)}`">{{ change.up ? '↑' : '↓' }} {{ change.text }}</span>
 </template>
 
 <style scoped>
-.usual-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; min-width: 0; font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
-.usual-row.range-only { display: inline-flex; }
-/* 一行放不下（德语、俄语）时范围换到下一行，不截字。 */
-.usual-word { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
-/* 偏离平时只加重字，不换颜色：全局颜色只表达「是哪项指标」。 */
-.usual-word.above, .usual-word.below { color: var(--ink); font-weight: 600; }
-.usual-range { flex: none; color: var(--subtle); white-space: nowrap; }
+.usual-range { color: var(--subtle); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usual-change { align-self: center; flex: none; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--accent)) 15%, transparent); color: var(--ink); font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.5; white-space: nowrap; }
 </style>

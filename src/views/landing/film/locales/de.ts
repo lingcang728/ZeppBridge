@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Jede deiner Uhren, erkannt.', sub: 'Automatisch erkannt, von dir korrigiert.' },
     local: { title: 'Deine Gesundheitsdaten bleiben auf deinem Rechner.', sub: 'Sie durchlaufen niemals unsere Server.' },
     metrics: { title: 'Jede Kennzahl auf einen Blick.' },
-    focusAreas: { title: 'Schlaf oder Training. Deine Übersicht, deine Reihenfolge.' },
     hourly: { title: 'Die Schritte des Tages, Stunde für Stunde.' },
     workout: { title: 'Jeder Lauf hallt nach.', sub: 'Verglichen mit deinen eigenen Läufen ähnlicher Distanz.' },
     blank: { title: 'Nichts wird jemals erfunden.' },

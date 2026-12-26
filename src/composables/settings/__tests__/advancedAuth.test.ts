@@ -49,6 +49,7 @@ import { backend } from '../../../lib/bridge';
 import { setLocale } from '../../../i18n';
 import AccountSection from '../../../views/settings/sections/AccountSection.vue';
 import AuthSection from '../../../views/settings/sections/AuthSection.vue';
+import WhyHalfColumns from '../../../components/WhyHalfColumns.vue';
 import DevicesSection from '../../../views/settings/sections/DevicesSection.vue';
 
 let auth: ReturnType<typeof createAuthFlow>;
@@ -203,7 +204,9 @@ describe('advanced data authentication is independent of official authorization'
 });
 
 describe('the two connections are compared before anything is connected', () => {
-  const COMPARE = 'why-columns';
+  const COMPARE = 'links-grid';
+  // 登录要注意的几行跟着「+ 高级数据」这一档出，所以直接渲染那一档。
+  const advancedSide = () => renderToString(createSSRApp({ render: () => h(WhyHalfColumns, { start: 'both' }) }));
   const setup = (officialOn: boolean, advancedOn: boolean) => {
     official.connected.value = officialOn;
     appStatus.value = status(advancedOn
@@ -211,12 +214,14 @@ describe('the two connections are compared before anything is connected', () => 
       : { connection_state: officialOn ? 'connected' : 'unconfigured', data_source: officialOn ? 'official' : 'none' });
   };
 
-  it('nothing connected: both columns sit above the connect button, with the bind-email and credential lines', async () => {
+  it('nothing connected: the comparison sits above the connect button, and its advanced side has the bind-email and credential lines', async () => {
     setup(false, false);
     const html = await render(AccountSection);
     expect(html).toContain(COMPARE);
-    expect(html).toContain('Link an email to that account in the Zepp app first');
-    expect(html).toContain('never pass through ZeppBridge');
+    expect(html).toContain('Advanced data');
+    const advanced = await advancedSide();
+    expect(advanced).toContain('Link an email to that account in the Zepp app first');
+    expect(advanced).toContain('never pass through ZeppBridge');
     expect(html.indexOf(COMPARE)).toBeLessThan(html.indexOf('>Connect<'));
     expect(html).not.toContain('Learn more');
   });
@@ -246,9 +251,9 @@ describe('the two connections are compared before anything is connected', () => 
   it('only the Simplified Chinese copy names Zepp menu items', async () => {
     setup(false, false);
     setLocale('zh');
-    expect(await render(AccountSection)).toContain('「账号与安全」→「更换邮箱」');
+    expect(await advancedSide()).toContain('「账号与安全」→「更换邮箱」');
     setLocale('en');
-    expect(await render(AccountSection)).not.toMatch(/Account (and|&amp;) security|Profile|Settings ›/i);
+    expect(await advancedSide()).not.toMatch(/Account (and|&amp;) security|Profile|Settings ›/i);
   });
 });
 

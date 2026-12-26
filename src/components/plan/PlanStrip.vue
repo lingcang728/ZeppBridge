@@ -8,7 +8,8 @@
  *     否则按强度类别；有心率目标的再叠一层目标带（同一个心率坐标，柱顶落在带子中间）；
  *   - 按距离写的步骤宽度只是示意（末尾总时长写「约」）；2026-11-02 起不再加斜纹，泳池课整条都是斜纹太花；
  *   - 点柱子 = 选中那一步（`select`，键是步骤路径 `i` / `i.j`，重复组每一轮是同一个键）；
- *     悬停只把柱子提亮，读数放在自绘的玻璃提示里；`active` 是外面悬停 / 展开着的那一步，所有轮次一起亮。
+ *     悬停只把柱子提亮，读数放在自绘的玻璃提示里；`active` 是外面展开着的那一步，所有轮次一起亮。
+ *   - 柱子加进来 / 删掉 / 变宽变高都平滑过渡，刻度跟着挪（`keyFor` 给每一步一个不随位置变的编号）。
  * 没有 `interactive` 时（只读）不响应点击。
  */
 import { computed, ref } from 'vue';
@@ -21,10 +22,12 @@ const props = withDefaults(defineProps<{
   profile: WorkoutProfile;
   /** 一段的读数（「热身 · 10 分钟 · 心率 110–130」），提示里显示。 */
   describe?: (segment: ProfileSegment) => string;
+  /** 一步自己的编号；不给就按位置算。 */
+  keyFor?: (path: number[]) => string;
   active?: string | null;
   interactive?: boolean;
-}>(), { describe: undefined, active: null, interactive: false });
-const emit = defineEmits<{ select: [key: string]; hover: [key: string | null] }>();
+}>(), { describe: undefined, keyFor: undefined, active: null, interactive: false });
+const emit = defineEmits<{ select: [key: string] }>();
 const { t } = usePlanText();
 
 const keyOf = (segment: ProfileSegment) => segment.path.join('.');
@@ -32,15 +35,19 @@ const total = computed(() => Math.max(1, props.profile.seconds));
 const domain = computed(() => sharedHrDomain([props.profile]));
 const bars = computed(() => {
   let at = 0;
+  const rounds = new Map<string, number>();
   return props.profile.segments.map((segment, index) => {
     const start = at;
     at += segment.seconds;
+    const step = props.keyFor?.(segment.path) ?? keyOf(segment);
+    const round = rounds.get(step) ?? 0;
+    rounds.set(step, round + 1);
     const d = domain.value;
     const band = d && segment.low !== null && segment.high !== null
       ? { bottom: ((segment.low - d.min) / (d.max - d.min)) * 100, height: ((segment.high - segment.low) / (d.max - d.min)) * 100 }
       : null;
     return {
-      index, segment, key: keyOf(segment), band,
+      index, segment, id: `${step}#${round}`, key: keyOf(segment), band,
       level: Math.round(segmentLevel(segment, domain.value) * 100),
       color: INTENSITY_COLOR[segment.intensity],
       center: ((start + segment.seconds / 2) / total.value) * 100,
@@ -67,18 +74,16 @@ const tip = computed(() => {
 });
 const enter = (index: number) => {
   hover.value = index;
-  emit('hover', bars.value[index]?.key ?? null);
 };
 const leave = () => {
   hover.value = null;
-  emit('hover', null);
 };
 </script>
 
 <template>
   <div class="plan-strip" role="group" :aria-label="t.chartAria" @pointerleave="leave">
-    <div class="bars">
-      <component :is="interactive ? 'button' : 'span'" v-for="bar in bars" :key="bar.index" :type="interactive ? 'button' : undefined"
+    <TransitionGroup tag="div" class="bars" name="bar">
+      <component :is="interactive ? 'button' : 'span'" v-for="bar in bars" :key="bar.id" :type="interactive ? 'button' : undefined"
         :class="['bar', { on: active === bar.key, approx: bar.segment.approx, hover: hover === bar.index }]"
         :style="{ flexGrow: bar.segment.seconds, '--c': bar.color, '--level': `${bar.level}%` }"
         :aria-label="describe ? describe(bar.segment) : undefined"
@@ -86,10 +91,10 @@ const leave = () => {
         <span class="fill"></span>
         <span v-if="bar.band" class="band" :style="{ bottom: `${bar.band.bottom}%`, height: `${Math.max(4, bar.band.height)}%` }"></span>
       </component>
-    </div>
-    <div class="ticks" aria-hidden="true">
-      <span v-for="tick in ticks" :key="tick.left" :class="{ end: tick.end, near: tick.near, start: tick.left === 0 }" :style="{ left: `${tick.left}%` }">{{ tick.label }}</span>
-    </div>
+    </TransitionGroup>
+    <TransitionGroup tag="div" class="ticks" name="tick" aria-hidden="true">
+      <span v-for="tick in ticks" :key="tick.end ? 'end' : tick.label" :class="{ end: tick.end, near: tick.near, start: tick.left === 0 }" :style="{ left: `${tick.left}%` }">{{ tick.label }}</span>
+    </TransitionGroup>
     <Transition name="tip">
       <div v-if="tip" class="tip" role="tooltip" :style="{ left: `${tip.left}%` }">{{ tip.text }}</div>
     </Transition>
@@ -98,16 +103,21 @@ const leave = () => {
 
 <style scoped>
 .plan-strip { position: relative; display: grid; gap: 4px; min-width: 0; margin-top: 6px; user-select: none; }
-.bars { display: flex; align-items: flex-end; gap: 2px; height: 60px; }
+.bars { contain: layout; display: flex; align-items: flex-end; gap: 2px; height: 60px; }
 .bar { position: relative; flex: 1 1 0; min-width: 3px; height: 100%; padding: 0; border: 0; border-radius: 6px 6px 3px 3px; background: none; font: inherit; }
 button.bar { cursor: pointer; }
+.bar { transition: flex-grow 420ms cubic-bezier(.3, .8, .25, 1), opacity 260ms ease, margin 420ms cubic-bezier(.3, .8, .25, 1); }
+.bar-enter-from, .bar-leave-to { flex-grow: 0 !important; min-width: 0; margin-right: -2px; opacity: 0; }
+.bar-enter-from .fill { height: 0; }
+.ticks span { transition: left 420ms cubic-bezier(.3, .8, .25, 1), opacity 200ms ease; }
+.tick-enter-from, .tick-leave-to { opacity: 0; }
 button.bar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.fill { position: absolute; right: 0; bottom: 0; left: 0; height: var(--level); border-radius: inherit; background: var(--c); opacity: .82; }
+.fill { position: absolute; right: 0; bottom: 0; left: 0; height: var(--level); border-radius: inherit; background: var(--c); opacity: .82; transition: height 420ms cubic-bezier(.3, .8, .25, 1), background 260ms ease, opacity 260ms ease, box-shadow 260ms ease; }
 /* 提亮：叠一层白，只动它的透明度。 */
 .fill::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; transition: opacity 160ms ease; }
 .bar.hover .fill::after { opacity: .18; }
 .bar.on .fill { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent); }
-.band { position: absolute; right: 0; left: 0; border-block: 1px solid color-mix(in srgb, var(--c) 80%, var(--ink)); border-radius: 2px;
+.band { position: absolute; right: 0; left: 0; border-block: 1px solid color-mix(in srgb, var(--c) 80%, var(--ink)); border-radius: 2px; transition: bottom 420ms cubic-bezier(.3, .8, .25, 1), height 420ms cubic-bezier(.3, .8, .25, 1);
   background: color-mix(in srgb, var(--c) 26%, transparent); pointer-events: none; }
 .ticks { container-type: inline-size; position: relative; height: 14px; color: var(--subtle); font-size: 11px; line-height: 14px; font-variant-numeric: tabular-nums; }
 .ticks span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
@@ -120,5 +130,5 @@ button.bar:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
   font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; translate: -50% -14px; pointer-events: none; }
 .tip-enter-active, .tip-leave-active { transition: opacity 140ms ease; }
 .tip-enter-from, .tip-leave-to { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .fill::after, .tip-enter-active, .tip-leave-active { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bar, .fill, .band, .ticks span, .fill::after, .tip-enter-active, .tip-leave-active { transition: none; } }
 </style>

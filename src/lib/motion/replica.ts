@@ -33,6 +33,8 @@ const offsetIn = (box: DOMRect, host: { rect: DOMRect; left: number; top: number
 /** 摆成原位的样子：固定大小、绝对定位，自己不再动（入场动画、悬停位移、切页的变换都不要）。 */
 const FROZEN: Partial<CSSStyleDeclaration> = {
   position: 'absolute',
+  // 祖先是网格、自己又写了 grid-column 时，绝对定位的参照会变成那一格，拷贝就整个偏过去。
+  gridArea: 'auto',
   margin: '0',
   boxSizing: 'border-box',
   minWidth: '0',
@@ -90,6 +92,23 @@ const shellOf = (node: HTMLElement): HTMLElement => {
     if (name.startsWith('--')) shell.style.setProperty(name, node.style.getPropertyValue(name));
   }
   return shell;
+};
+
+/**
+ * 分列、分行借自外面那张网格的卡（`subgrid`：身体年龄页的一行、指标趋势卡）：拷贝绝对定位以后没有可借的网格，
+ * 列就塌了，字被挤成一条。里面每一块按它在原位的位置和大小钉住。
+ */
+const pinSubgrid = (from: HTMLElement, to: HTMLElement) => {
+  const { gridTemplateColumns, gridTemplateRows } = getComputedStyle(from);
+  if (!gridTemplateColumns.startsWith('subgrid') && !gridTemplateRows.startsWith('subgrid')) return;
+  const host = { rect: from.getBoundingClientRect(), left: from.clientLeft, top: from.clientTop };
+  [...from.children].forEach((child, index) => {
+    const copy = to.children[index];
+    const box = child.getBoundingClientRect();
+    if (!(copy instanceof HTMLElement) || !(child instanceof HTMLElement) || !box.width) return;
+    pinSubgrid(child, copy);
+    Object.assign(copy.style, FROZEN, offsetIn(box, host), { right: 'auto', bottom: 'auto', width: `${box.width}px`, height: `${box.height}px` });
+  });
 };
 
 /** 画布按像素拷过去（cloneNode 拷出来是空白的）。 */
@@ -192,6 +211,7 @@ export function cardReplica(card: HTMLElement, root?: HTMLElement): { el: HTMLEl
     borderColor: style.borderColor,
     color: style.color,
   });
+  pinSubgrid(card, copy);
   copyCanvases(card, copy);
   copyFields(card, copy);
   if (parent === el) parent.appendChild(copy);

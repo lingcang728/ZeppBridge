@@ -22,7 +22,6 @@
   /* 主滚动区的悬浮细条（components/scroll/OverlayScrollbar.vue）。 */
   --scroll-thumb: rgba(226, 234, 242, .30);
   --scroll-thumb-active: rgba(226, 234, 242, .56);
-  --scroll-label-bg: rgba(29, 33, 40, .92);
   --brand: #7DA33E;
   --accent: var(--brand);
   --accent-hover: #93B952;
@@ -96,9 +95,8 @@
   --mat-card: linear-gradient(160deg, #1E232B 0%, #171A20 62%, #15181D 100%);
   --bench-dim: brightness(.8);
   --mat-card-solid: #191C22;
-  /* 类别色卡（.tone-card）：右上角染多浓、描边多浓；实物图底下的投影。 */
-  --tone-wash: 20%;
-  --tone-edge: 20%;
+  /* 类别色卡（.tone-card）：右上角染多浓；实物图底下的投影。 */
+  --tone-wash: 14%;
   --object-shadow: rgba(0, 0, 0, .38);
   --object-plate: #2B2F37;
   /* 磨砂卡：半透明，靠身后一层静态模糊出效果（设置大卡）。 */
@@ -260,7 +258,6 @@ html[data-theme="light"] {
   --line-strong: rgba(28, 27, 25, .22);
   --scroll-thumb: rgba(28, 27, 25, .28);
   --scroll-thumb-active: rgba(28, 27, 25, .52);
-  --scroll-label-bg: rgba(255, 255, 255, .94);
   --brand: #2F6B4F;
   --accent: var(--brand);
   --accent-hover: #3A7E5E;
@@ -326,19 +323,18 @@ html[data-theme="light"] {
   /* 牌桌候补那一叠「还没上桌」：白牌压亮度会成一叠灰黑，浅色只褪色、轻轻压一点（HandTable.css）。 */
   --bench-dim: saturate(.55) brightness(.97);
   --mat-card-solid: #FFFFFF;
-  --tone-wash: 13%;
-  --tone-edge: 24%;
+  --tone-wash: 10%;
   --object-shadow: rgba(60, 48, 32, .2);
   --object-plate: #F1F2F4;
   --mat-card-frost: rgba(255, 255, 255, .9);
   --mat-line: rgba(28, 27, 25, .10);
   --mat-line-hover: rgba(28, 27, 25, .22);
   --mat-rim: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(28, 27, 25, .06);
-  --mat-shadow: 0 0 0 .5px rgba(84, 66, 38, .1), 0 1px 2px rgba(84, 66, 38, .05), 0 8px 16px -8px rgba(84, 66, 38, .18);
-  --mat-shadow-lift: 0 0 0 .5px rgba(84, 66, 38, .12), 0 2px 4px rgba(84, 66, 38, .05), 0 14px 24px -10px rgba(84, 66, 38, .24);
+  --mat-shadow: 0 1px 3px rgba(28, 27, 25, .08), 0 12px 28px -14px rgba(28, 27, 25, .16), 0 30px 60px -32px rgba(28, 27, 25, .2);
+  --mat-shadow-lift: 0 2px 6px rgba(28, 27, 25, .1), 0 22px 44px -18px rgba(28, 27, 25, .22);
   --drop: 84 66 38;
   --drop-k: .4;
-  --mat-stack-shadow: 0 -.5px 0 .5px rgba(84, 66, 38, .08), 0 -3px 8px -4px rgba(84, 66, 38, .16);
+  --mat-stack-shadow: 0 -6px 16px -12px rgba(28, 27, 25, .18);
   --mat-raised: linear-gradient(180deg, #FFFFFF 0%, #F2F1ED 100%);
   --mat-raised-hover: linear-gradient(180deg, #FFFFFF 0%, #EAE9E4 100%);
   --mat-raised-rim: inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(28, 27, 25, .12);
@@ -349,12 +345,12 @@ html[data-theme="light"] {
   --mat-glass-solid: rgb(252, 251, 249);
   --mat-glass-line: rgba(28, 27, 25, .1);
   --mat-glass-blur: blur(22px) saturate(1.6);
-  --mat-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 14px 32px -16px rgba(84, 66, 38, .28);
+  --mat-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 18px 44px -16px rgba(28, 27, 25, .28);
   --glass: rgba(255, 255, 255, .56);
   --glass-sheen: rgba(255, 255, 255, .5);
   --glass-blur: blur(16px) saturate(1.8);
   --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(28, 27, 25, .08);
-  --glass-shadow: 0 5px 14px -8px rgba(84, 66, 38, .26);
+  --glass-shadow: 0 6px 18px -10px rgba(28, 27, 25, .3);
   --glass-press: rgba(28, 27, 25, .06);
   --edge-fade: rgba(247, 246, 243, .8);
   --mat-tile-top: #FFFFFF;

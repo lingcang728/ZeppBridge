@@ -30,7 +30,6 @@ const messages = defineMessages(
     clear: '撤销指认',
     later: '稍后再说',
     pickPrompt: '左右翻，或搜一下型号',
-    note: '选完会标注为「你指认的型号」，不当作自动识别结果。指认只存在这台电脑上；图片和型号来自随包目录，翻页全程不联网。',
     filterAll: '全部',
     filterWatch: '手表',
     filterBand: '手环',
@@ -51,7 +50,6 @@ const messages = defineMessages(
     clear: 'Undo pick',
     later: 'Not now',
     pickPrompt: 'Flip through, or search for your model',
-    note: 'Your pick is labeled "model you picked", never as an automatic match. It stays on this computer; images and names come from the bundled catalog, and browsing uses no network.',
     filterAll: 'All',
     filterWatch: 'Watches',
     filterBand: 'Bands',
@@ -72,7 +70,6 @@ const messages = defineMessages(
     clear: 'Retirar la elección',
     later: 'Ahora no',
     pickPrompt: 'Pasa los modelos o busca el tuyo',
-    note: 'Tu elección queda marcada como «Modelo que elegiste», no como coincidencia automática. Se guarda solo en este equipo; las imágenes y los modelos vienen del catálogo incluido y explorarlos no usa la red.',
     filterAll: 'Todos',
     filterWatch: 'Relojes',
     filterBand: 'Pulseras',
@@ -88,6 +85,8 @@ const t = useMessages(messages);
 const props = defineProps<{
   /** 当前型号的规范名称或目录 ID。 */
   modelValue?: string | null;
+  /** 当前型号是用户自己指认的：才有东西可撤销。 */
+  assigned?: boolean;
   busy?: boolean;
 }>();
 const emit = defineEmits<{
@@ -329,12 +328,11 @@ const heroSub = computed(() => (current.value && current.value.canonical_name !=
         :disabled="busy || !current || isCurrentAssigned"
         @click="current && emit('confirm', current.catalog_id)"
       >{{ isCurrentAssigned ? t.alreadyAssigned : t.confirm }}</button>
-      <button v-if="modelValue" class="button secondary" type="button" :disabled="busy" @click="emit('clear')">
+      <button v-if="assigned" class="button secondary" type="button" :disabled="busy" @click="emit('clear')">
         {{ t.clear }}
       </button>
       <button class="button secondary" type="button" :disabled="busy" @click="emit('cancel')">{{ t.later }}</button>
     </div>
-    <p class="picker-note">{{ t.note }}</p>
   </div>
 </template>
 
@@ -395,5 +393,4 @@ const heroSub = computed(() => (current.value && current.value.canonical_name !=
 
 .picker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .hero-prompt { color: var(--subtle); font-weight: 500; }
-.picker-note { margin: 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.55; }
 </style>

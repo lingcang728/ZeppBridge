@@ -3,7 +3,7 @@ import { localDateString } from './format';
 import { today as currentToday } from './currentDay';
 
 /**
- * 每小时步数按范围摊开：一行是一天（范围长时一行是一周），一行 24 格。
+ * 每小时步数按范围摊开：一行是一天（范围长时一行是一周、一个月），一行 24 格。
  *
  * 官方只回「有步数的小时」。所以：
  *   - 一天里有记录、某个小时没回 → 那一小时没走路；按天看画成空格（没有记录，不写 0），
@@ -59,20 +59,37 @@ const rowOf = (dates: string[], byDate: Map<string, Map<number, number>>): HourR
   return { start: dates[0]!, end: dates[dates.length - 1]!, covered: days.length, cells };
 };
 
+/** 一行是多长：一天、一周、一个自然月。 */
+export type HourSpan = 'day' | 'week' | 'month';
+
 /**
- * 摊成行，最新的在最上面。`perWeek` 时七天一行，从最后一天往回切（最上面那行以今天结尾）。
+ * 摊成行，最新的在最上面。按周时七天一行，从最后一天往回切（最上面那行以今天结尾）；按月时按自然月分。
  */
-export const hourRows = (rows: HourlySteps[], start: string, end: string, perWeek: boolean): HourRow[] => {
+export const hourRows = (rows: HourlySteps[], start: string, end: string, span: HourSpan): HourRow[] => {
   const byDate = indexByDate(rows);
-  const dates = dateSpan(start, end).reverse();
-  const size = perWeek ? 7 : 1;
-  const out: HourRow[] = [];
-  for (let index = 0; index < dates.length; index += size) {
-    out.push(rowOf(dates.slice(index, index + size).reverse(), byDate));
+  const groups: string[][] = [];
+  for (const date of dateSpan(start, end).reverse()) {
+    const last = groups[groups.length - 1];
+    const joins = last && (span === 'week' ? last.length < 7 : span === 'month' && last[0]!.slice(0, 7) === date.slice(0, 7));
+    if (joins) last.unshift(date); else groups.push([date]);
   }
-  return out;
+  return groups.map((dates) => rowOf(dates, byDate));
 };
 
 /** 整段范围的日均分布（只算有记录的天）。 */
 export const averageRow = (rows: HourlySteps[], start: string, end: string): HourRow =>
   rowOf(dateSpan(start, end), indexByDate(rows));
+
+/**
+ * 画哪几个小时：平时走得到的那一段，两头夜里几乎不走的裁掉。`shown` 是正画着的各行：哪一行半夜真走过一段
+ * （超过最多那一小时的一成），就把那个小时也画出来，不藏数。至少 12 个小时；什么都没有就画全天。
+ */
+export const hourWindow = (usual: Array<number | null>, shown: readonly HourRow[] = []): number[] => {
+  const peak = Math.max(0, ...usual.map((cell) => cell ?? 0));
+  const top = Math.max(0, ...shown.flatMap((row) => row.cells.map((cell) => cell ?? 0)));
+  const busy = usual.flatMap((cell, hour) => ((cell ?? 0) > peak * 0.02 || shown.some((row) => (row.cells[hour] ?? 0) > top * 0.1) ? [hour] : []));
+  if (!busy.length) return Array.from({ length: 24 }, (_, hour) => hour);
+  const first = Math.min(busy[0]!, 12);
+  const last = Math.max(busy[busy.length - 1]!, first + 11);
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+};

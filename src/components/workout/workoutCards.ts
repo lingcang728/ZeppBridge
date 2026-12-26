@@ -17,7 +17,7 @@ export type WorkoutCardId = (typeof WORKOUT_CARDS)[number];
 /**
  * 舞台上能伸的卡 → 放不下时最多能缩多少像素（2026-11-14 用户：舞台下面空一大块）。
  * 一列 / 一行剩下的高交给它们（--fill-extra 加到图或地图的高上）；放不下时跟着缩，但不超过这里的数：
- * 图本身最矮 170（WorkoutChartCard），CSS 底线 120，所以最多缩 50；地图画布 320 → 底线 160。缩过了底线量高就减不准。
+ * 图本身最矮 170、带尾巴的 200（WorkoutChartCard），CSS 底线 120 / 150，所以最多缩 50；地图画布 320 → 底线 160。缩过了底线量高就减不准。
  * 文字卡不在里面——拉长了里面只会空一截。肌肉图按宽定大小，拉高也只是空白，也不在里面。
  */
 const CHART_SHRINK = 50;
@@ -35,7 +35,7 @@ export const PIP_CARDS: ReadonlySet<string> = new Set();
  * 老版两栏（「全部卡片」）里各卡的栏位，照 2026-11-13 之前的页面：概要（原头图）、洞察通栏；
  * 解码、导出、感受在右侧栏；数据来源排进较矮的那栏；其余在主栏。
  */
-export const CLASSIC_COLUMNS: Readonly<Record<string, Column>> = {
+export const FLOW_COLUMNS: Readonly<Record<string, Column>> = {
   summary: 'full', insight: 'full', decoded: 'side', export: 'side', feel: 'side', provenance: 'float',
 };
 

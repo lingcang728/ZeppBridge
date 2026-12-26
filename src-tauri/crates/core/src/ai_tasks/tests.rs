@@ -709,16 +709,19 @@ fn batch_delete_returns_what_undo_needs_and_skips_missing_ids() {
     );
     assert!(db.list_ai_tasks().unwrap().is_empty());
 
-    for item in &gone {
-        let back = db.save_ai_task(&item.task).unwrap();
-        assert_eq!(back.id, item.task.id);
-        if item.pinned {
-            db.set_ai_task_pinned(&back.id, true).unwrap();
-        }
-    }
+    // 撤销：时间和置顶都是删除前的样子；重复撤销不改已经在的那一份。
+    let mut gone = gone;
+    gone[0].task.updated_at = "2026-01-02T03:04:05+00:00".into();
+    db.restore_ai_tasks(&gone).unwrap();
+    db.restore_ai_tasks(&gone).unwrap();
     let list = db.list_ai_tasks().unwrap();
     assert_eq!(list.len(), 2);
     assert!(list.iter().any(|t| t.id == b.id && t.pinned));
+    let old = list.iter().find(|t| t.id == a.id).unwrap();
+    assert_eq!(old.updated_at, "2026-01-02T03:04:05+00:00");
+    assert!(!old.pinned);
+    let full = db.get_ai_task(&a.id).unwrap().unwrap();
+    assert_eq!(full.created_at, a.created_at);
 }
 
 #[test]

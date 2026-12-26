@@ -9,6 +9,7 @@
  * 两张图没有重合的一段（换了指标、换了那一天）、有两条纵轴的，返回 null，由调用方走原来的过渡。
  */
 import type { EChartsType } from 'echarts/core';
+import { quietGlass } from './quietGlass';
 import { easeAt, OPEN_EASE } from './timing';
 
 type Line = readonly [scale: number, shift: number];
@@ -139,8 +140,11 @@ export interface Squeeze { /** 又换了范围：从此刻的样子接着走。 
  * `before` 是换之前记下的（或者上一段放到一半的样子），`after` 是换好以后的。`ghost` 是旧图的拷贝，`layer` 是新图那一层，
  * 这里只让它们露出坐标字并交替淡掉，图区由画布接管。返回 null = 接不起来。
  */
-export const squeeze = (host: HTMLElement, layer: HTMLElement, ghost: HTMLElement, before: { scene: Scene; view: View; bar: number }, after: Scene, ms: number, done: () => void): Squeeze | null => {
-  const from = before.scene, wider = lengthOf(after) > lengthOf(from), link = lengthOf(after) === lengthOf(from) ? null : wider ? align(after, from) : align(from, after);
+export const squeeze = (host: HTMLElement, layer: HTMLElement, ghost: HTMLElement, before: { scene: Scene; view: View; bar: number }, after: Scene, ms: number, ready: Promise<void>, done: () => void): Squeeze | null => {
+  const from = before.scene, wider = lengthOf(after) > lengthOf(from);
+  // 放到一半又换回原来那档：两头是同一张图，顺着来路走回去；停稳时长度一样（换了一天、换了指标）的才算接不起来。
+  const back = lengthOf(after) === lengthOf(from) && before.view !== SAME && (from.keys && after.keys ? from.keys[0] === after.keys[0] : from.span[0] === after.span[0]);
+  const link = back ? align(from, after) : lengthOf(after) === lengthOf(from) ? null : wider ? align(after, from) : align(from, after);
   if (!link) return null;
   const scene = wider ? after : from;
   const start: View = wider ? { x: over(before.view.x, link.x), y: over(before.view.y, link.y) } : before.view, end = wider ? SAME : link;
@@ -174,9 +178,12 @@ export const squeeze = (host: HTMLElement, layer: HTMLElement, ghost: HTMLElemen
     ghost.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }),
     layer.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1, offset: 0.85 }, { opacity: 1 }], { duration: ms, fill: 'backwards' }),
   ];
-  const stop = () => { cancelAnimationFrame(frame); canvas.remove(); layer.style.clipPath = ''; words.forEach((one) => one.cancel()); };
+  let live = true;
+  const stop = () => { live = false; cancelAnimationFrame(frame); canvas.remove(); layer.style.clipPath = ''; words.forEach((one) => one.cancel()); };
   show();
-  const born = performance.now();
+  // 停在头一帧（和旧图一样），等屏幕里别的图也换好，一起动。
+  words.forEach((one) => one.pause());
+  let born = 0;
   const step = (now: number) => {
     const time = Math.min(1, Math.max(0, (now - born) / ms));
     share = easeAt(OPEN_EASE, time);
@@ -187,7 +194,13 @@ export const squeeze = (host: HTMLElement, layer: HTMLElement, ghost: HTMLElemen
     stop();
     done();
   };
-  frame = requestAnimationFrame(step);
+  void ready.then(() => {
+    if (!live) return;
+    quietGlass(ms);
+    words.forEach((one) => one.play());
+    born = performance.now();
+    frame = requestAnimationFrame(step);
+  });
   return { now: () => ({ scene, view, bar }), stop };
 };
 export const restOf = (scene: Scene) => ({ scene, view: SAME, bar: scene.barWidth });

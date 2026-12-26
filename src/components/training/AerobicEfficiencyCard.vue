@@ -67,7 +67,8 @@ const chartOption = computed(() => {
   const pts = props.efficiency.points;
   if (pts.length < 3) return null;
   const palette = chartPalette.value;
-  const trendData = pts.map((p) => [noon(p.date), p.trend]);
+  // 一天跑了几次只取最后一次的趋势值，线不在同一天上下折。
+  const trendData = [...new Map(pts.map((p) => [noon(p.date), p.trend]))];
   // 两端各让出一点，头尾两次不压在纵轴的刻度字上。
   const pad = (noon(pts[pts.length - 1].date) - noon(pts[0].date)) * 0.015;
   const scatterData = pts.map((p) => ({
@@ -77,7 +78,7 @@ const chartOption = computed(() => {
       color: comfortColor(p.comfort),
       borderColor: palette.surface,
       borderWidth: 1.5,
-      opacity: 0.92,
+      opacity: 0.55,
     },
   }));
 
@@ -133,11 +134,14 @@ const chartOption = computed(() => {
         smooth: 0.35,
         showSymbol: false,
         lineStyle: {
-          width: 2,
-          color: palette.axis,
-          opacity: 0.65,
+          width: 3,
+          color: palette.series.stride,
+          cap: 'round',
         },
-        z: 2,
+        itemStyle: { color: palette.series.stride },
+        // 和别的趋势图一样，线下一层往下淡掉的光。
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${palette.series.stride}38` }, { offset: 1, color: `${palette.series.stride}00` }] } },
+        z: 5,
       },
       {
         name: t.value.efTitle,

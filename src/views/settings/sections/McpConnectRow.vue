@@ -7,7 +7,9 @@
  * 开发构建、浏览器预览里没有 sidecar，按钮不可点，退回下面的提示词 / 配置。
  */
 import { computed, onMounted, ref } from 'vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
 import Icon from '../../../components/Icon.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
 import { backend, isDesktop, toUserMessage } from '../../../lib/bridge';
 import type { McpClientId, McpSidecar } from '../../../lib/bridge/types';
 import { COMMAND_PRESETS, factoryConfig, MCP_CLIENT_NAMES } from '../../../lib/mcpClients';
@@ -18,6 +20,7 @@ const a = useMessages(aiCardMessages);
 const emit = defineEmits<{ sidecar: [McpSidecar | null] }>();
 const sidecar = ref<McpSidecar | null>(null);
 const note = ref<{ text: string; ok: boolean } | null>(null);
+useBriefNote(note, null, (value) => !!value?.ok);
 const busy = ref(false);
 /** 产品名不翻译：中文用顿号，其他语言用逗号。 */
 const names = (clients: McpClientId[] | undefined) => (clients ?? [])
@@ -92,7 +95,7 @@ const saveBundle = async () => {
     <p v-if="sidecar?.outdated" class="hint-line stale-line" role="alert">{{ a.sidecarOutdated }}</p>
     <p v-if="staleNames" class="hint-line stale-line" role="status">{{ a.staleClients(staleNames) }}</p>
     <p v-if="scopeStaleNames" class="hint-line stale-line" role="status">{{ a.scopeStale(scopeStaleNames) }}</p>
-    <p v-if="note" class="hint-line" :class="{ ok: note.ok }" :role="note.ok ? 'status' : 'alert'">{{ note.text }}</p>
+    <FoldTransition><p v-if="note" :class="note.ok ? 'hint-line ok' : 'api-error'" :role="note.ok ? 'status' : 'alert'">{{ note.text }}</p></FoldTransition>
   </div>
 </template>
 

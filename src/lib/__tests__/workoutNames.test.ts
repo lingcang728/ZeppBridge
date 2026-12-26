@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import catalog from '../../assets/workouts/catalog.json';
 import { workoutNameMessages } from '../workoutNames.i18n';
 import { workoutLabel } from '../labels';
+import { OBJECT_ART } from '../objectArt';
+import { sportArt } from '../sportArt';
 import { setLocale } from '../../i18n';
 
 const tables = workoutNameMessages as unknown as { zh: Record<string, string>; en: Record<string, string>; es: Record<string, string> };
@@ -19,6 +21,26 @@ describe('lib/workoutNames', () => {
       expect(tables.en[sport.key], sport.key).toBe(catalog.sports.find((s) => s.key === sport.key)!.label_en);
     }
     expect(Object.keys(tables.zh).length).toBe(new Set(catalog.sports.map((s) => s.key)).size);
+  });
+
+  it('draws every catalog sport with its own picture, never the stopwatch', () => {
+    for (const sport of catalog.sports) {
+      const art = sportArt(sport.key);
+      expect(OBJECT_ART[art], sport.key).toBeTruthy();
+      expect(art === 'body-aerobic', sport.key).toBe(sport.key === 'activity');
+    }
+  });
+
+  it('trusts a name that is a sport, and does not guess from the rest', () => {
+    expect(sportArt('free_training', '匹克球')).toBe('sport-pickleball');
+    expect(sportArt('unknown:226', '周三匹克球')).toBe('sport-pickleball');
+    expect(sportArt('tennis', 'Pickleball')).toBe('sport-pickleball');
+    expect(sportArt('activity', '沙滩排球')).toBe('sport-beach-volleyball');
+    expect(sportArt('run', '跑完去打网球')).toBe('sport-run-figure');
+    expect(sportArt('activity', 'Brunch')).toBe('body-aerobic');
+    expect(sportArt('activity', 'AI 识别活动')).toBe('body-aerobic');
+    setLocale('en');
+    expect(sportArt('free_training', 'Boxing with Sam')).toBe('sport-boxing');
   });
 
   it('names a workout by key in the current language', () => {

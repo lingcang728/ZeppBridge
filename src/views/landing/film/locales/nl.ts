@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Elk horloge dat je draagt, herkend.', sub: 'Automatisch gedetecteerd, en zelf te corrigeren.' },
     local: { title: 'Je gezondheidsgegevens blijven op je computer.', sub: 'Ze passeren nooit onze servers.' },
     metrics: { title: 'Tientallen meetwaarden, in één oogopslag.' },
-    focusAreas: { title: 'Slaap of training. Jouw overzicht, jouw volgorde.' },
     hourly: { title: 'Elk uur nauwkeurig geteld.' },
     workout: { title: 'Elke run echoot de vorige.', sub: 'Vergeleken met je eigen runs van vergelijkbare afstand.' },
     blank: { title: 'Niets wordt ooit verzonnen.' },

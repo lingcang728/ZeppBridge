@@ -2,27 +2,31 @@
  * 演示里「账号、设备、概览、一周对比、设置页各卡」要的数据。形状照真实后端返回的来，数值合成。
  */
 import { at, dayKey, iso, round } from './rng';
-import { DAYS, DEMO_DEVICE_ID, type DemoData } from './dataset';
+import { DAYS, DEMO_DEVICE_ID, DEMO_OLD_DEVICE_ID, OLD_DEVICE_UNTIL, heartDays, type DemoData } from './dataset';
 import type { DeviceProfile, StorageEstimate } from '../types';
 
 const average = (values: number[]): number => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
 
-export const demoStorageEstimate = (data: DemoData, days = DAYS): StorageEstimate => ({
-  free_bytes: 128_000_000_000, database_bytes: 28_431_360, estimated_add_bytes: Math.max(0, days - DAYS) * 78_000,
-  requested_days: days, measured: true, allow_long_history: true, warn_tight_space: false,
-  message: '', message_code: 'ui.estimate.measured', stop_reason: null,
-  streams: Object.entries({ heart_rate: data.heart.length, sleep: data.sleeps.length, workouts: data.workouts.length,
+export const demoStorageEstimate = (data: DemoData, days = DAYS): StorageEstimate => {
+  /* 和正式版一样：按本机每天的实际速率乘上要补的天数（crates/core/src/storage/estimate.rs）。 */
+  const streams = Object.entries({ heart_rate: data.heart.length, sleep: data.sleeps.length, workouts: data.workouts.length,
     daily_metrics: Object.values(data.metrics).reduce((sum, points) => sum + points.length, 0) })
     .map(([stream, count]) => ({ stream, observed_days: DAYS, observed_bytes: count * 128,
-      bytes_per_day: count * 128 / DAYS, measured: true, estimated_add_bytes: 0 })),
-});
+      bytes_per_day: Math.round(count * 128 / DAYS), measured: true, estimated_add_bytes: Math.round(count * 128 / DAYS) * days }));
+  return {
+  free_bytes: 128_000_000_000, database_bytes: 28_431_360, estimated_add_bytes: streams.reduce((sum, item) => sum + item.estimated_add_bytes, 0),
+  requested_days: days, measured: true, allow_long_history: true, warn_tight_space: false,
+  message: '', message_code: 'ui.estimate.measured', stop_reason: null, streams,
+  };
+};
 
 export const demoStatus = (data: DemoData) => {
   const synced = iso(new Date(data.now.getTime() - 8 * 60_000));
   return {
-    configured: true, auth_state: 'ok', connection_state: 'connected', data_source: 'both', masked_user_id: '****0000',
+    configured: true, auth_state: 'verified', connection_state: 'connected', data_source: 'both', masked_user_id: '****0000',
     region_host: 'api-mifit.zepp.com', last_sync: synced, last_cloud_sync_at: synced, last_cloud_sync_outcome: 'updated',
-    streams: [], capabilities: [], retention_days: 365, history_sync_days: 365, incremental_sync_days: 30, auto_sync_days: 3,
+    streams: [{ stream: 'heart_rate', status: 'ok', records: data.heart.length, newest_sample_at: data.heart[data.heart.length - 1]?.timestamp }],
+    capabilities: [], retention_days: 365, history_sync_days: 365, incremental_sync_days: 30, auto_sync_days: 3,
     storage: demoStorageEstimate(data),
     coverage: { earliest_day: dayKey(at(data.now, 1 - DAYS)), latest_day: dayKey(data.now), covered_days: DAYS },
     region_confidence: 'identified', compacting: false,
@@ -38,7 +42,7 @@ export const demoDevices = (data: DemoData) => ({
   }, {
     name: 'Amazfit GTR 3 46mm', canonical_name: 'Amazfit GTR 3 46mm', display_name: 'Amazfit GTR 3 46mm', catalog_id: 'amazfit-gtr-3-46mm',
     image_key: 'amazfit-gtr-3-46mm', kind: 'watch', match_status: 'exact', has_local_data: true, legacy: true,
-    last_data_at: iso(at(data.now, -420, 19, 12)), firmware: '7.42.5.1', serial: 'DEMO-GTR3', device_id: 'DEMO0000GTR301',
+    last_data_at: iso(at(data.now, -OLD_DEVICE_UNTIL - 1, 19, 12)), firmware: '7.42.5.1', serial: 'DEMO-GTR3', device_id: DEMO_OLD_DEVICE_ID,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }] as DeviceProfile[],
   hidden_profiles: [{
@@ -103,7 +107,7 @@ const STREAMS: Array<[string, number]> = [
 ];
 export const demoStreamDates = (data: DemoData): Record<string, string[]> => ({
   ...Object.fromEntries(Object.entries(data.metrics).map(([name, points]) => [name, points.map(p => p.date)])),
-  heart_rate: data.heart.map(p => dayKey(new Date(p.timestamp))),
+  heart_rate: heartDays(data.heart),
   sleep: data.sleeps.map(p => dayKey(new Date(p.end_time))),
   workouts: data.workouts.map(p => dayKey(new Date(p.start_time))),
   daily_activity: data.metrics.steps.map(p => p.date),
@@ -139,17 +143,25 @@ export const demoCapabilities = (data: DemoData) => {
   };
 };
 
-export const demoLedger = (data: DemoData) => {
+/** `filledFrom`：演示里「补上它」补到了哪个月，之后的月份都接上金线。 */
+export const demoLedger = (data: DemoData, filledFrom?: string) => {
   const dates = demoStreamDates(data), first = dayKey(at(data.now, 1 - DAYS));
-  const months = new Set(data.metrics.steps.map(p => p.date.slice(0, 7))).size;
+  const local = [...new Set(data.metrics.steps.map(p => p.date.slice(0, 7)))].sort();
+  const filled: string[] = [];
+  for (let cursor = local[0]!; filledFrom && cursor > filledFrom;) {
+    const [year, month] = cursor.split('-').map(Number) as [number, number];
+    cursor = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
+    filled.unshift(cursor);
+  }
+  const from = filled.length ? `${filled[0]}-01` : first, months = local.length + filled.length;
   const streams = [['daily_summary', 'steps'], ['heart_rate', 'heart_rate'], ['hrv', 'hrv'], ['sleep', 'sleep'], ['wellness', 'readiness'], ['workouts', 'workouts']];
   return { complete: true, completed_chunks: months * streams.length, total_chunks: months * streams.length,
-    needs_manual_retry: false, failed_chunks_detail: [], requested_from: first, requested_to: dayKey(data.now),
+    needs_manual_retry: false, failed_chunks_detail: [], requested_from: from, requested_to: dayKey(data.now),
     streams: streams.map(([stream, metric]) => ({ stream, requested_chunks: months, persisted_chunks: months,
       empty_chunks: 0, failed_chunks: 0, pending_chunks: 0, records: dates[metric].length,
-      persisted_from: first, persisted_to: dayKey(data.now), empty_months: [] })),
-    months: [...new Set(data.metrics.steps.map(p => p.date.slice(0, 7)))].sort()
-      .map((month, index) => ({ month, state: index < 8 ? 'gold' : 'local' })),
+      persisted_from: from, persisted_to: dayKey(data.now), empty_months: [] })),
+    months: [...filled.map((month) => ({ month, state: 'gold' })),
+      ...local.map((month, index) => ({ month, state: index < 8 ? 'gold' : 'local' }))],
   };
 };
 

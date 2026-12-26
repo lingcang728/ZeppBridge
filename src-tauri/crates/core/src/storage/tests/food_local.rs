@@ -268,14 +268,14 @@ fn implausible_or_unknown_input_is_refused_before_anything_is_written() {
     assert_eq!(calories(&db), None);
     // 不认识的大类只影响配图，照收。
     let mut odd = good.clone();
-    odd.profile.category = Some("hotpot".into());
+    odd.profile.category = Some("moon-rock".into());
     let saved = save(&db, &[odd]);
     let entry = db.food_local_entry(saved.ids[0]).unwrap().unwrap();
     assert_eq!(entry.input.profile.category, None);
 }
 
 #[test]
-fn favorites_come_first_and_recent_meals_are_not_listed_twice() {
+fn favorites_come_first_and_recent_meals_are_listed_once_by_how_often() {
     let db = Database::in_memory().unwrap();
     let mut soup = bowl("2026-11-26T19:00:00+02:00", 100.0);
     soup.profile.name = "番茄汤".into();
@@ -283,7 +283,7 @@ fn favorites_come_first_and_recent_meals_are_not_listed_twice() {
     save(&db, &[bowl("2026-11-27T12:30:00+02:00", 80.0)]);
     let list = db.food_quick_list(day("2026-11-28")).unwrap();
     let names: Vec<_> = list.recent.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ["照烧鸡肉饭", "番茄汤"]);
+    assert_eq!(names, ["番茄汤", "照烧鸡肉饭"], "吃过两次的在前");
 
     let id = db
         .save_food_favorite(&soup.profile, now())
@@ -507,6 +507,22 @@ fn both_image_files_leave_with_the_batch() {
         assert_eq!(left.count(), 0);
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_barcode_filled_in_once_is_remembered_with_the_latest_numbers() {
+    let db = Database::in_memory().unwrap();
+    let mut first = bowl("2026-11-26T19:00:00+02:00", 100.0);
+    first.profile.name = "豆干".into();
+    first.profile.barcode = Some("4006381333931".into());
+    let mut second = first.clone();
+    second.profile.name = "五香豆干".into();
+    save(&db, &[first]);
+    save(&db, &[second]);
+    let known = db.known_food_barcode("4006381333931").unwrap().unwrap();
+    assert_eq!(known.name, "五香豆干");
+    assert!(!known.nutrients.is_empty());
+    assert!(db.known_food_barcode("96385074").unwrap().is_none());
 }
 
 #[test]

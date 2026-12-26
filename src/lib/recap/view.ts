@@ -4,7 +4,7 @@ import { displayDateTimeFormatter } from '../dateTime';
 import { formatDurationParts, formatNumber } from '../format';
 import { sportOf, type Sport } from '../cards/hands/sport';
 import { bigDistanceThresholdMeters, distanceUnitLabel, elevationUnitLabel, shortDistanceUnitLabel, toBigDistance, toElevation, toShortDistance } from '../units';
-import { CLIMB_MIN, dive, LAPS, laps, nonstop, pickFeats, RIVERS, ROUTES, rung, type FeatId } from './feats';
+import { CLIMB_MIN, dive, LAPS, laps, nonstop, pickFeats, ROUTES, rung, tour, type FeatId } from './feats';
 import { climbed, PEAKS } from './climb';
 import { locale } from '../../i18n';
 import { ALLROUND_SHARE, longestRun, recapTrait, VERDICT_MIN_WORKOUTS, type Trait } from './trait';
@@ -196,16 +196,16 @@ export const buildRecapView = (recap: YearRecap, t: RecapText) => {
       return [reached && reached !== route[0] ? feat.runTo(feat.stop[route[0]!.key], feat.stop[reached.key]) : '', next ? feat.runGap(feat.stop[next.key], joined(distance(gap))) : ''];
     },
     ride: (meters) => {
-      const { reached, next, gap, times: n } = rung(RIVERS, meters);
-      if (!next) return [n < 1.05 ? feat.rideTo(feat.river.yangtze) : feat.rideTimes(feat.river.yangtze, times(n)), ''];
-      return [reached ? feat.rideTo(feat.river[reached.key]) : '', feat.rideGap(feat.river[next.key], joined(distance(gap)))];
+      const { done, gap, times: n } = tour(meters);
+      if (!gap) return [n < 1.05 ? feat.rideTour : feat.rideTours(times(n)), ''];
+      return [done ? feat.rideStages(done) : '', feat.rideStageGap(joined(distance(gap)), done + 1)];
     },
     swim: (meters) => {
       const { stage, trips, gap } = dive(meters);
       const left = joined(distance(gap));
-      if (stage === 'trips') return [feat.swimTrips(trips), feat.swimTripsGap(left, trips + 1)];
-      if (stage === 'floor') return [feat.swimFloor, feat.swimBackGap(left)];
-      return stage === 'titanic' ? [feat.swimTitanic, feat.swimFloorGap(left)] : ['', feat.swimTitanicGap(left)];
+      if (stage === 'trips') return [feat.trenchTrips(trips), feat.swimTripsGap(left, trips + 1)];
+      if (stage === 'floor') return [feat.trenchReached, feat.swimBackGap(left)];
+      return ['', feat.trenchGap(left)];
     },
     hike: (meters) => { const { done, gap } = laps(meters, china ? LAPS.westLake : LAPS.centralPark); return [feat.hikeLaps(done), feat.hikeGap(joined(distance(gap)), done + 1)]; },
     strength: (seconds) => { const { done, gap } = nonstop(seconds); return [done ? feat.strengthDays(done) : '', feat.strengthGap(`${count(Math.ceil(gap / 3600))} ${hourUnit}`, done + 1)]; },

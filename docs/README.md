@@ -32,7 +32,7 @@
 
 - [Development guide](development/development.md) — Building, testing, gates, and release workflow.
 - [UI guidelines](development/ui-guidelines.md) — Visual tokens, typography, and layout conventions.
-- [Code signing](development/code-signing.md) · [Linux packaging](development/linux-packaging.md) · [unstrap mapping](development/unstrap-mapping.md)
+- [Code signing](development/code-signing.md) · [Linux packaging](development/linux-packaging.md)
 - [Website deployment](website-deployment.md) — Building and publishing `zeppbridge.com`.
 - [Releases & author letters](releases/README.md) — Release notes format and letter archive structure.
 - [Archive](archive/minimal-diagnostics-115-137.md) — Historical issue-specific diagnostic notes.
@@ -67,7 +67,7 @@
 
 - [开发文档](development/development.zh-CN.md) — 构建、测试、本地门禁与发版流程。
 - [界面规范](development/ui-guidelines.zh-CN.md) — 视觉样式、排版与多语言布局规范。
-- [代码签名](development/code-signing.md) · [Linux 打包](development/linux-packaging.md) · [unstrap 字段映射](development/unstrap-mapping.md)
+- [代码签名](development/code-signing.md) · [Linux 打包](development/linux-packaging.md)
 - [官网部署](website-deployment.zh-CN.md) — 构建与发布 `zeppbridge.com`。
 - [版本说明与作者来信](releases/README.md) — 发版说明与来信归档目录约定。
 - [归档资料](archive/minimal-diagnostics-115-137.md) — 历史特定 issue 的最小诊断说明。

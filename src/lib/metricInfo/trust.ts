@@ -24,6 +24,7 @@ const TRUST: Record<string, MetricTrust> = {
   hrv: 'measured',
   weight: 'measured',
   height: 'measured',
+  blood_pressure: 'measured',
   blood_pressure_systolic: 'measured',
   blood_pressure_diastolic: 'measured',
   blood_pressure_pulse: 'measured',

@@ -16,7 +16,7 @@ fn route_shape_keeps_the_outline_not_the_coordinates() {
         points.push((60.01, 10.0 + f64::from(i) * 0.0001));
     }
     let shape = route_shape("w1", &points).expect("a real route has a shape");
-    assert_eq!(shape.points.len(), 40);
+    assert_eq!(shape.points.len(), 160);
     assert_eq!(shape.height, 1.0);
     assert!(
         (shape.width - 0.5).abs() < 0.01,
@@ -24,7 +24,7 @@ fn route_shape_keeps_the_outline_not_the_coordinates() {
     );
     // 起点在南（下边），终点在东北角。
     assert_eq!(shape.points[0], [0.0, 1.0]);
-    let last = shape.points[39];
+    let last = shape.points[159];
     assert!((last[0] - 0.5).abs() < 0.01 && last[1].abs() < 0.001);
     assert!(shape
         .points
@@ -146,6 +146,21 @@ fn album_queries_read_months_shapes_strips_and_batch_zones() {
         months.iter().map(|m| m.active_days).sum::<i64>(),
         local_days
     );
+    // 算到 31 号就是整个月；算到开始那天的前一天，那条不在里面。
+    for month in db.workout_months_as_of(31).unwrap() {
+        assert_eq!(month.so_far.count, month.count);
+        assert_eq!(month.so_far.active_days, month.active_days);
+        assert_eq!(month.so_far.distance_m, month.distance_m);
+        assert_eq!(month.so_far.duration_s, month.duration_s);
+    }
+    let first_day = [short.start_time, long.start_time]
+        .iter()
+        .map(|time| chrono::Datelike::day(&time.with_timezone(&chrono::Local)))
+        .min()
+        .unwrap();
+    for month in db.workout_months_as_of(first_day - 1).unwrap() {
+        assert_eq!(month.so_far, crate::models::WorkoutTally::default());
+    }
     let cover_month = months.iter().find(|m| m.cover.is_some()).unwrap();
     assert_eq!(cover_month.cover.as_ref().unwrap().workout_id, "long");
     assert_eq!(cover_month.cover_distance_m, Some(9000.0));
@@ -154,7 +169,7 @@ fn album_queries_read_months_shapes_strips_and_batch_zones() {
         .workout_route_shapes(&["long".into(), "short".into(), "missing".into()])
         .unwrap();
     assert_eq!(shapes.len(), 1, "only workouts with a route get a shape");
-    assert!(shapes[0].points.len() <= 40);
+    assert!(shapes[0].points.len() <= 160);
 
     db.insert_sleep_session(&SleepSession {
         sleep_id: "night".into(),

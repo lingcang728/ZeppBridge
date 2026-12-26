@@ -138,7 +138,7 @@ const mapOf = (view: RecapView) => {
   return made;
 };
 
-export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTMLImageElement | null, at = Infinity) => {
+export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTMLImageElement | null, /** 右下角署名；没有就空着。 */ who = '', at = Infinity) => {
   if (canvas.width !== POSTER_WIDTH || canvas.height !== POSTER_HEIGHT) { canvas.width = POSTER_WIDTH; canvas.height = POSTER_HEIGHT; }
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -208,5 +208,5 @@ export const drawPoster = (canvas: HTMLCanvasElement, view: RecapView, icon: HTM
   const base = POSTER_HEIGHT - 56;
   if (icon) ctx.drawImage(icon, PAD, base - 40, size, size);
   text(ctx, 'ZeppBridge', PAD + (icon ? size + 16 : 0), base, 32, { weight: 700 });
-  text(ctx, 'zeppbridge.com', POSTER_WIDTH - PAD, base, 26, { color: MUTED, align: 'right' });
+  if (who) text(ctx, who, POSTER_WIDTH - PAD, base, 28, { weight: 600, color: MUTED, max: INNER * 0.6, align: 'right' });
 };

@@ -6,5 +6,5 @@
 /* 说明为什么这个数字和 Zepp App 里的不一样。少了它，用户只会以为其中一边坏了。 */
 .range-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: var(--fs-sm); }
 .range-key > span { display: inline-flex; align-items: center; gap: 7px; }
-.key-bar { width: 8px; height: 16px; border-radius: 4px; background: color-mix(in srgb, var(--heart) 45%, transparent); }
-.key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.key-band { width: 20px; height: 12px; border-block: 1.5px solid color-mix(in srgb, var(--heart) 50%, transparent); background: color-mix(in srgb, var(--heart) 15%, transparent); }
+.key-line { width: 20px; height: 3px; border-radius: 2px; background: var(--heart); }

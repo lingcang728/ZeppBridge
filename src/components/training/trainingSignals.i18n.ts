@@ -3,7 +3,7 @@ import { defineMessages, useMessages } from '../../i18n';
 export const trainingSignalsMessages = defineMessages(
   {
     efTitle: '有氧效率',
-    efUnit: '米/拍',
+    efUnit: '米 / 每次心跳',
     efChartAria: '稳态跑步长期有氧效率散点与趋势曲线',
     efTrend: '28 天中位趋势',
     efEmpty: '需要至少 3 次 20 分钟以上且含心率的跑步记录。',
@@ -29,7 +29,7 @@ export const trainingSignalsMessages = defineMessages(
   },
   {
     efTitle: 'Aerobic efficiency',
-    efUnit: 'm/beat',
+    efUnit: 'm per heartbeat',
     efChartAria: 'Long-term steady running aerobic efficiency scatter and trend curve',
     efTrend: '28d median',
     efEmpty: 'Needs at least 3 runs of 20+ minutes with heart rate.',
@@ -55,7 +55,7 @@ export const trainingSignalsMessages = defineMessages(
   },
   {
     efTitle: 'Eficiencia aeróbica',
-    efUnit: 'm/latido',
+    efUnit: 'm por latido',
     efChartAria: 'Dispersión y tendencia de eficiencia aeróbica en carrera continua',
     efTrend: 'Mediana 28 d',
     efEmpty: 'Necesita al menos 3 carreras de 20+ minutos con frecuencia cardíaca.',

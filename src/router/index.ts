@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { isLandingMode } from '../lib/landingMode';
 import { installReturnScroll } from '../lib/returnScroll';
+import { installStaleBuildReload } from '../lib/staleBuild';
 
 /*
  * 每个页面都是动态 import，包括首屏 Overview。
@@ -143,5 +144,6 @@ const router = createRouter({
 
 // 滚动区是 #main-content：前进回到顶部，后退回到离开时的位置（见 lib/returnScroll.ts）。
 installReturnScroll(router);
+installStaleBuildReload(router);
 
 export default router;

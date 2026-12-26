@@ -13,8 +13,12 @@ import { WORKOUT_PREFIX } from '../lib/cards/deck';
 const picks = ref<CardPick[]>([]);
 /** 这个任务是从收集箱开的：交出去后清空箱子。 */
 const handedToTask = ref(false);
-/** 开着几张牌桌：开着的时候挑了几张写在牌桌自己的底栏上，右下角的箱子先收起来。 */
+/** 开着几张牌桌（第三轮 A4）：开着的时候箱子哪怕是空的也跟着牌桌滑进来，等着接牌。 */
 const tables = ref(0);
+/** 有一张（或一叠）牌正被拖着悬在箱子上方（1B·B2）：箱子亮起「松手放进来」。 */
+const dropHover = ref(false);
+/** 牌已经拖动超过起步距离：贴边的箱子要提前探出，命中区不能还是那一窄条。 */
+const pointerDragging = ref(false);
 /** 在「交给 AI」舞台上按了箱子的箭头：舞台把箱子倒进左边的牌（useBoxPour），不再新开任务。 */
 const pourRequest = ref(0);
 let loaded = false;
@@ -104,6 +108,22 @@ const byCategory = (): Map<AiTaskCategory, string[]> => {
 /** 箱子里的运动牌：交给任务时写进 `workout_ids`。 */
 const workoutIds = (): string[] => picks.value.filter((pick) => isWorkout(pick.key)).map((pick) => pick.key.slice(WORKOUT_PREFIX.length));
 
+/** 牌正从别处（趋势曲线）飞进飞出：箱子露着、不贴边。返回松开它的函数。 */
+let holds = 0;
+export const holdBoxOpen = (): (() => void) => {
+  holds += 1;
+  tables.value += 1;
+  pointerDragging.value = true;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    holds -= 1;
+    tables.value = Math.max(0, tables.value - 1);
+    if (!holds) pointerDragging.value = false;
+  };
+};
+
 export const useCardCollection = () => {
   void load();
   return {
@@ -117,8 +137,10 @@ export const useCardCollection = () => {
     byCategory,
     workoutIds,
     handedToTask,
-    /** 有牌桌开着（箱子先收起来）。 */
+    /** 有牌桌开着（箱子空的也要露面接牌）。 */
     tableOpen: computed(() => tables.value > 0),
+    dropHover,
+    pointerDragging,
     pourRequest,
     /** 牌桌开 / 收：成对调用。 */
     setTableOpen: (open: boolean) => { tables.value = Math.max(0, tables.value + (open ? 1 : -1)); },

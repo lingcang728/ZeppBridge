@@ -24,8 +24,10 @@ import { useHandoffText } from '../../components/ai/HandoffDock.i18n';
 import { useBridgeText } from '../../components/ai/bridge/bridge.i18n';
 import { aiTaskIssueText, coverageNoteText } from '../../lib/aiTask/copy';
 import { handoffParts } from '../../lib/aiTask/handoffParts';
-import { formatBytes } from '../../lib/format';
+import { categoryLabel } from '../../lib/aiTask/categories';
 import { keyDone } from '../../lib/ime';
+import { lessMotion } from '../../lib/motion/lessMotion';
+import type { AiTaskCategory } from '../../lib/bridge/types';
 import '../../styles/ai-task.css';
 
 defineOptions({ name: 'AiCheck' });
@@ -46,13 +48,17 @@ const readiness = computed(() => {
   const have = rows.reduce((sum, row) => sum + row.days_with_data, 0);
   return { categories, percent: total > 0 ? Math.round((have / total) * 100) : 0 };
 });
+/** 同一句提醒只写一遍，后面列出说的是哪几类（「睡眠 12/14」）或哪个附件，不只给个次数。 */
 const warnings = computed(() => {
-  const counts = new Map<string, number>();
+  const about = new Map<string, string[]>();
   for (const issue of preview.value?.warnings ?? []) {
     const text = aiTaskIssueText(issue);
-    counts.set(text, (counts.get(text) ?? 0) + 1);
+    const { category, days_with_data: have, days_in_range: total, display_name: file } = issue.params ?? {};
+    const name = typeof category === 'string' ? categoryLabel(category as AiTaskCategory) : typeof file === 'string' ? file : '';
+    const what = name && typeof have === 'number' && typeof total === 'number' ? `${name} ${have}/${total}` : name;
+    about.set(text, [...(about.get(text) ?? []), ...(what ? [what] : [])]);
   }
-  return [...counts.entries()].map(([text, count]) => ({ text, count }));
+  return [...about.entries()].map(([text, items]) => ({ text, items }));
 });
 /** 提示词按段落拆开：任务说明、方向、你写的那一句、覆盖说明。和导出用的是同一个函数。 */
 const parts = computed(() => {
@@ -78,6 +84,8 @@ const startEdit = async () => {
   const el = box.value;
   if (!el) return;
   el.focus({ preventScroll: true });
+  // 提示词很长：点的是最上面几行时，输入框可能还在视线外面，光标却已经过去了。
+  el.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' });
   el.setSelectionRange(el.value.length, el.value.length);
 };
 const stopEdit = () => { editing.value = false; };
@@ -85,19 +93,18 @@ const stopEdit = () => { editing.value = false; };
 
 <template>
   <section class="page ai-sub-page story" aria-labelledby="ai-check-title">
-    <PageHeader title-id="ai-check-title" :title="h.checkTitle" :intro="h.checkIntro" />
+    <PageHeader title-id="ai-check-title" :title="h.checkTitle" />
     <div class="check-grid">
       <div class="ai-panel">
         <h2>{{ h.dataTitle }}</h2>
         <p class="readiness">
           <strong>{{ readiness ? t.readiness(readiness.categories, readiness.percent) : t.readinessLoading }}</strong>
-          <small v-if="preview">{{ t.packageSize(formatBytes(preview.estimated_bytes)) }}</small>
         </p>
         <p v-if="coverage.previewError.value" class="ai-note bad" role="alert"><Icon name="warning" :size="13" />{{ coverage.previewError.value }}</p>
         <template v-if="warnings.length">
           <h2>{{ h.warningsTitle }}</h2>
           <ul class="warnings">
-            <li v-for="issue in warnings" :key="issue.text" class="ai-note warn"><Icon name="warning" :size="13" /><span>{{ issue.text }}</span><b v-if="issue.count > 1">{{ t.repeat(issue.count) }}</b></li>
+            <li v-for="issue in warnings" :key="issue.text" class="ai-note warn"><Icon name="warning" :size="13" /><span class="warning-text">{{ issue.text }}<span v-if="issue.items.length" class="about"><i v-for="(name, i) in issue.items" :key="i">{{ name }}</i></span></span></li>
           </ul>
         </template>
         <CoverageDetails v-if="preview && preview.coverage.length" :preview="preview" />
@@ -133,11 +140,13 @@ const stopEdit = () => { editing.value = false; };
 <style scoped>
 /* 单列（方案 B）：带了哪些数据 → 附件与选项 → 你用的是哪一档 → 完整提示词，从上往下读。 */
 .check-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
-.readiness { display: grid; gap: 2px; margin: 0; }
+.readiness { margin: 0; }
 .readiness strong { font-size: var(--fs-lg); }
-.readiness small { color: var(--subtle); font-size: var(--fs-2xs); }
 .warnings { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.warnings b { margin-left: auto; color: var(--subtle); font-weight: 600; }
+.warnings .ai-note { margin: 0; }
+.warning-text { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.about { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.about i { padding: 1px 9px; border-radius: 999px; background: var(--mat-inset); color: var(--muted); font-size: var(--fs-2xs); font-style: normal; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .prompt { display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); font-size: var(--fs-sm); line-height: 1.7; white-space: pre-wrap; cursor: text; }
 /* 整块是热区：悬停时你那一段先亮一点，告诉人「点这里就能改」。 */
 .prompt:not(.editing):hover .mine { background: color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -148,6 +157,6 @@ const stopEdit = () => { editing.value = false; };
 .mine small { color: var(--accent); }
 .mine.empty { color: var(--subtle); }
 .mine.is-editing { cursor: text; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
-.mine textarea { width: 100%; min-height: 3.4em; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; line-height: inherit; resize: none; field-sizing: content; }
+.mine textarea { width: 100%; min-height: 3.4em; scroll-margin: 40px; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; line-height: inherit; resize: none; field-sizing: content; }
 .tail { opacity: .8; }
 </style>

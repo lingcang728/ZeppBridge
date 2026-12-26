@@ -24,10 +24,12 @@ const props = defineProps<{
   label: string;
 }>();
 
-const HEIGHT = 198;
+/** 卡被拉高时图跟着铺满，最矮这么高。 */
+const MIN_HEIGHT = 198;
 const PAD = { left: 36, right: 16, top: 14, bottom: 24 };
 const host = ref<HTMLElement | null>(null);
 const width = ref(0);
+const height = ref(MIN_HEIGHT);
 const hover = ref<(PlotPoint & TimedValue) | null>(null);
 const fillId = `hr-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 let observer: ResizeObserver | null = null;
@@ -35,7 +37,7 @@ const intro = ref(!introPlayed);
 let introTimer = 0;
 
 const plotWidth = computed(() => Math.max(width.value - PAD.left - PAD.right, 1));
-const plotBottom = HEIGHT - PAD.bottom;
+const plotBottom = computed(() => height.value - PAD.bottom);
 const range = computed(() => {
   const pts = props.points;
   return { start: pts[0]?.ts ?? 0, end: pts[pts.length - 1]?.ts ?? 1 };
@@ -50,7 +52,7 @@ const y = (value: number) => {
   const ticks = yTicks.value;
   const lo = ticks[0] ?? 0;
   const hi = ticks[ticks.length - 1] ?? 1;
-  return plotBottom - ((value - lo) / Math.max(hi - lo, 1)) * (plotBottom - PAD.top);
+  return plotBottom.value - ((value - lo) / Math.max(hi - lo, 1)) * (plotBottom.value - PAD.top);
 };
 
 const plotted = computed(() => props.points.map((p) => ({ ...p, x: x(p.ts), y: y(p.value) })));
@@ -59,7 +61,7 @@ const lines = computed(() => segments.value.map((segment) => smoothPath(segment)
 const areas = computed(() => segments.value.map((segment, index) => {
   const first = segment[0];
   const last = segment[segment.length - 1];
-  return `${lines.value[index]} L${last.x.toFixed(1)} ${plotBottom} L${first.x.toFixed(1)} ${plotBottom} Z`;
+  return `${lines.value[index]} L${last.x.toFixed(1)} ${plotBottom.value} L${first.x.toFixed(1)} ${plotBottom.value} Z`;
 }));
 const latest = computed(() => plotted.value[plotted.value.length - 1] ?? null);
 /* 过轴标签门禁：钟面时间重复（夏令时结束那一小时）的刻度不画第二个。 */
@@ -89,7 +91,7 @@ onMounted(() => {
   // 以前这就把整张图卸了——返回时卡片（连同形变窗口里的拷贝）一段时间是空的，要等重新量到宽度才画回来。
   const apply = () => {
     const next = Math.round(host.value?.clientWidth ?? 0);
-    if (next > 0) width.value = next;
+    if (next > 0) { width.value = next; height.value = Math.max(MIN_HEIGHT, Math.round(host.value?.clientHeight ?? 0)); }
   };
   apply();
   observer = new ResizeObserver(apply);
@@ -126,7 +128,7 @@ onBeforeUnmount(() => {
   <div ref="host" :class="['hr-mini', { intro }]" @pointermove="onMove" @pointerleave="hover = null" @animationend="onAnimationEnd">
     <!-- 曲线本体只在数据 / 尺寸变了才重画（v-memo）；悬停光标、圆点和读数在上面单独一层，只动 transform。
          以前光标画在同一张 SVG 里，指针每动一下整张图（上千个点的路径）重新栅格化一遍。 -->
-    <svg v-if="width" v-memo="[width, lines, areas, average, latest, yTicks, xTicks, chrome, color]" :viewBox="`0 0 ${width} ${HEIGHT}`" role="img" :aria-label="label">
+    <svg v-if="width" v-memo="[width, height, lines, areas, average, latest, yTicks, xTicks, chrome, color]" :viewBox="`0 0 ${width} ${height}`" role="img" :aria-label="label">
       <defs>
         <linearGradient :id="fillId" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" :stop-color="color" stop-opacity="0.22" />
@@ -138,7 +140,7 @@ onBeforeUnmount(() => {
           :stroke="chrome.gridSoft" stroke-dasharray="4 4" />
         <line :x1="PAD.left" :x2="width - PAD.right" :y1="plotBottom" :y2="plotBottom" :stroke="chrome.grid" />
         <text v-for="tick in yTicks" :key="`y${tick}`" :x="PAD.left - 8" :y="y(tick)" text-anchor="end" dominant-baseline="middle" :fill="chrome.axis">{{ tick }}</text>
-        <text v-for="tick in xTicks" :key="`x${tick}`" :x="x(tick)" :y="HEIGHT - 4" text-anchor="middle" :fill="chrome.axis">{{ clock(tick) }}</text>
+        <text v-for="tick in xTicks" :key="`x${tick}`" :x="x(tick)" :y="height - 4" text-anchor="middle" :fill="chrome.axis">{{ clock(tick) }}</text>
       </g>
       <path v-for="(d, i) in areas" :key="`a${i}`" class="area" :d="d" :fill="`url(#${fillId})`" />
       <path v-for="(d, i) in lines" :key="`l${i}`" class="line" :d="d" pathLength="1" fill="none" :stroke="color" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -158,8 +160,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.hr-mini { position: relative; width: 100%; height: 198px; }
-.hr-mini svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hr-mini { position: relative; width: 100%; min-height: 198px; }
+.hr-mini svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .axis text { font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .intro .line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: hr-draw 900ms cubic-bezier(.22, 1, .36, 1) both; }
 .intro .area { animation: hr-fade 900ms ease both; }

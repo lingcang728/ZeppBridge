@@ -61,9 +61,23 @@ const up = (event: PointerEvent) => {
   else if (event.type === 'pointerup') void edit();
 };
 let quiet = 0;
+/* 拨着拨着这个数自己可能会挪走（饮水目标贴着瓶子，瓶子跟着变大）：鼠标没动，滚轮就一直算它的。 */
+let spot: { x: number; y: number } | null = null;
+const letGo = () => {
+  spot = null;
+  window.removeEventListener('wheel', onWheel, true);
+  window.removeEventListener('pointermove', strayed, true);
+};
+const strayed = (event: PointerEvent) => { if (spot && Math.hypot(event.clientX - spot.x, event.clientY - spot.y) > 6) letGo(); };
 const onWheel = (event: WheelEvent) => {
   if (typing.value || !event.deltaY) return;
   event.preventDefault();
+  event.stopPropagation();
+  if (!spot) {
+    spot = { x: event.clientX, y: event.clientY };
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    window.addEventListener('pointermove', strayed, true);
+  }
   put(props.modelValue - Math.sign(event.deltaY) * props.step);
   window.clearTimeout(quiet);
   quiet = window.setTimeout(() => emit('commit', value), 400);
@@ -80,7 +94,7 @@ const typed = (event: KeyboardEvent) => {
   if (event.key === 'Enter' || event.key === 'Escape') { event.preventDefault(); finish(event.key === 'Enter'); root.value?.focus(); }
 };
 onMounted(() => root.value?.addEventListener('wheel', onWheel, { passive: false }));
-onBeforeUnmount(() => { window.clearTimeout(quiet); root.value?.removeEventListener('wheel', onWheel); });
+onBeforeUnmount(() => { letGo(); window.clearTimeout(quiet); root.value?.removeEventListener('wheel', onWheel); });
 </script>
 
 <template>

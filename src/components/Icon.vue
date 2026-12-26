@@ -28,6 +28,7 @@ export type IconName =
   | 'plus'
   | 'ring'
   | 'search'
+  | 'scissors'
   | 'send'
   | 'star'
   | 'table'
@@ -38,11 +39,13 @@ export type IconName =
   | 'chevron-down'
   | 'circle-check'
   | 'clock'
+  | 'calendar'
   | 'cloud'
   | 'compass'
   | 'copy'
   | 'database'
   | 'download'
+  | 'eye-off'
   | 'export'
   | 'external'
   | 'file'
@@ -70,6 +73,9 @@ export type IconName =
   | 'steps'
   | 'stress'
   | 'sun'
+  | 'theme-dark'
+  | 'theme-light'
+  | 'theme-system'
   | 'swim'
   | 'sync'
   | 'terminal'
@@ -84,6 +90,8 @@ export type IconName =
   | 'contact'
   | 'oscillation'
   | 'ratio'
+  | 'ascent'
+  | 'descent'
   | 'dumbbell'
   | 'x';
 
@@ -111,15 +119,24 @@ const LINES: Partial<Record<IconName, string>> = {
   'battery-heart': 'M6 7h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 16 17H6a2.5 2.5 0 0 1-2.5-2.5v-5A2.5 2.5 0 0 1 6 7ZM21 10.5v3M7 10.2v3.6M10 10.2v3.6M13 10.2v3.6',
   wrench: 'M15.2 4.4a4.4 4.4 0 0 0-5.3 5.6L4.6 15.3a1.9 1.9 0 0 0 2.7 2.7l5.3-5.3a4.4 4.4 0 0 0 5.6-5.3l-2.6 2.6-2.4-.5-.5-2.4 2.5-2.7Z',
   'timeline-flag': 'M3.5 19h17M12 19V5M12 5.5h6l-1.8 2.6 1.8 2.6h-6',
-  bolt: 'M13.4 2.6 6.2 13h4.4l-1.2 8.4 8.4-11.6h-4.6l.2-7.2Z',
-  stride: 'M4.5 6v12M19.5 6v12M8 12h8M10.5 9.5 8 12l2.5 2.5M13.5 9.5 16 12l-2.5 2.5',
-  contact: 'M4 19.5h16M7.5 15.5h9M12 3.5V12M8.8 8.8 12 12l3.2-3.2',
-  oscillation: 'M12 4v16M9 7l3-3 3 3M9 17l3 3 3-3M4.5 12h3.5M16 12h3.5',
-  ratio: 'M4 19.5h16M7 16.5V5.5h3v11M14 16.5v-6h3v6',
   dumbbell: 'M8.6 12h6.8M6.6 7H7a1.6 1.6 0 0 1 1.6 1.6v6.8A1.6 1.6 0 0 1 7 17h-.4A1.6 1.6 0 0 1 5 15.4V8.6A1.6 1.6 0 0 1 6.6 7ZM17 7h.4A1.6 1.6 0 0 1 19 8.6v6.8a1.6 1.6 0 0 1-1.6 1.6H17a1.6 1.6 0 0 1-1.6-1.6V8.6A1.6 1.6 0 0 1 17 7ZM2.5 10.2v3.6M21.5 10.2v3.6',
   activity: 'M17.2 4.7a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM7.2 10.8l2.7-2.9 4 1.1-2.5 4.6 3.2 2.6-.7 4.5M11.4 13.6l-1.5 3.6H5.8M13.9 9l1.9 2.8h3.3',
   'training-load': 'M4 19.5h16M6.5 16v-3M12 16V9M17.5 16V5',
 };
+
+/** 取自 Lucide（ISC，见 NOTICE）。它画到 24 格的边，这里缩到和上面那套一样大，线宽照旧。 */
+const LUCIDE: Partial<Record<IconName, string>> = {
+  bolt: 'M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z',
+  stride: 'M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0ZM14.5 12.5l2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2',
+  contact: 'M12 17V3M6 11l6 6 6-6M19 21H5',
+  oscillation: 'M12 2v20M8 18l4 4 4-4M8 6l4-4 4 4',
+  ratio: 'M19 5 5 19M9 6.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM20 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  mountain: 'm8 3 4 8 5-5 5 15H2L8 3z',
+  ascent: 'M16 7h6v6M22 7l-8.5 8.5-5-5L2 17',
+  scissors: 'M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8.12 8.12 12 12M20 4 8.12 15.88M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM14.8 14.8 20 20',
+  descent: 'M16 17h6v-6M22 17l-8.5-8.5-5 5L2 7',
+};
+const LUCIDE_SCALE = 0.86;
 
 const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
 </script>
@@ -135,6 +152,7 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     focusable="false"
   >
     <path v-if="LINES[name]" :d="LINES[name]" :stroke-width="stroke" />
+    <path v-else-if="LUCIDE[name]" :d="LUCIDE[name]" :stroke-width="stroke / LUCIDE_SCALE" :transform="`translate(12 12) scale(${LUCIDE_SCALE}) translate(-12 -12)`" />
     <path v-else-if="name === 'arrow-left'" d="M19 12H5m6-6-6 6 6 6" :stroke-width="stroke" />
     <path v-else-if="name === 'arrow-right'" d="M5 12h14m-6-6 6 6-6 6" :stroke-width="stroke" />
     <path v-else-if="name === 'book'" d="M12 6.2C10.4 4.9 7.6 4.4 4 4.6v13.2c3.6-.2 6.4.3 8 1.6 1.6-1.3 4.4-1.8 8-1.6V4.6c-3.6-.2-6.4.3-8 1.6Zm0 0v13.2" :stroke-width="stroke" />
@@ -160,6 +178,7 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     </g>
     <path v-else-if="name === 'database'" d="M4 6c0-1.1 3.58-2 8-2s8 .9 8 2-3.58 2-8 2-8-.9-8-2Zm0 0v6c0 1.1 3.58 2 8 2s8-.9 8-2V6m-16 6v6c0 1.1 3.58 2 8 2s8-.9 8-2v-6" :stroke-width="stroke" />
     <path v-else-if="name === 'download'" d="M12 4v11m0 0 4-4M12 15 8 11M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" :stroke-width="stroke" />
+    <path v-else-if="name === 'eye-off'" d="M4 4l16 16M9.9 5.9A9.6 9.6 0 0 1 12 5.6c5 0 8.2 4 9.2 6.4a12 12 0 0 1-2.7 3.7M6.3 7.6A12.3 12.3 0 0 0 2.8 12c1 2.4 4.2 6.4 9.2 6.4 1.5 0 2.9-.4 4.1-1M9.8 10a3 3 0 0 0 4.2 4.2" :stroke-width="stroke" />
     <path v-else-if="name === 'export'" d="M12 15V4m0 0 4 4M12 4 8 8M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" :stroke-width="stroke" />
     <path v-else-if="name === 'external'" d="M14 5h5v5m0-5-8 8M17 13v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" :stroke-width="stroke" />
     <path v-else-if="name === 'file'" d="M6 3.5h8l4 4V20H6V3.5Zm8 0v4h4M9 12h6m-6 3h6" :stroke-width="stroke" />
@@ -192,12 +211,29 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
     <path v-else-if="name === 'refresh'" d="M20 11a8 8 0 0 0-13.7-4.9L4 8.4M4 4v4.4h4.4M4 13a8 8 0 0 0 13.7 4.9l2.3-2.3m0 4.4v-4.4h-4.4" :stroke-width="stroke" />
     <path v-else-if="name === 'shield'" d="M12 3.5 19 6v5.3c0 4.2-2.8 7.8-7 9.2-4.2-1.4-7-5-7-9.2V6l7-2.5Z" :stroke-width="stroke" />
     <path v-else-if="name === 'spark'" d="m12 3 1.2 5.8L19 10l-5.8 1.2L12 17l-1.2-5.8L5 10l5.8-1.2L12 3Zm6 13 .5 2.5L21 19l-2.5.5L18 22l-.5-2.5L15 19l2.5-.5L18 16Z" :stroke-width="stroke" />
+    <!-- 主题三枚：填色的小图，太阳是暖黄、月亮是淡紫，跟随系统是两样各一半。 -->
+    <g v-else-if="name === 'theme-light'" stroke="none">
+      <path d="M12 .9 14 4.6l4-1.4-.5 4.2 4.1 1.1-2.4 3.5 2.4 3.5-4.1 1.1.5 4.2-4-1.4-2 3.7-2-3.7-4 1.4.5-4.2-4.1-1.1L4.8 12 2.4 8.5l4.1-1.1L6 3.2l4 1.4L12 .9Z" fill="#ffd27a" />
+      <circle cx="12" cy="12" r="5.3" fill="#f59f1b" />
+    </g>
+    <g v-else-if="name === 'theme-dark'" stroke="none">
+      <path d="M20.6 14.9A9.2 9.2 0 1 1 9.7 3.1a7.6 7.6 0 0 0 10.9 11.8Z" fill="#8f9bf0" />
+      <path d="M18.2 3.2c.3 2 .9 2.6 2.9 2.9-2 .3-2.6.9-2.9 2.9-.3-2-.9-2.6-2.9-2.9 2-.3 2.6-.9 2.9-2.9Z" fill="#ffd27a" />
+    </g>
+    <g v-else-if="name === 'theme-system'" stroke="none">
+      <path d="M12 2.6a9.4 9.4 0 0 0 0 18.8V2.6Z" fill="#f5ac35" />
+      <path d="M12 2.6a9.4 9.4 0 0 1 0 18.8V2.6Z" fill="#6f7de0" />
+      <path d="M12 7.4a4.6 4.6 0 0 0 0 9.2V7.4Z" fill="#ffe3ab" />
+      <path d="M12 7.4a4.6 4.6 0 0 1 0 9.2V7.4Z" fill="#c9d0ff" />
+    </g>
     <g v-else-if="name === 'sun'">
       <circle cx="12" cy="12" r="3.5" :stroke-width="stroke" />
       <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" :stroke-width="stroke" />
     </g>
     <path v-else-if="name === 'sync'" d="M20 7v4h-4M4 17v-4h4m11.1-2A7.5 7.5 0 0 0 6.2 7L4 9m16 6-2.2 2a7.5 7.5 0 0 1-12.9-4" :stroke-width="stroke" />
     <path v-else-if="name === 'terminal'" d="m5 7 5 5-5 5m7 0h7" :stroke-width="stroke" />
+    <!-- 日历上打个勾：计划已经接回来了。 -->
+    <path v-else-if="name === 'calendar'" d="M5 6.5h14v13H5zM5 10.5h14M9 4v4m6-4v4m-6 6.8 2.1 2.1 4-4.1" :stroke-width="stroke" />
     <path v-else-if="name === 'trash'" d="M5 7h14m-9 4v5m4-5v5M9 7V4h6v3m-9 0 1 13h10l1-13" :stroke-width="stroke" />
     <path v-else-if="name === 'warning'" d="m12 3 9 16H3L12 3Zm0 6v4m0 3v.1" :stroke-width="stroke" />
     <path v-else-if="name === 'wifi'" d="M3.5 8.8a13.4 13.4 0 0 1 17 0M6.5 12a8.6 8.6 0 0 1 11 0M9.4 15.2a4 4 0 0 1 5.2 0M12 18.7v.1" :stroke-width="stroke" />
@@ -267,7 +303,6 @@ const stroke = computed(() => Math.min(1.75, Math.max(1.5, props.stroke)));
       <path d="M12 21s6.5-5.3 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15.7 12 21 12 21Z" :stroke-width="stroke" />
       <circle cx="12" cy="10.3" r="2.3" :stroke-width="stroke" />
     </g>
-    <path v-else-if="name === 'mountain'" d="m3.5 18.5 5.5-9.5 3.2 5.4 2.3-3.4 6 7.5h-17Z" :stroke-width="stroke" />
     <g v-else-if="name === 'ring'">
       <circle cx="12" cy="12" r="8" :stroke-width="stroke" />
       <circle cx="12" cy="12" r="4.4" :stroke-width="stroke" />

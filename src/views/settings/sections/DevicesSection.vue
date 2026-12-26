@@ -1,14 +1,18 @@
 <script setup lang="ts">
 /* 设备：一台设备一行——设备图｜名称｜识别状态｜箭头。整行点进设备二级页
    （固件、最近数据、编号和换型号都在那里）。 */
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useSectionTour } from '../../../composables/useTour';
 import { RouterLink } from 'vue-router';
 import { openAuthorCompose, prefetchAuthorCompose } from '../../../composables/useAuthorCompose';
 import DeviceVisual from '../../../components/DeviceVisual.vue';
 import Icon from '../../../components/Icon.vue';
+import ObjectArt from '../../../components/art/ObjectArt.vue';
 import FoldTransition from '../../../components/FoldTransition.vue';
+import { foldIn, foldOut } from '../../../lib/motion/foldBox';
 import { useSettingsContext } from '../../../composables/settings/context';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
+import { useCardStep } from '../../../composables/settings/useCardStep';
 import { useSyncController } from '../../../composables/useSyncController';
 import { deviceStateLabel, useDeviceAssignment, useDeviceHiding, useDevices } from '../../../composables/useDevices';
 import { useMessages } from '../../../i18n';
@@ -45,6 +49,7 @@ const { assignError: deviceAssignError, assignMessage: deviceAssignMessage } = u
 const deviceRefreshBusy = ref(false);
 const deviceRefreshMessage = ref<string | null>(null);
 const deviceRefreshError = ref<string | null>(null);
+useBriefNote(deviceRefreshMessage, null);
 
 // 空列表没有任何可指认的设备，不能据此声称「检测到未识别设备」。
 const unknownDeviceDetected = computed(() =>
@@ -57,6 +62,25 @@ const officialDevicesPending = computed(() => officialDeviceFallback.value
 const { hideBusy, hideError, setHidden } = useDeviceHiding();
 const confirmHideKey = ref<string | null>(null);
 const hiddenOpen = ref(false);
+const root = ref<HTMLElement | null>(null);
+const inLine = (deviceKey: string, selector: string) =>
+  root.value?.querySelector<HTMLElement>(`[data-device="${CSS.escape(deviceKey)}"] ${selector}`)?.focus({ preventScroll: true });
+const askHide = async (deviceKey: string) => {
+  confirmHideKey.value = deviceKey;
+  await nextTick();
+  inLine(deviceKey, '.hide-confirm button');
+};
+const cancelHide = async () => {
+  const deviceKey = confirmHideKey.value;
+  const back = Boolean(root.value?.querySelector('.hide-confirm')?.contains(document.activeElement));
+  confirmHideKey.value = null;
+  await nextTick();
+  if (deviceKey && back) inLine(deviceKey, '.hide-btn');
+};
+useCardStep('account', () => confirmHideKey.value !== null, () => void cancelHide());
+/* 藏起来 / 恢复：那一行自己收起或展开，下面的跟着让位。 */
+const rowIn = (el: Element, done: () => void) => foldIn(el, done, { padded: true });
+const rowOut = (el: Element, done: () => void) => foldOut(el, done, { padded: true, even: true });
 const confirmHide = async (deviceKey: string) => {
   if (await setHidden(deviceKey, true)) confirmHideKey.value = null;
 };
@@ -101,7 +125,7 @@ useSectionTour('devices');
 </script>
 
 <template>
-  <section class="s-section" aria-labelledby="devices-title" data-tour="devices">
+  <section ref="root" class="s-section" aria-labelledby="devices-title" data-tour="devices">
     <div class="s-section-head">
       <h3 id="devices-title">{{ d.secDevices }}</h3>
       <button v-if="canRefreshDevices" class="button secondary compact-btn" type="button" :disabled="deviceRefreshBusy" @click="refreshDevices">
@@ -109,9 +133,9 @@ useSectionTour('devices');
         {{ deviceRefreshBusy ? t.identifying : t.identifyDevices }}
       </button>
     </div>
-    <FoldTransition><div v-if="deviceRefreshError" class="alert danger" role="alert"><Icon name="warning" :size="14" />{{ deviceRefreshError }}</div></FoldTransition>
-    <FoldTransition><div v-if="deviceRefreshMessage" class="alert success" role="status"><Icon name="circle-check" :size="14" />{{ deviceRefreshMessage }}</div></FoldTransition>
-    <FoldTransition><div v-if="canRefreshDevices && !officialDevicesPending && deviceError && !deviceRefreshError" class="alert warning" role="status"><Icon name="info" :size="14" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div></FoldTransition>
+    <FoldTransition padded><div v-if="deviceRefreshError" class="alert danger" role="alert"><Icon name="warning" :size="14" />{{ deviceRefreshError }}</div></FoldTransition>
+    <FoldTransition padded><div v-if="deviceRefreshMessage" class="alert success" role="status"><Icon name="circle-check" :size="14" />{{ deviceRefreshMessage }}</div></FoldTransition>
+    <FoldTransition padded><div v-if="canRefreshDevices && !officialDevicesPending && deviceError && !deviceRefreshError" class="alert warning" role="status"><Icon name="info" :size="14" />{{ t.deviceErrorPrefix }}{{ deviceError }}</div></FoldTransition>
 
     <!-- 全都藏起来了就不再说「没识别到设备」：底下「已隐藏 N 台」就是全部。 -->
     <div v-if="showSkeleton || deviceModels.length || !hiddenModels.length" class="s-list">
@@ -127,8 +151,8 @@ useSectionTour('devices');
         </div>
         <div v-else class="s-row-main"><span class="s-row-sub">{{ appStatus?.data_source === 'official' ? t.noDevicesOfficial : t.noDevices }}</span></div>
       </div>
-      <template v-else>
-        <div v-for="model in deviceModels" :key="model.deviceKey || model.canonicalName" class="device-line">
+      <TransitionGroup v-else :css="false" @enter="rowIn" @leave="rowOut">
+        <div v-for="model in deviceModels" :key="model.deviceKey || model.canonicalName" class="device-line" :data-device="model.deviceKey">
         <component
           :is="model.deviceKey ? RouterLink : 'div'"
           class="s-row device-row"
@@ -137,6 +161,7 @@ useSectionTour('devices');
         >
           <span class="device-art">
             <DeviceVisual v-if="model.image" :src="model.image" :alt="model.canonicalName" :kind="model.kind" compact />
+            <ObjectArt v-else-if="model.kind === 'scale'" name="body-scale" :size="40" flat />
             <Icon v-else name="watch" :size="22" />
           </span>
           <div class="s-row-main">
@@ -149,23 +174,23 @@ useSectionTour('devices');
           </div>
         </component>
         <button
-          v-if="model.deviceKey && confirmHideKey !== model.deviceKey"
-          class="hide-btn"
+          v-if="model.deviceKey"
+          :class="['hide-btn', { asking: confirmHideKey === model.deviceKey }]"
           type="button"
           :aria-label="`${a.hideDevice} · ${model.canonicalName}`"
-          @click="confirmHideKey = model.deviceKey"
+          @click="askHide(model.deviceKey)"
         >{{ a.hideDevice }}</button>
-        <FoldTransition>
+        <FoldTransition padded>
         <div v-if="confirmHideKey === model.deviceKey" class="hide-confirm" role="group">
           <p>{{ a.hideConfirm }}</p>
           <div class="hide-confirm-actions">
-            <button class="button secondary compact-btn" type="button" :disabled="hideBusy" @click="confirmHideKey = null">{{ a.hideCancel }}</button>
+            <button class="button secondary compact-btn" type="button" :disabled="hideBusy" @click="cancelHide">{{ a.hideCancel }}</button>
             <button class="button primary compact-btn" type="button" :disabled="hideBusy" @click="confirmHide(model.deviceKey)">{{ a.hideConfirmYes }}</button>
           </div>
         </div>
         </FoldTransition>
         </div>
-      </template>
+      </TransitionGroup>
     </div>
     <p v-if="hideError" class="api-error" role="alert">{{ hideError }}</p>
 
@@ -176,9 +201,11 @@ useSectionTour('devices');
       </button>
       <FoldTransition>
       <div v-if="hiddenOpen" class="hidden-rows">
+        <TransitionGroup :css="false" @enter="rowIn" @leave="rowOut">
         <div v-for="model in hiddenModels" :key="model.deviceKey || model.canonicalName" class="s-row">
           <span class="device-art small">
             <DeviceVisual v-if="model.image" :src="model.image" :alt="model.canonicalName" :kind="model.kind" compact />
+            <ObjectArt v-else-if="model.kind === 'scale'" name="body-scale" :size="28" flat />
             <Icon v-else name="watch" :size="18" />
           </span>
           <div class="s-row-main"><span class="s-row-title">{{ model.canonicalName }}</span></div>
@@ -186,6 +213,7 @@ useSectionTour('devices');
             <button class="button secondary compact-btn" type="button" :disabled="hideBusy || !model.deviceKey" @click="restore(model.deviceKey)">{{ a.restoreDevice }}</button>
           </div>
         </div>
+        </TransitionGroup>
       </div>
       </FoldTransition>
     </div>
@@ -247,6 +275,8 @@ a.device-row:hover .row-chevron { color: var(--ink); transform: translateX(2px);
   color: var(--subtle); font: inherit; font-size: var(--fs-xs); cursor: pointer;
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
+/* 问的时候按钮让开、位置留着：撤掉的话左边的状态和箭头会往右跳。 */
+.hide-btn.asking { visibility: hidden; }
 .hide-btn:hover, .hide-btn:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
 .hide-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 16px 14px; }
 .hide-confirm p { flex: 1 1 16em; margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }

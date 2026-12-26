@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue';
 import { offerInlineSoon } from '../../composables/useTour';
 import { gatherCards } from '../../lib/motion/cards/gather';
 import PageHeader from '../../components/PageHeader.vue';
+import FoldTransition from '../../components/FoldTransition.vue';
 import Icon from '../../components/Icon.vue';
 import BridgeFuture from '../../components/ai/bridge/BridgeFuture.vue';
 import ReceiveCapsule from '../../components/ai/bridge/ReceiveCapsule.vue';
@@ -108,9 +109,9 @@ const changes = computed(() => (plan.editingSent.value
         <RouterLink class="pill-button quiet" to="/ai/plan/history" data-tour="plan-history"><Icon name="clock" :size="14" />{{ ht.open }}</RouterLink>
       </div>
     </PageHeader>
-    <div v-if="plan.preview.value && !plan.accepted.value" class="ai-message"><Icon name="spark" :size="16" /><span>{{ t.mcp }}</span><button class="pill-button" @click="plan.accept()">{{ t.accept }}</button><button class="pill-button quiet" @click="plan.discard()">{{ t.discard }}</button></div>
+    <FoldTransition padded><div v-if="plan.preview.value && !plan.accepted.value" class="ai-message"><Icon name="spark" :size="16" /><span>{{ t.mcp }}</span><button class="pill-button" @click="plan.accept()">{{ t.accept }}</button><button class="pill-button quiet" @click="plan.discard()">{{ t.discard }}</button></div></FoldTransition>
     <PlanAddNotice :outcome="library.outcome.value" :need="library.need.value" @supply="library.supply" @cancel="library.cancelNeed" @dismiss="library.dismiss" />
-    <div v-if="hub.notice.value" class="ai-message" role="status"><Icon name="info" :size="14" /><span>{{ hub.notice.value }}</span><button class="pill-button quiet" @click="plan.dismissNotice()">{{ pt.dismiss }}</button></div>
+    <FoldTransition padded><div v-if="hub.notice.value" class="ai-message" role="status"><Icon name="info" :size="14" /><span>{{ hub.notice.value }}</span><button class="pill-button quiet" @click="plan.dismissNotice()">{{ pt.dismiss }}</button></div></FoldTransition>
 
     <PlanEasySwap class="week-easy" />
     <PlanRecentReview class="week-review" />

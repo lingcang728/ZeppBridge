@@ -194,7 +194,7 @@ export const tauriBackend: BridgeBackend = {
   drinkSave(input) { return call<number>('drink_save', { input }); },
   drinkDelete(id) { return call<void>('drink_delete', { id }); },
   dayNoteSave(date, mood, note) { return call<void>('day_note_save', { date, mood, note }); },
-  dailySettingsSave(halfLifeHours, waterGoalMl) { return call<void>('daily_settings_save', { halfLifeHours, waterGoalMl }); },
+  dailySettingsSave({ halfLifeHours = null, waterGoalMl = null, waterCupsMl = null }) { return call<void>('daily_settings_save', { halfLifeHours, waterGoalMl, waterCupsMl }); },
   stateModeSet(mode) { return call<void>('state_mode_set', { mode }); },
   deviationStatus() { return call('deviation_status'); },
   deviationFeedback(verdict) { return call<void>('deviation_feedback', { verdict }); },
@@ -205,6 +205,7 @@ export const tauriBackend: BridgeBackend = {
   dayLinks() { return call('day_links'); },
   sleepJournalPrompt() { return call('sleep_journal_prompt'); },
   sleepJournalList(from, to) { return call('sleep_journal_list', { from, to }); },
+  sleepJournalAuto(date) { return call('sleep_journal_auto', { date }); },
   sleepJournalSave(input) { return call('sleep_journal_save', { input }); },
   sleepJournalDismiss() { return call<void>('sleep_journal_dismiss'); },
   sleepJournalSnooze() { return call<string>('sleep_journal_snooze'); },
@@ -742,6 +743,9 @@ export const tauriBackend: BridgeBackend = {
   foodPhoto(id: string, review = false) {
     return call<import('../../types/food').FoodPhotoData | null>('food_photo', { id, review });
   },
+  foodKnownBarcode(barcode: string) {
+    return call<import('../../types/food').FoodProfile | null>('food_known_barcode', { barcode });
+  },
   foodBarcodeLookup(barcode: string) {
     return call<import('../../types/food').FoodProduct>('food_barcode_lookup', { barcode });
   },
@@ -763,13 +767,6 @@ export const tauriBackend: BridgeBackend = {
 
   getSleepStageStrips(sleepIds: string[]) {
     return call<import('../../types/album').SleepStrip[]>('get_sleep_stage_strips', { sleepIds });
-  },
-  unstrapFolder(action: 'state' | 'set' | 'clear' | 'resume' | 'check', path?: string) {
-    return call<import('../../types/imports').UnstrapFolder>('unstrap_folder', { action, path: path ?? null });
-  },
-
-  exportForUnstrap(days: number | null) {
-    return call<import('../../types/imports').UnstrapExportResult>('export_for_unstrap', { days });
   },
   submitDiagnosticReport(note?: string, category?: string) {
     return call<FeedbackSubmissionResult>('submit_diagnostic_report', {
@@ -822,6 +819,9 @@ export const tauriBackend: BridgeBackend = {
   },
   aiTaskDeleteMany(ids: string[]) {
     return call<Array<{ task: AiTask; pinned: boolean }>>('ai_task_delete_many', { ids });
+  },
+  aiTaskRestore(items: Array<{ task: AiTask; pinned: boolean }>) {
+    return call<void>('ai_task_restore', { items });
   },
   aiTaskDelete(id: string) {
     return call<void>('ai_task_delete', { id });

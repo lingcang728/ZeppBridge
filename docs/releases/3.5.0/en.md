@@ -1,0 +1,30 @@
+- Added: **Today's journal**. Log caffeine, water, food, strength work, what you did before bed, mood and period from Home, and see how much caffeine is left in your body at bedtime. After enough days, see whether any of it goes along with your sleep or HRV. It all stays on this computer.
+- Added: **Meal logging**. Type it in, read a barcode from a photo, or copy a prompt and picture to your own AI and paste the reply back to check before saving. Barcodes are read on this computer; it goes online only when you press Look up, and sends only the barcode to Open Food Facts.
+- Added: **Log strength training on your computer**. Find an exercise on the body map, scroll to set weight and reps, and save a routine as a template. If your watch recorded the same session, the two become one.
+- Added: **Body Age**. An age estimated from sleep, steps, cardio, strength, VO₂max and resting heart rate. Open any factor to see how much it counts and what a little more would do; blood test results get an estimate of their own. It is an estimate, not a medical diagnosis.
+- Added: **Year in review**. A deck of cards tells the story of your year and ends in a poster you can save or share, then goes into your letter box. Open it from Home between December 15 and January 31.
+- Added: **A heads-up when your body is off its usual**. Last night's resting heart rate, HRV and breathing rate are compared with your own past weeks, and Home tells you when they are well off. You can pause it while sick or resting.
+- Added: **Go back to an earlier sleep record**. When a later sync changes a night a lot, the earlier version is kept. Restore it in the sleep detail and syncing will not replace it again.
+- Added: **How much sleep you need tonight**. Worked out from how long you usually sleep, what you missed this week and how hard you trained today. It is in the detail of your latest night, and stays hidden until enough nights are recorded.
+- Added: **New computer or reinstall**. Save the whole library, food photos and preferences as one package, then check and restore it on the new computer. Sign-ins are not included, and the package is not encrypted, so keep it somewhere you trust.
+- Added: **Export every workout at once (FIT)**. In Settings, under Archive & storage: one .fit per workout, all in one zip, ready for other platforms.
+- Added: **Fast segments and recovery for interval workouts**. Workout detail shows the pace of each fast segment and how far your heart rate dropped while resting, and how the same session changed over time. The summary also gains weather, cadence and stride length.
+- Added: **Overnight skin temperature change and blood pressure**. Both are on the Body page, and appear only if your account has the data.
+- Added: **Choose a heart rate zone model from the command line**. On machines without the desktop app, use `zeppbridge-cli zones`. Thanks to daniele-chiappa.
+- Improved: **Home is split into Today and Long term**. Last night and today on the left; Body Age, training status and this week on the right.
+- Improved: **The guide is now a map**. Places you have been are lit and the rest stay dark, so you can see what you missed. It does not start by itself for existing users; open it from Settings whenever you like.
+- Improved: **Every "?" explanation is rewritten**. Each one has the same three parts: what it is, how it is worked out, and how it is measured.
+- Improved: **Pick days for AI right on a chart**. Click a day or drag across a few to collect them, and click again to take them back.
+- Improved: **Training plans can hold sports the watch does not accept (#190)**. Skiing, walking and the like stay on this computer and no longer block the whole plan from being sent. Thanks to SmagArt.
+- Improved: **New strength exercises are recognized sooner (#192)**. The exercise list is refreshed from Zepp every day instead of once a month. Thanks to felipepmdias.
+- Improved: **A clearer reason when a workout has no route**. If the details have not been fetched yet, you can fetch them right there; if the cloud never had a route, it says so.
+- Improved: **New versions install even if you never press Update**. From this version on, a downloaded update is installed when you quit the app, so the next time you open it you have the new one; to get it right away, press Update at the top left as before. Each automatic sync also checks for a new version. Closing to the tray is not quitting. Nothing installs by itself if automatic updates are off, and a location that needs administrator rights still needs your click. Linux still needs a manual update.
+- Improved: **Urgent fixes install by themselves**. This is only for sign-in, sync and data safety problems, and waits until the window has been put away for a while and nothing is syncing. Turning off automatic updates turns this off too. Linux still needs a manual update.
+- Improved: **unstrap import and export are gone from the Lab**. Data you already imported stays, and a linked folder is no longer imported automatically.
+- Fixed: **The advanced data sign-in page did not open on Linux (#191)**. After an error it now tries a backup address once, and no longer waits forever for a locked system keyring. Thanks to azizsayfiddin.
+- Fixed: **A false daytime sleep no longer replaces the night before**. Home shows your main sleep first, and any sleep detected by mistake can be hidden.
+- Fixed: **Treadmill runs no longer show made-up slope and climb**.
+- Fixed: **Sets from 训记 (Xunji) are no longer added to a run**. They only go into a watch strength workout from the same time.
+- Fixed: **Sync now works with official authorization alone**.
+- Fixed: **Training plans are matched to workouts more accurately**. Two workouts on one day are paired by duration, and older plans are no longer wrongly marked as missed.
+- Fixed: **You are told when an authorization was not saved**. If the authorization service is busy, the app asks you to try again later instead of leaving you waiting.

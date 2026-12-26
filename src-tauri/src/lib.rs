@@ -13,7 +13,6 @@ mod local_api;
 mod main_window;
 mod tray_i18n;
 mod uninstall;
-mod unstrap_folder;
 pub use uninstall::{purge_credentials_for_uninstall, PURGE_CREDENTIALS_ARG};
 pub mod feedback_toast;
 #[cfg(feature = "github-updater")]
@@ -35,24 +34,25 @@ use commands::{
     ai_exchange_delete, ai_exchange_list, ai_exchange_rename, ai_handoff_autopaste,
     ai_handoff_cancel, ai_handoff_copy_file, ai_profile_save, ai_prompt_export, ai_prompt_import,
     ai_prompt_versions, ai_task_attachment_stat, ai_task_day_strip, ai_task_delete,
-    ai_task_delete_many, ai_task_get, ai_task_list, ai_task_prepare, ai_task_preview, ai_task_save,
-    ai_task_set_pinned, ai_template_delete, ai_template_list, ai_template_save, annual_rings,
-    autostart_state, cancel_official_login, cancel_pending_restore, cancel_sync, cancel_web_login,
-    card_collection_get, card_collection_set, check_official_login_now, cleanup_old_data,
-    clear_auth, cloud_companion_open, cloud_companion_save_config, cloud_companion_setup,
-    cloud_companion_state, cloud_companion_upload, coach_note_add, coach_note_decide,
-    coach_note_delete, coach_note_edit, coach_notes_export, coach_notes_list, compact_raw_payloads,
-    copy_workout_gpx, create_manual_backup, data_letters_mail_status, data_letters_state,
-    delete_life_event, disconnect_official, edit_workouts, export_for_unstrap, export_my_records,
-    export_transfer, get_app_status, get_capability_overview, get_coverage_ledger,
-    get_daily_heart_rate_extremes, get_data_health, get_device_profile, get_device_profiles,
-    get_health_overview, get_heart_rate_series, get_heart_rate_zones, get_hidden_workout_page,
-    get_hourly_steps, get_login_status, get_mcp_sidecar, get_metric_baselines, get_metric_series,
-    get_night_tracks, get_official_status, get_pending_restore, get_recent_sleep,
-    get_recent_workouts, get_restore_preview, get_sleep_detail, get_sleep_nap_stages,
-    get_sleep_page, get_storage_estimate, get_strength_catalog, get_stress_series,
-    get_training_balance, get_transfer_summary, get_unknown_workout_codes, get_user_prefs,
-    get_weekly_report, get_workout_course_history, get_workout_detail, get_workout_detail_coverage,
+    ai_task_delete_many, ai_task_get, ai_task_list, ai_task_prepare, ai_task_preview,
+    ai_task_restore, ai_task_save, ai_task_set_pinned, ai_template_delete, ai_template_list,
+    ai_template_save, annual_rings, autostart_state, cancel_official_login, cancel_pending_restore,
+    cancel_sync, cancel_web_login, card_collection_get, card_collection_set,
+    check_official_login_now, cleanup_old_data, clear_auth, cloud_companion_open,
+    cloud_companion_save_config, cloud_companion_setup, cloud_companion_state,
+    cloud_companion_upload, coach_note_add, coach_note_decide, coach_note_delete, coach_note_edit,
+    coach_notes_export, coach_notes_list, compact_raw_payloads, copy_workout_gpx,
+    create_manual_backup, data_letters_mail_status, data_letters_state, delete_life_event,
+    disconnect_official, edit_workouts, export_my_records, export_transfer, get_app_status,
+    get_capability_overview, get_coverage_ledger, get_daily_heart_rate_extremes, get_data_health,
+    get_device_profile, get_device_profiles, get_health_overview, get_heart_rate_series,
+    get_heart_rate_zones, get_hidden_workout_page, get_hourly_steps, get_login_status,
+    get_mcp_sidecar, get_metric_baselines, get_metric_series, get_night_tracks,
+    get_official_status, get_pending_restore, get_recent_sleep, get_recent_workouts,
+    get_restore_preview, get_sleep_detail, get_sleep_nap_stages, get_sleep_page,
+    get_storage_estimate, get_strength_catalog, get_stress_series, get_training_balance,
+    get_transfer_summary, get_unknown_workout_codes, get_user_prefs, get_weekly_report,
+    get_workout_course_history, get_workout_detail, get_workout_detail_coverage,
     get_workout_fit_override, get_workout_insight, get_workout_page, get_workout_series,
     get_workout_type_options, import_batches, import_workout_fit, import_workouts, import_xunji,
     injuries_list, injury_delete, injury_save, inspect_transfer, letters_send_reply, letters_state,
@@ -82,8 +82,8 @@ use commands::{blood_test_delete, blood_test_save, body_age_overview, body_age_s
 use commands::{
     body_entry_add, body_entry_delete, body_weigh_in_hide, body_weigh_in_restore, body_weigh_ins,
     food_barcode_lookup, food_day, food_delete, food_favorite_delete, food_favorite_save,
-    food_handoff_copy, food_photo, food_quick_list, food_save, food_set_hidden, food_undo_batch,
-    food_update, xunji_forget_key, xunji_save_key, xunji_state,
+    food_handoff_copy, food_known_barcode, food_photo, food_quick_list, food_save, food_set_hidden,
+    food_undo_batch, food_update, xunji_forget_key, xunji_save_key, xunji_state,
 };
 use commands::{card_hand_facts, card_hand_lines, suggestion_cards};
 use commands::{
@@ -93,8 +93,8 @@ use commands::{
 use commands::{
     cycle_day_set, cycle_log, daily_log, daily_settings_save, day_links, day_note_save,
     deviation_feedback, deviation_status, drink_delete, drink_save, effort_report,
-    sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
-    sleep_journal_save, sleep_journal_snooze, sleep_need, state_mode_set,
+    sleep_journal_auto, sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list,
+    sleep_journal_prompt, sleep_journal_save, sleep_journal_snooze, sleep_need, state_mode_set,
 };
 use commands::{
     get_sleep_months, get_sleep_stage_strips, get_workout_months, get_workout_route_shapes,
@@ -418,6 +418,24 @@ pub fn run() {
     let rendering_script = "";
     diagnostics::install_panic_hook();
     diagnostics::install_tracing();
+    // 要留在后台的启动，窗口从一开始就不显示：先显示再藏会闪一下，还会抢走用户正在用的焦点。
+    let start_place = paths::resolve_data_dir().map_or(main_window::Place::Visible, |data_dir| {
+        #[cfg(feature = "github-updater")]
+        let updated = updates::urgent::take_place(&data_dir);
+        #[cfg(not(feature = "github-updater"))]
+        let updated = main_window::Place::Visible;
+        if updated == main_window::Place::Visible && commands::start_in_tray(&data_dir) {
+            main_window::Place::Tray
+        } else {
+            updated
+        }
+    });
+    let mut context = tauri::generate_context!();
+    if start_place != main_window::Place::Visible {
+        for window in &mut context.config_mut().app.windows {
+            window.visible = false;
+        }
+    }
     diagnostics::log("Startup: building Tauri runtime");
     let builder = tauri::Builder::default()
         .append_invoke_initialization_script(rendering_script)
@@ -427,7 +445,18 @@ pub fn run() {
         // reaches tray setup and creates a duplicate icon.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             main_window::request_show(app, "second-instance");
-        }))
+        }));
+    // 紧跟在单实例后面：上次下好、退出时没来得及装的新版本在这里补装，窗口和数据库都还没打开。
+    #[cfg(feature = "github-updater")]
+    let builder = builder.plugin(
+        tauri::plugin::Builder::<tauri::Wry>::new("update-at-start")
+            .setup(|app, _| {
+                updates::on_exit::install_at_start(app);
+                Ok(())
+            })
+            .build(),
+    );
+    let builder = builder
         // Main-window AI handoff links call the opener API explicitly.  Do
         // not inject its `_blank` click interceptor into the Zepp login
         // webview: OAuth must stay inside the cookie-polling login session.
@@ -760,13 +789,6 @@ pub fn run() {
                     app.state::<main_window::MainWindowState>()
                         .set_tray_present();
                     diagnostics::log("Startup: tray ready");
-                    // 系统开机启动、用户要它只留在托盘：托盘建好了才藏窗口，建不起来就照常开窗。
-                    if commands::start_in_tray(&data_dir) {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.hide();
-                            diagnostics::log("Startup: launched at login, staying in tray");
-                        }
-                    }
                 }
                 Ok(Err(error)) => {
                     diagnostics::log(&format!(
@@ -785,9 +807,11 @@ pub fn run() {
             }
             app.state::<main_window::MainWindowState>().set_ready();
             #[cfg(feature = "github-updater")]
-            updates::silent::spawn_periodic_recheck(app.handle().clone());
+            {
+                updates::silent::spawn_periodic_recheck(app.handle().clone());
+                updates::urgent::spawn(app.handle().clone());
+            }
             auto_sync::spawn(app.handle().clone());
-            unstrap_folder::spawn(app.handle().clone());
             diagnostics::log("Startup: application setup complete");
             Ok(())
         });
@@ -876,14 +900,13 @@ pub fn run() {
             food_favorite_delete,
             food_favorite_save,
             food_handoff_copy,
+            food_known_barcode,
             food_photo,
             food_quick_list,
             food_save,
             food_set_hidden,
             food_undo_batch,
             food_update,
-            export_for_unstrap,
-            unstrap_folder::unstrap_folder,
             export_my_records,
             get_transfer_summary,
             export_transfer,
@@ -952,6 +975,7 @@ pub fn run() {
             sleep_need,
             sleep_journal_prompt,
             sleep_journal_list,
+            sleep_journal_auto,
             sleep_journal_save,
             sleep_journal_dismiss,
             sleep_journal_snooze,
@@ -982,6 +1006,7 @@ pub fn run() {
             ai_task_save,
             ai_task_delete,
             ai_task_delete_many,
+            ai_task_restore,
             ai_task_set_pinned,
             ai_prompt_versions,
             ai_prompt_export,
@@ -1078,12 +1103,12 @@ pub fn run() {
             get_workout_route_shapes,
             get_sleep_stage_strips,
         ])
-        .build(tauri::generate_context!());
+        .build(context);
     match app {
-        Ok(app) => app.run(|app, event| match event {
+        Ok(app) => app.run(move |app, event| match event {
             tauri::RunEvent::Ready => {
                 diagnostics::log("Startup: event loop ready");
-                main_window::request_show(app, "startup");
+                main_window::open_at_startup(app, start_place);
             }
             // 退出的每一条路都留一行日志（#143）：tao 在事件循环结束后才 panic，日志里只看得到
             // panic，看不到是谁让它退出的。`code` 为空 = 最后一个窗口关了 / 系统要求退出；
@@ -1091,6 +1116,8 @@ pub fn run() {
             tauri::RunEvent::ExitRequested { code, api, .. } => {
                 diagnostics::log(&format!("退出：收到退出请求（code {code:?}）"));
                 if handle_exit_requested(app, code, &api) {
+                    #[cfg(feature = "github-updater")]
+                    updates::on_exit::note_exit_code(code);
                     release_windowing_before_loop_ends(app);
                 }
             }
@@ -1098,6 +1125,8 @@ pub fn run() {
                 if let Some(api) = app.try_state::<local_api::LocalApi>() {
                     api.0.shutdown();
                 }
+                #[cfg(feature = "github-updater")]
+                updates::on_exit::install_at_exit(app);
                 diagnostics::log("退出：事件循环结束");
             }
             _ => {}

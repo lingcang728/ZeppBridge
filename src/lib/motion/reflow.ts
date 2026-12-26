@@ -11,6 +11,7 @@
  * 位移走不回弹的弹簧（settle）：这是「让位」，不是「出现」。减少动效时 change() 照做、不放动画。
  */
 import { nextTick } from 'vue';
+import { quietGlass } from './quietGlass';
 import { reducedMotion, SPRINGS, springCurve } from './cards/spring';
 
 export interface GrowResult {
@@ -72,6 +73,7 @@ export const growInPlace = async (card: HTMLElement | null, change: () => unknow
     delta = after.height - before.height;
   }
   const { easing, duration } = springCurve(SPRINGS.settle);
+  if (Math.abs(delta) >= 1) quietGlass(duration);
   for (const item of followers) {
     if (!item.el.isConnected) continue;
     const shift = item.top - item.el.getBoundingClientRect().top;

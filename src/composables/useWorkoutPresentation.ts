@@ -5,8 +5,7 @@ import { useSyncController } from './useSyncController';
 import { chartPalette } from '../lib/echartsSetup';
 import { resolvedTheme } from './useTheme';
 import { hrZoneColor } from '../lib/metricTone';
-import { displayDateTimeFormatter } from '../lib/dateTime';
-import { formatDistance, formatNumber, isFiniteNumber } from '../lib/format';
+import { formatDate, formatDistance, formatNumber, formatTime, isFiniteNumber } from '../lib/format';
 import { formatPaceSeconds } from '../lib/metricSeries';
 import { bodyHeightUnitLabel, elevationUnitLabel, paceAxisLabel, paceMinutesPerBigUnit, paceUnitLabel, speedUnitLabel, toBodyHeight, toElevation, toSpeed } from '../lib/units';
 import { deviceImageFor } from '../lib/deviceImages';
@@ -16,6 +15,7 @@ import { chartStats, lineOption, paceSeconds, sampleSeries, type ChartBand, type
 import { analyzeSteadyDrift, buildFocusTimeSpans, buildRhythmModel, detectCadenceLock, summarizeWorkoutSignal } from '../lib/workoutSignals';
 import type { WorkoutFocusSpan } from './useWorkoutFocusSpan';
 import { useSegmentsText } from '../components/workout/segments.i18n';
+import { useSwimCardText } from '../components/workout/swimCard.i18n';
 import { elevationAxis, paceAxis } from '../lib/chartAxis';
 import { consistentAverage, paceProfile } from '../lib/paceProfile';
 import { slopeShare } from '../lib/elevationProfile';
@@ -48,6 +48,7 @@ export const useWorkoutPresentation = (
 ) => {
   const t = useMessages(workoutDetailMessages);
   const segText = useSegmentsText();
+  const swimText = useSwimCardText();
   const { appStatus } = useSyncController();
 
   const durationMinutes = computed(() => {
@@ -95,6 +96,7 @@ export const useWorkoutPresentation = (
 
   /* 只看 key，不看显示名——名字跟着界面语言变，图标不该跟着变。 */
   const cycling = computed(() => /cycl|ride|bike|bmx|spinning/.test(displayType.value.toLowerCase()));
+  const swimming = computed(() => /swim/.test(displayType.value.toLowerCase()));
   const workoutArt = computed<DesignIconName>(() => (cycling.value ? 'outdoor-cycling' : 'outdoor-run'));
   const deviceName = computed(() => deviceNameText(device.value) || t.value.deviceNameMissing);
   /* 这张图必须跟着这条记录**实际**是哪台表走。以前硬写死了一张 T-Rex 3。 */
@@ -115,6 +117,17 @@ export const useWorkoutPresentation = (
   /** 整场平均步频 / 步幅：概要卡和解析明细同一个数（手表总结优先，逐点均值兜底）。 */
   const footCadence = computed(() => workout.value?.avg_cadence_spm ?? series.value?.summary.average_cadence ?? null);
   const footStride = computed(() => workout.value?.avg_stride_cm ?? series.value?.summary.average_stride_cm ?? null);
+  /** 游泳按每 100 米写配速（入参是每公里分钟）；别的运动返回 null。 */
+  const per100 = (minutesPerKm?: number | null): string | null => {
+    if (!swimming.value || !isFiniteNumber(minutesPerKm) || minutesPerKm <= 0) return null;
+    const seconds = Math.round(minutesPerKm * 6);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} ${swimText.value.per100}`;
+  };
+  /** 手表给了平均配速就用它，和泳池卡同一个数。 */
+  const swimPace = computed(() => {
+    const given = workout.value?.swim?.avg_pace_s_per_100m;
+    return per100(isFiniteNumber(given) ? given / 6 : timing.value?.movingPace ?? series.value?.summary.average_pace);
+  });
   const heroMetrics = computed<HeroMetric[]>(() => {
     const item = workout.value;
     if (!item) return [];
@@ -145,13 +158,13 @@ export const useWorkoutPresentation = (
         ...timingMetrics,
         hr(t.value.metricAvgHr, item.avg_hr, WORKOUT_GLYPH.hr),
         hr(t.value.metricMaxHr, item.max_hr, WORKOUT_GLYPH.hrMax),
-        { label: t.value.metricCalories, value: numberValue(item.calories), unit: isFiniteNumber(item.calories) ? t.value.unitKcal : undefined, tone: 'calories', icon: 'body-activity' },
+        { label: t.value.metricCalories, value: numberValue(item.calories), unit: isFiniteNumber(item.calories) ? t.value.unitKcal : undefined, tone: 'calories', icon: 'calories' },
         { label: t.value.metricTrainingLoad, value: numberValue(item.training_load), tone: 'training', icon: 'training-load' },
         ...loadMetrics,
       ];
     }
     return [
-      { label: t.value.metricDistance, value: formatDistance(item.distance_meters, t.value.notProvided), ...glyphFields(WORKOUT_GLYPH.distance) },
+      { label: t.value.metricDistance, value: formatDistance(item.distance_meters, t.value.notProvided), ...glyphFields(cycling.value ? WORKOUT_GLYPH.distanceRide : swimming.value ? WORKOUT_GLYPH.distanceSwim : WORKOUT_GLYPH.distance) },
       { label: t.value.metricDuration, value: formatClock(durationMinutes.value), ...glyphFields(WORKOUT_GLYPH.time) },
       ...timingMetrics,
       hr(t.value.metricAvgHr, item.avg_hr, WORKOUT_GLYPH.hr),
@@ -160,8 +173,8 @@ export const useWorkoutPresentation = (
         { label: hasPauses ? t.value.metricMovingSpeed : t.value.metricAvgSpeed, value: speedText(timing.value?.movingPace ?? summary?.average_pace), ...glyphFields(WORKOUT_GLYPH.pace) },
         ...(hasPauses ? [{ label: t.value.metricElapsedSpeed, value: speedText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
       ] : [
-        { label: hasPauses ? t.value.metricMovingPace : t.value.metricAvgPace, value: hasPauses ? paceText(timing.value!.movingPace) : resolvedPace, ...glyphFields(WORKOUT_GLYPH.pace) },
-        ...(hasPauses ? [{ label: t.value.metricElapsedPace, value: paceText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
+        { label: hasPauses ? t.value.metricMovingPace : t.value.metricAvgPace, value: swimPace.value ?? (hasPauses ? paceText(timing.value!.movingPace) : resolvedPace), ...glyphFields(WORKOUT_GLYPH.pace) },
+        ...(hasPauses ? [{ label: t.value.metricElapsedPace, value: per100(timing.value!.elapsedPace) ?? paceText(timing.value!.elapsedPace), ...glyphFields(WORKOUT_GLYPH.pace) } as HeroMetric] : []),
       ]),
       /* 步频、步幅：用手表的运动总结（和 Zepp 首屏同一个数），没有才拿逐点均值；都没有就不占格。步幅跟随公制/英制（cm / in）。 */
       ...(!cycling.value && isFiniteNumber(footCadence.value) ? [{ label: t.value.decodedAvgCadence, value: numberValue(footCadence.value), unit: 'spm', ...glyphFields(WORKOUT_GLYPH.cadence) } as HeroMetric] : []),
@@ -386,8 +399,9 @@ export const useWorkoutPresentation = (
     const minSec = (seconds: number) => { const whole = Math.round(seconds); const h = Math.floor(whole / 3600); const m = Math.floor((whole % 3600) / 60); const s = String(whole % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
     const climbText = (meters: number, seconds?: number) => (isFiniteNumber(seconds) ? `${formatDistance(meters)} · ${minSec(seconds)}` : formatDistance(meters));
     return [
-      { label: t.value.decodedRoutePoints, value: detail.route.length ? numberValue(detail.route.length) : none, ...WORKOUT_GLYPH.route },
-      { label: t.value.decodedSamples, value: detail.samples.length ? numberValue(detail.samples.length) : none, ...WORKOUT_GLYPH.samples },
+      // 轨迹和采样点数只在缺的时候才说；有的话图上就看得到。
+      ...(detail.route.length ? [] : [{ label: t.value.decodedRoutePoints, value: none, ...WORKOUT_GLYPH.route }]),
+      ...(detail.samples.length ? [] : [{ label: t.value.decodedSamples, value: none, ...WORKOUT_GLYPH.samples }]),
       { label: t.value.decodedPauses, value: detail.pauses.length ? numberValue(detail.pauses.length) : none, ...WORKOUT_GLYPH.pauses },
       // 骑行有踏频（转/分）时换成踏频两行；步频那两行对骑行没有意义。
       ...(isFiniteNumber(item.avg_cadence_rpm) || isFiniteNumber(item.max_cadence_rpm)
@@ -396,10 +410,10 @@ export const useWorkoutPresentation = (
             { label: t.value.decodedMaxPedalCadence, value: withUnit(item.max_cadence_rpm, 'rpm'), ...WORKOUT_GLYPH.cadenceMax },
           ]
         : [
-            { label: t.value.decodedAvgCadence, value: withUnit(footCadence.value, 'spm'), ...WORKOUT_GLYPH.cadence },
+            // 平均步频、平均步幅概要卡已经写了，这里只列最高步频。
             { label: t.value.decodedMaxCadence, value: withUnit(s.max_cadence, 'spm'), ...WORKOUT_GLYPH.cadenceMax },
           ]),
-      { label: t.value.decodedAvgStride, value: withUnit(footStride.value, 'cm'), ...WORKOUT_GLYPH.stride },
+      ...(cycling.value ? [{ label: t.value.decodedAvgStride, value: withUnit(footStride.value, 'cm'), ...WORKOUT_GLYPH.stride }] : []),
       { label: t.value.decodedDescent, value: isFiniteNumber(s.elevation_loss_m) ? `${numberValue(toElevation(s.elevation_loss_m))} ${elevationUnitLabel()}` : none, ...WORKOUT_GLYPH.descent },
       { label: t.value.decodedMaxHr, value: withUnit(item.max_hr, 'bpm'), ...WORKOUT_GLYPH.hrMax },
       // 跑步功率和跑姿只有测得出来的表、只在跑步时才有；没有就写「未提供」，不写 0。
@@ -420,7 +434,7 @@ export const useWorkoutPresentation = (
     const raw = appStatus.value?.last_cloud_sync_at;
     if (!raw) return t.value.notFetchedYet;
     const date = new Date(raw);
-    return Number.isNaN(date.getTime()) ? t.value.timeUnknown : displayDateTimeFormatter({ year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(date).replace(/\//g, '-');
+    return Number.isNaN(date.getTime()) ? t.value.timeUnknown : `${formatDate(raw, 'dated')} ${formatTime(raw)}`;
   });
 
   return {

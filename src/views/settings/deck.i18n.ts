@@ -7,7 +7,7 @@ import { defineMessages } from '../../i18n';
 export const deckMessages = defineMessages(
   {
     pageIntro: '点开一张卡来调整；展开后按住卡头左右拖，可直接翻到下一张。',
-    pageIntroDeck: '左右滑动挑一张，点正中那张打开；想一眼看完就「展开全部」。',
+    pageIntroDeck: '滚轮或左右拖动挑一张，点正中那张打开；想一眼看完就「展开全部」。',
     openCard: '打开',
 
     cardAccount: '账号与设备',
@@ -67,7 +67,7 @@ export const deckMessages = defineMessages(
   },
   {
     pageIntro: 'Open a card to adjust it; once open, drag its header sideways to flip to the next.',
-    pageIntroDeck: 'Swipe sideways to pick a card, click the center one to open — or “Show all” to see everything.',
+    pageIntroDeck: 'Scroll or drag to pick a card, click the center one to open — or “Show all” to see everything.',
     openCard: 'Open',
 
     cardAccount: 'Account and devices',
@@ -127,7 +127,7 @@ export const deckMessages = defineMessages(
   },
   {
     pageIntro: 'Abre una tarjeta para ajustarla; ya abierta, arrastra la cabecera a un lado para pasar a la siguiente.',
-    pageIntroDeck: 'Desliza para elegir una tarjeta y haz clic en la del centro para abrirla, o pulsa «Ver todas» para verlas juntas.',
+    pageIntroDeck: 'Usa la rueda o arrastra para elegir una tarjeta y haz clic en la del centro para abrirla, o pulsa «Ver todas» para verlas juntas.',
     openCard: 'Abrir',
 
     cardAccount: 'Cuenta y dispositivos',

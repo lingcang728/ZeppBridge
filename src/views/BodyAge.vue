@@ -2,10 +2,12 @@
 /**
  * 身体年龄（/body-age）：睡眠、步数、有氧、力量、最大摄氧量、静息心率六项，按公开研究换算成岁数，加起来就是总差。
  *
- * 一整张卡：左边是估算年龄和一根拉杆，竖条从实际年龄一项一段走到估算年龄，每一段连到右边自己那一行（AgeFlow），点开能拖着看。
- * 第一份结果先不揭晓，点了才滚；以后更新了直接显示新数字；手动重算完自动滚。血检年龄是下面另一条，两个数不合并。
+ * 每次进来都从头算一遍：数字从实际年龄滚到估算年龄，停稳了再一项一项灌满竖条，那一行的钟面同时往回拨。
+ * 一整张卡：左边是估算的滚轮数字，小数点就是拉杆的转轴；旁边的夜光表从实际年龄往回划，停下来正好指着这个数。竖条从实际年龄一项一段走到估算年龄，
+ * 每一段连到右边自己那一行（AgeFlow），点开能拖着看。空心圈是实际，实心点是估算，和竖条两头的记号一致。
+ * 第一份结果先不揭晓，点了才滚；手动重算完自动滚。血检年龄是下面另一条，两个数不合并。
  */
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, watch } from 'vue';
 import type { AgeFactor, BodyAgeSettings } from '../types/bodyAge';
 import AgeLever from '../components/bodyAge/AgeLever.vue';
 import AgeReels from '../components/bodyAge/AgeReels.vue';
@@ -14,7 +16,7 @@ import BloodCard from '../components/bodyAge/BloodCard.vue';
 import FactorDetail from '../components/bodyAge/FactorDetail.vue';
 import AgeFlow from '../components/bodyAge/AgeFlow.vue';
 import RecalcDialog from '../components/bodyAge/RecalcDialog.vue';
-import BuildText from '../components/BuildText.vue';
+import AgeClock from '../components/bodyAge/AgeClock.vue';
 import { SEGMENT_GAP_MS } from '../components/bodyAge/assemble';
 import Icon from '../components/Icon.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -25,13 +27,17 @@ import { ageText, plainYears, shownAges, shownYears, splitUnit } from '../compon
 import { resultTone } from '../components/bodyAge/factors';
 import { markPlayed, resultState } from '../components/bodyAge/played';
 import { useBodyAge } from '../components/bodyAge/useBodyAge';
+import { afterMotion } from '../lib/motion/budget';
+import { lessMotion } from '../lib/motion/lessMotion';
 import { useSyncController } from '../composables/useSyncController';
+import { useSectionTour } from '../composables/useTour';
 import { toUserMessage } from '../lib/bridge';
 
 defineOptions({ name: 'BodyAge' });
 const t = useBodyAgeText();
 const { overview, report, error, load, saveSettings, saveBlood, removeBlood } = useBodyAge();
 const { canIncrementalSync, runSync } = useSyncController();
+useSectionTour('bodyAge');
 
 const ready = computed(() => report.value?.status === 'ready');
 const ages = computed(() => shownAges(report.value));
@@ -44,9 +50,9 @@ const unit = computed(() => splitUnit(t.value.ageValue));
 const picked = ref<{ factor: AgeFactor; origin: HTMLElement } | null>(null);
 const detail = computed(() => report.value?.factors.find((one) => one.factor === picked.value?.factor) ?? null);
 
-/** 这次进来滚过没有：滚过才逐词落下那句话。 */
-const rolled = ref(false);
-const onMoving = (on: boolean) => { moving.value = on; if (on) rolled.value = true; };
+const onMoving = (on: boolean) => { moving.value = on; };
+/** 这次进来还没开始滚：数字停在实际年龄，竖条、横条、钟面都空着。 */
+const waiting = ref(false);
 const wheels = ref<InstanceType<typeof AgeReels> | null>(null);
 /** 数字在滚。 */
 const moving = ref(false);
@@ -57,27 +63,42 @@ const state = computed(() => (ready.value ? resultState(report.value!) : null));
 /** 第一份结果还没揭晓。 */
 const sealed = computed(() => state.value === 'first' && !moving.value && !busy.value);
 const tone = computed(() => resultTone(sealed.value ? null : ages.value?.difference ?? null));
-/** 近 30 天的数：按写出来的总数加差值，和大数相减对得上。 */
-const recent = computed(() => {
-  const one = report.value?.recent;
-  return one && ages.value && report.value!.windowDays > 30 ? ageText(Math.round((ages.value.estimated + Math.round(one.differenceYears * 10) / 10) * 10) / 10) : null;
-});
-const settled = computed(() => ready.value && !moving.value && !busy.value && state.value !== 'first');
+const settled = computed(() => ready.value && !moving.value && !busy.value && !waiting.value && state.value !== 'first');
 
-const rest = () => wheels.value?.still(state.value === 'first' ? null : age.value);
+const rest = () => wheels.value?.still(state.value === 'first' ? null : waiting.value ? ages.value?.actual ?? null : age.value);
 const play = async (power = 0) => {
   if (age.value === null || !report.value) return;
   const landing = wheels.value?.play(age.value, power);
+  waiting.value = false;
   await landing;
   if (report.value) markPlayed(report.value);
 };
 const pull = (power: number) => { if (!busy.value) void play(power); };
 const roll = () => { if (!busy.value && age.value !== null && !wheels.value?.skip()) void play(); };
-onMounted(() => { void rest(); });
+/** 这次进来的重放：先摆回起点，等页面展开完再滚。读数晚到的，读到了再开始。 */
+let owed = false;
+let away = false;
+const arrive = async () => {
+  away = false;
+  owed = !lessMotion();
+  await replay();
+};
+const replay = async () => {
+  if (owed && state.value && state.value !== 'first' && !busy.value) {
+    owed = false;
+    waiting.value = true;
+    await nextTick();
+    await rest();
+    afterMotion(() => { if (!away && waiting.value) void play(); });
+  } else if (!waiting.value) await rest();
+};
+onMounted(() => { void arrive(); });
+onActivated(() => { if (away) void arrive(); });
+onDeactivated(() => { away = true; });
 watch(report, async (next, before) => {
   if (busy.value || (before && next && before.estimatedAge === next.estimatedAge && before.status === next.status && moving.value)) return;
   await nextTick();
-  void rest();
+  void replay();
 });
 
 const form = ref<HTMLElement | null>(null);
@@ -132,21 +153,16 @@ const openForm = (event: MouseEvent) => { form.value = event.currentTarget as HT
     <div v-if="report && overview" class="layout">
       <section class="result tone-card" :style="{ '--tone': tone }" aria-labelledby="estimate-title">
         <div class="side">
-          <div class="estimate">
-            <h2 id="estimate-title">{{ t.estimated }}</h2>
-            <button type="button" class="figure" :disabled="busy || age === null" :title="age === null || sealed ? undefined : t.replay" :aria-label="age === null || sealed ? t.ageAriaEmpty : t.ageAria(age)" @click="roll">
-              <small v-if="unit[0] && !sealed && age !== null">{{ unit[0] }}</small><AgeReels ref="wheels" @moving="onMoving" /><small v-if="unit[1] && !sealed && age !== null">{{ unit[1] }}</small>
-            </button>
-            <AgeLever v-if="age !== null" class="lever" :label="sealed ? t.reveal : t.replay" :disabled="busy" @pull="pull" />
+          <h2 id="estimate-title">{{ t.estimated }}</h2>
+          <!-- 数字上点一下也能滚；键盘和读屏走拉杆那颗按钮。 -->
+          <div class="figure" role="group" :aria-label="age === null || sealed ? t.ageAriaEmpty : t.ageAria(age)" @click="roll">
+            <small v-if="unit[0] && !sealed && age !== null">{{ unit[0] }}</small><AgeReels ref="wheels" @moving="onMoving"><template #point="{ comma }"><AgeLever :label="t.replay" :comma="comma" :disabled="busy" @pull="pull" /></template></AgeReels><small v-if="unit[1] && !sealed && age !== null">{{ unit[1] }}</small>
           </div>
-          <div v-if="ready" class="under">
-            <div :class="['said', { 'is-on': settled }]" :aria-hidden="!settled">
-              <p class="difference"><BuildText :text="verdict" :play="settled && rolled" :delay="SEGMENT_GAP_MS * years.size" /></p>
-              <p v-if="recent" class="recent">{{ t.recentTitle }}<b class="tabular-nums">{{ t.ageValue(recent) }}</b></p>
-            </div>
+          <div v-if="ready" class="top">
+            <p v-if="ages" :class="['said', { 'is-on': !sealed }]" :aria-hidden="sealed" role="img" :aria-label="`${t.actualAge(ageText(ages.actual))} · ${verdict}`"><AgeClock :years="total" :start="ageText(ages.actual)" :size="224" :swept="settled" :ms="SEGMENT_GAP_MS * years.size + 500" /></p>
             <div :class="['ask', { 'is-on': sealed }]" :inert="!sealed"><p class="title">{{ t.revealFirst }}</p><button type="button" class="button button-primary" @click="roll">{{ t.reveal }}</button></div>
           </div>
-          <div v-else class="ask is-on">
+          <div v-if="!ready" class="ask is-on">
             <p class="title">{{ t.statusTitle[report.status as 'needs_profile'] }}</p>
             <p class="why">{{ t.statusBody[report.status as 'needs_profile'] }}</p>
             <button v-if="report.status !== 'not_enough_data'" type="button" class="button button-primary" :disabled="busy" @click="openForm">{{ t.fill }}</button>
@@ -173,23 +189,21 @@ const openForm = (event: MouseEvent) => { form.value = event.currentTarget as HT
 .layout { display: grid; gap: var(--space-4); }
 p, h2 { margin: 0; }
 h2 { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
-small { color: var(--muted); font-size: var(--fs-md); font-weight: 400; }
+small { color: var(--ink); font-size: var(--fs-2xl); font-weight: 650; }
 
-/* 左边的数字和竖条之间留出「实际 35.4 岁」那句的位置。 */
-.result { display: grid; grid-template-columns: minmax(250px, max-content) minmax(0, 1fr); gap: 20px 150px; align-items: center; padding: 18px 22px 22px 28px; }
-.side { position: relative; display: grid; gap: 14px; max-width: 300px; }
-.estimate { display: grid; grid-template-columns: minmax(0, max-content) auto; gap: 2px 26px; align-items: center; justify-content: start; }
-.estimate > * { grid-column: 1; justify-self: start; }
-.estimate > .lever { grid-area: 1 / 2 / span 2; }
-.figure { display: inline-flex; align-items: baseline; gap: 8px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 16px; background: none; color: var(--ink); font: inherit; font-size: 84px; font-weight: 650; cursor: pointer; }
-.figure:disabled { cursor: default; }
-.figure:focus-visible { outline: 2px solid var(--focus); }
-.under { display: grid; }
-.under > * { grid-area: 1 / 1; }
-.said { display: grid; align-content: start; gap: 10px; }
-.difference { color: var(--ink); font-size: var(--fs-2xl); font-weight: 650; line-height: 1.35; text-wrap: balance; }
-.recent { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--muted); font-size: var(--fs-sm); }
-.recent b { color: var(--ink); font-weight: 650; }
+.result { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 20px 60px; align-items: center; padding: 18px 22px 22px 30px; }
+/* 数字和表上下对齐在一条线上，表外面那圈留给起点的数。 */
+.side { position: relative; display: grid; grid-template-columns: auto auto; gap: 0 26px; align-items: center; justify-content: center; }
+.side > h2 { grid-column: 1; margin-bottom: -44px; }
+/* 还算不出来时旁边没有表盘，标题上移的那一截没有空处可让，会被数字格盖住。 */
+.side:not(:has(> .top)) > h2 { margin-bottom: 0; }
+.side > .figure { grid-area: 2 / 1; }
+.side > .top { grid-area: 2 / 2; }
+.side > .ask { grid-column: 1 / -1; padding-top: 18px; }
+.said { padding: 30px 52px 30px 0; }
+.figure { display: inline-flex; align-items: baseline; gap: 8px; margin: 0 -8px; padding: 0 8px; color: var(--ink); font-size: 104px; font-weight: 700; line-height: 1; cursor: pointer; }
+.top { display: grid; align-items: center; }
+.top > * { grid-area: 1 / 1; }
 .syncing { position: absolute; top: 100%; left: 0; margin-top: 6px; color: var(--muted); font-size: var(--fs-xs); }
 /* 先收起一层再亮出另一层，两层字不叠着。 */
 .said, .ask { opacity: 0; transition: opacity 320ms var(--ease-leave); }
@@ -197,8 +211,8 @@ small { color: var(--muted); font-size: var(--fs-md); font-weight: 400; }
 .said.is-on { transition-delay: 160ms; }
 .is-on { opacity: 1; }
 .title { color: var(--ink); font-size: var(--fs-2xl); font-weight: 650; }
-.why { max-width: 46ch; color: var(--muted); font-size: var(--fs-sm); line-height: 1.6; }
 
 @media (max-width: 1080px) { .result { grid-template-columns: minmax(0, 1fr); padding: 18px; } }
-@media (max-width: 620px) { .figure { font-size: 64px; } }
+@media (max-width: 720px) { .side { grid-template-columns: auto; gap: 8px; justify-items: center; } .said { padding-left: 52px; } .side > h2 { justify-self: start; margin: 0; } .side > .figure, .side > .top { grid-area: auto; } }
+@media (max-width: 480px) { .figure { font-size: 72px; } }
 </style>

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deckDepth, deckMover, deckNext, deckPose, DECK_POSE, dragPose, isHorizontalDrag, poseFromMatrix, releaseSide } from '../journal/pbDeck';
-import { turnKeyframes, turnPose, type Pose } from '../letters/turn';
+import { deckDepth, deckMover, deckNext, deckPose, DECK_POSE, dragPose, isHorizontalDrag, releaseSide } from '../journal/pbDeck';
 
 describe('PB 牌叠', () => {
   it('层次：最上面是 0，往后依次加一，绕一圈回来', () => {
@@ -48,40 +47,5 @@ describe('PB 牌叠', () => {
     expect(p.y).toBeLessThan(0);
     expect(p.r).toBeLessThan(0);
     expect(dragPose(50, 200).y).toBe(0);
-  });
-
-  it('从计算样式读回位置和转角', () => {
-    const r = (12 * Math.PI) / 180;
-    const pose = poseFromMatrix(`matrix(${Math.cos(r)}, ${Math.sin(r)}, ${-Math.sin(r)}, ${Math.cos(r)}, -40.5, 7)`);
-    expect(pose.x).toBeCloseTo(-40.5);
-    expect(pose.y).toBeCloseTo(7);
-    expect(pose.r).toBeCloseTo(12);
-    expect(poseFromMatrix('none')).toEqual({ x: 0, y: 0, r: 0 });
-  });
-});
-
-describe('翻牌路径的方向', () => {
-  const W = 220;
-  const H = 150;
-  const a: Pose = { x: 0, y: 0, r: 0 };
-  const b: Pose = { x: 3, y: 5, r: 1.2 };
-
-  it('不传 side 和传 −1 完全一样（信纸不受影响）', () => {
-    expect(turnKeyframes(a, b, W, H, '5', '0')).toEqual(turnKeyframes(a, b, W, H, '5', '0', -1));
-  });
-
-  it('往右是往左的镜像：最远处在整沓右边，转角反过来', () => {
-    const zero: Pose = { x: 0, y: 0, r: 0 };
-    for (const s of [0.2, 0.5, 0.8]) {
-      const left = turnPose(s, zero, zero, W, H);
-      const right = turnPose(s, zero, zero, W, H, 1);
-      expect(right.x).toBeCloseTo(-left.x);
-      expect(right.y).toBeCloseTo(left.y);
-      expect(right.r).toBeCloseTo(-left.r);
-    }
-    expect(turnPose(0.5, a, b, W, H, 1).x).toBeGreaterThan(W);
-    const frames = turnKeyframes(b, a, W, H, '0', '5', 1);
-    expect(frames[0]!.transform).toBe('translate(3.00px, 5.00px) rotate(1.200deg)');
-    expect(frames[frames.length - 1]!.transform).toMatch(/^translate\(-?0\.00px, -?0\.00px\) rotate\(-?0\.000deg\)$/);
   });
 });

@@ -13,7 +13,7 @@ import type { RouteShape, SleepMonth, WorkoutMonth } from '../types/album';
  * 运动行上的轨迹轮廓（列表读到哪就按 50 条一批在空闲时补到哪，不挡首屏）。
  * 睡眠行不再画分期条，所以不取分期。
  */
-export function useRecordAlbum(kind: AlbumKind, ids: Ref<string[]>, initial?: AlbumZoom | null) {
+export function useRecordAlbum(kind: AlbumKind, ids: Ref<string[]>, initial?: AlbumZoom | null, stampOf: (id: string) => string = () => '') {
   const zoom = ref<AlbumZoom>(initial ?? readAlbumZoom(kind));
   watch(zoom, (value) => writeAlbumZoom(kind, value));
 
@@ -33,31 +33,30 @@ export function useRecordAlbum(kind: AlbumKind, ids: Ref<string[]>, initial?: Al
   });
   watch(zoom, (next) => { if (next !== 'day' && !months.value) void loadMonths(); }, { immediate: true });
 
-  /* 轨迹轮廓：已经问过的编号不再问（没有轨迹的也记着，免得反复问）。 */
+  /* 轨迹轮廓：已经问过的编号不再问（没有轨迹的也记着，免得反复问）；`stampOf` 变了（补到了采样、掐过头尾）才重问那一条。
+     一条轨迹可能有几千个点，每次同步都全部重问，后台要白忙十来秒。 */
   const shapes = shallowRef(new Map<string, RouteShape>());
-  const asked = new Set<string>();
+  const asked = new Map<string, string>();
   let pumping = false;
   const pump = () => {
     if (kind !== 'workouts' || pumping || !isTauri()) return;
-    const batch = ids.value.filter((id) => !asked.has(id)).slice(0, 50);
+    const batch = ids.value.filter((id) => asked.get(id) !== stampOf(id)).slice(0, 50);
     if (!batch.length) return;
     pumping = true;
-    batch.forEach((id) => asked.add(id));
+    batch.forEach((id) => asked.set(id, stampOf(id)));
     backend.getWorkoutRouteShapes(batch).then((list) => {
       const next = new Map(shapes.value);
+      batch.forEach((id) => next.delete(id));
       for (const shape of list) next.set(shape.workout_id, shape);
       shapes.value = next;
     }).catch(() => undefined).finally(() => { pumping = false; nextSlot(pump); });
   };
-  watch(() => ids.value.length, () => nextSlot(pump), { immediate: true });
+  watch(ids, () => nextSlot(pump), { immediate: true });
 
-  /** 数据变了（同步、重放）：汇总和轮廓都作废，按需重读。 */
+  /** 数据变了（同步、重放）：汇总作废，按需重读；轮廓跟着列表走（stampOf）。 */
   const invalidate = () => {
-    asked.clear();
-    shapes.value = new Map();
     monthsLoading = null;
     if (zoom.value !== 'day' || months.value) void loadMonths(true);
-    nextSlot(pump);
   };
 
   return { zoom, months, periods, loadMonths, shapes, invalidate };

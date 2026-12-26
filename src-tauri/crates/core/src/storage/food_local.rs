@@ -31,7 +31,7 @@ pub const FOOD_NUTRIENTS: [(&str, &str, f64); 5] = [
 pub const MEAL_TYPES: [&str; 4] = ["breakfast", "lunch", "dinner", "snack"];
 
 /// 食物大类：没有照片时按它配图。
-pub const FOOD_CATEGORIES: [&str; 12] = [
+pub const FOOD_CATEGORIES: [&str; 19] = [
     "breakfast",
     "burger",
     "dessert",
@@ -41,6 +41,13 @@ pub const FOOD_CATEGORIES: [&str; 12] = [
     "pizza",
     "protein",
     "rice-bowl",
+    "rice",
+    "egg",
+    "bread",
+    "milk",
+    "drink",
+    "stir-fry",
+    "hotpot",
     "salad",
     "snack",
     "soup",
@@ -676,7 +683,27 @@ impl Database {
         Ok(Some(photos))
     }
 
-    /// 常用：收藏的，和最近吃过的（同名只留最近一次，收藏过的不再列）。
+    /// 这个条码以前是怎么记的：用户最近一次记下的那份，没记过就看常用。
+    pub fn known_food_barcode(&self, barcode: &str) -> Result<Option<FoodProfile>> {
+        for table in ["food_local_entries", "food_favorites"] {
+            let found = self
+                .conn
+                .query_row(
+                    &format!(
+                        "SELECT {PROFILE_COLUMNS} FROM {table} WHERE barcode = ?1 ORDER BY id DESC LIMIT 1"
+                    ),
+                    [barcode],
+                    |row| profile_from_row(row, 0),
+                )
+                .optional()?;
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
+        Ok(None)
+    }
+
+    /// 常用：收藏的，和最近吃过的（同名只留最近一次，收藏过的不再列），吃得越多越靠前。
     pub fn food_quick_list(&self, today: NaiveDate) -> Result<FoodQuickList> {
         let favorites: Vec<FoodFavorite> = {
             let mut stmt = self.conn.prepare(&format!(
@@ -691,26 +718,30 @@ impl Database {
             rows.collect::<std::result::Result<_, _>>()?
         };
         let since = (today - chrono::Duration::days(RECENT_DAYS)).to_string();
-        let mut recent: Vec<FoodProfile> = Vec::new();
+        let mut recent: Vec<(FoodProfile, usize)> = Vec::new();
         for entry in self
             .food_local_between(&since, "9999-12-31")?
             .into_iter()
             .rev()
         {
             let profile = entry.input.profile;
-            let known = favorites
-                .iter()
-                .map(|favorite| &favorite.profile)
-                .chain(&recent)
-                .any(|other| other.name == profile.name && other.spec == profile.spec);
-            if !known {
-                recent.push(profile);
+            let same =
+                |other: &FoodProfile| other.name == profile.name && other.spec == profile.spec;
+            if favorites.iter().any(|favorite| same(&favorite.profile)) {
+                continue;
             }
-            if recent.len() == RECENT_LIMIT {
-                break;
+            match recent.iter_mut().find(|(other, _)| same(other)) {
+                Some((_, times)) => *times += 1,
+                None => recent.push((profile, 1)),
             }
         }
-        Ok(FoodQuickList { favorites, recent })
+        // 稳定排序：次数一样的仍是最近吃过的在前。
+        recent.sort_by_key(|(_, times)| std::cmp::Reverse(*times));
+        recent.truncate(RECENT_LIMIT);
+        Ok(FoodQuickList {
+            favorites,
+            recent: recent.into_iter().map(|(profile, _)| profile).collect(),
+        })
     }
 
     /// 收藏一样。同名同规格的已经在里面就更新它。

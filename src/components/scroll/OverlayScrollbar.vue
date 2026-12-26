@@ -76,6 +76,7 @@ const onScroll = () => {
 /** 内容高度、顶栏高度、带时间的行的位置。内容一变（换页、加载更多、窗口缩放）就重量一次。 */
 const measure = () => {
   layoutFrame = 0;
+  lastMeasure = performance.now();
   if (!main) return;
   extent.value = { scrollHeight: main.scrollHeight, clientHeight: main.clientHeight };
   scrollTop.value = main.scrollTop;
@@ -84,14 +85,20 @@ const measure = () => {
   const found: TimelineRow[] = [];
   for (const el of main.querySelectorAll<HTMLElement>('[data-timeline]')) {
     const key = el.dataset.timeline;
-    if (!key || !el.offsetParent) continue;
+    // 只要每个月打头的那一行：几百行的列表一边滚一边补，每次都全量一遍会把滚动拖住。
+    if (!key || key === found[found.length - 1]?.key || !el.offsetParent) continue;
     found.push({ key, top: el.getBoundingClientRect().top - origin });
   }
   found.sort((a, b) => a.top - b.top);
   rows.value = found;
 };
+/* 长列表是一批一批补的，每补一批就量一遍所有行会把滚动和动画拖住：隔一小会儿量一次。 */
+let lastMeasure = -Infinity;
+let measureTimer: ReturnType<typeof setTimeout> | undefined;
 const remeasure = () => {
-  if (!layoutFrame) layoutFrame = requestAnimationFrame(measure);
+  if (layoutFrame || measureTimer) return;
+  const wait = Math.max(0, 180 - (performance.now() - lastMeasure));
+  measureTimer = setTimeout(() => { measureTimer = undefined; layoutFrame = requestAnimationFrame(measure); }, wait);
 };
 const observeChildren = () => {
   if (!main || !resizer) return;
@@ -119,6 +126,7 @@ onUnmounted(() => {
   mutations?.disconnect();
   cancelAnimationFrame(frame);
   cancelAnimationFrame(layoutFrame);
+  clearTimeout(measureTimer);
   clearTimeout(hideTimer);
 });
 
@@ -174,12 +182,13 @@ const trackDown = (event: PointerEvent) => {
   transform: scaleX(.5); transform-origin: 100% 50%; transition: transform 160ms ease, background-color 160ms ease;
 }
 .overlay-scroll.hover .thumb::before, .overlay-scroll.dragging .thumb::before { transform: none; background: var(--scroll-thumb-active); }
-/* 年份刻度：轨道左侧一枚小胶囊，中线对着那一年第一条记录滚到顶时滑块的中线。 */
+/* 年份刻度：竖着写在页边那条空白里（页边 28px），不压到卡片和按钮。中线对着那一年第一条记录滚到顶时滑块的中线。 */
 .year {
-  position: absolute; top: -9px; right: 16px; padding: 0 6px; border-radius: 6px; pointer-events: none;
-  background: var(--scroll-label-bg); color: var(--muted); box-shadow: 0 0 0 1px var(--line-strong);
-  font: 650 11px / 18px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap;
+  position: absolute; top: -16px; right: 11px; pointer-events: none; color: var(--subtle);
+  font: 650 11px / 14px var(--font-num); font-variant-numeric: tabular-nums; writing-mode: vertical-rl; white-space: nowrap;
 }
+/* 窄窗的页边只有 16px，放不下，只留拖动时那枚「年 · 月」。 */
+@media (max-width: 760px) { .year { display: none; } }
 .bubble {
   position: absolute; top: -16px; right: 22px; padding: 0 12px; border-radius: 10px; pointer-events: none;
   background: var(--surface-raised); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong), 0 6px 18px rgb(var(--drop) / calc(.22 * var(--drop-k)));

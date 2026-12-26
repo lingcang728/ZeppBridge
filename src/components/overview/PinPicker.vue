@@ -23,6 +23,7 @@ import { useMessages } from '../../i18n';
 import { pinnedMetricsMessages } from './PinnedMetrics.i18n';
 import { paced } from '../../lib/motion/timing';
 import { lessMotion } from '../../lib/motion/lessMotion';
+import { metricColor } from '../../lib/metricTone';
 
 const props = defineProps<{ pins: string[]; label: (id: string) => string }>();
 const emit = defineEmits<{ close: []; done: [pins: string[]] }>();
@@ -143,7 +144,7 @@ const orderOf = (id: string) => draft.value.indexOf(id) + 1;
 
       <ol ref="slotList" :class="['pp-slots', { shifting }]">
         <li v-for="(id, index) in slots" :key="index"
-          :class="['pp-slot', { filled: id && draining !== index, vanishing: vanishing === index }]">
+          :style="id ? { '--c': metricColor(id) } : undefined" :class="['pp-slot', { filled: id && draining !== index, vanishing: vanishing === index }]">
           <span class="pp-fill" aria-hidden="true"></span>
           <span class="pp-no">{{ index + 1 }}</span>
           <!-- 名字和「空位」叠在同一格里交叉淡入淡出，不再 v-if 一帧换掉。 -->
@@ -162,11 +163,11 @@ const orderOf = (id: string) => draft.value.indexOf(id) + 1;
       <section v-for="group in groups" :key="group.group" class="pp-group">
         <h3>{{ group.title }}</h3>
         <div class="pp-chips">
-          <button v-for="metric in group.metrics" :key="metric.id" type="button"
+          <button v-for="metric in group.metrics" :key="metric.id" type="button" :style="{ '--c': metricColor(metric.id) }"
             :class="['pp-chip', { on: draft.includes(metric.id) && draining !== orderOf(metric.id) - 1 && vanishing !== orderOf(metric.id) - 1, dim: full && !draft.includes(metric.id), shake: shaking === metric.id }]"
             :aria-pressed="draft.includes(metric.id)" @click="toggle(metric.id)">
             <span class="pp-fill" aria-hidden="true"></span>
-            <span v-if="draft.includes(metric.id)" class="pp-order" aria-hidden="true">{{ orderOf(metric.id) }}</span>
+            <i class="pp-dot" aria-hidden="true" />
             <span class="pp-chip-text">{{ label(metric.id) }}</span>
           </button>
         </div>
@@ -194,7 +195,7 @@ const orderOf = (id: string) => draft.value.indexOf(id) + 1;
    只动 transform / opacity，合成器就能做；这层在内容下面，不挡字。 */
 .pp-fill {
   position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 16%, transparent));
+  background: linear-gradient(0deg, color-mix(in srgb, var(--c, var(--accent)) 34%, transparent), color-mix(in srgb, var(--c, var(--accent)) 18%, transparent));
   transform: scaleY(0); transform-origin: 50% 100%; opacity: 0;
   transition: transform 340ms cubic-bezier(.3, .7, .2, 1), opacity 200ms ease;
 }
@@ -220,7 +221,7 @@ const orderOf = (id: string) => draft.value.indexOf(id) + 1;
 .pp-slot.vanishing .pp-remove { opacity: 0; }
 .pp-no { display: grid; flex: 0 0 auto; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums;
   transition: background 200ms ease 120ms, color 200ms ease 120ms; }
-.filled .pp-no { background: var(--accent); color: var(--accent-ink); }
+.filled .pp-no { background: color-mix(in srgb, var(--c, var(--accent)) 46%, transparent); color: var(--ink); font-weight: 700; }
 .pp-remove { display: grid; flex: 0 0 auto; place-items: center; width: 26px; height: 26px; margin: -4px -4px -4px 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer;
   transition: opacity 140ms ease; }
 /* 退色途中 × 一起淡掉，退完那一帧它被拿掉时已经看不见。 */
@@ -239,14 +240,13 @@ const orderOf = (id: string) => draft.value.indexOf(id) + 1;
 .pp-chip.on { color: var(--ink); font-weight: 600; }
 .pp-chip.dim { opacity: .45; }
 .pp-chip.shake { animation: pp-shake 380ms ease; }
-.pp-order { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: var(--fs-2xs); font-weight: 700; animation: pp-order-in 260ms ease 120ms both; }
+.pp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 
 .pp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
-@keyframes pp-order-in { from { opacity: 0; scale: .6; } }
 @keyframes pp-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) {
   .pp-fill, .pp-name, .pp-no { transition: none !important; }
-  .pp-chip.shake, .pp-order { animation: none; }
+  .pp-chip.shake { animation: none; }
 }
 </style>

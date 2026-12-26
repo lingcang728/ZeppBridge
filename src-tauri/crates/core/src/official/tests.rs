@@ -500,3 +500,23 @@ async fn a_rejected_refresh_nobody_else_answered_needs_reauth() {
     assert_eq!(store.load().unwrap(), None);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// 中转站数据库写不进去时回 503 + `busy`；没配置好也是 503，两者说法不同。
+#[tokio::test]
+async fn a_busy_relay_is_not_mistaken_for_a_disabled_one() {
+    for (body, busy) in [
+        (r#"{"error":"busy"}"#, true),
+        (r#"{"error":"oauth_not_configured"}"#, false),
+    ] {
+        let (base, _) = super::fake_server::serve(move |_| super::fake_server::Reply {
+            status: 503,
+            body: body.as_bytes().to_vec(),
+            length: true,
+        })
+        .await;
+        let client = OfficialClient::with_bases(&base, &base).unwrap();
+        let outcome = client.claim("state", "secret", 0).await;
+        assert_eq!(matches!(outcome, Ok(ClaimOutcome::Busy)), busy);
+        assert_eq!(outcome.is_err(), !busy);
+    }
+}

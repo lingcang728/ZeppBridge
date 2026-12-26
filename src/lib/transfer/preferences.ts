@@ -5,8 +5,7 @@
 
 /** 带走。以 `*` 结尾的是一族键的前缀。 */
 export const PORTABLE_KEYS = [
-  'zb.focusAreas',
-  'zb.focusAsked',
+  'zb.album-wheel',
   'zb.sleep.factorsOpen',
   'zeppbridge-body-age-played',
   'zeppbridge-album-workouts',
@@ -42,10 +41,12 @@ export const PORTABLE_KEYS = [
   'zeppbridge.plan.thresholds.v1',
   'zeppbridge.recap.dismissed',
   'zeppbridge.recap.kept',
+  'zeppbridge.tour.diaryPanels',
   'zeppbridge.tour.firstLaunch',
   'zeppbridge.tour.letterPill',
+  'zeppbridge.tour.mapLit',
+  'zeppbridge.tour.quiet',
   'zeppbridge.tour.seen',
-  'zeppbridge.tour.toolsReminder',
   'zeppbridge.tour.version',
   'zeppbridge.trend.range',
 ] as const;
@@ -65,6 +66,7 @@ export const LOCAL_KEYS = [
   'zeppbridge.glassLens',
   'zeppbridge.motion.tier.v2',
   'zeppbridge-tray-hint',
+  'zb.zoom-applied',
   /* 这台电脑上装过哪一版。 */
   'zeppbridge.update.acknowledgedVersion',
   'zeppbridge.update.auto',

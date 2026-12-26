@@ -3,12 +3,12 @@
  *
  * - 走完一章才算看过；点「跳过」只记当前这一章——跳过总览不连带跳过各板块。
  * - 就地讲解中途离开页面只是暂停，什么都不记，下次打开再讲。
- * - 引导内容大改时升 TOUR_VERSION：老安装（首次启动早已处理过）看到版本落后，就清空看过、重看总览。
+ * - 引导内容大改时升 TOUR_VERSION：老安装（首次启动早已处理过）看到版本落后，只告诉一声、给个去地图的入口，不自动放。
  */
 import type { TourStep } from './chapters';
 
-/** 3.1.1 重写引导时定为 2；以前的安装没有这个键，算 1。 */
-export const TOUR_VERSION = 2;
+/** 3.1.1 重写引导时定为 2，句子里的词能点能指、补齐新板块时定为 3；更早的安装没有这个键，算 1。 */
+export const TOUR_VERSION = 3;
 
 /** 一章是怎么结束的：走完 / 点了跳过 / 就地讲解时离开了页面 / 眼前没有可讲的东西。 */
 export type TourEnd = 'done' | 'skip' | 'pause' | 'abort';
@@ -26,7 +26,7 @@ export const storedTourVersion = (raw: string | null): number => {
   return Number.isFinite(value) && value > 0 ? value : 1;
 };
 
-/** 老安装要不要重看：首次启动早已处理过（有过引导），版本又落后。新装走首次启动那条路，不归这里管。 */
+/** 老安装要不要告知引导重做过：首次启动早已处理过（有过引导），版本又落后。新装走首次启动那条路，不归这里管。 */
 export const needsRetour = (firstLaunchHandled: boolean, rawVersion: string | null): boolean =>
   firstLaunchHandled && storedTourVersion(rawVersion) < TOUR_VERSION;
 

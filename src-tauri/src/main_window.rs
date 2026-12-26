@@ -29,6 +29,47 @@ impl MainWindowState {
     }
 }
 
+/// 主窗口此刻在哪，也用来说启动时该把它放哪。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// 在用户眼前，或者问不出来：一律当作在用。
+    Visible,
+    Tray,
+    Minimized,
+}
+
+pub(crate) fn place(app: &AppHandle) -> Place {
+    let Some(window) = app.get_webview_window("main") else {
+        return Place::Visible;
+    };
+    if !window.is_visible().unwrap_or(true) {
+        Place::Tray
+    } else if window.is_minimized().unwrap_or(false) {
+        Place::Minimized
+    } else {
+        Place::Visible
+    }
+}
+
+/// 事件循环就绪后打开窗口。要留在后台的那次启动，窗口建出来就没显示过（lib.rs 改了
+/// `visible`），这里不能再打开它；托盘没建起来就照常开窗，否则没有入口能找回它。
+pub(crate) fn open_at_startup(app: &AppHandle, place: Place) {
+    let tray_present = app
+        .state::<MainWindowState>()
+        .tray_present
+        .load(Ordering::Acquire);
+    match (place, app.get_webview_window("main")) {
+        (Place::Tray, Some(_)) if tray_present => {
+            diagnostics::log("Startup: staying in tray");
+        }
+        (Place::Minimized, Some(window)) => {
+            let _ = checked("minimize", window.minimize());
+            diagnostics::log("Startup: staying minimized");
+        }
+        _ => request_show(app, "startup"),
+    }
+}
+
 struct OpenGuard(Arc<AtomicBool>);
 
 impl OpenGuard {

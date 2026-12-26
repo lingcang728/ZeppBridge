@@ -4,11 +4,10 @@
  * 这里以前还有一个「历史补拉范围 + 开始历史补拉」：它和「归档与存储」里的账本补拉
  * 做的是同一件事（把更早的历史取回来），只是不记账、不能续传、最多一年。两个入口
  * 让人不知道该点哪个，所以只留账本补拉那一个。 */
-import { ref } from 'vue';
+import { defaultExportFormat } from '../../../composables/settings/cardFacts';
 import SegmentTrack from '../../../components/SegmentTrack.vue';
 import {
   isDefaultExportFormat,
-  readDefaultExportFormat,
   writeDefaultExportFormat,
 } from '../../../lib/exportScope';
 import { useMessages } from '../../../i18n';
@@ -25,7 +24,6 @@ const EXPORT_FORMAT_CHOICES = [
 ];
 
 /* 默认导出格式持久化，运动详情读同一把键。 */
-const defaultExportFormat = ref(readDefaultExportFormat());
 const onExportFormatChange = (value: string | number) => {
   const format = String(value);
   if (!isDefaultExportFormat(format)) return;

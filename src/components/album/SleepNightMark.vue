@@ -29,13 +29,13 @@ const span = computed(() => {
 <style scoped>
 .night-mark { display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; }
 /* 一根很淡的底线（整条时间轴），入睡到醒来那一段加深，两头各一个点。 */
-.night-line { position: relative; flex: 1; min-width: 60px; height: 10px; }
-.night-line::before, .night-line::after { content: ''; position: absolute; top: 50%; height: 2px; border-radius: 2px; translate: 0 -50%; }
+.night-line { position: relative; flex: 1; min-width: 60px; height: 14px; }
+.night-line::before, .night-line::after { content: ''; position: absolute; top: 50%; height: 5px; border-radius: 3px; translate: 0 -50%; }
 .night-line::before { left: 0; right: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .night-line::after { left: var(--start); right: calc(100% - var(--end)); background: color-mix(in srgb, var(--sleep) 55%, transparent); }
-.dot { position: absolute; z-index: 1; top: 50%; width: 8px; height: 8px; border-radius: 50%; translate: -50% -50%; }
+.dot { position: absolute; z-index: 1; top: 50%; width: 13px; height: 13px; border-radius: 50%; translate: -50% -50%; }
 .dot.onset { left: var(--start); background: var(--sleep); }
-.dot.wake { left: var(--end); background: var(--mat-card-solid); box-shadow: inset 0 0 0 2px var(--sleep); }
+.dot.wake { left: var(--end); background: var(--mat-card-solid); box-shadow: inset 0 0 0 3px var(--sleep); }
 .night-pin { position: absolute; z-index: 2; top: 50%; left: 50%; translate: -50% -50%; display: flex; }
 @media (max-width: 640px) { .night-line { height: 30px; } }
 </style>

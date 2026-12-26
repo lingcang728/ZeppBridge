@@ -72,6 +72,7 @@ const COPY = {
     ready: { title: '授权成功', lead: '回到 ZeppBridge，它会在几秒内自动完成连接。这个页面可以关掉了。' },
     denied: { title: '授权已取消', lead: '你没有同意授权，ZeppBridge 什么也没拿到。需要时可以在应用里重新发起。' },
     expired: { title: '这次授权已过期', lead: '授权链接只能用一次，并且 10 分钟后失效。请回到 ZeppBridge 重新点一次「授权」。' },
+    busy: { title: '授权服务暂时繁忙', lead: '这次授权没有记下来。请过一会儿回到应用重新授权。如果你的 Zepp 账号是用邮箱或手机号注册的，也可以先在应用里用密码登录。' },
     failed: { title: '授权没有完成', lead: 'Zepp 没有接受这次授权，ZeppBridge 什么也没保存。请回到应用重试。' },
   },
   en: {
@@ -90,6 +91,7 @@ const COPY = {
     ready: { title: 'Authorized', lead: 'Go back to ZeppBridge — it finishes connecting by itself within a few seconds. You can close this page.' },
     denied: { title: 'Authorization cancelled', lead: 'You did not grant access, so ZeppBridge received nothing. You can start again from the app.' },
     expired: { title: 'This authorization expired', lead: 'An authorization link works once and expires after 10 minutes. Go back to ZeppBridge and click “Authorize” again.' },
+    busy: { title: 'Authorization is busy right now', lead: 'This attempt wasn’t recorded. Go back to the app and authorize again in a while. If your Zepp account was created with an email or phone number, you can sign in with your password in the app in the meantime.' },
     failed: { title: 'Authorization not completed', lead: 'Zepp did not accept this authorization, so nothing was saved. Go back to the app and try again.' },
   },
   es: {
@@ -108,6 +110,7 @@ const COPY = {
     ready: { title: 'Autorización correcta', lead: 'Vuelve a ZeppBridge: la conexión se completará automáticamente en unos segundos. Ya puedes cerrar esta página.' },
     denied: { title: 'Autorización cancelada', lead: 'No concediste el acceso, por lo que ZeppBridge no recibió nada. Puedes reiniciar el proceso desde la aplicación.' },
     expired: { title: 'Esta autorización ha caducado', lead: 'El enlace solo es válido una vez y caduca tras 10 minutos. Vuelve a ZeppBridge y haz clic en «Autorizar» de nuevo.' },
+    busy: { title: 'El servicio de autorización está ocupado', lead: 'Este intento no se registró. Vuelve a la aplicación y autoriza de nuevo dentro de un rato. Si creaste tu cuenta de Zepp con correo o teléfono, mientras tanto puedes entrar con tu contraseña en la aplicación.' },
     failed: { title: 'Autorización no completada', lead: 'Zepp no aceptó la autorización y ZeppBridge no guardó nada. Vuelve a la aplicación y prueba de nuevo.' },
   },
   de: {
@@ -333,12 +336,14 @@ export function startPage(request, authorizeUrl) {
   return shell(lang, copy.start.title, body, 200);
 }
 
-const TONES = { ready: 'ok', denied: 'warn', expired: 'warn', failed: 'bad' };
+const TONES = { ready: 'ok', denied: 'warn', expired: 'warn', busy: 'warn', failed: 'bad' };
 
 /** 授权后的结果页。只有固定文案。 */
 export function resultPage(kind, status = 200, request = null) {
-  const lang = pageLanguage(request);
   const key = TONES[kind] ? kind : 'failed';
+  // 还没翻译的那一页整页用英文，不混两种语言。
+  const wanted = pageLanguage(request);
+  const lang = COPY[wanted][key] ? wanted : 'en';
   const copy = COPY[lang][key];
   const tone = TONES[key];
   const body = `<div class="badge ${tone}" aria-hidden="true">${BADGES[tone]}</div>`

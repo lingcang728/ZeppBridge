@@ -11,16 +11,16 @@ import type { DemoHandler } from './operations';
 
 const messages = defineMessages(
   {
-    toast: '牛油果鸡蛋吐司', oatmeal: '燕麦粥配水煮蛋', bowl: '照烧鸡肉饭', bowlSpec: '标准份 · 加溏心蛋', noodles: '番茄牛腩面',
-    salad: '鸡胸沙拉', dumplings: '玉米猪肉水饺', soup: '味噌汤', yogurt: '希腊酸奶配莓果', bar: '海盐黑巧燕麦棒', brand: '示例食品',
+    toast: '鸡蛋吐司', oatmeal: '燕麦粥', bowl: '盖饭', bowlSpec: '标准份', noodles: '面条',
+    salad: '沙拉', dumplings: '饺子', soup: '汤', yogurt: '水果', bar: '燕麦棒', drink: '饮料', brand: '示例食品',
   },
   {
-    toast: 'Avocado egg toast', oatmeal: 'Oatmeal with boiled eggs', bowl: 'Teriyaki chicken rice', bowlSpec: 'Regular · soft-boiled egg', noodles: 'Tomato beef noodles',
-    salad: 'Chicken breast salad', dumplings: 'Pork & corn dumplings', soup: 'Miso soup', yogurt: 'Greek yogurt with berries', bar: 'Sea salt oat bar', brand: 'Example Foods',
+    toast: 'Egg toast', oatmeal: 'Oatmeal', bowl: 'Rice bowl', bowlSpec: 'Regular', noodles: 'Noodles',
+    salad: 'Salad', dumplings: 'Dumplings', soup: 'Soup', yogurt: 'Fruit', bar: 'Oat bar', drink: 'Soft drink', brand: 'Example Foods',
   },
   {
-    toast: 'Tostada de aguacate y huevo', oatmeal: 'Avena con huevos cocidos', bowl: 'Arroz con pollo teriyaki', bowlSpec: 'Normal · huevo poco hecho', noodles: 'Fideos con ternera y tomate',
-    salad: 'Ensalada de pechuga de pollo', dumplings: 'Empanadillas de cerdo y maíz', soup: 'Sopa de miso', yogurt: 'Yogur griego con frutos rojos', bar: 'Barrita de avena con sal marina', brand: 'Alimentos de ejemplo',
+    toast: 'Tostada con huevo', oatmeal: 'Avena', bowl: 'Bol de arroz', bowlSpec: 'Normal', noodles: 'Fideos',
+    salad: 'Ensalada', dumplings: 'Empanadillas', soup: 'Sopa', yogurt: 'Fruta', bar: 'Barrita de avena', drink: 'Refresco', brand: 'Alimentos de ejemplo',
   },
   'demo/food',
 );
@@ -70,8 +70,9 @@ export const createDemoFood = (data: DemoData, copyText: (text: string) => void)
     const logged = [...local].reverse().map(({ name, spec, category, portionAmount, portionUnit, nutrients, items, barcode }) =>
       ({ name, spec, category, portionAmount, portionUnit, nutrients, items, barcode }));
     const known = new Set(favorites().map((item) => item.name));
+    const times = (name: string) => logged.filter((item) => item.name === name).length;
     return [...logged, profile(t.noodles, 'noodles', [640, 31, 82, 19], 'ai_estimate'), profile(t.bowl, 'rice-bowl', [650, 42.5, 75, 20], 'merchant', t.bowlSpec), profile(t.yogurt, 'fruit', [230, 17, 24, 8], 'user'), profile(t.soup, 'soup', [60, 4, 6, null], 'user')]
-      .filter((item) => !known.has(item.name) && known.add(item.name)).slice(0, 6);
+      .filter((item) => !known.has(item.name) && known.add(item.name)).sort((a, b) => times(b.name) - times(a.name)).slice(0, 6);
   };
 
   /** 当天还没有人动过时，曲线上那一点就是 Zepp 那边的合计；今天只记了早餐。 */
@@ -193,11 +194,18 @@ export const createDemoFood = (data: DemoData, copyText: (text: string) => void)
       const found = photos.get(String(args.id));
       return found ? { mime: 'image/webp', data: args.review ? found.review : found.thumb } : null;
     },
+    food_known_barcode: (args) => {
+      const found = [...[...local].reverse(), ...favorites()].find((item) => item.barcode === args.barcode);
+      if (!found) return null;
+      const { name, spec, category, portionAmount, portionUnit, nutrients, items, barcode } = found;
+      return structuredClone({ name, spec, category, portionAmount, portionUnit, nutrients, items, barcode });
+    },
     food_barcode_lookup: (args) => {
       const barcode = String(args.barcode);
       if (!validBarcode(barcode)) throw rejected('err.food.barcode');
-      if (barcode.endsWith('0')) throw rejected('err.food.product_missing');
       const t = messagesOf(messages);
+      if (barcode === '6921168593576') return { barcode, name: t.drink, brand: t.brand, quantity: '500 ml', unit: 'ml', packageAmount: 500, servingAmount: null, per100: { intake_calories: 33, intake_protein_g: 0, intake_carbs_g: 8, intake_fat_g: 0 } };
+      if (barcode !== '4006381333931') throw rejected('err.food.product_missing');
       return { barcode, name: t.bar, brand: t.brand, quantity: '160 g', unit: 'g', packageAmount: 160, servingAmount: 40, per100: { intake_calories: 440, intake_protein_g: 9, intake_carbs_g: 55, intake_fat_g: 19, fiber_g: 8 } };
     },
     // 演示不碰访客的剪贴板：只记住提示词，好让下一步「粘贴」有东西可读。

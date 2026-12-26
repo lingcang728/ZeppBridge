@@ -18,10 +18,11 @@ import { createDemoPlan } from './plan';
 import { demoDayStrip } from './bridge';
 import { demoCapabilities, demoDevices, demoLedger, demoLocalApi, demoOverview, demoPrefs, demoStatus, demoWeeklyReport } from './facts';
 import { connectData, connectStatus, demoConnect } from './connect';
-import { at, dayKey, iso } from './rng';
+import { dayKey } from './rng';
 import { hostPost } from './host';
 import { recapYear } from '../lib/recap/season';
 import { demoText } from './texts';
+import sportCatalog from '../assets/workouts/catalog.json';
 import { demoCloudSummary, demoHeartRateRecovery, demoSwimSummary, demoZeppNotes } from './sports';
 import { demoCourseHistory } from './intervals';
 import { FALLBACK_APP_VERSION } from '../lib/appVersion';
@@ -41,16 +42,19 @@ import { createDemoStrength } from './strengthProgress';
 import { createDemoBodyAge } from './bodyAge';
 import { createDemoAlbum } from './album';
 import { createDemoDailyLog } from './dailyLog';
+import type { FoodDay } from '../types/food';
+import type { BodyAgeOverview } from '../types/bodyAge';
 import { createDemoSleepJournal } from './sleepJournal';
 import { createDemoStrengthLog } from './strengthLog';
 import { demoPlanHistory } from './plan';
 import type { HeartRateZonePreference, SleepStageSlice, StrengthWorkoutDetail, Workout, WorkoutWriteBack } from '../types';
-import type { UnstrapFolder } from '../types/imports';
 
 type Handler = (args: Record<string, unknown>) => unknown;
 type Callback = (event: { event: string; id: number; payload: unknown }) => void;
 
 const STREAMS = ['heart_rate', 'daily_summary', 'sleep', 'hrv', 'wellness', 'workouts', 'workout_detail', 'weight'];
+/** 演示数据现算一次最多占主线程这么久（毫秒），再多就会让页面掉帧。 */
+const SLOW_ANSWER_MS = 8;
 const sleep = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
 
 export const installDemoRuntime = (now: Date = new Date()): DemoData => {
@@ -73,6 +77,7 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   let zonePreference: HeartRateZonePreference = { model: 'max_hr', maxBasis: 'workout_max' };
   let clipboard = JSON.stringify(plan.state().drafts[0].document, null, 2);
   const calls: string[] = [], missing: string[] = [];
+  const slow: { command: string; ms: number }[] = [];
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<string, number[]>();
   let nextId = 1;
@@ -82,17 +87,6 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   const feedbackDone = new Set<string>();
   const zeppNotes = demoZeppNotes(data.workouts);
   const zeppMemoOverrides = new Map<string, string | null>();
-  let unstrapFolder: UnstrapFolder = {
-    path: 'Documents/unstrap-backups',
-    paused: false,
-    last: {
-      stamp: { file: 'unstrap-2026-10-01.zip', size: 184_320, modified: Math.floor(at(now, -1, 8, 10).getTime() / 1000) },
-      at: iso(at(now, -1, 8, 10)),
-      added: 2,
-      health_added: 148,
-      failed: false,
-    },
-  };
   const decorateWorkout = (w: Workout, detail: boolean): Workout => {
     const notes = zeppNotes(w.workout_id);
     const memo = zeppMemoOverrides.has(w.workout_id) ? (zeppMemoOverrides.get(w.workout_id) ?? undefined) : notes.memo;
@@ -139,8 +133,11 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   };
 
   const hoursOf = (hours: number) => {
-    const from = data.now.getTime() - hours * 3_600_000;
-    return data.heart.filter((point) => new Date(point.timestamp).getTime() >= from);
+    // 时间戳都是同一种 UTC 写法，直接按字比先后；最近的在末尾，从后往前找。
+    const from = new Date(data.now.getTime() - hours * 3_600_000).toISOString();
+    let first = data.heart.length;
+    while (first > 0 && data.heart[first - 1]!.timestamp >= from) first -= 1;
+    return data.heart.slice(first);
   };
   const page = <T,>(all: T[], args: Record<string, unknown>) => {
     const offset = Number(args.offset ?? 0);
@@ -166,7 +163,14 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       return nextId++;
     },
     'plugin:event|unlisten': () => null,
-    'plugin:webview|set_webview_zoom': () => null,
+    // 浏览器没有 webview 缩放：窄窗的预览套在一层框里，由框来缩（demo/zoomFrame.ts）。
+    'plugin:webview|set_webview_zoom': (args) => {
+      // 桌面里的示例沙盒：照样缩真的那个窗口。
+      const real = (window as { __TAURI_INTERNALS__?: { __zbDemo?: boolean; invoke: (command: string, args: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__;
+      if (real && !real.__zbDemo) return real.invoke('plugin:webview|set_webview_zoom', args) as never;
+      try { (window.parent as { __zbZoom?: (factor: number) => void }).__zbZoom?.(Number(args.value)); } catch { /* 嵌在别的站里 */ }
+      return null;
+    },
     'plugin:opener|open_url': (args) => openUrl(args.url),
     // 交给 AI 打开网站走自家命令（AppImage 要先剥库路径），演示里同样只转给宿主页。
     open_external_url: (args) => openUrl(args.url),
@@ -322,7 +326,9 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
   };
   const extras = createDemoExtras(data);
   Object.assign(handlers, operations.handlers, createDemoLogbook(data), createDemoDataLetters(data), createDemoWorkoutEdits(data), createDemoImports(data), createDemoFood(data, (text) => { clipboard = text; }), extras,
-    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data), createDemoBodyAge(data), createDemoStrengthLog(data), {
+    createDemoOverlays(data, (sleepId) => extras.get_sleep_nap_stages({ sleepId }) as SleepStageSlice[]), createDemoHands(data), createDemoStrength(data), createDemoAlbum(data), createDemoSleepJournal(data), createDemoDailyLog(data, (date) => handlers.food_day!({ date }) as FoodDay,
+      // 和正式版一样：身体年龄里填了男性，就没有经期这一格。
+      () => (handlers.body_age_overview!({}) as BodyAgeOverview).settings.sex !== 'male'), createDemoBodyAge(data), createDemoStrengthLog(data), {
     // 演示里不发系统通知。
     workout_feedback_toast_due: () => null, workout_feedback_toast_show: () => null,
     export_my_records: () => 128,
@@ -335,27 +341,6 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       const rows = a.intervalsOnly ? intervals : (s?.splits.length ?? 0) + (s?.laps.length ?? 0);
       return { path: String(a.path || 'ZeppBridge-splits.csv'), record_count: Math.max(rows, 1), bytes: Math.max(rows, 1) * 96 + 180, generated_at: new Date().toISOString() };
     },
-    unstrap_folder: (a: Record<string, unknown>) => {
-      const action = String(a.action ?? 'state');
-      if (action === 'clear') unstrapFolder = { path: null, paused: false, last: null };
-      else if (action === 'set') unstrapFolder = { path: String(a.path ?? 'Documents/unstrap-backups'), paused: false, last: null };
-      else if (action === 'resume') unstrapFolder = { ...unstrapFolder, paused: false };
-      else if (action === 'check' && unstrapFolder.path) {
-        unstrapFolder = {
-          ...unstrapFolder,
-          paused: false,
-          last: {
-            stamp: { file: 'unstrap-latest.zip', size: 192_400, modified: Math.floor(Date.now() / 1000) },
-            at: new Date().toISOString(),
-            added: 0,
-            health_added: 0,
-            failed: false,
-          },
-        };
-      }
-      return structuredClone(unstrapFolder);
-    },
-    export_for_unstrap: () => ({ path: 'exports/zeppbridge-for-unstrap-demo.zip', workouts: 12, heart_rate_points: 8400 }),
     clear_auth: () => { status = { ...status, configured: false, connection_state: 'not_configured' }; return status; },
     manual_auth: () => { status = demoStatus(data); return status; },
     recover_advanced_credentials: () => handlers.get_login_status({}),
@@ -365,12 +350,13 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
     check_official_login_now: () => handlers.get_official_status({}),
     disconnect_official: () => ({ state: 'disconnected', message: null, message_code: null, user_id_masked: null, nickname: null, connected_at: null, authorize_url: null }),
     cancel_sync: () => null,
-    get_workout_type_options: () => ['running', 'cycling', 'walking', 'hiking', 'pool_swimming', 'strength', 'yoga', 'padel', 'free_training', 'indoor_cycling', 'treadmill', 'elliptical', 'jump_rope'].map(key => ({ key, label: key, family: key })),
+    // 和桌面版读同一份目录（sport_catalog::options）：去掉重复的编号，按中文名排。
+    get_workout_type_options: () => [...new Map(sportCatalog.sports.map((s) => [s.key, { key: s.key, label: s.label_zh }])).values()].sort((a, b) => (a.label < b.label ? -1 : 1)),
     'plugin:dialog|open': () => 'Demo/ZeppBridge', 'plugin:dialog|save': (a: Record<string, unknown>) => String((a.options as { defaultPath?: string } | undefined)?.defaultPath || a.defaultPath || 'Demo/ZeppBridge.md'),
     'plugin:dialog|message': () => true, 'plugin:process|restart': () => null,
     'plugin:window|is_maximized': () => false, 'plugin:window|is_focused': () => true,
   });
-  Object.assign(window, { __ZB_DEMO_API__: { calls, missing, commands: Object.keys(handlers), data, plan,
+  Object.assign(window, { __ZB_DEMO_API__: { calls, missing, slow, commands: Object.keys(handlers), data, plan,
     receivePlan: () => { plan.saveDraft(); const exchange = operations.exchanges[0]; exchange.plan_draft_id = 'demo-draft'; exchange.document = plan.state().drafts[0].document; exchange.received_at = now.toISOString(); exchange.plan = plan.preview().check; clipboard = JSON.stringify(exchange.document, null, 2); },
   } });
 
@@ -386,7 +372,9 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
 
   /* 演示里不往访客的剪贴板写东西，也不让浏览器弹「是否允许访问剪贴板」。 */
   try {
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { clipboard = text; }, readText: async () => clipboard } });
+    // 图片没有演示替身，照正式版写进真的剪贴板。
+    const native = navigator.clipboard as Clipboard | undefined;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: (items: ClipboardItems) => (native?.write ? native.write(items) : Promise.reject(new Error('clipboard'))), writeText: async (text: string) => { clipboard = text; }, readText: async () => clipboard } });
   } catch { /* 改不了就算了，最多多一次权限提示 */ }
 
   const internals = {
@@ -406,7 +394,12 @@ export const installDemoRuntime = (now: Date = new Date()): DemoData => {
       const handler = handlers[command];
       // Native IPC serializes Vue proxies. Keep the same boundary in the browser.
       if (handler) {
-        const result = await handler(JSON.parse(JSON.stringify(args)));
+        const began = performance.now();
+        const answer = handler(JSON.parse(JSON.stringify(args)));
+        const spent = performance.now() - began;
+        // 桌面版读库在后台线程，界面不停；这里在主线程上现算，超过一帧就是只有演示才有的卡顿。
+        if (spent > SLOW_ANSWER_MS) { slow.push({ command, ms: Math.round(spent) }); console.warn(`demo: ${command} blocked the page for ${Math.round(spent)} ms`); }
+        const result = await answer;
         return result == null ? null : JSON.parse(JSON.stringify(result));
       }
       missing.push(command);

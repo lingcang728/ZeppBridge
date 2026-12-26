@@ -2,13 +2,14 @@
 /**
  * 面板里换一块内容（页签、步骤、挑了另一件事）：旧的让开、新的同时进来，中间没有空板。
  * 旧的那块脱离排版，高度一次到位，弹窗的玻璃自己走过去。`back`：往回走时从另一边进。
+ * `cut`：外面已经有一段动画在换这一屏，这里直接换掉，不叠第二段。
  */
-defineProps<{ id: string | number; back?: boolean }>();
+defineProps<{ id: string | number; back?: boolean; cut?: boolean }>();
 </script>
 
 <template>
   <div :class="['swap', { back }]">
-    <Transition name="swap"><div :key="id" class="swap-in"><slot /></div></Transition>
+    <Transition name="swap" :css="!cut"><div :key="id" class="swap-in"><slot /></div></Transition>
   </div>
 </template>
 

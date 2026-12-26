@@ -9,6 +9,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import PageHeader from '../../components/PageHeader.vue';
+import FoldTransition from '../../components/FoldTransition.vue';
 import Icon from '../../components/Icon.vue';
 import GlassPopover from '../../components/GlassPopover.vue';
 import PlanDetail from '../../components/plan/PlanDetail.vue';
@@ -128,7 +129,9 @@ const title = computed(() => (/^\d{4}-\d{2}-\d{2}$/.test(date.value)
     <PageHeader title-id="ai-day-title" :title="title">
       <nav class="day-nav" :aria-label="title" data-no-morph>
         <RouterLink v-if="prev" :to="`/ai/plan/${prev}`" replace class="nav-button" :aria-label="h.prevDay" :title="h.prevDay"><Icon name="arrow-left" :size="16" /></RouterLink>
+        <span v-else-if="next" class="nav-button off" aria-hidden="true"><Icon name="arrow-left" :size="16" /></span>
         <RouterLink v-if="next" :to="`/ai/plan/${next}`" replace class="nav-button" :aria-label="h.nextDay" :title="h.nextDay"><Icon name="arrow-right" :size="16" /></RouterLink>
+        <span v-else-if="prev" class="nav-button off" aria-hidden="true"><Icon name="arrow-right" :size="16" /></span>
         <button v-if="canEdit" ref="moreButton" type="button" class="nav-button" :aria-label="e.more" :title="e.more" :aria-expanded="menu" @click="menu = true"><Icon name="dots" :size="16" /></button>
       </nav>
     </PageHeader>
@@ -144,7 +147,7 @@ const title = computed(() => (/^\d{4}-\d{2}-\d{2}$/.test(date.value)
       </template>
     </GlassPopover>
     <PlanAddNotice :outcome="library.outcome.value" :need="library.need.value" @supply="library.supply" @cancel="library.cancelNeed" @dismiss="library.dismiss" />
-    <div v-if="hub.notice.value" class="ai-message" role="status"><Icon name="info" :size="14" /><span>{{ hub.notice.value }}</span><button class="pill-button quiet" @click="plan.dismissNotice()">{{ pt.dismiss }}</button></div>
+    <FoldTransition padded><div v-if="hub.notice.value" class="ai-message" role="status"><Icon name="info" :size="14" /><span>{{ hub.notice.value }}</span><button class="pill-button quiet" @click="plan.dismissNotice()">{{ pt.dismiss }}</button></div></FoldTransition>
     <div class="day-stage">
       <Transition :name="`day-${dayDir}`">
         <div :key="date" class="day-body">
@@ -182,7 +185,9 @@ const title = computed(() => (/^\d{4}-\d{2}-\d{2}$/.test(date.value)
 }
 .nav-button { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 1px solid var(--mat-line); border-radius: 50%; background: var(--mat-raised);
   box-shadow: var(--mat-raised-rim); color: var(--ink); cursor: pointer; transition: translate var(--dur-base) var(--ease-spring); }
-.nav-button:hover { translate: 0 -1px; }
+/* 第一天 / 最后一天：那一侧的按钮变淡但占着位置。撤走的话旁边的会补过来，连点「后一天」就变成往回走。 */
+.nav-button.off { opacity: .3; cursor: default; }
+.nav-button:not(.off):hover { translate: 0 -1px; }
 .nav-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--ink);
   font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }

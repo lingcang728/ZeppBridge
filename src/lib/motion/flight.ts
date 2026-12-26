@@ -17,8 +17,12 @@
  */
 import { exemptFromSettle, hurryAnimation } from './interrupt';
 import { HANDOFF_SPAN } from './timing';
+import { quietGlass } from './quietGlass';
 
 export type Direction = 1 | -1;
+
+/** 停在起点等的时候按这个速率放：等半秒也只走 0.5ms。 */
+export const HOLD_RATE = 0.001;
 
 export interface FlightOptions {
   duration: number;
@@ -81,6 +85,8 @@ export interface Flight {
   turn: () => boolean;
   /** 刚建好的一组从终点倒着放（关 = 开的原路倒回）。别用「拨到终点 + turn()」：见实现里的注释。 */
   startFromEnd: () => void;
+  /** 停在此刻等画面跟上，返回起飞的函数（只管用一次）。停着不是 pause，是慢到看不出来：暂停的动画不单独分层，起飞那一刻要重画一遍。 */
+  hold: () => () => void;
   /** 剩下的部分在 `ms` 内放完（保留曲线）。用于滚动、压缩收尾。 */
   hurry: (ms: number) => void;
   /** 还在放（含刚建好、还没开始的那一帧）。 */
@@ -125,6 +131,7 @@ export function createFlight({ duration, onLand, keepOnLand = false }: FlightOpt
       if (direction < 0) animation.playbackRate = -Math.abs(anims[0]!.playbackRate || 1);
       else animation.playbackRate = anims[0]!.playbackRate || 1;
     } else {
+      quietGlass(duration);
       // 第一段就是时间的基准：它放完（任一头）就是整组落地。
       animation.addEventListener('finish', () => land());
     }
@@ -154,7 +161,9 @@ export function createFlight({ duration, onLand, keepOnLand = false }: FlightOpt
   };
 
   const turn = () => {
+    release?.();
     if (!running()) return false;
+    quietGlass(duration);
     direction = direction > 0 ? -1 : 1;
     for (const animation of anims) {
       const rate = -(animation.playbackRate || 1);
@@ -179,7 +188,22 @@ export function createFlight({ duration, onLand, keepOnLand = false }: FlightOpt
     }
   };
 
+  let release: (() => void) | null = null;
+  const hold = () => {
+    const held = [...anims];
+    for (const animation of held) animation.playbackRate = HOLD_RATE * direction;
+    const go = () => {
+      if (release !== go) return;
+      release = null;
+      quietGlass(duration);
+      if (!disposed) for (const animation of anims) animation.playbackRate = direction;
+    };
+    release = go;
+    return go;
+  };
+
   const hurry = (ms: number) => {
+    release?.();
     if (!running()) return;
     for (const animation of anims) hurryAnimation(animation, ms);
   };
@@ -210,6 +234,7 @@ export function createFlight({ duration, onLand, keepOnLand = false }: FlightOpt
     own: (cleanup) => { if (disposed) cleanup(); else cleanups.push(cleanup); },
     turn,
     startFromEnd,
+    hold,
     hurry,
     running,
     progress: () => time() / Math.max(duration, 1),

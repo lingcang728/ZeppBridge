@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /* 日记首页：挑一天，看这天记了什么、再记一样。每张卡是一类：记过写数，没记是一个加号。
  * 日期下面的彩点就是那天记过的类别。最后一格是经期；没开就放「看关联」。
- * 选中的日子和下面那块托盘连成一张标签页；换一天时托盘不动，六张卡和心情那行整块收进原来那天的日期里，
- * 再从新的那天放出来，落位时数字滚过去。
+ * 选中的日子和下面那块托盘连成一张标签页；换一天时托盘不动，六张卡和心情那行连字带图整块收进原来那天的日期里，
+ * 再从新的那天放出来，边放边把数字滚成新的那天。
  * 日期往下拉（滚轮往上、点一下选中的那天、方向键 ↓ 也行）展开四周，往上推收回。 */
 import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, shallowRef, watch } from 'vue';
 import ObjectArt from '../art/ObjectArt.vue';
@@ -132,17 +132,15 @@ watch([() => log.value?.show_cycle, journal.revision], ([shown]) => {
   if (shown) backend.cycleLog().then((next) => { cycle.value = next; }, () => undefined);
 }, { immediate: true });
 
-/* 换一天：字先在原地淡掉，六张空卡和心情那行整块缩进原来那天的日期里，再从新的那天放出来，快到位时字才淡进来、
- * 数字滚过去。整块按同一个比例缩，卡和卡不会互相压着。半路又换一天：还在收的收完直接从最新那天出来，
+/* 换一天：六张卡和心情那行整块（字、图都在上面）缩进原来那天的日期里，再从新的那天放出来，放出来的路上数字滚成新的。
+ * 整块按同一个比例缩，卡和卡不会互相压着。半路又换一天：还在收的收完直接从最新那天出来，
  * 已经出来的从此刻的位置掉头收回去。 */
 const datesEl = ref<HTMLElement | null>(null);
 const dayEl = ref<HTMLElement | null>(null);
-/** 字都藏着，只剩卡和图。 */
-const bare = ref(false);
 let trip: { going: boolean; moves: Animation[] } | null = null;
 const drop = () => { const moves = trip?.moves ?? []; trip = null; for (const move of moves) move.cancel(); };
 /** 不放了，直接是新的那天。 */
-const settle = () => { drop(); bare.value = false; shown.value = moodDay.value = props.date; };
+const settle = () => { drop(); shown.value = moodDay.value = props.date; };
 /** 缩进那天的日期里时的样子。 */
 const doorOf = (el: HTMLElement, date: string) => {
   const strip = datesEl.value!.getBoundingClientRect();
@@ -158,9 +156,10 @@ const letOut = async () => {
   drop();
   if (!el?.isConnected) { settle(); return; }
   const move = el.animate([{ transform: doorOf(el, props.date), opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }], { duration: paced(460), easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'backwards' });
-  const words = el.animate(null, { duration: paced(230) });
-  const mine = trip = { going: false, moves: [move, words] };
-  words.finished.then(() => { if (trip === mine) { shown.value = props.date; bare.value = false; } }, () => undefined);
+  // 卡长到看得清的时候才换数，滚动正好看得见。
+  const turn = el.animate(null, { duration: paced(140) });
+  const mine = trip = { going: false, moves: [move, turn] };
+  turn.finished.then(() => { if (trip === mine) shown.value = props.date; }, () => undefined);
   move.finished.then(() => { if (trip === mine) trip = null; }, () => undefined);
 };
 watch(() => props.date, (_, before) => {
@@ -170,8 +169,7 @@ watch(() => props.date, (_, before) => {
   const { transform, opacity } = getComputedStyle(el);
   drop();
   const door = doorOf(el, before);
-  bare.value = true;
-  const move = el.animate([{ transform, opacity }, { opacity, offset: 0.7 }, { transform: door, opacity: 0 }], { duration: paced(260), delay: paced(50), easing: 'cubic-bezier(.5, 0, .8, .6)', fill: 'both' });
+  const move = el.animate([{ transform, opacity }, { opacity, offset: 0.7 }, { transform: door, opacity: 0 }], { duration: paced(260), easing: 'cubic-bezier(.5, 0, .8, .6)', fill: 'both' });
   trip = { going: true, moves: [move] };
   move.finished.then(letOut, () => undefined);
 }, { flush: 'post' });
@@ -230,7 +228,7 @@ const setState = async (value: StateModeKind) => {
     </div>
 
     <div class="sheet">
-      <div ref="dayEl" :class="['day', { bare }]">
+      <div ref="dayEl" class="day">
       <div class="cards">
         <button v-for="card in cards" :key="card.key" type="button" :data-panel="card.key" :class="['kind', { done: card.value }]"
           :aria-label="t.cardAria(card.name, card.value ? `${card.value} ${card.unit}`.trim() : '')" @click="go(card.key)">
@@ -315,11 +313,6 @@ h2 { margin: 0; font-size: 25px; font-weight: 700; line-height: 1.25; }
 .value { position: relative; z-index: 1; max-width: 100%; font-size: 25px; font-weight: 700; line-height: 32px; white-space: nowrap; }
 .value small { margin-left: 4px; font-size: .56em; font-weight: 600; }
 
-.kind strong, .value, .add { transition: opacity 220ms ease; }
-.bare .kind strong, .bare .value, .bare .add { opacity: 0; transition-duration: 90ms; }
-input, input::placeholder { transition: color 220ms ease; }
-.bare input, .bare input::placeholder { color: transparent; transition-duration: 90ms; }
-
 form { position: relative; }
 input { width: 100%; min-height: 50px; padding: 0 18px; border: 0; border-radius: 25px; outline: none; background: var(--mat-raised); box-shadow: var(--mat-raised-rim); color: var(--ink); font: inherit; user-select: text; }
 input:focus { box-shadow: var(--mat-raised-rim), inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent); }
@@ -331,9 +324,9 @@ form .button { position: absolute; top: 7px; right: 7px; min-width: 76px; min-he
 footer { margin-top: 16px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .links { margin-left: auto; }
-.state { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 15px 0 12px; border: 0; border-radius: 18px; background: none; color: var(--muted); font: 600 var(--fs-sm) var(--font-sans); cursor: pointer; transition: background 260ms ease, color 260ms ease; }
+.state { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 15px 0 12px; border: 0; border-radius: 18px; background: var(--tray); color: var(--ink); font: 600 var(--fs-sm) var(--font-sans); cursor: pointer; transition: background 260ms ease, color 260ms ease; }
 .state i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--state); transition: box-shadow 320ms ease, scale 420ms var(--ease-out); }
-.state:hover { background: var(--tray); color: var(--ink); }
+.state:hover { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 .state.on { background: color-mix(in srgb, var(--state) 24%, transparent); color: var(--ink); }
 .state.on i { box-shadow: inset 0 0 0 5px var(--state); scale: 1.2; }
 .effect { display: grid; flex: 1 1 0; min-width: 0; margin: 0; padding: 0 8px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }

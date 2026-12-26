@@ -10,6 +10,7 @@ import { markRaw, shallowReactive, type Component } from 'vue';
 import type { RecordPanel } from '../../composables/useDayJournal';
 import { OBJECT_ART } from '../../lib/objectArt';
 import JournalHome from './JournalHome.vue';
+import { readLinks } from './linksData';
 
 export { PANEL_TITLE_ID } from './panelTitle';
 
@@ -30,6 +31,7 @@ export const PANEL_WIDTHS: Record<RecordPanel, number> = {
 /** 已经取回来的面板。没取回来就换过去，弹窗会先塌成一条再撑开。 */
 export const panelComponents = shallowReactive<Partial<Record<RecordPanel, Component>>>({ home: markRaw(JournalHome) });
 export const loadPanel = async (panel: RecordPanel) => {
+  if (panel === 'links') await readLinks();
   if (panelComponents[panel] || panel === 'home') return;
   panelComponents[panel] = markRaw((await LOADERS[panel]()).default);
 };

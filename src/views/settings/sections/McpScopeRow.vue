@@ -5,6 +5,7 @@
  * 已经登记好的客户端不会自己变，要用上面的按钮重新连一次（连接行会标出对不上的）。
  */
 import { onMounted, ref } from 'vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
 import GlassSwitch from '../../../components/GlassSwitch.vue';
 import { backend, isDesktop, toUserMessage } from '../../../lib/bridge';
 import { useMessages } from '../../../i18n';
@@ -40,7 +41,7 @@ const toggle = async () => {
     <div class="s-row-main">
       <span class="s-row-title">{{ a.taskOnlyTitle }}</span>
       <span class="s-row-sub">{{ on ? a.taskOnlyOn : a.taskOnlyOff }}</span>
-      <span v-if="changed" class="s-row-sub reconnect">{{ a.taskOnlyReconnect }}</span>
+      <FoldTransition><span v-if="changed" class="s-row-sub reconnect">{{ a.taskOnlyReconnect }}</span></FoldTransition>
     </div>
     <GlassSwitch :model-value="on" :aria-label="a.taskOnlyTitle" :disabled="busy" @update:model-value="toggle" />
     <p v-if="error" class="hint-line" role="alert">{{ error }}</p>

@@ -1,9 +1,9 @@
 import { cardFrame } from '../deck/morph';
-import { NEARLY_HIDDEN } from './flight';
+import { HOLD_RATE, NEARLY_HIDDEN } from './flight';
 import { exemptFromSettle } from './interrupt';
 import { BACK_EASE, paced } from './timing';
 import { settleCssAnimations } from './settle';
-import { reducedMotion, SPRINGS, springCurve } from './cards/spring';
+import { reducedMotion } from './cards/spring';
 import {
   cardPoses, contentPin, contentPlacement, pageBackdrop, replicaPlacement, visibleWindow, WINDOW_OFFSETS, type Placement, type WindowPose, type WindowRect,
 } from './window';
@@ -40,7 +40,7 @@ const rectOf = (el: Element): Rect => {
  */
 /* 2026-11-12 第四轮（用户：「可以把动画速度放慢一点，但务必连贯」）：540 → 600（×PACE），曲线回到第二轮那条缓起的。
    OPEN_EASE 头 100ms 就走掉四成，录屏里运动详情展开实际是 60 帧，但每帧跨得太大，看上去像二十帧。 */
-export const PAGE_WINDOW_MS = paced(600);
+export const PAGE_WINDOW_MS = paced(680);
 export const PAGE_WINDOW_EASE = 'cubic-bezier(.3, .1, .15, 1)';
 /**
  * 交接：两层上下叠着，**只有上面那层在淡**，下面那层在它盖住的时候就已经是实的——任何一帧窗口里都有内容，不会露出一块空板。
@@ -87,7 +87,12 @@ const onShape = (offset: number) => offset * PAGE_LAND_AT;
 const keep = (from: number, at: number, to: number, end: number): Keyframe[] => [
   { opacity: from }, { opacity: from, offset: at }, { opacity: to, offset: Math.min(1, end) }, { opacity: to },
 ];
-export const replicaOut = (from = 1): Keyframe[] => keep(from, OPEN_AT, 0, OPEN_AT + OPEN_SPAN);
+/** 卡上的字先淡掉，垫在底下的卡色实底晚一点再化开：一起淡的话，半透明的那几帧里旧卡的字和新页的字叠成两份。 */
+export const replicaOut = (from = 1): Keyframe[] => keep(from, OPEN_AT * 0.4, 0, OPEN_AT + 0.06);
+export const fillOut = (from = 1): Keyframe[] => keep(from, OPEN_AT + 0.03, 0, OPEN_AT + OPEN_SPAN + 0.02);
+/** 自带底色的卡（ownTone）：卡上的字先淡掉、底色再化开。一起淡的话，页面的标题会从半透明的底色里透出来，和卡上的字叠成两份。 */
+export const tonedReplicaOut = (from = 1): Keyframe[] => keep(from, 0.02, 0, 0.12);
+export const tonedFillOut = (from = 1): Keyframe[] => keep(from, 0.1, 0, 0.26);
 /** 页面内容在拷贝开始淡以前就亮好（它被拷贝底下的实底盖着，看不见）。 */
 export const contentIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, from), 0, 1, OPEN_AT);
 /*
@@ -96,9 +101,9 @@ export const contentIn = (from = 0): Keyframe[] => keep(Math.max(NEARLY_HIDDEN, 
  */
 export interface HandOver { content: readonly [number, number]; fill: readonly [number, number]; replica: readonly [number, number] }
 const handOver = (at: number, end: number): HandOver => {
-  // 卡底先盖上来，盖住大半了卡上的字才出现：两份字不叠在一起，卡底和卡同色，也不会暗一下。
-  const mid = at + (end - at) * 0.55;
-  return { fill: [onShape(at), onShape(mid)], replica: [onShape(at + (end - at) * 0.4), onShape(end)], content: [onShape(end), onShape(end + 0.04)] };
+  // 卡底和卡上的字一起盖上来，页面内容在底下一直是实的：先盖底、再出字的话，中间有几帧是一块没有字的深色板，
+  // 每次返回都像闪了一下。换手很短，两份字同时看得见的时间不到一百毫秒。
+  return { fill: [onShape(at), onShape(end)], replica: [onShape(at), onShape(end)], content: [onShape(end), onShape(end + 0.04)] };
 };
 export const MORPH_HANDOVER: HandOver = handOver(0.34, 0.5);
 /** 两头画着同一样东西（focus）：等大的那个缩到小的身上再换，不在半路上消失、又从另一处冒出来。 */
@@ -227,6 +232,8 @@ export interface Flight {
   hold: () => () => void;
   /** 终点换成另一个位置（收回时真卡晚一点才找到）：时间轴不变。 */
   retarget: (to: WindowPose) => void;
+  /** 页面往下多滚了 `dy`（起飞前重新对准要定位的那张卡）：终点和垫底跟着页面挪，时间轴不变。 */
+  scrolled: (dy: number) => void;
   /** 撤掉全部动画、垫底和卡拷贝，页面回到它自己的样子。 */
   dispose: () => void;
 }
@@ -278,8 +285,7 @@ const focusFramesFor = (
   };
 };
 
-/** 停在起点等的时候按这个速率放：等半秒也只走 0.5ms。 */
-export const HOLD_RATE = 0.001;
+export { HOLD_RATE };
 /** 拷贝底下的垫层最实也留一点透：完全不透明的话，合成器认为它盖住的页面内容看不见，等的时候就不画。 */
 const FILL_MAX = 0.999;
 
@@ -295,6 +301,8 @@ export const fly = (o: {
   /** 和页头一起早一点出来 / 晚一点走的那一块（定位的那张卡所在的块；滚下去时看得见的那几块）。 */
   early?: (part: HTMLElement) => boolean;
   replicaFade: Keyframe[];
+  /** 那张卡自己的底色（ownTone）：垫层用它；不给就是普通卡片的底。 */
+  tone?: string | null;
   /** 拷贝底下那层卡色的垫层；不给就和拷贝同进同出。 */
   fillFade?: Keyframe[];
   head: Keyframe[];
@@ -317,10 +325,12 @@ export const fly = (o: {
    */
   focus?: { el: Element; to: Rect };
   /**
-   * 展开时内容各块除了淡入，再依次从下方浮上来一点（rise 弹簧，略冲过头再回来）：和淡入同时开始、按块错开。
-   * 这段位移不登记进形变（不随落地撤掉，自己放完）；收回、掉头时不给。
+   * 展开时内容各块除了淡入，再依次从下方浮上来一点：和淡入同时开始、按块错开，和窗口同一条曲线、同一刻停下。
+   * 以前用弹簧、错开得也更久：窗口到位以后各块还在冲过头往回落，看着是「打开，再跳一下」。收回、掉头时不给。
    */
   rise?: boolean;
+  /** 打开（卡 → 页）：窗口不按卡的宽高比收窄，拷贝铺满窗口的宽。 */
+  opening?: boolean;
 }): Flight => {
   const { page } = o;
   const start = rectOf(page);
@@ -332,12 +342,13 @@ export const fly = (o: {
   let holding = false;
   /** 起飞前后新建的动画都过这一道：正停着等的话跟着慢放。 */
   const pace = (animation: Animation) => { if (holding) animation.playbackRate = HOLD_RATE; };
-  const shape = o.replica && o.scaleReplica !== false ? o.replica.rect : null;
+  const shape = o.replica && o.scaleReplica !== false && !o.opening ? o.replica.rect : null;
   const poses = () => cardPoses(o.from, to, shape);
   const frames = () => poses().map((pose, index) => ({ ...cardFrame(pose, box, o.radius), offset: WINDOW_OFFSETS[index] }));
-  // 页面平时横向是 clip 的（.page 的 overflow-x）：垫底要伸出页面两侧一点，形变期间放开（外面有 clip-path 裁着）。
-  const overflowX = page.style.overflowX;
-  page.style.overflowX = 'visible';
+  // 页面平时横向是 clip 的（.page 的 overflow-x），年度回顾四边都是：垫底要伸出页面、铺满可视区，形变期间放开（外面有 clip-path 裁着）。
+  // 只放开横向的话，比可视区矮的页底下会露出一条来处页。
+  const overflow = page.style.overflow;
+  page.style.overflow = 'visible';
   const { head, body } = partsOf(page);
   // 打断由 usePageMorph 自己接手（从此刻掉头接着走），全局的 settleMotion 不能把它快进成一下跳。
   const anims: Animation[] = [];
@@ -356,7 +367,7 @@ export const fly = (o: {
     fill.dataset.morphLayer = '';
     fill.setAttribute('aria-hidden', 'true');
     const { left, top, width, height } = o.backdrop.style;
-    Object.assign(fill.style, { position: 'absolute', left, top, width, height, zIndex: '49', pointerEvents: 'none', background: 'var(--mat-card-solid)' });
+    Object.assign(fill.style, { position: 'absolute', left, top, width, height, zIndex: '49', pointerEvents: 'none', background: o.tone ?? 'var(--mat-card-solid)' });
     page.append(fill, el);
     layers.push(fill, el);
     track(fill.animate((o.fillFade ?? o.replicaFade).map((frame) => ({ ...frame, opacity: Math.min(FILL_MAX, Number(frame.opacity ?? 1)) })), linear));
@@ -376,8 +387,10 @@ export const fly = (o: {
   let risen = 0;
   const risePart = (part: HTMLElement) => {
     if (!o.rise || o.early?.(part) || reducedMotion()) return;
-    const { easing, duration } = springCurve(SPRINGS.rise);
-    const delay = Math.max(0, riseAt - Number(main.currentTime ?? 0)) + Math.min(risen, 5) * 55;
+    const now = Number(main.currentTime ?? 0);
+    const delay = Math.max(0, riseAt - now) + Math.min(risen, 5) * 25;
+    const duration = Math.max(1, o.duration - now - delay);
+    const { easing } = o;
     risen += 1;
     const rising = part.animate([{ translate: '0 28px' }, { translate: '0 0' }], { duration, easing, delay, fill: 'backwards' });
     rises.push(rising);
@@ -409,7 +422,8 @@ export const fly = (o: {
       const { x, y, k } = of(pose);
       return { transform: `translate(${r1(x)}px, ${r1(y)}px) scale(${r4(k)})`, offset: WINDOW_OFFSETS[index] };
     });
-  const pin = contentPin(o.full);
+  let full = o.full;
+  let pin = contentPin(full);
   const focusFrames = focusFramesFor(o, start, () => to);
   const scalePart = (part: HTMLElement) => {
     const own = part.getBoundingClientRect();
@@ -425,7 +439,7 @@ export const fly = (o: {
     const was = { x: part.offsetLeft, y: part.offsetTop };
     const place = () => originOf(part, pin.x - at.x - (part.offsetLeft - was.x), pin.y - at.y - (part.offsetTop - was.y));
     place();
-    const of = placed((pose) => contentPlacement(pose, o.full));
+    const of = placed((pose) => contentPlacement(pose, full));
     const animation = track(part.animate(of(), timing));
     animation.currentTime = main.currentTime;
     if (main.playState === 'paused') animation.pause();
@@ -435,7 +449,7 @@ export const fly = (o: {
   for (const part of [head, ...body]) if (part) scalePart(part);
   if (o.replica) {
     const { el, rect } = o.replica;
-    const of = placed((pose) => replicaPlacement(pose, rect, o.scaleReplica !== false));
+    const of = placed((pose) => replicaPlacement(pose, rect, o.scaleReplica !== false, o.opening));
     scaled.push({ animation: track(el.animate(of(), timing)), frames: of });
   }
 
@@ -472,6 +486,10 @@ export const fly = (o: {
     : null;
   added?.observe(page, { childList: true });
 
+  const rebuild = () => {
+    (main.effect as KeyframeEffect | null)?.setKeyframes(frames());
+    for (const { animation, frames: of } of scaled) (animation.effect as KeyframeEffect | null)?.setKeyframes(of());
+  };
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
@@ -482,7 +500,7 @@ export const fly = (o: {
     o.backdrop.remove();
     for (const layer of layers) layer.remove();
     for (const [part, origin] of origins) part.style.transformOrigin = origin;
-    page.style.overflowX = overflowX;
+    page.style.overflow = overflow;
   };
   return {
     main,
@@ -534,8 +552,17 @@ export const fly = (o: {
     },
     retarget: (next) => {
       to = next;
-      (main.effect as KeyframeEffect | null)?.setKeyframes(frames());
-      for (const { animation, frames: of } of scaled) (animation.effect as KeyframeEffect | null)?.setKeyframes(of());
+      rebuild();
+    },
+    scrolled: (dy) => {
+      const up = (pose: WindowPose): WindowPose => ({ ...pose, anchor: { ...pose.anchor, y: pose.anchor.y - dy } });
+      box = { ...box, top: box.top - dy };
+      to = up(to);
+      full = up(full);
+      pin = contentPin(full);
+      for (const el of [o.backdrop, fillEl]) if (el) el.style.top = `${(Number.parseFloat(el.style.top) || 0) + dy}px`;
+      for (const { place } of scaled) place?.();
+      rebuild();
     },
     dispose,
   };

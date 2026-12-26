@@ -4,17 +4,16 @@
  *
  * 舞台在中间（1–4 张卡一组，比例、整组宽、每张的高都能无级拖；图表 / 地图把舞台剩下的高吃掉），其余卡斜着排在左侧栏，点一下换上舞台；
  * 「•••」菜单 / 拖动 / 拖边可以组合、拆开、调大小、全屏、收进侧栏。所有卡（含概要卡，原来的头图）都在这里。
- * 最上面一行：运动名（页面填 #title）+ 全局按钮（页面填 #actions：纠正、隐藏、问 AI）+ 「全部卡片」+「复原布局」。
- * 「全部卡片」= 老版两栏排法（实验性版本，老用户要能退回去，记住选择）。
+ * 最上面一行：运动名（页面填 #title）+ 全局按钮（页面填 #actions：纠正、隐藏、问 AI）+「复原布局」。
+ * 想一次看完全部卡片就往下滚：侧栏的卡自己铺到舞台下面。
  * 布局按运动大类记住（useWorkoutStage）。每张卡只有一个元素（StageWindow），位置全由 lib/stage/layout.ts 算，
  * 换位置时从此刻的样子飞过去（lib/motion/stageFlight.ts）。卡的内容由页面填进与卡 id 同名的插槽。
  *
  * 第三轮（同日用户录屏）：
  * - 拖动不画绿框、不蒙模糊：落点造成的布局当预演（useWorkoutStage.draft），舞台按预演排，邻居真的飞过去让位；
  *   拎着的那张钉在拎起时的位置、跟着指针。拖边的预演每帧直接排到位（不飞），松手提交同一份，零跳变。
- * - 换排法不再盖模糊板（录屏里像信封一样凸出来）：同一批窗口直接飞——侧栏的卡松开斜度、飞到两栏里各自的位置，
- *   回舞台时「从哪来回哪去」退回侧栏；起点在视口外的只从视口边缘滑进来，起止都在视口外的不飞。
- * - 整页能往下滚（2026-12-24）：侧栏的卡在页面离开最顶上时飞到舞台下面铺成两栏，滚回顶上再各回侧栏。
+ * - 整页能往下滚（2026-12-24）：侧栏的卡在页面离开最顶上时飞到舞台下面铺成两栏，滚回顶上再各回侧栏；
+ *   都走侧栏那条空道一张接一张地升降，不从舞台底下穿过去（stageFlight 的 railTrips）。
  * - 侧栏没有名字胶囊了（压在卡上），全屏时叫出侧栏卡往右让开、不再盖在卡上。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRef, watch, type ComponentPublicInstance } from 'vue';
@@ -25,14 +24,14 @@ import StageMenu from './StageMenu.vue';
 import { menuEnter, menuLeave } from './menuMorph';
 import { ratioOf, ratioPresets, solve, STRIP_W, TAB_H, type Layout, type Placement } from '../../../lib/stage/layout';
 import { FULL_SNAP, locate, type StageState } from '../../../lib/stage/state';
-import type { SportClass, StageView } from '../../../lib/stage/prefs';
-import { flyAll, SETTLE_EASE, snapshotOf, stopFlight, STAGE_MS, type FlySize, type Snapshot } from '../../../lib/motion/stageFlight';
+import type { SportClass } from '../../../lib/stage/prefs';
+import { flyAll, railTrips, SETTLE_EASE, shiftSnapshot, shotSpan, snapshotOf, stopFlight, STAGE_MS, type FlySize, type Snapshot } from '../../../lib/motion/stageFlight';
 import { OPEN_EASE } from '../../../lib/motion/timing';
 import { holdResizes } from '../../../lib/motion/budget';
 import { lessMotion } from '../../../lib/motion/lessMotion';
 import { useWorkoutStage } from '../../../composables/useWorkoutStage';
 import { useStageDrag } from '../../../composables/useStageDrag';
-import { CLASSIC_COLUMNS, GROW_CARDS, PIP_CARDS, WIDE_CARDS, type StageCard } from '../workoutCards';
+import { FLOW_COLUMNS, GROW_CARDS, PIP_CARDS, WIDE_CARDS, type StageCard } from '../workoutCards';
 import { useMessages } from '../../../i18n';
 import { stageMessages } from './stage.i18n';
 
@@ -48,14 +47,12 @@ const growing = computed(() => {
 });
 const titleOf = (id: string) => cardOf(id)?.title ?? id;
 
-const shell = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLElement | null>(null);
 const ruler = ref<HTMLElement | null>(null);
 const size = reactive({ width: 0, height: 0 });
 const contentH = reactive<Record<string, number>>({});
-const lastW = reactive<Record<string, number>>({});
 /*
- * 内容高按「卡 × 宽」记下来：换排法 / 「全部卡片」⇄ 舞台时窗口宽变了，内容高跟着变，以前要等 ResizeObserver 量到新高、
+ * 内容高按「卡 × 宽」记下来：上舞台、换档时窗口宽变了，内容高跟着变，以前要等 ResizeObserver 量到新高、
  * 排版重算、窗口再从半路重飞一遍——一帧里来回三四趟（2026-11-14 trace）。这个宽量过就直接用记下的高，量到的和记的一样就不再动。
  */
 const heightsAt = new Map<string, Map<number, number>>();
@@ -74,14 +71,14 @@ const onPageScroll = () => {
   refitMenu();
   if (drag.dragging.value) return;
   const top = pageScroller()?.scrollTop ?? 0;
-  unfolded.value = top > (unfolded.value ? 4 : 24);
+  unfolded.value = top > (unfolded.value ? 12 : 32);
   if (unfolded.value) stage.stripOpen.value = false;
 };
 const toStageTop = () => { if (unfolded.value) pageScroller()?.scrollTo({ top: 0, behavior: lessMotion() ? 'auto' : 'smooth' }); };
-const solveWith = (state: StageState, view: StageView = stage.view.value): Layout => {
+const solveWith = (state: StageState): Layout => {
   const input = {
-    width: size.width || 1200, height: size.height || 640, state, cards: ids.value, contentH, lastW,
-    pip: PIP_CARDS, view, columns: CLASSIC_COLUMNS, unfolded: unfolded.value, stripOpen: stage.stripOpen.value, front: stage.front.value, grow: growing.value,
+    width: size.width || 1200, height: size.height || 640, state, cards: ids.value, contentH,
+    pip: PIP_CARDS, columns: FLOW_COLUMNS, unfolded: unfolded.value, stripOpen: stage.stripOpen.value, front: stage.front.value, grow: growing.value,
   };
   const first = solve(input);
   let patched: Record<string, number> | null = null;
@@ -96,7 +93,6 @@ const onMeasure = (id: string, h: number) => {
   if (w != null) remember(id, Math.round(w), h);
   if (contentH[id] !== h) contentH[id] = h;
 };
-const classic = computed(() => stage.view.value === 'classic');
 const isFull = computed(() => stage.state.value.stage.ids.length === 1 && stage.state.value.stage.snap === FULL_SNAP);
 
 /* ── 每张卡的元素 ─────────────────────────────── */
@@ -112,7 +108,7 @@ const menu = ref<string | null>(null);
 let reopenTimer = 0;
 // 布局按预演排（拖动中）；拎着的那张钉在拎起时的位置。
 const layout = computed<Layout>(() => {
-  const out = solveWith(stage.draft.value ?? stage.state.value, stage.view.value);
+  const out = solveWith(stage.draft.value ?? stage.state.value);
   const pin = drag.pinned();
   if (pin) out.placements.set(pin.id, pin.p);
   return out;
@@ -122,7 +118,7 @@ const drag = useStageDrag({ stage, layout, canvas, size, element: (id) => els.ge
 /* ── FLIP ─────────────────────────────── */
 /* 高也算（内容换了宽重新折行、高变了也要飞，不然全屏 / 退出全屏落地那一下会跳）。 */
 const moved = (a: Placement | undefined, b: Placement) =>
-  !a || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h || a.scale !== b.scale || a.tilt !== b.tilt || a.opacity !== b.opacity || a.mode !== b.mode;
+  !a || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h || a.cut !== b.cut || a.scale !== b.scale || a.tilt !== b.tilt || a.opacity !== b.opacity || a.mode !== b.mode;
 let ready = false;
 let sizeKey = '';
 /** 飞行途中画布高先撑在旧、新两者较高的那个（页脚不跳），落地再收。 */
@@ -143,7 +139,7 @@ watch(layout, (next, prev) => {
   const pin = drag.pinned()?.id;
   const view = viewSpan();
   const off = (y: number, h: number) => y + h < view.top - 40 || y > view.bottom + 40;
-  const shots = new Map<string, Snapshot | 'slide'>();
+  const shots = new Map<string, Snapshot>();
   // 先把要飞的卡全部拍完快照（只读），再一起停掉旧的飞行（只写）：读一张写一张会让每张卡都逼浏览器重算整块画布。
   const taken = new Map<string, Snapshot>();
   for (const [id, p] of next.placements) {
@@ -151,26 +147,38 @@ watch(layout, (next, prev) => {
     if (!el || id === pin || (!moved(prev.placements.get(id), p) && !el.style.translate && !el.style.scale)) continue;
     taken.set(id, snapshotOf(el));
   }
+  /** 这一下是侧栏整个铺下去 / 收回来：走空道。 */
+  const onRail = (id: string) => {
+    const [a, b] = [prev.placements.get(id)?.mode, next.placements.get(id)?.mode];
+    return !prev.narrow && !next.narrow && (a === 'strip' && b === 'flow' || a === 'flow' && b === 'strip');
+  };
+  const trips = [...taken].filter(([id]) => onRail(id));
   for (const id of taken.keys()) stopFlight(els.get(id)!);
   for (const [id, shot] of taken) {
+    if (onRail(id)) continue;
     const p = next.placements.get(id)!;
     const was = prev.placements.get(id);
-    const from = shot.rect ?? (was ? { ...visualBox(was) } : null);
+    // 飞到一半又往回滑：起点是此刻画在哪，不是上一趟的目的地——拿目的地算，卡会先跳走再飞。
+    const from = shotSpan(shot) ?? (was ? { ...visualBox(was) } : null);
     const to = visualBox(p);
-    // 起止都在视口外：不飞。只有起点在外面：从视口边缘滑进来（不从整页之外长途飞来）。
+    // 起止都在视口外：不飞。只有起点在外面（滚回最上面、铺在舞台下面的卡收回侧栏）：从屏幕边上起飞，原路缩回去，
+    // 不从整页之外长途飞来；原先几张谁高谁低照旧，压在一小段里先后进来。
     if (from && off(from.y, from.h) && off(to.y, to.h)) continue;
-    shots.set(id, from && off(from.y, from.h) && p.opacity > 0 ? 'slide' : shot);
+    if (!from || !off(from.y, from.h) || p.opacity <= 0) { shots.set(id, shot); continue; }
+    const below = from.y > view.bottom;
+    const edge = below ? view.bottom + Math.min(120, (from.y - view.bottom) * 0.08) : view.top - from.h - Math.min(120, (view.top - from.y - from.h) * 0.08);
+    shots.set(id, shiftSnapshot(shot, edge - from.y));
   }
-  if (!shots.size) return;
+  if (!shots.size && !trips.length) return;
   // 两张以上一起飞：图表 / 地图落地后再按新尺寸重画（一张卡拖着走时照常跟手）。
-  if (shots.size > 1) {
+  if (shots.size + trips.length > 1) {
     releaseResizes();
     releaseResizes = holdResizes(STAGE_MS + 400);
     window.setTimeout(releaseResizes, STAGE_MS);
   }
   heldH.value = Math.max(heldH.value, prev.canvasH, next.canvasH);
   clearTimeout(holdTimer);
-  holdTimer = window.setTimeout(() => { heldH.value = 0; }, Math.round(STAGE_MS * 1.2) + 60);
+  holdTimer = window.setTimeout(() => { heldH.value = 0; }, trips.length ? STAGE_MS * 2 : Math.round(STAGE_MS * 1.2) + 60);
   void nextTick(() => {
     // 圆角所有窗口同一个 token：读一次。尺寸用排版给的，不再逐张读 offsetWidth（同上，别读一张写一张）。
     const first = [...shots.keys()].map((id) => els.get(id)).find(Boolean);
@@ -180,20 +188,19 @@ watch(layout, (next, prev) => {
       const el = els.get(id);
       const p = next.placements.get(id);
       if (!el || !p) continue;
-      if (shot === 'slide') {
-        if (!lessMotion()) el.animate([{ translate: '0 48px', opacity: 0 }, { translate: '0 0', opacity: Number(el.style.opacity || 1) }], { duration: STAGE_MS, easing: OPEN_EASE });
-        continue;
-      }
       const size: FlySize = { w: p.w, h: p.h, radius };
       flights.push({ el, from: shot, easing: drag.releasing.has(id) ? SETTLE_EASE : undefined, size });
     }
     flyAll(flights);
+    if (!trips.length) return;
+    const down = next.placements.get(trips[0]![0])!.mode === 'flow';
+    const rack = down ? prev : next;
+    const top = Math.min(...trips.map(([id]) => rack.placements.get(id)!.y));
+    const order = [...trips].sort(([a], [b]) => (rack.placements.get(a)!.y - rack.placements.get(b)!.y) * (down ? -1 : 1));
+    // 同一段路、先后出发：往下掉最底下的先走，升回来最上面的先到。
+    railTrips(order.map(([id, from], i) => ({ el: els.get(id)!, from, down, reach: Math.max(200, view.bottom - top + 40), delay: i * (down ? 34 : 46) })));
   });
 }, { flush: 'pre' });
-/* 卡在舞台上的排版宽记下来：退到侧栏时沿用，回舞台少一次重排。 */
-watch(layout, (next) => {
-  for (const [id, p] of next.placements) if (p.mode === 'stage' && lastW[id] !== p.w) lastW[id] = p.w;
-});
 
 const activate = (id: string) => {
   if (drag.justDragged.value) return;
@@ -302,16 +309,6 @@ const pickSnap = (snap: number) => {
   }, quick ? 0 : 150);
 };
 
-/* ── 排法：台前调度 ↔ 老版两栏 ─────────────────────── */
-/** 同一批窗口直接飞（FLIP），不盖模糊板；回舞台时页面平滑滚回舞台顶。 */
-const switchView = (next: StageView) => {
-  closeMenu();
-  stage.setView(next);
-  if (next !== 'stage') return;
-  const top = shell.value?.getBoundingClientRect().top ?? 0;
-  const sticky = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-top')) || 0;
-  if (top < sticky) shell.value?.scrollIntoView({ behavior: lessMotion() ? 'auto' : 'smooth', block: 'start' });
-};
 const reset = () => { closeMenu(); stage.reset(); };
 
 /* ── 自动收起的侧栏：指针靠到左边缘叫出来，离开侧栏那一条一会儿收回去 ─────────── */
@@ -323,7 +320,7 @@ const peek = (open: boolean) => {
   else if (stage.stripOpen.value) stripTimer = window.setTimeout(() => { stage.stripOpen.value = false; }, 320);
 };
 const onCanvasMove = (event: PointerEvent) => {
-  if (!layout.value.stripAuto || classic.value || drag.dragging.value) return;
+  if (!layout.value.stripAuto || drag.dragging.value) return;
   const x = event.clientX - (canvas.value?.getBoundingClientRect().left ?? 0);
   // 往下滚着看的时候，指针蹭到左边缘不把铺开的卡收走。
   if (!stage.stripOpen.value && x < 14 && !unfolded.value) peek(true);
@@ -333,7 +330,7 @@ const onCanvasMove = (event: PointerEvent) => {
 /* ── 键盘：← / → 轮换舞台，Esc 逐级退出 ─────────────────────── */
 const onKey = (event: KeyboardEvent) => {
   const target = event.target as HTMLElement;
-  if (classic.value || target.closest('[data-stage-scroll], input, textarea, select, [role="menu"], .stage-head')) return;
+  if (target.closest('[data-stage-scroll], input, textarea, select, [role="menu"], .stage-head')) return;
   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     event.preventDefault();
     toStageTop();
@@ -350,10 +347,10 @@ const onOutside = (event: PointerEvent) => {
   if (!target.closest('.stage-menu, .window-grip')) { if (menu.value) closeMenu(); else clearTimeout(reopenTimer); }
   if (hiddenOpen.value && !target.closest('.hidden-pop, .hidden-toggle')) hiddenOpen.value = false;
 };
-/* 落地页演示片要把某张卡请上舞台（views/landing/film）。老版两栏里每张卡本来就看得见，不动。 */
+/* 落地页演示片要把某张卡请上舞台（views/landing/film）。 */
 const onShow = (event: Event) => {
   const id = (event as CustomEvent<string>).detail;
-  if (typeof id === 'string' && ids.value.includes(id) && !classic.value) { toStageTop(); stage.focusCard(id); }
+  if (typeof id === 'string' && ids.value.includes(id)) { toStageTop(); stage.focusCard(id); }
 };
 
 const hiddenOpen = ref(false);
@@ -391,9 +388,8 @@ defineExpose({ focusCard: (id: string) => stage.focusCard(id) });
 
 <template>
   <div
-    ref="shell"
     class="stage-shell"
-    :class="{ narrow: layout.narrow, classic }"
+    :class="{ narrow: layout.narrow }"
     :style="{ '--stage-ms': `${STAGE_MS}ms`, '--stage-ease': OPEN_EASE }"
     role="region"
     :aria-label="t.region"
@@ -403,10 +399,9 @@ defineExpose({ focusCard: (id: string) => stage.focusCard(id) });
     <header class="stage-head">
       <div class="head-title"><slot name="title" /></div>
       <div class="head-actions">
-        <slot name="actions" />
-        <span class="head-sep" aria-hidden="true"></span>
+        <!-- 复原布局在「⋯」里（WorkoutMoreMenu.vue）。 -->
         <Transition name="head-fade">
-          <div v-if="!classic && stage.state.value.hidden.length" class="hidden-wrap">
+          <div v-if="stage.state.value.hidden.length" class="hidden-wrap">
             <button class="head-button hidden-toggle" type="button" :aria-expanded="hiddenOpen" @click="hiddenOpen = !hiddenOpen">{{ t.hiddenCount(stage.state.value.hidden.length) }}</button>
             <Transition name="pop">
               <div v-if="hiddenOpen" class="hidden-pop" :title="t.restore">
@@ -417,12 +412,7 @@ defineExpose({ focusCard: (id: string) => stage.focusCard(id) });
             </Transition>
           </div>
         </Transition>
-        <button class="head-button" type="button" :aria-pressed="classic" @click="switchView(classic ? 'stage' : 'classic')">
-          {{ classic ? t.exposeExit : t.expose }}
-        </button>
-        <Transition name="head-fade">
-          <button v-if="!classic" class="head-button" type="button" @click="reset">{{ t.reset }}</button>
-        </Transition>
+        <slot name="actions" :reset="reset" />
       </div>
     </header>
 
@@ -459,7 +449,7 @@ defineExpose({ focusCard: (id: string) => stage.focusCard(id) });
       <!-- 全屏 / 窄窗口时侧栏让开了：左边缘一个小玻璃把手，点它或指针贴边都能把侧栏叫出来。 -->
       <Transition name="head-fade">
         <button
-          v-if="layout.stripAuto && !layout.stripShown && !classic"
+          v-if="layout.stripAuto && !layout.stripShown"
           type="button"
           class="strip-handle glass-control"
           :style="{ top: `${size.height / 2 - 22}px` }"

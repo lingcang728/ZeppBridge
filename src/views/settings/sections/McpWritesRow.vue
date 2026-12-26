@@ -4,7 +4,7 @@
  * 新增的撤销 = 删掉；修改的撤销 = 改回原样；之后又被改过的，后端拒绝（err.mcp_writes.stale）。
  * 标题和那句话是用户 / AI 写的数据，原样显示；来源是客户端自报的名字。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import { backend, isDesktop, toUserMessage } from '../../../lib/bridge';
 import type { McpWrite } from '../../../lib/bridge/types';
 import { intlLocale, useMessages } from '../../../i18n';
@@ -33,7 +33,8 @@ const load = async () => {
     loading.value = false;
   }
 };
-onMounted(load);
+/* 卡的内容是缓存着的：AI 又记了什么，回到这张卡要看得到。 */
+onActivated(load);
 
 const kindName = computed<Record<McpWrite['kind'], string>>(() => ({
   injury: a.value.writeKindInjury,
@@ -72,7 +73,7 @@ const undo = async (write: McpWrite) => {
   <div class="s-row is-block">
     <div class="s-row-main">
       <span class="s-row-title">{{ a.writesTitle }}</span>
-      <span v-if="loading" class="s-row-sub" role="status">{{ a.writesLoading }}</span>
+      <span v-if="loading && !writes.length" class="s-row-sub" role="status">{{ a.writesLoading }}</span>
       <span v-else-if="!loadError && !writes.length" class="s-row-sub">{{ a.writesEmpty }}</span>
     </div>
     <ul v-if="writes.length" class="writes">
@@ -98,9 +99,10 @@ const undo = async (write: McpWrite) => {
 .writes { display: grid; max-height: 320px; margin: 6px 0 0; padding: 0; overflow-y: auto; list-style: none; }
 .writes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .writes li + li { border-top: 1px solid var(--mat-line); }
+.what { transition: opacity var(--dur-base) ease; }
 .writes li.undone .what { opacity: 0.55; }
 .what { display: grid; min-width: 0; gap: 2px; }
 .kind { color: var(--muted); font-size: var(--fs-xs); }
-.label { min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.label { min-width: 0; color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .meta { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
 </style>

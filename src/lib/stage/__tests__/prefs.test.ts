@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearStage, defaultState, loadStage, loadView, sanitize, saveStage, saveView, sportClass } from '../prefs';
+import { clearStage, defaultState, loadStage, sanitize, saveStage, sportClass } from '../prefs';
 import type { StageState } from '../state';
 
 const CARDS = ['insight', 'strength-sets', 'strength-map', 'chart-heart', 'hr-zones', 'decoded', 'export'];
@@ -29,30 +29,22 @@ describe('stage prefs', () => {
     expect(defaultState('strength', CARDS.filter((id) => id !== 'strength-map')).stage).toEqual({ ids: ['strength-sets'], snap: 0 });
     expect(defaultState('run', CARDS).stage).toEqual({ ids: ['chart-heart'], snap: 0 });
     const other = defaultState('other', CARDS);
-    expect(other.stage).toEqual({ ids: ['chart-heart', 'hr-zones'], snap: 0 });
-    expect(other.strip.map((g) => g.ids[0])).toEqual(['insight', 'strength-sets', 'strength-map', 'decoded', 'export']);
+    expect(other.stage).toEqual({ ids: ['chart-heart'], snap: 0 });
+    expect(other.strip.map((g) => g.ids[0])).toEqual(['insight', 'strength-sets', 'strength-map', 'hr-zones', 'decoded', 'export']);
   });
 
   it('puts the summary card on top of the default trio when every card is there', () => {
-    const all = ['summary', 'route', ...CARDS];
+    const all = ['summary', 'route', 'swim', 'feel', ...CARDS];
     expect(defaultState('run', all).stage).toEqual({ ids: ['summary', 'route', 'chart-heart'], snap: 2 });
-    expect(defaultState('swim', all).stage).toEqual({ ids: ['summary', 'chart-heart', 'hr-zones'], snap: 2, ratio: 0.5 });
+    expect(defaultState('swim', all).stage).toEqual({ ids: ['summary', 'swim', 'chart-heart'], snap: 2 });
+    expect(defaultState('other', all).stage).toEqual({ ids: ['summary', 'chart-heart', 'feel'], snap: 2 });
     expect(defaultState('strength', all).stage).toEqual({ ids: ['summary', 'strength-sets', 'strength-map'], snap: 2 });
     // 没轨迹的跑步：凑不齐三张，取第一组里有的。
     expect(defaultState('run', all.filter((id) => id !== 'route')).stage).toEqual({ ids: ['summary', 'chart-heart'], snap: 0 });
   });
 
-  it('remembers the classic view globally and falls back to the stage', () => {
-    expect(loadView()).toBe('stage');
-    saveView('classic');
-    expect(loadView()).toBe('classic');
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } });
-    expect(loadView()).toBe('stage');
-    expect(() => saveView('stage')).not.toThrow();
-  });
-
   it('drops unknown cards, dedupes, appends new ones and refills an empty stage', () => {
-    const fallback = defaultState('other', CARDS);
+    const fallback = { ...defaultState('other', CARDS), stage: { ids: ['chart-heart', 'hr-zones'], snap: 0 } };
     const s = sanitize({
       stage: { ids: ['route', 'gone'], snap: 2 },
       strip: [{ ids: ['decoded', 'decoded', 'export'], snap: 7 }, { ids: 'nope' }],

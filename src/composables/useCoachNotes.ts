@@ -20,6 +20,8 @@ const error = ref<string | null>(null);
 const answeredId = ref<number | null>(null);
 const waiting = computed(() => (notes.value?.proposed ?? []).filter((note) => note.id !== answeredId.value));
 let loadSeq = 0;
+/** 屏幕上这条报错是读取失败留下的：下次读成功就撤掉；写入失败的留着，等下一个动作再清。 */
+let loadFailed = false;
 
 export const useCoachNotes = () => {
   const t = useCoachNotesText();
@@ -30,9 +32,11 @@ export const useCoachNotes = () => {
     try {
       await replayHeld();
       const next = await backend.coachNotesList();
-      if (mine === loadSeq) notes.value = next;
+      if (mine !== loadSeq) return;
+      notes.value = next;
+      if (loadFailed) { loadFailed = false; error.value = null; }
     } catch (e) {
-      if (mine === loadSeq) error.value = toUserMessage(e, '');
+      if (mine === loadSeq) { loadFailed = true; error.value = toUserMessage(e, ''); }
     }
   };
 

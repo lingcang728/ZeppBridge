@@ -112,13 +112,12 @@ export const reelStep = (el: Element, from: number, to: number, delay: number): 
   ],
 });
 
-/** 锁上亮一圈的那枚环（临时挂在锁上，倒放也要用，编排收尾时摘掉）。 */
+/** 锁上过一圈的那枚环（临时挂在锁上，倒放也要用，编排收尾时摘掉）。 */
 export const gateRing = (lock: Element): HTMLElement => {
   const ring = document.createElement('span');
   ring.setAttribute('aria-hidden', 'true');
   Object.assign(ring.style, {
-    position: 'absolute', inset: '-9px', borderRadius: '50%', border: '2px solid var(--accent)', opacity: '0', pointerEvents: 'none',
-    boxShadow: '0 0 12px -4px color-mix(in srgb, var(--accent) 60%, transparent)',
+    position: 'absolute', inset: '-9px', borderRadius: '50%', border: '2px solid color-mix(in srgb, var(--ink) 70%, transparent)', opacity: '0', pointerEvents: 'none',
   });
   lock.appendChild(ring);
   return ring;

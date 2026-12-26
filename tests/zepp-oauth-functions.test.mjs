@@ -376,6 +376,59 @@ test('concurrent opens of the same fresh authorization link both render the star
   assert.equal(env.OFFICIAL_DB.pending.size, 1);
 });
 
+// D1 当天额度用完时读还能用、写全部报错：浏览器要看到「服务繁忙」，桌面端也要领到同一个说法。
+test('an unwritable database is reported as busy to both the browser and the desktop', async (context) => {
+  const store = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { default: {
+    async put(key, value) { store.set(key.url, value); },
+    async match(key) { return store.get(key.url); },
+  } } });
+  context.after(() => {
+    if (original) Object.defineProperty(globalThis, 'caches', original);
+    else delete globalThis.caches;
+  });
+  context.mock.method(console, 'error', () => {});
+  context.mock.method(globalThis, 'fetch', async () => tokenResponse());
+  const env = configuredEnv();
+  const exec = env.OFFICIAL_DB.exec.bind(env.OFFICIAL_DB);
+  let writable = false;
+  env.OFFICIAL_DB.exec = (sql, args) => {
+    if (!writable && /^\s*(INSERT|UPDATE)/.test(sql)) throw new Error('D1_ERROR: daily limit');
+    return exec(sql, args);
+  };
+  const { state, secret, claimHash } = newPair();
+  const query = `?state=${state}&claim=${claimHash}`;
+  const claimNow = (pair) => post(claim, env, 'claim', { state: pair.state, claim_secret: pair.secret });
+
+  const page = await get(start, env, 'start', query);
+  assert.equal(page.status, 503);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.doesNotMatch(await page.text(), /class="go"|D1_ERROR/);
+  const told = await claimNow({ state, secret });
+  assert.equal(told.status, 503);
+  assert.equal((await told.json()).error, 'busy');
+  // 别人的授权不受这个记号影响。
+  assert.equal((await claimNow(newPair())).status, 404);
+
+  // 恢复后刷新同一个链接就能继续，旧记号不挡路。
+  writable = true;
+  assert.equal((await get(start, env, 'start', query)).status, 200);
+  assert.equal((await claimNow({ state, secret })).status, 202);
+
+  // 授权页开着时数据库写不进去：回调页和桌面端同样说繁忙。
+  writable = false;
+  const settled = await get(callback, env, 'callback', `?code=fixture-code&state=${state}`);
+  assert.equal(settled.status, 503);
+  assert.doesNotMatch(await settled.text(), /fixture-code|D1_ERROR/);
+  assert.equal((await claimNow({ state, secret })).status, 503);
+});
+
+test('a page that has no translation yet is served entirely in English', async () => {
+  const request = new Request('https://example.test', { headers: { 'Accept-Language': 'nl' } });
+  assert.match(await resultPage('busy', 503, request).text(), /<html lang="en">/);
+});
+
 test('a failed claim batch leaves the authorization available for a retry', async (context) => {
   const env = configuredEnv();
   const { state, secret, claimHash } = newPair();
@@ -392,7 +445,9 @@ test('a failed claim batch leaves the authorization available for a retry', asyn
     }
     return exec(sql, args);
   };
-  await assert.rejects(run, /temporary database failure/);
+  const busy = await run();
+  assert.equal(busy.status, 503);
+  assert.equal((await busy.json()).error, 'busy');
   assert.equal(env.OFFICIAL_DB.users.size, 0);
   const results = await Promise.all([run(), run()]);
   assert.deepEqual(results.map(({ status }) => status).sort(), [200, 404]);

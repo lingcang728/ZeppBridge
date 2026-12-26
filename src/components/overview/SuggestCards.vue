@@ -5,7 +5,7 @@
  * - 问什么：`rankSuggestions`（lib/cards/hands/rank.ts）按当天情况排好全部能问的模板，第一个是推荐；
  *   后端的触发码（刚练完、昨晚睡得差、很久没动）也参与排序，句子在这里按语言写。
  * - 右上角的刷新键：换下一问，一直点就一圈圈换，转完回到推荐那个；换到的那一问记到当天（useSuggestCards）。
- *   也能按住卡往哪个方向拖走来换：往左、往上是下一问，往右、往下是上一问；下一问早就垫在下面，中间不空（useQuestionToss）。展开着时不换。
+ *   旧的往上淡出，新的几行依次从下面弹上来。展开着时不换。
  * - 点卡：卡面不动，整张卡往下长开（高度平滑过渡，下面的行跟着往下滑），牌桌（HandTable）：牌从卡面右边那把扇牌里抽出来排开 → 问题（文本框，直接改，改了就是交出去的那句；
  *   旁边「恢复默认」）→ 「换几张牌」「去交给 AI 细调」「按住交给 <所选 AI>」（和交给 AI 页门锁同一套蓄力发射）。
  *   再点卡面 / Esc：牌原路缩回那把扇牌，同时卡往回收（牌一开始往回飞，卡高就跟着收）。不在本地调用任何模型。
@@ -21,16 +21,18 @@
  */
 import { computed, defineAsyncComponent, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue';
 import { useRouter } from 'vue-router';
-import Icon, { type IconName } from '../Icon.vue';
+import Icon from '../Icon.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import { useSuggestText } from './suggest.i18n';
 import { useHandsText } from '../cards/hands.i18n';
 import { handQuestion, handSport, handSubtitle, handWorkout, useHandDeal } from '../../composables/useHandDeal';
 import { bucketOf, currentIndex, rankSuggestions, sportOf, type Hand, type RankedSuggestion, type Sport, type SuggestTemplate } from '../../lib/cards/hands';
 import { afterMotion } from '../../lib/motion/budget';
 import { createFold, glideScroll, type Fold } from '../../lib/motion/fold';
-import { suggestAvailable, suggestCard, suggestChip, suggestMorph, suggestSleepReady, useSuggestCards } from '../../composables/useSuggestCards';
-import { useQuestionToss } from '../../composables/useQuestionToss';
+import { suggestAvailable, suggestCard, suggestChip, suggestCompany, suggestMorph, suggestSleepReady, useSuggestCards } from '../../composables/useSuggestCards';
+import { stage as pile } from '../../composables/useAnswers';
 import { riseIn } from '../../lib/motion/rise';
+import { SPRINGS } from '../../lib/motion/cards/spring';
 import { MOOD_BY_CODE, TAG_BY_CODE } from '../sleepJournal/journalCodes';
 import { flyCardChip } from '../../lib/motion/chipFlight';
 import { ringFocus } from '../../lib/motion/focusTarget';
@@ -84,13 +86,7 @@ const ranked = computed<RankedSuggestion[]>(() => {
 /* 有没有能问的：胶囊据此决定出不出（缩小着时这张卡不画，但排序照算）。 */
 watch(() => ranked.value.length > 0, (has) => { suggestAvailable.value = has; }, { immediate: true });
 const mini = computed(() => prefs.minimized());
-const settledIndex = computed(() => currentIndex(ranked.value, prefs.picked(), !isBlank(lastNight.value)));
-/** 拖着换的时候垫在下面的那一问，松手甩走才定下来。 */
-const peeked = ref<SuggestTemplate | null>(null);
-const index = computed(() => {
-  const at = peeked.value ? ranked.value.findIndex((s) => s.template === peeked.value) : -1;
-  return at < 0 ? settledIndex.value : at;
-});
+const index = computed(() => currentIndex(ranked.value, prefs.picked(), !isBlank(lastNight.value)));
 
 /* 今天能不能问睡眠：能的话首页打卡记好后并进这张卡。 */
 watch(() => ranked.value.some((s) => s.template === 'sleep_review'), (ready) => { suggestSleepReady.value = ready; }, { immediate: true });
@@ -98,28 +94,27 @@ const current = computed<RankedSuggestion | null>(() => ranked.value[index.value
 const present = computed(() => !mini.value && ranked.value.length > 0);
 
 /**
- * 每个模板的一簇小图标（卡面右边那叠小牌上各画一个）和色调。`sport` 是占位：画这一手牌那项运动的图标
- * （跑步小人、自行车、泳姿……），不默认是跑步。
+ * 每个模板的一把小牌（卡面右边那叠，各画一样实物）和色调。`sport` 是占位：画这一手牌那项运动
+ * （跑鞋、自行车、泳镜……），不默认是跑步。
  */
-const LOOK: Record<SuggestTemplate, { icons: Array<IconName | 'sport'>; tone: string }> = {
-  plan_tomorrow: { icons: ['sun', 'sport', 'heart'], tone: 'var(--accent)' },
-  sleep_review: { icons: ['moon', 'heart'], tone: 'var(--sleep)' },
-  review_workout: { icons: ['sport', 'clock'], tone: metricColor('training_load') },
-  race_review: { icons: ['star', 'sport', 'moon'], tone: metricColor('training_load') },
-  distance_best: { icons: ['star', 'pace'], tone: metricColor('training_load') },
-  same_route: { icons: ['map', 'sport'], tone: metricColor('steps') },
-  recovery_nights: { icons: ['hrv', 'moon', 'warning'], tone: metricColor('hrv') },
-  comeback: { icons: ['timeline-flag', 'sport'], tone: metricColor('steps') },
-  session_review: { icons: ['sport', 'heart', 'clock'], tone: metricColor('training_load') },
-  strength_exercise: { icons: ['sport', 'star'], tone: metricColor('strength_top_weight') },
+const LOOK: Record<SuggestTemplate, { art: string[]; tone: string }> = {
+  plan_tomorrow: { art: ['log-week', 'sport', 'body-heart'], tone: 'var(--accent)' },
+  sleep_review: { art: ['night-moon', 'body-heart'], tone: 'var(--sleep)' },
+  review_workout: { art: ['sport', 'body-heart'], tone: metricColor('training_load') },
+  race_review: { art: ['log-race', 'sport', 'night-moon'], tone: metricColor('training_load') },
+  distance_best: { art: ['log-race', 'body-aerobic'], tone: metricColor('training_load') },
+  same_route: { art: ['log-travel', 'sport'], tone: metricColor('steps') },
+  recovery_nights: { art: ['body-heart', 'night-moon', 'log-unwell'], tone: metricColor('hrv') },
+  comeback: { art: ['sport', 'body-heart'], tone: metricColor('steps') },
+  session_review: { art: ['sport', 'body-heart', 'body-aerobic'], tone: metricColor('training_load') },
+  strength_exercise: { art: ['gear-dumbbell', 'log-race'], tone: metricColor('strength_top_weight') },
 };
-const SPORT_ICON: Record<Sport, IconName> = {
-  run: 'run', ride: 'bike', swim: 'swim', hike: 'mountain', strength: 'training-load', mobility: 'activity', other: 'activity',
+const SPORT_ART: Record<Sport, string> = {
+  run: 'sport-run-figure', ride: 'sport-ride', swim: 'sport-swim', hike: 'sport-hike', strength: 'gear-dumbbell', mobility: 'sport-yoga', other: 'sport-free-training',
 };
-const iconsOf = (s: RankedSuggestion): IconName[] => {
+const artOf = (s: RankedSuggestion): string[] => {
   const sport = handSport(s.hand);
-  const icons = LOOK[s.template].icons.map((icon) => (icon === 'sport' ? (sport ? SPORT_ICON[sport] : 'activity') : icon));
-  return [...new Set(icons)];
+  return [...new Set(LOOK[s.template].art.map((art) => (art === 'sport' ? SPORT_ART[sport ?? 'other'] : art)))];
 };
 
 const md = (date: string) => displayDateTimeFormatter({ month: 'numeric', day: 'numeric' }).format(parseDisplayDate(date));
@@ -171,7 +166,7 @@ const journalRow = computed(() => {
   const mood = entry!.mood ? MOOD_BY_CODE.get(entry!.mood) : undefined;
   return {
     mood: entry!.mood,
-    moodName: mood ? jt.value.mood[mood.key] : '',
+    moodName: mood ? jt.value.wake[mood.key] : '',
     tags: entry!.behaviors.map((code) => TAG_BY_CODE.get(code)).filter((tag): tag is NonNullable<typeof tag> => !!tag),
   };
 });
@@ -189,31 +184,26 @@ const instant = reducedMotion();
 const face = computed(() => {
   const s = current.value;
   if (!s) return null;
-  return { key: s.template, title: titleOf(s), icons: iconsOf(s), tone: LOOK[s.template].tone };
+  return { key: s.template, title: titleOf(s), art: artOf(s), tone: LOOK[s.template].tone };
 });
 
 /* ---------- 换一问 ---------- */
 const spins = ref(0);
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
-const canToss = computed(() => !open.value && ranked.value.length > 1);
-const toss = useQuestionToss({
-  root,
-  ready: () => canToss.value && !opening && suggestMorph.value === 'idle',
-  peek: (by) => {
-    const all = ranked.value;
-    peeked.value = by ? all[(settledIndex.value + by + all.length) % all.length]?.template ?? null : null;
-  },
-  commit: () => {
-    if (peeked.value) prefs.pick(peeked.value);
-    peeked.value = null;
-  },
-});
-const next = () => { spins.value += 1; toss.next(); };
-/* 不是手换的（数据刷新、昨晚刚记好）：旧的盖在上面淡掉，新的已经在下面。 */
-watch(() => face.value?.key, (now, before) => {
-  if (now && before && !toss.busy() && suggestMorph.value === 'idle') toss.dissolve();
-}, { flush: 'pre' });
+const next = () => {
+  const all = ranked.value;
+  if (open.value || opening || all.length < 2 || suggestMorph.value !== 'idle') return;
+  spins.value += 1;
+  prefs.pick(all[(index.value + 1) % all.length]!.template);
+};
+/** 新的一问各行依次从下方弹上来（旧的先往上淡出，见样式里的 ask-swap）。 */
+const onSwapEnter = (el: Element, done: () => void) => {
+  if (instant) { done(); return; }
+  const parts = el.querySelectorAll('.ask-eyebrow, .ask-text strong, .ask-journal, .ask-mini');
+  const animations = riseIn(parts, { spring: SPRINGS.rise, stagger: 45, delay: 30, distance: '18px' });
+  void Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(done);
+};
 
 /* ---------- 展开：牌从卡面那叠小牌里抽出来 ---------- */
 /* 首页打卡记好后要飞进这张卡：挂着时告诉它在哪。 */
@@ -222,7 +212,7 @@ onBeforeUnmount(() => { if (suggestCard.value === root.value) suggestCard.value 
 
 /* 卡面没换问题、只是那一行心情和标签变了（打卡记好 / 改过）：那一行重新浮上来。 */
 watch(() => journalRow.value && JSON.stringify(journalRow.value), (now, before) => {
-  if (!now || now === before || instant || toss.busy()) return;
+  if (!now || now === before || instant) return;
   void nextTick(() => { riseIn(root.value?.querySelectorAll('.ask-journal > *') ?? [], { stagger: 40, delay: 120, distance: '12px', scale: 0.92 }); });
 });
 const faceEl = ref<HTMLElement | null>(null);
@@ -243,6 +233,8 @@ const faceOnly = (el: HTMLElement) => () => {
   el.style.height = `${faceEl.value?.offsetHeight ?? 0}px`;
   return () => { el.style.height = ''; };
 };
+/** 「今天」那一叠里压在后面的几张：纸边贴着这张卡的下沿。 */
+const beneath = (el: HTMLElement) => el.closest('.stack-pile')?.querySelectorAll<HTMLElement>(':scope > .stack-layer.under') ?? [];
 const releaseSize = () => { fold?.cancel(); fold = null; if (root.value) root.value.style.height = ''; };
 /** 牌桌挂上了（异步组件，第一次要等它的代码块）。 */
 const tableMounted = async () => {
@@ -265,7 +257,6 @@ let onDealt = () => {};
 /** 收牌途中又点了一下：收完接着展开。 */
 let reopen = false;
 const toggle = async () => {
-  toss.land();
   if (open.value) {
     // 正在收：收完再展开，不丢这一下。
     if (table.value?.isClosing()) reopen = !reopen; else await table.value?.close();
@@ -294,10 +285,10 @@ const toggle = async () => {
     el.style.height = '';
     if (!open.value) return;
     // 长开后有一截在屏幕下面：页面跟着往上走，整张卡落在看得见的地方。
-    glideScroll(scrollNeed(el.getBoundingClientRect()), OPEN_MS);
-    const mine = createFold(el, faceOnly(el), { from: 0 });
+    const scroll = scrollNeed(el.getBoundingClientRect());
+    const mine = createFold(el, faceOnly(el), { from: 0, along: () => beneath(el) });
     fold = mine;
-    growing = mine.to(1, { duration: OPEN_MS, easing: OPEN_EASE }).then((done) => {
+    growing = mine.to(1, { duration: OPEN_MS, easing: OPEN_EASE, scroll }).then((done) => {
       // 长到了就放开：之后换牌、改问题时卡跟着内容自己变高。
       if (done && fold === mine) releaseSize();
     });
@@ -330,7 +321,7 @@ const gatherThenSpread = () => {
 const onReturning = () => {
   const el = root.value;
   if (el && !instant) {
-    fold ??= createFold(el, faceOnly(el), { from: 1 });
+    fold ??= createFold(el, faceOnly(el), { from: 1, along: () => beneath(el) });
     void fold.to(0, { duration: CARD_RETURN_MS, easing: CLOSE_EASE });
   }
   gatherThenSpread();
@@ -375,7 +366,7 @@ const prompt = computed({
   get: () => edited.value ?? question.value,
   set: (value: string) => { edited.value = value === question.value ? null : value; },
 });
-watch(() => ranked.value[settledIndex.value]?.template, () => { edited.value = null; });
+watch(() => ranked.value[index.value]?.template, () => { edited.value = null; });
 const resetPrompt = () => { edited.value = null; };
 /** 问题里接上的睡前日志那句：用户改问题时只要那句还原样在，就照样标出来。 */
 const promptMark = computed(() => {
@@ -422,10 +413,10 @@ const onNudge = () => {
   nudgeTimer = window.setTimeout(() => { holdNudged.value = false; }, 2400);
 };
 
-/* ---------- ×：缩成标题旁边的小胶囊；胶囊点开时从它长回来（lib/motion/chipFlight.ts） ---------- */
+/* ---------- ×：在原处收成一条；点开时从它长回来（lib/motion/chipFlight.ts） ---------- */
 const FLY_MS = paced(520);
-/** 卡的圆角（整段形变用它；胶囊那一端浏览器自动夹成半圆）。 */
-const radiusOf = (el: HTMLElement) => Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) || 26;
+/** 卡和收起后那一条的四个角一样：整段形变用同一份。 */
+const radiusOf = (el: HTMLElement) => getComputedStyle(el).borderRadius || '26px';
 /**
  * 形变的另一头在屏幕外（缩回去时胶囊在上面看不见、长回来时卡在下面看不见）：页面跟着滚，让那一头落在看得见的地方。
  * 返回这次要滚的距离（正 = 往下），调用方把终点框按滚完的位置交给形变；滚动和形变同一时长、同一种先快后慢，一起走完。
@@ -445,15 +436,57 @@ const scrollNeed = (rect: DOMRect | { top: number; bottom: number }) => {
   return Math.round(Math.max(-box.scrollTop, Math.min(max - box.scrollTop, delta)));
 };
 const shifted = (rect: DOMRect, delta: number) => ({ left: rect.left, top: rect.top - delta, width: rect.width, height: rect.height });
-/** 小的那一头：卡整张不在版面里（连同它的行距）。 */
-const gone = (el: HTMLElement) => () => { el.style.display = 'none'; return () => { el.style.display = ''; }; };
+/** 下面那条记录图标：今日一问收起时它往上长、补满让出来的高度，右边和下面的卡都不用动（样式在 Overview.vue 的 --fill）。 */
+const host = (el: HTMLElement | null) => el?.closest<HTMLElement>('[data-row]') ?? null;
+const below = () => suggestChip.value?.closest('.board-column')?.querySelector<HTMLElement>(':scope > .today-journal') ?? null;
+const growOf = (el: HTMLElement | null) => Number.parseFloat(el?.style.getPropertyValue('--grow') ?? '') || 0;
+const setGrow = (el: HTMLElement | null, value: number) => el?.style.setProperty('--grow', `${value.toFixed(1)}px`);
+/** 两列对齐时垫给卡的那几像素：收起时交给图标条，长回来时还给它。 */
+let lent = 0;
+/** 图标条从此刻走到另一头：上沿和格子的高一起动，下沿外面不受影响。`small` 是收起后的版面，在里面量一次。 */
+const stretchBelow = (bar: HTMLElement | null, small: () => () => void, to: 'small' | 'big') => {
+  if (!bar) return () => undefined;
+  const tiles = [...bar.querySelectorAll<HTMLElement>('.tj-tile')];
+  const read = () => ({ top: bar.getBoundingClientRect().top, tall: tiles[0]?.offsetHeight ?? 0 });
+  const big = read();
+  const restore = small();
+  const tiny = read();
+  restore();
+  const up = big.top - tiny.top, more = tiny.tall - big.tall;
+  const play = (el: HTMLElement, frames: Keyframe[]) => el.animate(to === 'small' ? frames : frames.reverse(), { duration: FLY_MS, easing: OPEN_EASE, fill: 'both' });
+  const moves = [
+    play(bar, [{ marginTop: '0px', marginBottom: '0px' }, { marginTop: `${-up}px`, marginBottom: `${up - more}px` }]),
+    ...tiles.map((tile) => play(tile, [{ height: `${big.tall}px` }, { height: `${tiny.tall}px` }])),
+  ];
+  return () => { for (const move of moves) move.cancel(); };
+};
+/** 小的那一头：卡不在版面里，原处是收起后的那一条。 */
+const gone = (el: HTMLElement) => () => {
+  const dock = suggestChip.value?.parentElement;
+  const bar = below(), was = growOf(bar), all = host(el);
+  if (all) all.style.display = 'none';
+  dock?.classList.add('is-docked');
+  setGrow(bar, was + growOf(all));
+  return () => { if (all) all.style.display = ''; dock?.classList.remove('is-docked'); setGrow(bar, was); };
+};
+const lend = (el: HTMLElement | null) => {
+  lent = growOf(host(el));
+  setGrow(below(), growOf(below()) + lent);
+};
 const minimize = async () => {
-  toss.land();
   if (suggestMorph.value !== 'idle' || opening || table.value?.isClosing()) return;
+  // 提醒还叠在一起：它只是从这一叠里滑走，提醒都回完了那一条才出来。
+  if (suggestCompany.value && pile.value) {
+    if (open.value) await table.value?.close({ quiet: true });
+    lend(root.value);
+    await pile.value.away('ask', prefs.minimize);
+    return;
+  }
   const el = root.value;
   const chip = suggestChip.value;
   if (instant || !el || !chip) {
     if (open.value) await table.value?.close({ quiet: true });
+    lend(el);
     prefs.minimize();
     return;
   }
@@ -466,34 +499,46 @@ const minimize = async () => {
   const flight = flyCardChip({ from: el, to: chip, toRect: shifted(chipRect, delta), radius: radiusOf(el), duration: FLY_MS, easing: OPEN_EASE });
   glideScroll(delta, FLY_MS);
   el.style.visibility = 'hidden';
-  const slot = createFold(el, gone(el), { from: 1, clip: false, scroll: delta === 0 });
+  const bar = below();
+  const slot = createFold(el, gone(el), { from: 1, clip: false, scroll: delta === 0, skip: bar });
   void slot.to(0, { duration: FLY_MS, easing: OPEN_EASE });
+  // 放在后面：它一起动，格子的高就由动画说了算，上面再量小的那一头就不准了。
+  const settleBar = stretchBelow(bar, gone(el), 'small');
   await flight.finished;
   // 卡撤掉（顺手拆掉藏着的牌桌）、借走的行距还回去、胶囊亮出来、板撤掉：都落在同一帧。
   // 撤卡时形变还没回到 idle：过渡不走 CSS，当场就撤，不会多留两帧。
   open.value = false;
   showBench.value = false;
+  lend(el);
   prefs.minimize();
   await nextTick();
+  settleBar();
   slot.cancel();
   suggestMorph.value = 'idle';
   await nextTick();
   flight.remove();
 };
 /* 点了胶囊：卡挂上的这一刻（还没画出来）拍下长开后的样子，藏起来让出位置，板从胶囊飞过来。 */
-watch(root, (el) => {
+watch(root, async (el) => {
   if (!el || suggestMorph.value !== 'from-chip') return;
   const chip = suggestChip.value;
   if (!chip) { suggestMorph.value = 'idle'; return; }
+  // 那一叠要先认出它回来了、把它摆到最上面，才量得准；都在这一帧画出来之前。
+  for (let i = 0; i < 6 && el.closest('.stack-layer.under'); i += 1) await nextTick();
+  const bar = below();
+  setGrow(host(el), lent);
+  setGrow(bar, Math.max(0, growOf(bar) - lent));
   // 卡长回的位置在下面、看不全：页面跟着往下拉，卡整张落在屏幕里。
   const cardRect = el.getBoundingClientRect();
   const delta = scrollNeed(cardRect);
   const flight = flyCardChip({ from: chip, to: el, toRect: shifted(cardRect, delta), radius: radiusOf(el), duration: FLY_MS, easing: OPEN_EASE });
   glideScroll(delta, FLY_MS);
   el.style.visibility = 'hidden';
-  const slot = createFold(el, gone(el), { from: 0, clip: false });
+  const slot = createFold(el, gone(el), { from: 0, clip: false, skip: bar });
   void slot.to(1, { duration: FLY_MS, easing: OPEN_EASE });
+  const settleBar = stretchBelow(bar, gone(el), 'big');
   void flight.finished.then(() => {
+    settleBar();
     slot.cancel();
     el.style.visibility = '';
     suggestMorph.value = 'idle';
@@ -526,13 +571,13 @@ onDeactivated(() => {
 
 <template>
   <Transition name="ask-card" :css="suggestMorph === 'idle'">
-    <section v-if="face && present" ref="root" :class="['ask', { open, 'can-toss': canToss }]" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="t.aria"
-      v-on="toss.on" @click.capture="toss.swallow">
+    <section v-if="face && present" ref="root" :class="['ask', { open }]" :data-expanded="open ? '' : undefined" :style="{ '--ask-tone': face.tone }" role="group" :aria-label="t.aria">
       <div ref="faceEl" class="ask-face">
-        <button type="button" class="ask-main" :aria-expanded="open" :aria-label="open ? t.collapse : t.expand" @click="toggle">
-            <span class="ask-body">
+        <button type="button" class="ask-main" data-drag :aria-expanded="open" :aria-label="open ? t.collapse : t.expand" @click="toggle">
+          <Transition :name="instant ? 'ask-fade' : 'ask-swap'" mode="out-in" @enter="onSwapEnter">
+            <span :key="face.key" class="ask-body">
               <span class="ask-text">
-                <span class="ask-eyebrow"><Icon :name="face.icons[0]!" :size="14" />{{ t.aria }}</span>
+                <span class="ask-eyebrow"><Icon name="spark" :size="15" />{{ t.aria }}</span>
                 <strong>{{ face.title }}</strong>
                 <!-- 记了睡前打卡：小字换成心情和标签（首页打卡记好后飞进来的就是这些）。 -->
                 <span v-if="journalRow" class="ask-journal">
@@ -540,14 +585,15 @@ onDeactivated(() => {
                   <span v-for="tag in journalRow.tags" :key="tag.code" class="ask-jtag" :style="{ '--chip-tone': tag.color }"><BedtimeIcon :code="tag.code" :size="16" />{{ jt.tag[tag.key] }}</span>
                 </span>
               </span>
-              <span :ref="setStack" class="ask-fan" aria-hidden="true" :style="{ '--n': face.icons.length + (journalMini ? 1 : 0) }">
-                <span v-for="(icon, i) in face.icons" :key="icon" class="ask-mini" :style="{ '--i': i }"><Icon :name="icon" :size="18" /></span>
+              <span :ref="setStack" class="ask-fan" aria-hidden="true" :style="{ '--n': face.art.length + (journalMini ? 1 : 0) }">
+                <span v-for="(art, i) in face.art" :key="art" class="ask-mini" :style="{ '--i': i }"><ObjectArt :name="art" :size="54" flat /></span>
                 <!-- 昨晚记了睡前日志：多一张睡前牌（蓝边、右上角一个小点），它那句话会接在问题后面。 -->
-                <span v-if="journalMini" class="ask-mini journal" :style="{ '--i': face.icons.length }">
-                  <BedtimeIcon v-if="journalMini.tag" :code="journalMini.tag" :size="20" /><MoodFace v-else-if="journalMini.mood" :code="journalMini.mood" :size="22" />
+                <span v-if="journalMini" class="ask-mini journal" :style="{ '--i': face.art.length }">
+                  <BedtimeIcon v-if="journalMini.tag" :code="journalMini.tag" :size="42" /><MoodFace v-else-if="journalMini.mood" :code="journalMini.mood" :size="46" />
                 </span>
               </span>
             </span>
+          </Transition>
         </button>
         <div class="ask-tools">
           <button v-if="canEditJournal" type="button" class="ask-tool" :aria-label="jt.edit" :title="jt.edit" @click="editJournal"><Icon name="edit" :size="14" /></button>
@@ -590,13 +636,8 @@ onDeactivated(() => {
 .ask { position: relative; container-type: inline-size; border-radius: var(--radius-lg); overflow: hidden;
   background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ask-tone) 18%, transparent), transparent 62%), var(--mat-card);
   box-shadow: var(--mat-rim, inset 0 0 0 1px var(--mat-line)), var(--mat-shadow, 0 24px 40px -28px rgb(var(--drop) / calc(.6 * var(--drop-k)))); }
-/* 能换一问时按住哪儿都能拖；拖走的那份盖在上面，底是实的，垫着的字不透上来。 */
-.ask.can-toss { touch-action: pan-y; user-select: none; }
-.ask.can-toss .ask-main { cursor: grab; }
-.ask.is-tossed { position: absolute; z-index: 30; margin: 0; background-color: var(--mat-card-solid); pointer-events: none; will-change: transform; }
-.ask.is-under { cursor: grabbing; will-change: transform; }
 .ask-face { position: relative; }
-.ask-main { display: flex; width: 100%; min-height: calc(132px + var(--grow, 0px)); padding: 22px 26px 22px 24px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ask-main { display: flex; width: 100%; min-height: max(166px, var(--card-min, 0px)); padding: 22px 26px 22px 24px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ask-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: var(--radius-lg); }
 .ask-body { display: flex; flex: 1; align-items: center; gap: 20px; min-width: 0; }
 .ask-text { display: grid; flex: 1; gap: 6px; align-content: center; min-width: 0; padding-right: 64px; }
@@ -610,13 +651,13 @@ onDeactivated(() => {
 .ask-jtag { background: color-mix(in srgb, var(--chip-tone) 13%, transparent); }
 /* 右边一把扇开的小牌：这一手的缩影，每张画一个图标。展开时牌从这里抽出来、收起时缩回这里。 */
 /* 牌多一张（昨晚的睡前牌）时不加宽：总跨度、总角度固定，按张数均分，整把留在卡里不出界。 */
-.ask-fan { --step: calc(78px / var(--n)); position: relative; flex: none; width: calc(70px + (var(--n) - 1) * var(--step)); height: 94px; margin: 24px 10px 0 0; }
-.ask-mini { position: absolute; bottom: 0; left: calc(var(--i) * var(--step)); display: grid; place-items: start; padding: 9px; width: 70px; height: 90px; border-radius: 12px;
-  background: var(--mat-raised); color: var(--ask-tone);
+.ask-fan { --step: min(60px, calc(150px / (var(--n) - 1))); position: relative; flex: none; width: calc(76px + (var(--n) - 1) * var(--step)); height: 96px; margin: 26px 10px 0 0; }
+.ask-mini { position: absolute; bottom: 0; left: calc(var(--i) * var(--step)); display: grid; place-items: center; width: 76px; height: 92px; border-radius: 18px;
+  background: color-mix(in srgb, var(--ask-tone) 24%, var(--mat-card-solid)); color: var(--ask-tone);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ask-tone) 28%, transparent), 0 14px 24px -16px rgb(var(--drop) / calc(.7 * var(--drop-k)));
-  transform-origin: 50% 120%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * 24deg / var(--n)); }
+  transform-origin: 50% 120%; rotate: calc((var(--i) - (var(--n) - 1) / 2) * 16deg / var(--n)); }
 /* 睡前牌：睡眠的蓝，右上角一个小点。 */
-.ask-mini.journal { background: linear-gradient(160deg, transparent 30%, color-mix(in srgb, var(--sleep) 16%, transparent)), var(--mat-raised);
+.ask-mini.journal { background: color-mix(in srgb, var(--sleep) 28%, var(--mat-card-solid));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sleep) 34%, transparent), 0 14px 24px -16px rgb(var(--drop) / calc(.7 * var(--drop-k))); }
 .ask-mini.journal::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--sleep); }
 .ask-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
@@ -655,6 +696,11 @@ onDeactivated(() => {
 .ask-note.sent { color: var(--good, var(--accent)); }
 .ask-note.failed { color: var(--danger); }
 
+/* 换一问：旧的往上走、淡出；新的各行由 onSwapEnter 依次弹上来，两段错开不叠影。 */
+.ask-swap-leave-active { transition: opacity 200ms ease, transform 220ms cubic-bezier(.4, 0, .8, .6); }
+.ask-swap-leave-to { opacity: 0; transform: translateY(-12px); }
+.ask-fade-enter-active, .ask-fade-leave-active { transition: opacity 160ms ease; }
+.ask-fade-enter-from, .ask-fade-leave-to { opacity: 0; }
 /* 整张卡头一次出现：原地淡入。缩成胶囊、从胶囊长回来走窗口形变（chipFlight），那时不加这层过渡。 */
 .ask-card-enter-active { transition: opacity 360ms ease; }
 .ask-card-enter-from { opacity: 0; }
@@ -665,10 +711,10 @@ onDeactivated(() => {
   .ask-text { padding-right: 8px; }
   .ask-text strong { font-size: var(--fs-2xl); }
   .ask-body { gap: 12px; }
-  .ask-fan { margin: 34px 4px 0 0; scale: .9; transform-origin: 100% 100%; }
+  .ask-fan { --step: min(44px, calc(110px / (var(--n) - 1))); margin: 30px 4px 0 0; }
 }
 @container (max-width: 440px) {
-  .ask-main { min-height: 0; padding: 18px 18px 16px; }
+  .ask-main { min-height: var(--card-min, 0px); padding: 18px 18px 16px; }
   .ask-fan { display: none; }
   .ask-text { padding-right: 70px; }
   .ask-actions { justify-content: stretch; }

@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Riconosce ogni orologio che indossi.', sub: 'Rilevato in automatico, modificabile da te se non corretto.' },
     local: { title: 'I tuoi dati sanitari restano sul tuo computer.', sub: 'Non passano mai dai nostri server.' },
     metrics: { title: 'Decine di metriche, a colpo d’occhio.' },
-    focusAreas: { title: 'Sonno o allenamento. La tua panoramica, nel tuo ordine.' },
     hourly: { title: 'I tuoi passi quotidiani, ora per ora.' },
     workout: { title: 'Ogni corsa lascia il segno.', sub: 'Confrontata con le tue sessioni su distanze simili.' },
     blank: { title: 'Nessun dato viene mai inventato.' },

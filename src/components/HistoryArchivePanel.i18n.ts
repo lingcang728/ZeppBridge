@@ -51,9 +51,6 @@ export const archiveMessages = defineMessages(
     rangeCustom: '自定义起点',
 
     confirmDisableArchive: '改成按天数保留后，下次成功同步会清理更早的数据，不可恢复。\n刚补拉过历史的话，建议先做一份数据库快照。\n确定改吗？',
-    archiveEnabled: '已改成一直保留：同步后不再自动清理。',
-    archiveDisabled: '已改成按天数保留：下一次成功同步会清理更早的数据。',
-    archiveSaveFailed: '无法保存归档设置',
     pickStartFirst: '先选择补拉起点。',
     outOfRetention: '这次补拉的范围超出本机保留期，取回的数据会在下次成功同步后清掉。把「保留多久」改成「一直保留」，或调长保留期。',
     roundDone: (remaining: number) =>
@@ -130,9 +127,6 @@ export const archiveMessages = defineMessages(
     rangeCustom: 'Custom start',
 
     confirmDisableArchive: 'Keeping a fixed number of days means the next successful sync deletes older data — irreversible.\nIf you just backfilled, take a database snapshot first.\nChange it?',
-    archiveEnabled: 'Keeping data forever: syncs no longer delete anything.',
-    archiveDisabled: 'Keeping a fixed number of days: the next successful sync deletes older data.',
-    archiveSaveFailed: 'Could not save archive setting',
     pickStartFirst: 'Pick a backfill start first.',
     outOfRetention: 'This backfill reaches past the local retention window — fetched data would be pruned at the next successful sync. Set "Keep data for" to Forever, or keep more days.',
     roundDone: (remaining: number) =>
@@ -209,9 +203,6 @@ export const archiveMessages = defineMessages(
     rangeCustom: 'Inicio personalizado',
 
     confirmDisableArchive: 'Si conservas un número fijo de días, la próxima sincronización exitosa borrará los datos anteriores, sin vuelta atrás.\nSi acabas de recuperar historial, haz primero una copia de la base de datos.\n¿Cambiarlo?',
-    archiveEnabled: 'Se conserva todo: las sincronizaciones ya no borran nada.',
-    archiveDisabled: 'Se conserva un número fijo de días: la próxima sincronización exitosa borrará los datos anteriores.',
-    archiveSaveFailed: 'No se pudo guardar la configuración del archivo',
     pickStartFirst: 'Elige primero el inicio de la recuperación.',
     outOfRetention: 'Esta recuperación excede el periodo de conservación local; lo que llegue se borraría tras la próxima sincronización exitosa. Cambia «Conservar datos» a «Siempre», o conserva más días.',
     roundDone: (remaining: number) =>

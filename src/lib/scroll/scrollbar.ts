@@ -66,7 +66,7 @@ export interface YearMark {
  * 每年第一行（列表按时间倒排时就是那一年最晚的一条）标一个年份，最顶上那一年也标（一眼看出整条从哪年到哪年）。
  * 两个刻度挨得太近只留前一个，免得字叠在一起。
  */
-export function yearMarks(rows: TimelineRow[], place: (top: number) => number, minGap = 22): YearMark[] {
+export function yearMarks(rows: TimelineRow[], place: (top: number) => number, minGap = 40): YearMark[] {
   const marks: YearMark[] = [];
   let year = '';
   for (const row of rows) {

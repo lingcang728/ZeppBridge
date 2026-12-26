@@ -40,27 +40,27 @@ const segments = (workout: Workout) => {
 };
 
 /** 间歇课的心率：快段里往上爬、恢复里往下掉，热身和放松平缓。 */
-export const demoIntervalHeartRate = (workout: Workout, second: number): number => {
+export const demoIntervalHeartRate = (workout: Workout): ((second: number) => number) => {
   const avg = workout.avg_hr ?? 155;
   const plan = segments(workout);
-  const seg = plan.find((item) => second >= item.from && second < item.to) ?? plan[plan.length - 1]!;
-  const progress = (second - seg.from) / Math.max(1, seg.to - seg.from);
-  switch (seg.kind) {
-    case 'warmup': return Math.round(avg - 30 + progress * 22);
-    case 'work': return Math.round(avg + 4 + progress * 18);
-    case 'recovery': return Math.round(avg + 20 - progress * 36);
-    default: return Math.round(avg - 4 - progress * 22);
-  }
+  return (second) => {
+    const seg = plan.find((item) => second >= item.from && second < item.to) ?? plan[plan.length - 1]!;
+    const progress = (second - seg.from) / Math.max(1, seg.to - seg.from);
+    switch (seg.kind) {
+      case 'warmup': return Math.round(avg - 30 + progress * 22);
+      case 'work': return Math.round(avg + 4 + progress * 18);
+      case 'recovery': return Math.round(avg + 20 - progress * 36);
+      default: return Math.round(avg - 4 - progress * 22);
+    }
+  };
 };
 
 export const demoIntervalLaps = (workout: Workout, samples: WorkoutSeriesSample[]): WorkoutLapRow[] => {
   const start = Date.parse(workout.start_time);
   const cadence = workout.avg_cadence_spm ?? 172;
+  const at = samples.map((sample) => (Date.parse(sample.timestamp) - start) / 1000);
   return segments(workout).map((seg, index) => {
-    const inside = samples.filter((sample) => {
-      const second = (Date.parse(sample.timestamp) - start) / 1000;
-      return second >= seg.from && second < seg.to && sample.heart_rate != null;
-    });
+    const inside = samples.filter((sample, i) => at[i]! >= seg.from && at[i]! < seg.to && sample.heart_rate != null);
     const hr = inside.length ? Math.round(inside.reduce((sum, sample) => sum + sample.heart_rate!, 0) / inside.length) : null;
     const seconds = seg.to - seg.from;
     const lapCadence = Math.round(cadence * (seg.kind === 'work' ? 1.05 : seg.kind === 'recovery' ? 0.94 : 0.98));

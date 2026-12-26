@@ -298,20 +298,20 @@ const balanceOption = computed(() => {
         connectNulls: false,
         showSymbol: false,
         smooth: 0.2,
-        itemStyle: { color: palette.series.training },
-        lineStyle: { width: 2.4, color: palette.series.training },
+        itemStyle: { color: palette.series.pace },
+        lineStyle: { width: 2.6, color: palette.series.pace, cap: 'round' },
         markArea: {
           silent: true,
           data: [[
             {
               yAxis: 0.8,
-              itemStyle: { color: `${palette.series.training}22` },
+              itemStyle: { color: `${palette.tooltipText}12` },
               label: {
                 show: true,
                 position: startsHigh ? 'insideBottomLeft' : 'insideTopLeft',
                 distance: 6,
                 formatter: st.value.acwrSweetZone,
-                color: palette.series.training,
+                color: palette.axis,
                 fontSize: 13,
               },
             },
@@ -470,7 +470,6 @@ useRevisionReload(() => { void load(); });
           :series="thresholdHr"
           :color="chartPalette.series.heart"
           :empty-text="t.thresholdEmpty"
-          hide-stats
         >
           <template #latest>
             <strong class="hr">{{ thresholdHr?.latest ? Math.round(thresholdHr.latest.value) : '—' }}</strong><small>bpm</small>

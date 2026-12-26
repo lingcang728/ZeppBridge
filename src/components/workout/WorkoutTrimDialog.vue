@@ -100,7 +100,7 @@ const confirm = () => {
       </dl>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <footer>
-        <button type="button" class="button button-secondary" :disabled="busy" @click="emit('close')">{{ t.cancel }}</button>
+        <button type="button" class="pill-button" :disabled="busy" @click="emit('close')">{{ t.cancel }}</button>
         <button type="submit" class="button button-primary" :disabled="busy || !changed">{{ t.confirm }}</button>
       </footer>
     </form>

@@ -12,6 +12,9 @@ import { metricExtrema } from '../lib/metricSeries';
 import type { MetricSeries, MetricSeriesPoint, NightTrack, SleepSession, SleepStageSlice, Workout } from '../types';
 
 export const DEMO_DEVICE_ID = 'DEMO0000BAND01';
+/** 换表之前戴的那一块：最早四个月的运动和睡眠是它记的。 */
+export const DEMO_OLD_DEVICE_ID = 'DEMO0000GTR301';
+export const OLD_DEVICE_UNTIL = 240;
 export const DAYS = 365;
 export const DEMO_SEED = 20261002;
 
@@ -249,9 +252,12 @@ const buildMetrics = (now: Date, rng: Rng, sleeps: SleepSession[], workouts: Wor
     const push = (name: string, point: Omit<MetricSeriesPoint, 'date'>) => out[name].push({ date, ...point });
     // Sparse mock readings for the experimental BP cards, deliberately with
     // missing days. These are synthetic and never enter a user's database.
-    if (back < 28 && back % 3 === 0) {
-      push('blood_pressure_systolic', { value: 111 + (back % 5), min: 106, max: 126 });
-      push('blood_pressure_diastolic', { value: 74 + (back % 3), min: 71, max: 82 });
+    // Half a year of them, drifting down over the months, so every range looks different.
+    if (back % 3 === 0 && back % 27 < 21) {
+      const drift = Math.round(back / 18), sway = (back * 5) % 9;
+      const high = 111 + drift + (back ? sway - 3 : 0), low = 74 + Math.round(drift / 2) + (back ? sway % 5 - 2 : 0);
+      push('blood_pressure_systolic', { value: high, min: high - 5, max: high + 6 });
+      push('blood_pressure_diastolic', { value: low, min: low - 3, max: low + 4 });
       if (back % 2 === 0) push('blood_pressure_pulse', { value: 53 + (back % 4) });
     }
     if (!rng.chance(0.04)) push('readiness', { value: Math.round(clamp(76 + 8 * week + rng.between(-6, 6), 54, 95)) });
@@ -328,8 +334,20 @@ const buildExtraMetrics = (now: Date, sleepScore: Map<string, number>, out: Reco
 };
 
 /* —— 心率：最近 24 小时每分钟一点，夜里低、白天缓缓起伏、运动那段抬高，昨天下午有一段没戴表 —— */
+/** 每个心率点落在哪个本地日：十万多个点，建数据时顺手记下，命令里不再一个个重新解析时间。 */
+const heartDates = new WeakMap<HeartPoint[], string[]>();
+export const heartDays = (points: HeartPoint[]): string[] => {
+  const known = heartDates.get(points);
+  if (known?.length === points.length) return known;
+  const dates = points.map((point) => dayKey(new Date(point.timestamp)));
+  heartDates.set(points, dates);
+  return dates;
+};
+
 const buildHeart = (now: Date, rng: Rng, workouts: Workout[]): HeartPoint[] => {
   const points: HeartPoint[] = [];
+  const dates: string[] = [];
+  heartDates.set(points, dates);
   const gapStart = at(now, -1, 14, 10).getTime();
   const gapEnd = at(now, -1, 16, 25).getTime();
   const byDay = new Map<string, Workout[]>();
@@ -345,7 +363,8 @@ const buildHeart = (now: Date, rng: Rng, workouts: Workout[]): HeartPoint[] => {
     drift = clamp(drift * 0.96 + rng.between(-2.2, 2.2), -9, 11);
     let value = night ? 54 + 2.5 * Math.sin(t / 2_400_000) + drift * 0.25 : 67 + 4 * Math.sin(t / 5_400_000) + drift;
     if (night && t >= raisedFrom) value += nightLift(now, new Date(t + 3_600_000));
-    for (const w of byDay.get(dayKey(date)) ?? []) {
+    const today = dayKey(date);
+    for (const w of byDay.get(today) ?? []) {
       const s = new Date(w.start_time).getTime();
       const e = new Date(w.end_time).getTime();
       const avg = w.avg_hr ?? 140;
@@ -359,6 +378,7 @@ const buildHeart = (now: Date, rng: Rng, workouts: Workout[]): HeartPoint[] => {
       }
     }
     points.push({ timestamp: iso(date), value: Math.round(clamp(value, 44, 188)) });
+    dates.push(today);
   }
   return points;
 };
@@ -382,6 +402,8 @@ export const buildDemoData = (now: Date = new Date()): DemoData => {
   const sports = buildSportWorkouts(now, DAYS, DEMO_DEVICE_ID);
   const extraWorkouts = [...strength, ...sports];
   const allWorkouts = [...workouts, ...extraWorkouts].sort((a, b) => b.start_time.localeCompare(a.start_time));
+  const switched = iso(at(now, -OLD_DEVICE_UNTIL));
+  for (const one of [...sleeps, ...allWorkouts]) if (one.end_time < switched) one.device_id = DEMO_OLD_DEVICE_ID;
   return {
     now,
     sleeps,

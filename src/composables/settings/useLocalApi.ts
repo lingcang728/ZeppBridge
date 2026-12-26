@@ -6,6 +6,7 @@ import { backendText } from '../../i18n/backendText';
 import { settingsMessages } from '../../views/Settings.i18n';
 import type { LocalApiStatus } from '../../types';
 import { confirmDialog } from '../useConfirm';
+import { useBriefNote } from './useBriefNote';
 
 /* 本机 API 的界面状态。token 默认遮罩，只有用户点「显示」或「复制」才会向
    后端要明文。 */
@@ -16,6 +17,7 @@ export const useLocalApi = () => {
   const localApiToken = ref<string | null>(null);
   const localApiTokenVisible = ref(false);
   const localApiMessage = ref<string | null>(null);
+  useBriefNote(localApiMessage, null);
   const localApiError = ref<string | null>(null);
   const maskedToken = computed(() => {
     const token = localApiToken.value;

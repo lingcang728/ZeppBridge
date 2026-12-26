@@ -1,5 +1,6 @@
 import {
-  MAX_PENDING, PENDING_TTL_MS, authorizeUrl, isHash, isState, jsonResponse, officialConfig, purgeExpired, sameHex, sha256Hex,
+  MAX_PENDING, PENDING_TTL_MS, authorizeUrl, isHash, isState, jsonResponse, markBusy, officialConfig, purgeExpired, sameHex,
+  sha256Hex,
 } from '../../../../server/zepp/official.js';
 import { resultPage, startPage } from '../../../../server/zepp/pages.js';
 
@@ -21,9 +22,23 @@ export async function onRequest({ request, env }) {
   const claimHash = params.get('claim');
   if (!isState(state) || !isHash(claimHash)) return resultPage('expired', 400, request);
 
+  const stateHash = await sha256Hex(state);
+  try {
+    return await register(request, config, state, stateHash, claimHash);
+  } catch (error) {
+    console.error('oauth start: database unavailable', error?.message);
+    return busyPage(request, stateHash);
+  }
+}
+
+async function busyPage(request, stateHash) {
+  await markBusy('start', stateHash);
+  return resultPage('busy', 503, request);
+}
+
+async function register(request, config, state, stateHash, claimHash) {
   const now = Date.now();
   await purgeExpired(config.db, now);
-  const stateHash = await sha256Hex(state);
   const readExisting = () => config.db
     .prepare('SELECT claim_hash, status, error, tokens_enc, created_at FROM oauth_pending WHERE state_hash = ?')
     .bind(stateHash)
@@ -39,7 +54,7 @@ export async function onRequest({ request, env }) {
 
   const pending = await config.db.prepare('SELECT COUNT(*) AS n FROM oauth_pending').first();
   if ((pending?.n ?? 0) >= MAX_PENDING) {
-    return jsonResponse({ error: 'busy' }, 503, { 'Retry-After': '60' });
+    return busyPage(request, stateHash);
   }
   const inserted = await config.db
     .prepare(`INSERT INTO oauth_pending (state_hash, claim_hash, status, created_at)

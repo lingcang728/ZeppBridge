@@ -17,6 +17,7 @@ import RecapBack from '../components/recap/RecapBack.vue';
 import RecapBox from '../components/recap/RecapBox.vue';
 import RecapFace from '../components/recap/RecapFace.vue';
 import { recapMessages } from '../components/recap/recap.i18n';
+import { useSectionTour } from '../composables/useTour';
 import { locale, useMessages } from '../i18n';
 import { dayKey } from '../lib/aiTask/bridgeScale';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
@@ -28,15 +29,17 @@ import { lessMotion } from '../lib/motion/lessMotion';
 import { BACK_EASE, OPEN_EASE, paced } from '../lib/motion/timing';
 import { lookOf, lookVars } from '../lib/recap/palette';
 import { drawPoster, POSTER_HEIGHT, POSTER_MS, POSTER_WIDTH } from '../lib/recap/poster';
+import { useBriefNote } from '../composables/settings/useBriefNote';
 import { backDestination, historyBackPath } from '../lib/navigation';
 import { keepRecap } from '../lib/recap/kept';
 import { recapYear } from '../lib/recap/season';
-import { shareTargets, SITE_URL, type ShareTarget } from '../lib/recap/shareTargets';
+import { DOWNLOAD_URL, shareTargets, type ShareTarget } from '../lib/recap/shareTargets';
 import { buildRecapView, type RecapCardId } from '../lib/recap/view';
 import type { YearRecap } from '../types/recap';
 
 defineOptions({ name: 'YearRecap' });
 const t = useMessages(recapMessages);
+useSectionTour('recap');
 const route = useRoute();
 const router = useRouter();
 
@@ -50,7 +53,13 @@ const open = ref(true);
 /** 打开过的牌：像素只在第一次翻开时点亮一遍。 */
 const seen = shallowReactive(new Set<RecapCardId>());
 
+/** 海报右下角的署名：官方授权带回来的昵称，和设置里显示的是同一个；没连接就空着。 */
+const who = ref('');
+const loadWho = async () => {
+  try { who.value = (await backend.getOfficialStatus()).nickname?.trim() ?? ''; } catch { /* 读不到就不署名 */ }
+};
 const load = async () => {
+  void loadWho();
   const asked = Number(route.query.year);
   const next = Number.isInteger(asked) && asked > 1970 ? asked : recapYear(dayKey(today()));
   if (next !== year.value) { current.value = 'cover'; seen.clear(); recap.value = null; loaded.value = false; }
@@ -59,7 +68,7 @@ const load = async () => {
     recap.value = await backend.yearRecap(next);
     error.value = '';
   } catch (cause) {
-    error.value = toUserMessage(cause, '');
+    error.value = toUserMessage(cause);
   } finally {
     loaded.value = true;
   }
@@ -152,7 +161,7 @@ const resetLeaving = () => {
 const onPage = (event: MouseEvent) => { if (!(event.target as Element).closest('.coverflow, .share')) open.value = false; };
 /** 焦点不在卡组里也能用方向键和回车。 */
 const onKey = (event: KeyboardEvent) => {
-  if (leaving.value || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(event.key)) return;
+  if (leaving.value || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', ' '].includes(event.key)) return;
   const target = event.target as HTMLElement | null;
   if (target?.closest('input, textarea, button, a, [data-modal-dialog], .cover-stage')) return;
   const stage = page.value?.querySelector<HTMLElement>('.cover-stage');
@@ -196,7 +205,7 @@ const icon = shallowRef<HTMLImageElement | null>(null);
 /** 动画放到第几毫秒；Infinity 是完整的图。 */
 let posterAt = still ? Infinity : 0;
 let posterRun = 0;
-const drawNow = () => { if (poster.value && view.value) drawPoster(poster.value, view.value, icon.value, posterAt); };
+const drawNow = () => { if (poster.value && view.value) drawPoster(poster.value, view.value, icon.value, who.value, posterAt); };
 const paint = async () => {
   await Promise.all([nextTick(), fontsReady()]);
   drawNow();
@@ -225,7 +234,7 @@ onMounted(() => {
   image.onload = () => { icon.value = image; void paint(); };
   image.src = '/zeppbridge-icon.png';
 });
-watch([view, poster], () => void paint());
+watch([view, poster, who], () => void paint());
 
 const busy = ref(false);
 const savedPath = ref('');
@@ -233,19 +242,25 @@ const copied = ref(false);
 const shareError = ref('');
 /** 刚替用户备好图、打开了哪家的发帖页。 */
 const sharedTo = ref('');
-watch(view, () => { savedPath.value = ''; copied.value = false; shareError.value = ''; sharedTo.value = ''; });
+/** 刚存好的那句话；存在哪（savedPath）一直记着，按钮仍是「打开文件夹」。 */
+const justSaved = ref(false);
+useBriefNote(copied, false);
+useBriefNote(sharedTo, '');
+useBriefNote(justSaved, false);
+watch(view, () => { savedPath.value = ''; copied.value = false; shareError.value = ''; sharedTo.value = ''; justSaved.value = false; });
 const png = () => new Promise<Blob>((resolve, reject) => {
   if (!view.value) { reject(new Error('canvas')); return; }
   // 另画一张完整的：动画放到一半就点保存，存下来的也不缺东西。
   const canvas = document.createElement('canvas');
-  drawPoster(canvas, view.value, icon.value);
+  drawPoster(canvas, view.value, icon.value, who.value);
   canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('canvas'))), 'image/png');
 });
-const share = async (work: () => Promise<void>, failed: string) => {
+const share = async (work: () => Promise<void>, failed?: string) => {
   if (busy.value) return;
   busy.value = true;
   shareError.value = '';
   sharedTo.value = '';
+  justSaved.value = false;
   try { await work(); } catch (cause) { shareError.value = toUserMessage(cause, failed); } finally { busy.value = false; }
 };
 const store = async () => {
@@ -253,7 +268,7 @@ const store = async () => {
   const bytes = Array.from(new Uint8Array(await (await png()).arrayBuffer()));
   savedPath.value = await backend.ringsSaveImage(t.value.file(year.value), bytes);
 };
-const save = () => share(store, '');
+const save = () => share(async () => { await store(); justSaved.value = true; });
 const writeImage = async () => navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]);
 const copy = () => share(async () => {
   try {
@@ -268,11 +283,13 @@ const targets = computed(() => shareTargets(locale.value));
 const sendTo = (target: ShareTarget) => share(async () => {
   const copying = writeImage().then(() => true, () => false);
   await store();
-  if (!(await copying) && !target.url) throw new Error(t.value.copyFailed);
+  const ready = await copying;
   if (target.url) await backend.openExternalUrl(target.url(t.value.shareText(year.value)));
-  sharedTo.value = target.name;
-}, t.value.copyFailed);
-const openSite = () => { void backend.openExternalUrl(SITE_URL).catch(() => undefined); };
+  // 没复制成就别说复制好了，只说存在哪。
+  if (ready) sharedTo.value = target.name;
+  else justSaved.value = true;
+});
+const openSite = () => { void backend.openExternalUrl(DOWNLOAD_URL).catch(() => undefined); };
 const reveal = async () => {
   if (!savedPath.value || !isDesktop()) return;
   const { revealItemInDir } = await import('@tauri-apps/plugin-opener');
@@ -310,17 +327,17 @@ const reveal = async () => {
         <template #actions>
           <div :class="['share', 'apps', { on: opened('poster') }]" :inert="!opened('poster')">
             <button v-for="target in targets" :key="target.id" type="button" class="app" :style="{ background: target.bg, color: target.ink }"
-              :disabled="busy" :aria-label="t.shareTo(target.name)" :title="t.shareTo(target.name)" @click="sendTo(target)">
+              :aria-disabled="busy || undefined" :aria-label="t.shareTo(target.name)" :title="t.shareTo(target.name)" @click="sendTo(target)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="target.path" /></svg>
             </button>
           </div>
           <div :class="['share', 'files', { on: opened('poster') }]" :inert="!opened('poster')">
-            <button type="button" class="button secondary" :disabled="busy" @click="copy">{{ copied ? t.copied : t.copy }}</button>
-            <button v-if="savedPath" type="button" class="button secondary" @click="reveal">{{ t.openFolder }}</button>
-            <button v-else type="button" class="button secondary" :disabled="busy" @click="save">{{ busy ? t.saving : t.save }}</button>
+            <button type="button" class="button secondary" :aria-disabled="busy || undefined" @click="copy">{{ copied ? t.copied : t.copy }}</button>
+            <!-- 同一个按钮换字、忙时也不用 disabled：键盘焦点才不会丢。 -->
+            <button type="button" class="button secondary" :aria-disabled="busy || undefined" @click="savedPath ? reveal() : save()">{{ savedPath ? t.openFolder : busy ? t.saving : t.save }}</button>
             <button type="button" class="button primary" @click="finish">{{ t.leave }}</button>
           </div>
-          <p v-if="opened('poster') && (shareError || sharedTo || savedPath)" :class="['share-note', { bad: shareError }]" :role="shareError ? 'alert' : 'status'">{{ shareError || (sharedTo ? t.shareReady(sharedTo) : t.saved) }}</p>
+          <p v-if="opened('poster') && (shareError || sharedTo || justSaved)" :class="['share-note', { bad: shareError }]" :role="shareError ? 'alert' : 'status'">{{ shareError || (sharedTo ? t.shareReady(sharedTo) : t.saved) }}</p>
         </template>
       </DeckCoverflow>
       <RecapBox v-if="boxed" ref="box" :card="cardWidth" :center="packCenter" :note="t.kept" />
@@ -360,10 +377,10 @@ const reveal = async () => {
 .app:hover { transform: translateY(-2px) scale(1.06); }
 .app:active { transform: scale(.96); }
 .app:focus-visible, .site:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.app:disabled { opacity: .5; cursor: progress; }
+.app[aria-disabled] { opacity: .5; cursor: progress; }
 .app svg { width: 21px; height: 21px; fill: currentColor; }
-/* 盖在海报右下角那行网址上，图上的字本身就是链接。 */
-.site { position: absolute; right: 5.6%; bottom: 3%; width: 20%; height: 4.2%; padding: 0; border: 0; border-bottom: 1.5px solid transparent; background: none; cursor: pointer; }
+/* 盖在海报左下角的图标和 ZeppBridge 上，点了去官网的下载。 */
+.site { position: absolute; left: 6.2%; bottom: 2.8%; width: 24%; height: 4.8%; padding: 0; border: 0; border-bottom: 1.5px solid transparent; background: none; cursor: pointer; }
 .site:hover { border-bottom-color: rgba(255, 255, 255, .7); }
 .leaving :deep(.cover-bar) { opacity: 0; transition: opacity 200ms ease; }
 .share-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
@@ -376,7 +393,7 @@ const reveal = async () => {
 }
 /* 导航在窗口底下时再让出它那一条。 */
 @media (max-width: 760px) {
-  .recap-page { --around: 430px; }
+  .recap-page { --around: 448px; }
 }
 /* 手机上平台图标和存图按钮各占一行。 */
 @media (max-width: 600px) {

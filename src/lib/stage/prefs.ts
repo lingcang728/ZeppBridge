@@ -20,7 +20,7 @@ export const sportClass = (type: string | null | undefined, hasStrength = false)
 
 /**
  * 各大类默认舞台（按顺序挑第一组卡都在的）：概要卡「主卡在上」占整行，下面两张——
- * 力量 = 逐组明细 + 肌肉图（2:1）；跑走 / 骑行 = 轨迹 + 心率（2:1）；其余 = 心率 + 心率区间（1:1）。
+ * 力量 = 逐组明细 + 肌肉图（2:1）；跑走 / 骑行 = 轨迹 + 心率（2:1）；游泳 = 泳池 + 心率（2:1）；其余 = 心率 + 感受（2:1）。
  * 一组都凑不齐时取第一组里有的那几张。
  */
 const DEFAULTS: Record<SportClass, StageGroup[]> = {
@@ -31,8 +31,8 @@ const DEFAULTS: Record<SportClass, StageGroup[]> = {
   ],
   run: [{ ids: ['summary', 'route', 'chart-heart'], snap: TOP_SNAP }, { ids: ['route', 'chart-heart'], snap: 1 }],
   ride: [{ ids: ['summary', 'route', 'chart-heart'], snap: TOP_SNAP }, { ids: ['route', 'chart-heart'], snap: 1 }],
-  swim: [{ ids: ['summary', 'chart-heart', 'hr-zones'], snap: TOP_SNAP, ratio: 0.5 }, { ids: ['chart-heart', 'hr-zones'], snap: 0 }],
-  other: [{ ids: ['summary', 'chart-heart', 'hr-zones'], snap: TOP_SNAP, ratio: 0.5 }, { ids: ['chart-heart', 'hr-zones'], snap: 0 }],
+  swim: [{ ids: ['summary', 'swim', 'chart-heart'], snap: TOP_SNAP }, { ids: ['summary', 'chart-heart', 'feel'], snap: TOP_SNAP }],
+  other: [{ ids: ['summary', 'chart-heart', 'feel'], snap: TOP_SNAP }],
 };
 
 const clampSnap = (ids: string[], snap: unknown): number =>
@@ -116,19 +116,6 @@ export const sanitize = (raw: unknown, cards: readonly string[], fallback: Stage
 
 /** v2（2026-11-13）：头图变成「概要」卡进了台前调度，v1 存的布局里没有它，作废。 */
 const KEY = 'zeppbridge-workout-stage:v2:';
-const VIEW_KEY = 'zeppbridge-workout-stage:v1:view';
-
-/**
- * 运动详情用哪种排法（全局，不分运动大类）：'stage' 台前调度（新），'classic' 老版两栏（「全部卡片」）。
- * 台前调度还是实验性的，不喜欢的老用户要能退回老版、并且记住（2026-11-13 用户）。
- */
-export type StageView = 'stage' | 'classic';
-export const loadView = (): StageView => {
-  try { return localStorage.getItem(VIEW_KEY) === 'classic' ? 'classic' : 'stage'; } catch { return 'stage'; }
-};
-export const saveView = (view: StageView): void => {
-  try { localStorage.setItem(VIEW_KEY, view); } catch { /* 存不了就只管这一次 */ }
-};
 
 export const loadStage = (cls: SportClass, cards: readonly string[]): StageState => {
   const fallback = defaultState(cls, cards);

@@ -124,7 +124,7 @@ const snap = (event: Event) => {
 .compose-error { margin: 0; color: var(--danger); font: 400 var(--fs-xs) / var(--paper-line) var(--font-sans); }
 .compose-foot { display: flex; align-items: center; gap: 12px 16px; min-height: var(--paper-line); margin-top: var(--paper-line); }
 /* 左边两枚小标签：细框、墨水色，不压横线。「诊断报告」那枚和它的玻璃板在 ReportPicker 里。 */
-.clips { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.clips { position: relative; display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 .clip { display: inline-flex; }
 .clip :deep(.attach-button) {
   display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid rgb(60 50 40 / .22); border-radius: 13px;

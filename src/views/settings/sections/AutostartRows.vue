@@ -6,6 +6,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import GlassSwitch from '../../../components/GlassSwitch.vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
 import { backend, isDesktop } from '../../../lib/bridge';
 import type { AutostartState } from '../../../lib/bridge/types';
 import { toUserMessage } from '../../../lib/bridge/errors';
@@ -52,14 +53,14 @@ onMounted(async () => {
       <GlassSwitch data-setting="autostart" :model-value="enabled" :aria-label="s.autostartTitle" :disabled="busy || !state"
         @update:model-value="(on: boolean) => apply(on, trayOnly)" />
     </div>
-    <div v-if="enabled" class="s-row">
+    <FoldTransition padded><div v-if="enabled" class="s-row">
       <div class="s-row-main">
         <span class="s-row-title">{{ s.trayOnlyTitle }}</span>
         <span class="s-row-sub">{{ s.trayOnlySub }}</span>
       </div>
       <GlassSwitch data-setting="autostart-tray" :model-value="trayOnly" :aria-label="s.trayOnlyTitle" :disabled="busy"
         @update:model-value="(on: boolean) => apply(true, on)" />
-    </div>
+    </div></FoldTransition>
   </template>
 </template>
 

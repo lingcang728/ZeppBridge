@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* 咖啡因：上面是身体里还剩多少，下面一排杯子站在喝它的时刻。
- * 点一种饮品挑大小，点一下记在现在，或者直接拖到喝它的时间；杯子左右拖改时间，点一下换大小、改量，拖出去就拿走。
+ * 点一种饮品挑大小、拨毫升，点「保存」就记在现在，或者直接拖到喝它的时间；杯子左右拖改时间，点一下换大小、改量，拖出去就拿走。
  * 每一下都直接存，标题行能一步步撤销。挨得近的杯子互相让开站，细线指着各自准确的时刻。 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import ObjectArt from '../art/ObjectArt.vue';
@@ -12,9 +12,7 @@ import PanelHead from './daily/PanelHead.vue';
 import UndoButton from './daily/UndoButton.vue';
 import { useDailyText } from './daily/daily.i18n';
 import { useDrinks } from '../../composables/useDrinks';
-import { useTween } from '../../composables/useTween';
-import { backend } from '../../lib/bridge';
-import { caffeineLeft, drinkArt, drinkCaffeine, DRINKS, FALLBACK_BEDTIME, type DrinkKind } from '../../lib/caffeine';
+import { caffeineLeft, customMl, drinkArt, drinkCaffeine, DRINKS, FALLBACK_BEDTIME, type DrinkKind } from '../../lib/caffeine';
 import { formatNumber, formatTime } from '../../lib/format';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { createSpring, type Spring } from '../../lib/motion/spring';
@@ -23,7 +21,7 @@ import type { Drink, DrinkInput } from '../../types/dailyLog';
 const props = defineProps<{ date: string }>();
 const emit = defineEmits<{ back: []; saved: [] }>();
 const t = useDailyText();
-const { log, error, write, waiting, busy, add, change, remove, undo, canUndo } = useDrinks(() => props.date, () => emit('saved'));
+const { log, error, waiting, busy, add, change, remove, undo, canUndo } = useDrinks(() => props.date, () => emit('saved'));
 
 /* ---------- 时间轴 ---------- */
 const MIN = 60_000;
@@ -154,16 +152,13 @@ const keep = (cup: Cup) => {
 const pending = new Set<Cup>();
 const toss = (cup: Cup) => { if (cup.saved || pending.has(cup)) void remove(() => cup.saved!); vanish(cup); };
 
-const half = ref(5);
-watch(log, (value) => { if (value) half.value = value.half_life_hours; });
-const saveHalf = (value: number) => void write(() => backend.dailySettingsSave(value, null));
-const halfShown = useTween(() => [half.value]);
+const half = computed(() => log.value?.half_life_hours ?? 5);
 
 /* ---------- 曲线 ---------- */
 /** 昨天的那几杯今天可能还没代谢完。 */
 const before = computed(() => (log.value?.drinks ?? []).filter((drink) => drink.date < props.date && drink.caffeine_mg > 0).map((drink) => ({ at: Date.parse(drink.drunk_at) - midnight.value, mg: drink.caffeine_mg })));
 const doses = () => [...before.value, ...cups.value.filter((cup) => !cup.out).map((cup) => ({ at: cup.hand * MIN, mg: Math.max(0, cup.dose.x) }))];
-const leftAt = (list: ReturnType<typeof doses>, minutes: number) => caffeineLeft(list, minutes * MIN, halfShown.value[0] ?? half.value);
+const leftAt = (list: ReturnType<typeof doses>, minutes: number) => caffeineLeft(list, minutes * MIN, half.value);
 const peak = createSpring(150, redraw, 70, 17);
 const goalPeak = () => {
   const list = [...before.value, ...cups.value.filter((cup) => !cup.out && !cup.gone).map((cup) => ({ at: cup.hand * MIN, mg: cup.mg }))];
@@ -265,11 +260,8 @@ const nudge = (cup: Cup, event: KeyboardEvent) => {
 
 /* ---------- 下面的托盘 ---------- */
 /** 挑了一种、还没放上去。 */
-const draft = ref<{ kind: DrinkKind; name: string; mg: number } | null>(null);
+const draft = ref<{ kind: DrinkKind; name: string; ml: number; mg: number } | null>(null);
 const editing = computed<{ kind: DrinkKind; cup: Cup | null } | null>(() => (chosen.value ? { kind: chosen.value.kind, cup: chosen.value } : draft.value ? { kind: draft.value.kind, cup: null } : null));
-/** 收起的那一刻里面还留着上一次的内容，淡出时不会先空掉。 */
-const shownEdit = shallowRef(editing.value);
-watch(editing, (next) => { if (next) shownEdit.value = next; }, { flush: 'sync' });
 /** 三只杯子从被点的那一格里分出来。 */
 const sprout = ref(0);
 const trayEl = ref<HTMLElement | null>(null);
@@ -278,11 +270,12 @@ const closeTray = () => { chosen.value = null; draft.value = null; settle(); };
 const pick = (kind: DrinkKind, el: HTMLElement) => {
   sproutFrom(el.offsetLeft + el.offsetWidth / 2);
   chosen.value = null;
-  draft.value = { kind, name: '', mg: 100 };
+  const ml = sizeMl(kind, 1);
+  draft.value = { kind, name: '', ml, mg: drinkCaffeine(kind, ml) };
 };
 const choose = (cup: Cup) => {
   if (chosen.value === cup) { closeTray(); return; }
-  sproutFrom(cup.spot.x - (trayEl.value ? 0 : 0));
+  sproutFrom(cup.spot.x);
   draft.value = null;
   chosen.value = cup;
   settle();
@@ -294,7 +287,14 @@ const setMl = (cup: Cup, ml: number, store = true) => {
   settle();
   if (store) keep(cup);
 };
-const setMg = (cup: Cup, mg: number) => { cup.mg = mg; cup.dose.go(mg); settle(); };
+/* 还没放上去的和已经在架子上的，换大小、改毫升是同一套。 */
+type Editing = { kind: DrinkKind; cup: Cup | null };
+const amountOf = ({ cup }: Editing) => { void frame.value; return cup ? cup.ml ?? customMl(cup.mg) : draft.value?.ml ?? 0; };
+const doseOf = ({ cup }: Editing) => { void frame.value; return cup ? cup.mg : draft.value?.mg ?? 0; };
+const resize = (ml: number, store = true) => {
+  if (chosen.value) setMl(chosen.value, ml, store);
+  else if (draft.value) Object.assign(draft.value, { ml, mg: drinkCaffeine(draft.value.kind, ml) });
+};
 const rename = (cup: Cup, event: Event) => { cup.name = (event.target as HTMLInputElement).value.trim() || null; redraw(); keep(cup); };
 
 /** 点一下就放：杯子从托盘里那只的位置飞上架子，落在「现在」。 */
@@ -320,6 +320,12 @@ const drop = async (kind: DrinkKind, ml: number | null, mg: number, name: string
     { transform: 'none' },
   ], { duration: 820, easing: 'cubic-bezier(.4, 0, .6, 1)' });
   (el.nextElementSibling as HTMLElement | null)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 820 });
+};
+
+const place = () => {
+  const cup = draft.value;
+  if (!cup) return;
+  void drop(cup.kind, cup.ml, cup.mg, cup.name.trim() || null, trayEl.value?.querySelector<HTMLElement>('.size.on img') ?? trayEl.value?.querySelectorAll<HTMLElement>('.size img')[1] ?? null);
 };
 
 /** 从托盘里拖一只出来：在架子外面跟着手，进了架子就站到那个时刻。 */
@@ -434,29 +440,31 @@ onBeforeUnmount(() => {
         </button>
         <button type="button" @click="pick('custom', $event.currentTarget as HTMLElement)"><i class="pencil"><Icon name="edit" :size="22" /></i><span v-fit-words>{{ t.drinks.custom }}</span></button>
       </div>
-      <div v-if="shownEdit" :class="['sizes', { off: !editing, own: shownEdit.kind === 'custom', cupped: shownEdit.cup }]" :inert="!editing || undefined">
-        <button type="button" class="round" :aria-label="t.back" :title="t.back" @click="closeTray"><Icon name="arrow-left" :size="20" /></button>
-        <template v-if="shownEdit.kind === 'custom'">
-          <input v-if="shownEdit.cup" :key="shownEdit.cup.uid" class="field" type="text" maxlength="40" :value="shownEdit.cup.name ?? ''" :placeholder="t.customName" :aria-label="t.customName" @change="rename(shownEdit.cup, $event)">
-          <input v-else-if="draft" v-model="draft.name" class="field" type="text" maxlength="40" :placeholder="t.customName" :aria-label="t.customName">
-          <span class="exact"><NumberDial v-if="shownEdit.cup" :model-value="(scene, shownEdit.cup.mg)" :min="1" :max="1000" :step="5" :label="t.content" :text="formatNumber(shownEdit.cup.mg)" @update:model-value="setMg(shownEdit.cup, $event)" @commit="keep(shownEdit.cup)" />
-            <NumberDial v-else-if="draft" v-model="draft.mg" :min="1" :max="1000" :step="5" :label="t.content" :text="formatNumber(draft.mg)" /><small>mg</small></span>
-          <button v-if="!shownEdit.cup && draft" type="button" class="button primary put" @click="drop('custom', null, draft.mg, draft.name.trim() || null, $event.currentTarget as HTMLElement)">{{ t.save }}</button>
-        </template>
-        <template v-else>
-          <button v-for="(name, size) in t.sizes" :key="size" type="button" :class="['size', { on: shownEdit.cup && (scene, shownEdit.cup.ml === sizeMl(shownEdit.kind, size)) }]" :aria-pressed="shownEdit.cup ? shownEdit.cup.ml === sizeMl(shownEdit.kind, size) : undefined"
-            @pointerdown="shownEdit.cup ? undefined : carry(shownEdit.kind, size, $event, (el) => drop(shownEdit!.kind, sizeMl(shownEdit!.kind, size), drinkCaffeine(shownEdit!.kind, sizeMl(shownEdit!.kind, size)), null, el.querySelector('img')))"
-            @click="shownEdit.cup && setMl(shownEdit.cup, sizeMl(shownEdit.kind, size))"
-            @keydown="shownEdit.cup ? undefined : keyTap($event, (el) => drop(shownEdit!.kind, sizeMl(shownEdit!.kind, size), drinkCaffeine(shownEdit!.kind, sizeMl(shownEdit!.kind, size)), null, el.querySelector('img')))">
-            <ObjectArt :name="drinkArt(shownEdit.kind)" :size="[36, 48, 60][size]" flat />
-            <span>{{ name }}<small>{{ drinkCaffeine(shownEdit.kind, sizeMl(shownEdit.kind, size)) }} mg</small></span>
-          </button>
-          <span v-if="shownEdit.cup" class="exact"><NumberDial :model-value="(scene, shownEdit.cup.ml ?? 0)" :min="10" :max="1500" :step="10" :label="t.amount" :text="formatNumber(shownEdit.cup.ml ?? 0)" @update:model-value="setMl(shownEdit.cup, $event, false)" @commit="keep(shownEdit.cup)" /><small>mL</small></span>
-        </template>
-        <button v-if="shownEdit.cup" type="button" class="round" :aria-label="t.remove(nameOf(shownEdit.cup))" :title="t.remove(nameOf(shownEdit.cup))" @click="toss(shownEdit.cup)"><Icon name="trash" :size="20" /></button>
-      </div>
+      <Transition name="sizes">
+        <div v-if="editing" :key="editing.cup ? editing.cup.uid : editing.kind" :class="['sizes', { own: editing.kind === 'custom' }]">
+          <button type="button" class="round" :aria-label="t.back" :title="t.back" @click="closeTray"><Icon name="arrow-left" :size="20" /></button>
+          <template v-if="editing.kind === 'custom'">
+            <input v-if="editing.cup" class="field" type="text" maxlength="40" :value="editing.cup.name ?? ''" :placeholder="t.customName" :aria-label="t.customName" @change="rename(editing.cup, $event)">
+            <input v-else-if="draft" v-model="draft.name" class="field" type="text" maxlength="40" :placeholder="t.customName" :aria-label="t.customName">
+          </template>
+          <template v-else>
+            <button v-for="(name, size) in t.sizes" :key="size" type="button" :class="['size', { on: amountOf(editing) === sizeMl(editing.kind, size) }]" :aria-pressed="amountOf(editing) === sizeMl(editing.kind, size)"
+              @pointerdown="editing.cup ? undefined : carry(editing.kind, size, $event, () => resize(sizeMl(editing!.kind, size)))"
+              @click="editing.cup && resize(sizeMl(editing.kind, size))"
+              @keydown="editing.cup ? undefined : keyTap($event, () => resize(sizeMl(editing!.kind, size)))">
+              <ObjectArt :name="drinkArt(editing.kind)" :size="[36, 48, 60][size]" flat />
+              <span>{{ name }}</span>
+            </button>
+          </template>
+          <span class="exact">
+            <span><NumberDial :model-value="amountOf(editing)" :min="10" :max="1500" :step="10" :label="t.amount" :text="formatNumber(amountOf(editing))" @update:model-value="resize($event, false)" @commit="editing.cup && keep(editing.cup)" /><small>mL</small></span>
+            <em><RollDigits :value="formatNumber(doseOf(editing))" /> mg</em>
+          </span>
+          <button v-if="editing.cup" type="button" class="round" :aria-label="t.remove(nameOf(editing.cup))" :title="t.remove(nameOf(editing.cup))" @click="toss(editing.cup)"><Icon name="trash" :size="20" /></button>
+          <button v-else type="button" class="put" @click="place">{{ t.save }}</button>
+        </div>
+      </Transition>
     </div>
-    <p class="half"><span>{{ t.halfLife }}</span><b><NumberDial v-model="half" :min="2" :max="10" :step="0.5" :digits="1" :label="t.halfLife" :text="t.hours(formatNumber(half))" @commit="saveHalf" /></b></p>
     <p v-if="error" class="bad" role="alert">{{ error }}</p>
     <ObjectArt v-if="fly" :class="['fly', { back: fly.back }]" :name="drinkArt(fly.kind)" :size="fly.px" flat :style="{ transform: `translate(${fly.x - fly.px / 2}px, ${fly.y - fly.px / 2}px)` }" />
   </div>
@@ -506,40 +514,42 @@ text.now { fill: var(--ink); font-weight: 700; }
 .tray { display: grid; }
 .tray > * { grid-area: 1 / 1; min-width: 0; }
 .drinks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; transition: opacity 360ms ease 100ms; }
-.sizes { position: relative; display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 8px; transition: opacity 180ms ease; }
-.sizes.cupped { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) minmax(0, .9fr) 44px; }
+.sizes { position: relative; display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr) auto; gap: 8px; }
+.sizes-enter-active, .sizes-leave-active { transition: opacity 240ms ease; }
+.sizes-leave-active { pointer-events: none; }
+.sizes-enter-from, .sizes-leave-to { opacity: 0; }
 .sizes.own { grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; }
 .off { opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
 .drinks button, .size { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; min-height: 100px; padding: 6px 3px 9px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font: 600 var(--fs-xs) / 1.25 var(--font-sans); text-align: center; cursor: grab; touch-action: none; transition: background 300ms ease, box-shadow 300ms ease; }
 .drinks button:hover, .size:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .drinks button > span { display: grid; place-items: center; min-height: 2.5em; width: 100%; letter-spacing: -.01em; }
 .size { font-size: var(--fs-sm); }
-.size small, .exact small { margin-left: 5px; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.exact small { margin-left: 4px; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
 .size.on { background: color-mix(in srgb, var(--ink) 13%, transparent); box-shadow: inset 0 0 0 2px var(--ink); }
 .pencil { display: grid; width: 52px; height: 52px; place-items: center; }
 /* 三只杯子从被点的那一格里分出来，收回时再并回去。 */
 .size :deep(.object-art) { transition: transform 720ms cubic-bezier(.22, 1, .36, 1), opacity 300ms ease; }
-.sizes.off :deep(.object-art) { opacity: 0; transform: translateX(calc((var(--from) - 50%) * .25)) scale(.7); }
-.exact { display: flex; align-items: baseline; justify-content: center; align-self: center; font-size: 24px; font-weight: 700; }
+.sizes-enter-from :deep(.object-art), .sizes-leave-to :deep(.object-art) { opacity: 0; transform: translateX(calc((var(--from) - 50%) * .25)) scale(.7); }
+.exact { display: grid; align-self: center; justify-items: center; gap: 2px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.exact > span { white-space: nowrap; }
+.exact em { color: var(--muted); font-size: var(--fs-sm); font-style: normal; font-weight: 500; }
 .round { display: grid; width: 44px; height: 44px; place-items: center; align-self: center; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
 .round:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .field { min-width: 0; min-height: 46px; padding: 0 18px; border: 0; border-radius: 23px; outline: none; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; user-select: text; }
 .field:focus { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .own { gap: 14px; }
-.put { min-height: 44px; padding-inline: 24px; border-radius: 22px; }
-.half { display: flex; align-items: baseline; justify-content: center; gap: 14px; margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.half b { color: var(--ink); }
+.put { align-self: center; min-width: 76px; min-height: 44px; margin-left: 6px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--ink); color: var(--mat-card-solid); font: 650 var(--fs-md) / 1 var(--font-sans); white-space: nowrap; cursor: pointer; transition: opacity 160ms ease; }
+.put:hover { opacity: .86; }
+.put:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bad { margin: 0; color: var(--danger); font-size: var(--fs-sm); }
 .fly { position: absolute; z-index: 5; top: 0; left: 0; pointer-events: none; }
 .fly.back { opacity: 0; transition: transform 380ms cubic-bezier(.3, .8, .3, 1), opacity 200ms ease 180ms; }
 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 620px) {
   .drinks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sizes.cupped { grid-template-columns: 40px repeat(3, minmax(0, 1fr)) 40px; }
-  .sizes.cupped .exact { grid-row: 2; grid-column: 2 / 5; }
-  .sizes.own { grid-template-columns: 40px minmax(0, 1fr) auto; }
-  .sizes.own .put { grid-column: 2 / 4; }
+  .sizes:not(.own) { grid-template-columns: 40px repeat(3, minmax(0, 1fr)) auto; }
+  .sizes:not(.own) .exact { grid-row: 2; grid-column: 2 / 5; }
   .sums strong { font-size: 38px; }
 }
-@media (prefers-reduced-motion: reduce) { .art, .cup b, .drinks, .sizes, .off, .drinks button, .size, .size :deep(.object-art), .fly.back { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .art, .cup b, .drinks, .sizes-enter-active, .sizes-leave-active, .off, .drinks button, .size, .size :deep(.object-art), .fly.back { transition: none; } }
 </style>

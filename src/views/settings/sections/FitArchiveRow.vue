@@ -8,11 +8,15 @@ import { dayKey } from '../../../lib/aiTask/bridgeScale';
 import { today } from '../../../lib/currentDay';
 import { useMessages } from '../../../i18n';
 import { archiveCardMessages } from './archive.i18n';
+import FoldTransition from '../../../components/FoldTransition.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
 
 const a = useMessages(archiveCardMessages);
 const busy = ref(false);
 const progress = ref<{ done: number; total: number } | null>(null);
 const result = ref<FitArchiveResult | null>(null);
+/* 全部导出了就 6 秒后收；有没导出来的，要人去补，留着。 */
+useBriefNote(result, null, (value) => Boolean(value?.exported && !value.without_detail && !value.failed));
 const error = ref('');
 
 const run = async () => {
@@ -44,12 +48,12 @@ const run = async () => {
     <div class="s-row-main">
       <span class="s-row-title">{{ a.fitTitle }}</span>
       <span class="s-row-sub">{{ a.fitSub }}</span>
-      <template v-if="result">
+      <FoldTransition><span v-if="result" class="fit-result">
         <span class="s-row-sub" role="status">{{ result.exported ? a.fitDone(result.exported) : a.fitNone }}</span>
         <span v-if="result.without_detail" class="s-row-sub">{{ a.fitWithoutDetail(result.without_detail) }}</span>
         <span v-if="result.failed" class="s-row-sub fit-error">{{ a.fitFailed(result.failed) }}</span>
-      </template>
-      <span v-if="error" class="s-row-sub fit-error" role="alert">{{ error }}</span>
+      </span></FoldTransition>
+      <FoldTransition><span v-if="error" class="s-row-sub fit-error" role="alert">{{ error }}</span></FoldTransition>
     </div>
     <div class="s-row-control">
       <button class="button secondary" type="button" :disabled="busy || !isDesktop()" @click="run">{{ progress ? `${progress.done}/${progress.total}` : a.takeButton }}</button>
@@ -59,5 +63,6 @@ const run = async () => {
 
 <style scoped src="../settings-local.css"></style>
 <style scoped>
+.fit-result { display: grid; gap: 2px; }
 .fit-error { color: var(--danger, var(--warning)); }
 </style>

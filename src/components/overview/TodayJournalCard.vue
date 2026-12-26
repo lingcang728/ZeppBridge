@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/* 概览「今日日记」：左边今天记了几类，右边四枚实物小卡——记过的亮着、带一个小勾，没记的暗着；
- * 点哪枚直接开那一类的录入，点左边开日记首页。没有合计、不催人记。 */
+/* 概览「今日一问」下面那一截：本子开今日日记，右边四枚实物小卡——记过的底色深一档、带一个小勾，图从头到尾一样亮（调淡的话，记完那一下会忽然变深），
+ * 点哪枚直接开那一类的录入。不写字、没有合计、不催人记。 */
 import { computed, onActivated, ref, watch } from 'vue';
 import ObjectArt from '../art/ObjectArt.vue';
 import Icon from '../Icon.vue';
@@ -53,36 +53,32 @@ const openPanel = (panel: RecordPanel, event: MouseEvent) => journal.open(panel,
 
 <template>
   <section class="today-journal tone-card">
-    <button type="button" class="tj-main" :aria-label="t.openAria" @click="openPanel('home', $event)">
-      <ObjectArt name="log-notebook" :size="58" />
-      <span class="tj-copy"><strong>{{ t.title }}</strong><small>{{ logged.size ? t.logged(logged.size) : t.none }}</small></span>
+    <button type="button" class="tj-tile tj-book" data-record-button :title="t.title" :aria-label="`${t.openAria} · ${logged.size ? t.logged(logged.size) : t.none}`" @click="openPanel('home', $event)">
+      <ObjectArt name="log-notebook" :size="50" />
     </button>
-    <div class="tj-tiles">
-      <button v-for="tile in TILES" :key="tile.key" type="button" :class="['tj-tile', { done: logged.has(tile.key) }]"
-        :style="{ '--tone': metricColor(tile.metric) }" :title="t[tile.key]" :aria-label="t.tileAria(t[tile.key], logged.has(tile.key))"
-        @click="openPanel(tile.key, $event)">
-        <ObjectArt :name="tile.art" :size="50" />
-        <span v-if="logged.has(tile.key)" class="tj-check" aria-hidden="true"><Icon name="check" :size="10" /></span>
-      </button>
-    </div>
+    <i class="tj-rule" aria-hidden="true" />
+    <button v-for="tile in TILES" :key="tile.key" type="button" :class="['tj-tile', { done: logged.has(tile.key) }]"
+      :style="{ '--tone': metricColor(tile.metric) }" :title="t[tile.key]" :aria-label="t.tileAria(t[tile.key], logged.has(tile.key))"
+      @click="openPanel(tile.key, $event)">
+      <ObjectArt :name="tile.art" :size="50" />
+      <span v-if="logged.has(tile.key)" class="tj-check" aria-hidden="true"><Icon name="check" :size="10" /></span>
+    </button>
   </section>
 </template>
 
 <style scoped>
-.today-journal { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; }
-.tj-main { display: flex; flex: 1 1 180px; align-items: center; gap: 13px; min-width: 0; min-height: calc(64px + var(--grow, 0px)); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.tj-copy { display: grid; gap: 3px; min-width: 0; }
-.tj-copy strong { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
-.tj-copy small { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.tj-tiles { display: flex; gap: 10px; }
-.tj-tile { position: relative; display: grid; place-items: center; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 18px;
-  background: color-mix(in srgb, var(--tone) 13%, transparent); cursor: pointer; transition: translate var(--dur-base) var(--ease-out); }
-.tj-tile :deep(.object-art) { rotate: -6deg; opacity: .55; transition: opacity var(--dur-base) ease, rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
+.today-journal { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.tj-rule { align-self: stretch; width: 1px; margin: 8px 2px; background: var(--mat-line); }
+.tj-tile { position: relative; display: grid; flex: 1 1 0; place-items: center; min-width: 0; grid-template-rows: 100%; height: calc(62px + var(--grow, 0px) + var(--fill, 0px)); padding: 0; border: 0; border-radius: 18px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent); cursor: pointer; transition: translate var(--dur-base) var(--ease-out), background 420ms ease; }
+.tj-book { --tone: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.tj-tile :deep(.object-art) { width: auto; max-width: 84%; height: min(73%, 112px); rotate: -6deg; transition: rotate var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out); }
 .tj-tile.done { background: color-mix(in srgb, var(--tone) 38%, var(--mat-card-solid)); }
-.tj-tile.done :deep(.object-art), .tj-tile:hover :deep(.object-art), .tj-tile:focus-visible :deep(.object-art) { opacity: 1; }
 .tj-tile:hover { translate: 0 -2px; }
 .tj-tile:hover :deep(.object-art) { rotate: -11deg; scale: 1.06; }
-.tj-tile:focus-visible, .tj-main:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 14px; }
+/* 弹窗收回来的那份拷贝没有悬停的样子：落地以前真的这块也不先放大，不然两份叠在一起；落稳了再长大。 */
+.tj-tile[data-dialog-source] { translate: none; }
+.tj-tile[data-dialog-source] :deep(.object-art) { rotate: -6deg; scale: none; transition: none; }
+.tj-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .tj-check { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--mat-card-solid); }
-@container (max-width: 430px) { .tj-tiles { width: 100%; justify-content: space-between; } }
 </style>

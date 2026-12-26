@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* 概览的入口卡（身体状态 / 训练状态共用）：每一项一行——名字、最新值、近 7 天的一条小线。
- * 3.1 起按 tobi 稿的「指标行 + 迷你曲线」排成紧凑列表（不再一格一块凹槽：卡里套卡），数字下面一行
- * 是和自己比的结论与近 90 天常态（UsualRange，数据不够就没有）。
+ * 3.1 起按 tobi 稿的「指标行 + 迷你曲线」排成紧凑列表（不再一格一块凹槽：卡里套卡），数字
+ * 旁边是比平时高 / 低多少（UsualRange，和平时一样或数据不够就没有）。
  * 以前只有一行数字，卡片下半截整块空着；现在每格自带自己那一项的形状，卡片是满的，
  * 也不会出现「几个数字配一条线、线是哪一项」对不上的问题。
  *
@@ -59,8 +59,7 @@ withDefaults(defineProps<{
     </div>
     <div v-if="facts.length === 1" class="entry-solo">
       <span class="fact-label"><i :style="{ background: facts[0].color }" aria-hidden="true"></i>{{ facts[0].label }}</span>
-      <span class="fact-value"><strong>{{ facts[0].text }}</strong><small v-if="facts[0].unit">{{ facts[0].unit }}</small><em v-if="facts[0].tag">{{ facts[0].tag }}</em></span>
-      <UsualRange v-if="facts[0].format" class="fact-usual" :metric="facts[0].key" :format="facts[0].format" />
+      <span class="fact-value"><strong>{{ facts[0].text }}</strong><small v-if="facts[0].unit">{{ facts[0].unit }}</small><em v-if="facts[0].tag">{{ facts[0].tag }}</em><UsualRange v-if="facts[0].format" class="fact-usual" :metric="facts[0].key" :format="facts[0].format" /></span>
       <Sparkline v-if="(facts[0].spark?.length ?? 0) > 1 && facts[0].color" class="solo-spark" fill :values="facts[0].spark!" :color="facts[0].color" :label="`${facts[0].label} · ${facts[0].span ?? caption ?? ''}`" />
       <em v-if="facts[0].span" class="fact-span solo-span">{{ facts[0].span }}</em>
     </div>
@@ -69,8 +68,7 @@ withDefaults(defineProps<{
         <span class="fact-label"><i :style="{ background: fact.color }" aria-hidden="true"></i>{{ fact.label }}</span>
         <span v-if="fact.locked" class="fact-lock" aria-hidden="true"><Icon name="key" :size="15" /></span>
         <span v-else class="fact-main">
-          <span class="fact-value"><strong>{{ fact.text }}</strong><small v-if="fact.unit">{{ fact.unit }}</small><em v-if="fact.tag">{{ fact.tag }}</em></span>
-          <UsualRange v-if="fact.format" class="fact-usual" :metric="fact.key" :format="fact.format" />
+          <span class="fact-value"><strong>{{ fact.text }}</strong><small v-if="fact.unit">{{ fact.unit }}</small><em v-if="fact.tag">{{ fact.tag }}</em><UsualRange v-if="fact.format" class="fact-usual" :metric="fact.key" :format="fact.format" /></span>
         </span>
         <span v-if="(fact.spark?.length ?? 0) > 1 && fact.color" class="spark-cell">
           <Sparkline class="fact-spark" :fill="stretch" :values="fact.spark!" :color="fact.color" :label="`${fact.label} · ${fact.span ?? caption ?? ''}`" />
@@ -111,7 +109,7 @@ withDefaults(defineProps<{
 .entry-fact.is-locked .fact-label i { background: var(--subtle); opacity: .55; }
 .fact-lock { display: inline-flex; color: var(--subtle); }
 .fact-main { display: grid; gap: 1px; min-width: 0; }
-.fact-usual { justify-content: flex-start; }
+.fact-usual { margin-left: 5px; }
 .fact-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; min-width: 0; }
 .fact-value strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-2xl); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .fact-value small { color: var(--muted); font-size: var(--fs-xs); }

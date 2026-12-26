@@ -5,6 +5,10 @@
  */
 import type { FoodPhotoInput } from '../../types/food';
 import type { Luma } from './barcode';
+import { decodeHeic, isHeic } from './heic';
+
+/** 选照片的图标（24 格线稿）：电脑上是挑一张图，不是拍照，不用相机。 */
+export const PHOTO_ICON = 'M6 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM9 8.4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3M4.4 17.6l4.4-4 3 2.6 3.4-3.2 4.5 4.2';
 
 /** 裁哪一块，按原图的比例（0–1）。 */
 export interface CropBox { x: number; y: number; w: number; h: number }
@@ -22,13 +26,15 @@ export const openImage = async (file: Blob): Promise<ImageBitmap> => {
   try {
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
+    // 手机拍的多半是 HEIC，Windows 和 Linux 的网页引擎不认。
+    if (await isHeic(file)) return decodeHeic(file).catch(() => { throw unreadable(); });
     throw unreadable();
   }
 };
 
-/** 剪贴板或拖进来的东西里第一张图。 */
+/** 剪贴板或拖进来的东西里第一张图。Windows 不给 HEIC 报类型，看后缀。 */
 export const imageIn = (transfer: DataTransfer | null): File | null =>
-  [...(transfer?.files ?? [])].find((file) => file.type.startsWith('image/')) ?? null;
+  [...(transfer?.files ?? [])].find((file) => file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name)) ?? null;
 
 const draw = (image: ImageBitmap, box: CropBox, edge: number): HTMLCanvasElement => {
   const width = Math.max(1, box.w * image.width);

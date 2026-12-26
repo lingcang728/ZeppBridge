@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* 列表左下角的托盘（运动、睡眠列表共用）。
+/* 睡眠列表左下角的托盘（运动列表的档位在标题右边，WorkoutListBar.vue）。
  *
  * - 收起时是一枚玻璃小把手（浮层，留毛玻璃）：左边一根竖着的三点刻度（上 = 年、中 = 月、下 = 日），右边写此刻是哪一档。
  * - 按住上下拖 = 在三档之间吸附切换，走和 Ctrl + 滚轮同一个 `go()`（父组件处理 `zoom` 事件）；
@@ -14,23 +14,24 @@ import Icon, { type IconName } from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import { useMessages } from '../../i18n';
 import { albumMessages } from './album.i18n';
-import { trayZoomAt, zoomIndex, ZOOMS, type AlbumZoom } from '../../lib/album/album';
+import { trayZoomAt, zoomIndex, ZOOMS_OF, type AlbumZoom } from '../../lib/album/album';
 import { isMac } from '../../lib/platformKeys';
 
 const props = defineProps<{ zoom: AlbumZoom; disabled?: boolean; mode?: { label: string; icon: IconName } | null; sheet?: boolean }>();
 const emit = defineEmits<{ zoom: [AlbumZoom]; 'exit-mode': []; 'close-sheet': [] }>();
 defineSlots<{ actions?(props: { close: () => void }): unknown; sheet?(): unknown }>();
+const ZOOMS = ZOOMS_OF.sleep;
 const modKey = isMac() ? '⌘' : 'Ctrl';
 const t = useMessages(albumMessages);
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const handle = ref<HTMLButtonElement | null>(null);
 
-const labels = computed<Record<AlbumZoom, string>>(() => ({ day: t.value.day, month: t.value.month, year: t.value.year }));
+const labels = computed<Record<AlbumZoom, string>>(() => ({ day: t.value.day, week: t.value.week, month: t.value.month, year: t.value.year }));
 const items = computed(() => ZOOMS.map((value) => ({ value, label: labels.value[value] })));
 /** 拖动中预览的那一档（松手前把手上的点和字先跟着走）。 */
 const preview = ref<number | null>(null);
-const shownIndex = computed(() => preview.value ?? zoomIndex(props.zoom));
+const shownIndex = computed(() => preview.value ?? zoomIndex('sleep', props.zoom));
 const shownLabel = computed(() => labels.value[ZOOMS[shownIndex.value]!]);
 const model = computed({ get: () => props.zoom, set: (value: AlbumZoom) => emit('zoom', value) });
 
@@ -62,7 +63,7 @@ const PITCH = 30;
 let drag: { id: number; y: number; start: number; moved: boolean; last: number } | null = null;
 const onDown = (event: PointerEvent) => {
   if (event.button !== 0 || props.mode || props.disabled) return;
-  drag = { id: event.pointerId, y: event.clientY, start: zoomIndex(props.zoom), moved: false, last: zoomIndex(props.zoom) };
+  drag = { id: event.pointerId, y: event.clientY, start: zoomIndex('sleep', props.zoom), moved: false, last: zoomIndex('sleep', props.zoom) };
   handle.value?.setPointerCapture(event.pointerId);
 };
 const onMove = (event: PointerEvent) => {
@@ -70,7 +71,7 @@ const onMove = (event: PointerEvent) => {
   const dy = event.clientY - drag.y;
   if (!drag.moved && Math.abs(dy) < 5) return;
   drag.moved = true;
-  const next = trayZoomAt(drag.start, dy, PITCH);
+  const next = trayZoomAt(drag.start, dy, PITCH, ZOOMS.length - 1);
   preview.value = next;
   if (next !== drag.last) { drag.last = next; emit('zoom', ZOOMS[next]!); }
 };
@@ -101,7 +102,7 @@ const onArrow = (event: KeyboardEvent) => {
   const step = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
   if (!step) return;
   event.preventDefault();
-  const next = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex(props.zoom) + step));
+  const next = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex('sleep', props.zoom) + step));
   if (ZOOMS[next] !== props.zoom) emit('zoom', ZOOMS[next]!);
 };
 onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onOutside, true); });

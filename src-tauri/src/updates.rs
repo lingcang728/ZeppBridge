@@ -1,10 +1,13 @@
 //! 应用自己更新自己：能不能更新、是不是便携版、替换前核对数据位置。
-//! 静默下载与替换的流程在 [`silent`]，便携版原地换文件在 [`portable`]。
+//! 静默下载与替换的流程在 [`silent`]，便携版原地换文件在 [`portable`]，
+//! 紧急修复不等用户点的那部分在 [`urgent`]，没点「更新」就退出时顺手装好的那部分在 [`on_exit`]。
 
 use crate::ipc_error::AppError;
 
+pub(crate) mod on_exit;
 pub(crate) mod portable;
 pub(crate) mod silent;
+pub(crate) mod urgent;
 
 pub(crate) use silent::SilentUpdater;
 

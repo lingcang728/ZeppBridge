@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
 import { useUnknownCodes } from '../../../composables/settings/useUnknownCodes';
 import { useMessages } from '../../../i18n';
 import { keyDone } from '../../../lib/ime';
@@ -19,6 +21,7 @@ const {
   loadCorrections,
   saveCodeLabel,
 } = useUnknownCodes();
+useBriefNote(codeMessage, null);
 
 // 没有未识别编号时这一块整个不出现，但组件始终挂着——编号是它自己加载的。
 onMounted(() => { void loadCorrections(); });
@@ -72,8 +75,10 @@ onMounted(() => { void loadCorrections(); });
         </div>
       </div>
     </div>
-    <p v-if="codeError" class="api-error" role="alert">{{ codeError }}</p>
-    <p v-else-if="codeMessage" class="hint-line ok">{{ codeMessage }}</p>
+    <FoldTransition>
+      <p v-if="codeError" class="api-error" role="alert">{{ codeError }}</p>
+      <p v-else-if="codeMessage" class="hint-line ok" role="status">{{ codeMessage }}</p>
+    </FoldTransition>
     <p class="s-note">{{ t.codeFootnote }}</p>
   </section>
 </template>

@@ -1,5 +1,5 @@
 import {
-  PENDING_TTL_MS, exchangeCode, isState, jsonResponse, officialConfig, seal, sha256Hex,
+  PENDING_TTL_MS, exchangeCode, isState, jsonResponse, markBusy, officialConfig, seal, sha256Hex,
 } from '../../../../server/zepp/official.js';
 import { resultPage as page } from '../../../../server/zepp/pages.js';
 
@@ -31,6 +31,16 @@ export async function onRequest({ request, env }) {
   const state = params.get('state');
   if (!isState(state)) return page('expired', 400, request);
   const stateHash = await sha256Hex(state);
+  try {
+    return await settleAuthorization(request, config, params, stateHash);
+  } catch (error) {
+    console.error('oauth callback: database unavailable', error?.message);
+    await markBusy('callback', stateHash);
+    return page('busy', 503, request);
+  }
+}
+
+async function settleAuthorization(request, config, params, stateHash) {
   const row = await config.db
     .prepare('SELECT status, created_at FROM oauth_pending WHERE state_hash = ?')
     .bind(stateHash)

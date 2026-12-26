@@ -1,6 +1,6 @@
 /**
  * 静默更新的界面一侧（2026-10-14）。流程全在后端（src-tauri/src/updates/silent.rs）：
- * 打开应用就查，有新版本就在后台下载、验签，下好了等用户点「更新」。这里只做三件事：
+ * 打开应用就查，有新版本就在后台下载、验签，下好了等用户点「更新」，不点就在退出应用时装好。这里只做三件事：
  *
  * - 打开时叫一次 `update_start`，之后听 `update://state` 把状态抄进 `updateState`；
  * - 左上角标志（BrandMark 外圈）和设置页那一行都读这一份；
@@ -10,6 +10,7 @@
  * 什么都不做，不会去碰真的更新。
  */
 import { reactive, ref } from 'vue';
+import { FALLBACK_APP_VERSION } from '../lib/appVersion';
 import { demoIpcActive, invoke, listen } from '../lib/bridge/ipc';
 import { toUserMessage } from '../lib/bridge';
 import { pendingUpdateNotice, rememberUpdate, restoreUpdateNotice } from './updateNotice';
@@ -30,6 +31,8 @@ export interface UpdateView {
   error_code: string | null;
   /** 不自己更新时新版本从哪来（Linux）：AppImage 换文件，其余重装。 */
   manual_kind?: 'appimage' | 'linux' | null;
+  /** 紧急修复：窗口不在眼前时自己装，不等用户点（src-tauri/src/updates/urgent.rs）。 */
+  urgent?: boolean;
 }
 
 export interface UpdateUiState extends UpdateView {
@@ -51,6 +54,17 @@ export const downloadRatio = (view: Pick<UpdateView, 'downloaded' | 'total'>): n
 
 const isDesktopRuntime = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window && !demoIpcActive();
 
+/** 浏览器里的演示（引导沙盒不算：那里跑的是真应用）：版本照写，查更新总是「已是最新」。 */
+const webDemo = () => typeof window !== 'undefined'
+  && (window as { __TAURI_INTERNALS__?: { __zbDemo?: boolean } }).__TAURI_INTERNALS__?.__zbDemo === true;
+const answerWebDemo = (checked: boolean) => {
+  if (!webDemo()) return;
+  updateState.currentVersion = FALLBACK_APP_VERSION;
+  if (!checked) { if (updateState.phase === 'idle') updateState.phase = 'up_to_date'; return; }
+  updateState.phase = 'checking';
+  window.setTimeout(() => { updateState.phase = 'up_to_date'; }, 900);
+};
+
 /* 上一次点「更新」失败的那句话，到重新查 / 重新下 / 下好新包时就过时了：不清掉，「已就绪」旁边还挂着旧红字。 */
 const MOVED_ON: ReadonlySet<UpdatePhase> = new Set(['checking', 'downloading', 'ready', 'up_to_date']);
 const apply = (view: UpdateView) => {
@@ -61,8 +75,18 @@ const apply = (view: UpdateView) => {
 let listening: Promise<void> | null = null;
 const listenOnce = () => {
   // 挂监听失败（IPC 还没就绪）不能记成「挂过了」：下次调用再挂，不然这次运行一直收不到进度。
-  listening ??= listen<UpdateView>('update://state', (event) => apply(event.payload)).then(() => undefined, () => { listening = null; });
+  listening ??= Promise.all([
+    listen<UpdateView>('update://state', (event) => apply(event.payload)),
+    listen<null>('update://auto-apply', () => { if (!somethingUnfinished()) void applyDesktopUpdate(); }),
+  ]).then(() => undefined, () => { listening = null; });
   return listening;
+};
+
+/** 重启会丢掉的东西：开着的弹窗、没寄出的长文字、正在填的输入框。有就先不装，后端过一分钟再问。 */
+const somethingUnfinished = (): boolean => {
+  if (document.querySelector('[data-modal-dialog], [role="dialog"][aria-modal="true"], dialog[open]')) return true;
+  if ([...document.querySelectorAll('textarea')].some((field) => field.value.trim() !== '')) return true;
+  return document.activeElement?.matches('input, [contenteditable="true"]') ?? false;
 };
 
 /** 库里记着点过「知道了」的版本（updateNotice.ts 的 restoreUpdateNotice）；读不到或太慢就当没有，不拖住来信。 */
@@ -91,7 +115,7 @@ const loadCurrentVersion = (): Promise<void> => {
  * 上一次是「已是最新」或失败时重新查一次。
  */
 export async function startDesktopUpdate(retries = 2): Promise<void> {
-  if (!isDesktopRuntime()) return;
+  if (!isDesktopRuntime()) { answerWebDemo(true); return; }
   await listenOnce();
   void loadCurrentVersion();
   try {
@@ -147,7 +171,7 @@ export function watchDesktopUpdate(): void {
 
 /** 页面晚挂上时补一次当前状态（事件可能在它挂上之前就推过了）。 */
 export async function refreshDesktopUpdate(): Promise<void> {
-  if (!isDesktopRuntime()) return;
+  if (!isDesktopRuntime()) { answerWebDemo(false); return; }
   await listenOnce();
   void loadCurrentVersion();
   try {

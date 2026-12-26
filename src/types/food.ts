@@ -6,7 +6,8 @@ export type FoodOrigin = 'manual' | 'favorite' | 'barcode' | 'ai_paste' | 'mcp';
 export type FoodConfidence = 'low' | 'medium' | 'high';
 export type FoodCategory =
   | 'breakfast' | 'burger' | 'dessert' | 'dumplings' | 'fruit' | 'noodles'
-  | 'pizza' | 'protein' | 'rice-bowl' | 'salad' | 'snack' | 'soup';
+  | 'pizza' | 'protein' | 'rice-bowl' | 'salad' | 'snack' | 'soup'
+  | 'rice' | 'egg' | 'bread' | 'milk' | 'drink' | 'stir-fry' | 'hotpot';
 
 export interface FoodNutrient { value: number; source: NutrientSource }
 export interface FoodItem { foodId: string; grams: number }

@@ -25,6 +25,8 @@ export interface AiTaskCategoryMeta {
   /** `ui.ai_task.cat.<category>`，文案在 copy.ts。 */
   labelCode: string;
   icon: IconName;
+  /** 数据卡上的实物图。 */
+  art: string;
   /** 这一类在图里的色调（节点图标和日环）。类别色只标数据类别，不当装饰。 */
   tint: string;
   /** 默认回溯窗口（天）。 */
@@ -37,16 +39,16 @@ export interface AiTaskCategoryMeta {
 }
 
 export const AI_TASK_CATEGORY_META: Readonly<Record<AiTaskCategory, AiTaskCategoryMeta>> = {
-  workout: { category: 'workout', labelCode: 'ui.ai_task.cat.workout', icon: 'run', tint: 'var(--activity)', defaultDaysBefore: 13, hasWindow: true },
-  sleep: { category: 'sleep', labelCode: 'ui.ai_task.cat.sleep', icon: 'moon', tint: 'var(--sleep-light)', defaultDaysBefore: 13, hasWindow: true },
-  recovery: { category: 'recovery', labelCode: 'ui.ai_task.cat.recovery', icon: 'spark', tint: 'var(--readiness)', defaultDaysBefore: 13, hasWindow: true },
+  workout: { category: 'workout', labelCode: 'ui.ai_task.cat.workout', icon: 'run', art: 'body-aerobic', tint: 'var(--activity)', defaultDaysBefore: 13, hasWindow: true },
+  sleep: { category: 'sleep', labelCode: 'ui.ai_task.cat.sleep', icon: 'moon', art: 'night-moon', tint: 'var(--sleep-light)', defaultDaysBefore: 13, hasWindow: true },
+  recovery: { category: 'recovery', labelCode: 'ui.ai_task.cat.recovery', icon: 'spark', art: 'data-recovery', tint: 'var(--readiness)', defaultDaysBefore: 13, hasWindow: true },
   // 1A·A10：「心率」拆成静息心率（每天一个数）和全天心率（逐点采样）；两类都是心率页那条红线的颜色。
-  resting_hr: { category: 'resting_hr', labelCode: 'ui.ai_task.cat.resting_hr', icon: 'heart', tint: 'var(--heart)', defaultDaysBefore: 13, hasWindow: true },
-  heart_rate: { category: 'heart_rate', labelCode: 'ui.ai_task.cat.heart_rate', icon: 'activity', tint: 'var(--heart)', defaultDaysBefore: 13, hasWindow: true },
-  training: { category: 'training', labelCode: 'ui.ai_task.cat.training', icon: 'training-load', tint: 'var(--training)', defaultDaysBefore: 13, hasWindow: true },
-  body: { category: 'body', labelCode: 'ui.ai_task.cat.body', icon: 'user', tint: 'var(--pace)', defaultDaysBefore: 13, hasWindow: true },
-  personal_note: { category: 'personal_note', labelCode: 'ui.ai_task.cat.personal_note', icon: 'edit', tint: 'var(--muted)', defaultDaysBefore: 13, hasWindow: false },
-  attachment: { category: 'attachment', labelCode: 'ui.ai_task.cat.attachment', icon: 'file', tint: 'var(--muted)', defaultDaysBefore: 13, hasWindow: false },
+  resting_hr: { category: 'resting_hr', labelCode: 'ui.ai_task.cat.resting_hr', icon: 'heart', art: 'body-heart', tint: 'var(--heart)', defaultDaysBefore: 13, hasWindow: true },
+  heart_rate: { category: 'heart_rate', labelCode: 'ui.ai_task.cat.heart_rate', icon: 'activity', art: 'data-heart-rate', tint: 'var(--heart)', defaultDaysBefore: 13, hasWindow: true },
+  training: { category: 'training', labelCode: 'ui.ai_task.cat.training', icon: 'training-load', art: 'data-training-load', tint: 'var(--training)', defaultDaysBefore: 13, hasWindow: true },
+  body: { category: 'body', labelCode: 'ui.ai_task.cat.body', icon: 'user', art: 'data-body', tint: 'var(--pace)', defaultDaysBefore: 13, hasWindow: true },
+  personal_note: { category: 'personal_note', labelCode: 'ui.ai_task.cat.personal_note', icon: 'edit', art: 'log-notebook', tint: 'var(--muted)', defaultDaysBefore: 13, hasWindow: false },
+  attachment: { category: 'attachment', labelCode: 'ui.ai_task.cat.attachment', icon: 'file', art: 'data-attachment', tint: 'var(--muted)', defaultDaysBefore: 13, hasWindow: false },
 };
 
 /** 新建任务的默认类别表：数据类别开，内容类别等用户真加了内容再开。 */

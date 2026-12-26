@@ -212,8 +212,8 @@ pub(crate) use ai_tasks::{
     ai_exchange_delete, ai_exchange_list, ai_exchange_rename, ai_profile_save, ai_prompt_export,
     ai_prompt_import, ai_prompt_versions, ai_task_attachment_stat, ai_task_day_strip,
     ai_task_delete, ai_task_delete_many, ai_task_get, ai_task_list, ai_task_prepare,
-    ai_task_preview, ai_task_save, ai_task_set_pinned, ai_template_delete, ai_template_list,
-    ai_template_save, card_collection_get, card_collection_set,
+    ai_task_preview, ai_task_restore, ai_task_save, ai_task_set_pinned, ai_template_delete,
+    ai_template_list, ai_template_save, card_collection_get, card_collection_set,
 };
 pub(crate) use auth::{clear_auth, manual_auth, start_fresh_library, verify_auth};
 pub(crate) use autostart::{autostart_state, set_autostart};
@@ -251,8 +251,8 @@ pub(crate) use data::{
 };
 pub(crate) use data_letters::{data_letters_mail_status, data_letters_state};
 pub(crate) use imports::{
-    export_for_unstrap, import_batches, import_workouts, import_xunji, undo_import_batch,
-    workout_import_sources, xunji_forget_key, xunji_save_key, xunji_state,
+    import_batches, import_workouts, import_xunji, undo_import_batch, workout_import_sources,
+    xunji_forget_key, xunji_save_key, xunji_state,
 };
 pub(crate) use letters::{
     letters_send_reply, letters_state, letters_sync, workout_structure_sample,
@@ -308,8 +308,8 @@ pub(crate) use daily_log::{
 };
 mod sleep_journal;
 pub(crate) use sleep_journal::{
-    sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list, sleep_journal_prompt,
-    sleep_journal_save, sleep_journal_snooze,
+    sleep_journal_auto, sleep_journal_dismiss, sleep_journal_factors, sleep_journal_list,
+    sleep_journal_prompt, sleep_journal_save, sleep_journal_snooze,
 };
 
 mod logbook;
@@ -340,8 +340,8 @@ pub(crate) use suggest::{card_hand_facts, card_hand_lines, suggestion_cards};
 mod food;
 pub(crate) use food::{
     food_barcode_lookup, food_day, food_delete, food_favorite_delete, food_favorite_save,
-    food_handoff_copy, food_photo, food_quick_list, food_save, food_set_hidden, food_undo_batch,
-    food_update,
+    food_handoff_copy, food_known_barcode, food_photo, food_quick_list, food_save, food_set_hidden,
+    food_undo_batch, food_update,
 };
 mod album;
 pub(crate) use album::{

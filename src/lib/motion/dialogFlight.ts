@@ -25,6 +25,7 @@ import { onMotionEscape } from './interrupt';
 import { easeAt, HANDOFF_SPAN, OPEN_EASE as WINDOW_EASE, OPEN_MS, timeAt, turnedEase } from './timing';
 import { lessMotion } from './lessMotion';
 import { settleCssAnimations } from './settle';
+import { whenFramesSteady } from './steady';
 import { belowLine, bleedRect, cardReplica, visibleWindow, windowInset, windowPoses, WINDOW_OFFSETS, type WindowPose, type WindowRect } from './window';
 
 export { visibleWindow };
@@ -53,6 +54,15 @@ const WINDOW_MS = OPEN_MS;
  */
 const CLOSE_CONTENT_OUT: readonly [number, number] = [0.54, 0.8];
 const CLOSE_REPLICA_IN: readonly [number, number] = [0.46, 0.7];
+/**
+ * 来处是一颗小胶囊（血检的日期、「记一次」）：换手跟着窗口的大小走，不跟时间走。窗口缩到快和胶囊一样大了，内容才淡掉、
+ * 胶囊的字才亮；换得早的话窗口还有胶囊好几倍大，中间是一块空板、左上角孤零零一行字。
+ * `shape` 是窗口从胶囊长到面板走了几成。
+ */
+const chipSpan = (from: number, to: number): readonly [number, number] => [timeAt(CLOSE_EASE, from), timeAt(CLOSE_EASE, to)];
+const isChip = (from: WindowRect, target: WindowRect) => from.height < 60 && from.width < target.width * 0.6 && target.height > from.height * 5;
+/** 来处是一小块带底色的方块（「今天」下面咖啡、饮水那几块）：和小胶囊一样等窗口缩小了再换。换早了，方块的底色铺满还很大的窗口，半路闪出一整块蓝色 / 黄色。 */
+const isTile = (from: WindowRect, target: WindowRect) => from.height >= 60 && from.height < 130 && from.width < target.width * 0.35 && target.height > from.height * 3;
 /** 标题正好落在按钮那几个字上的弹窗（里面标 data-words-apart）：内容淡完了按钮的字才亮，两份字不同时看得见。 */
 const APART_CONTENT_OUT: readonly [number, number] = [0.6, 0.82];
 const APART_REPLICA_IN: readonly [number, number] = [0.36, 0.6];
@@ -82,16 +92,21 @@ const SOURCE_IN_BARE: readonly [number, number] = [0.01, CLOSE_FADE];
 export const coversRect = (panel: WindowRect, source: WindowRect, slack = 1): boolean =>
   source.left >= panel.left - slack && source.top >= panel.top - slack
   && source.left + source.width <= panel.left + panel.width + slack && source.top + source.height <= panel.top + panel.height + slack;
-/** 关的时候真按钮亮起来的那一段（「开」的时间轴上）。 */
+/** 关的时候真按钮亮起来的那一段（「开」的时间轴上）。`bare`：没有底板、来处又是半透明的顶栏圆钮。 */
 export const sourceInFor = (bare: boolean, covered: boolean): readonly [number, number] =>
   bare ? SOURCE_IN_BARE : covered ? SOURCE_IN : SOURCE_IN_OUTSIDE;
 /*
- * 没有底板的纸的换手（整段时间轴上的进度，不经 onShape）：纸一路缩到和按钮一样大，落定那一刻按钮的拷贝盖上来，
- * 纸再从它底下淡掉。普通弹窗是内容先淡、拷贝后亮，中间有面板的实底接着；纸自己就是底，先淡掉中间就空了。
- * 拷贝不能早亮：窗口还比按钮大的时候，它只占左上角那一小块，看着是纸上贴了一枚按钮。
+ * 没有底板的纸的换手：按钮的拷贝先盖上来，纸再从它底下淡掉。普通弹窗是内容先淡、拷贝后亮，中间有面板的实底接着；
+ * 纸自己就是底，先淡掉中间就空了。
+ * 跟着窗口的大小走，不跟时间走：纸缩到只比来处大三成（来处本身就大的，形状剩 7%）就开始换，缩到位以前换完。早了，拷贝只占左上角一小块，
+ * 看着是纸上贴了一枚按钮；等落定再换，形状后半程几乎不动，按钮上先干挂一块空白的纸约 0.2 秒，像卡住了一下。
  */
-const BARE_REPLICA_IN: readonly [number, number] = [LAND_HOLD - 0.01, LAND_HOLD + 0.06];
-const BARE_PAPER_OUT: readonly [number, number] = [0.04, LAND_HOLD];
+const bareSwap = (from: WindowRect, target: WindowRect): { replica: readonly [number, number]; paper: readonly [number, number] } => {
+  const near = Math.min(0.07, (0.3 * from.width) / Math.max(1, target.width - from.width));
+  const [done, start] = chipSpan(near * 0.3, near);
+  const middle = onShape((done + start) / 2);
+  return { replica: [onShape(done), onShape(start)], paper: [Math.max(CLOSE_FADE, middle - 0.12), middle] };
+};
 /** 关这一组里跟着形状走的那几段（换手）：形状只占停留段以后的时间，按它的进度换算。 */
 const onShape = (offset: number) => LAND_HOLD + (1 - LAND_HOLD) * offset;
 /** 背后的暗色和模糊：关一开始就散，形状走完九成七（倒着放到 0.42）时散完——不再等面板落定以后才散。 */
@@ -391,18 +406,23 @@ const radiusFor = (origin: FlightOrigin | null, panel: HTMLElement) => {
   return Math.min(parseFloat(getComputedStyle(origin?.el ?? panel).borderRadius) || 16, (from?.height ?? 32) / 2, (from?.width ?? 32) / 2, 24);
 };
 
+/** 信匣里那只信封四角的一点点圆。 */
+const ENVELOPE_CORNER = 4;
+
 /**
  * 这段飞行的裁切圆角。没有底板的纸打开时用纸自己的圆角：第一帧窗口里只有来处的拷贝（它自己带圆角），纸从露面到落定是同一个角。
  * 收回时用来处的圆角，落在那颗圆钮上严丝合缝；开到一半掉头接着用这段开的圆角（`corner`），不在半路换一个。
  *
- * 普通弹窗（玻璃面板）开和关都用面板自己的圆角。以前用来处的圆角（Zepp 备注是 12px），整段飞完落地时裁切让给面板的 26px，
- * 最后一段看得见四个角从直往圆变（2026-12-07 录屏）。半径整段不变（变了 clip-path 动画就退回主线程），
+ * 每一段都用落点的圆角：打开用面板自己的（用来处的话，飞完四个角才从直变圆），收回用来处那张卡的
+ *（用面板的话，落到卡上才从圆变直）；面板自己的盒子也跟着换（build 里）。半径整段不变（变了 clip-path 动画就退回主线程），
  * 窗口还小的时候浏览器把半径压到边长的一半：从一颗胶囊按钮飞出来时圆角跟着窗口长大，落回去还是胶囊。
  */
 const cornerFor = (origin: FlightOrigin | null, windowEl: HTMLElement | null, panel: HTMLElement, closing: boolean, corner?: number) => {
   if (corner !== undefined) return corner;
   if (windowEl && !closing) return parseFloat(getComputedStyle(windowEl).borderTopLeftRadius) || 0;
-  if (!windowEl && !panel.classList.contains('is-bare')) return parseFloat(getComputedStyle(panel).borderTopLeftRadius) || radiusFor(origin, panel);
+  if (!windowEl && !panel.classList.contains('is-bare') && !(closing && usable(origin?.el ?? null))) return parseFloat(getComputedStyle(panel).borderTopLeftRadius) || radiusFor(origin, panel);
+  // 纸落回一只直角的信封：圆角用信封那点小圆角，不退回默认的 16。
+  if (windowEl && origin?.el && usable(origin.el) && parseFloat(getComputedStyle(origin.el).borderRadius) === 0) return ENVELOPE_CORNER;
   return radiusFor(origin, windowEl ?? panel);
 };
 
@@ -464,6 +484,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       ? { width: from.width > final.width + 0.5, height: from.height > final.height + 0.5 } : undefined;
     const shape = { easing: shapeEase, hold: closing ? LAND_HOLD : 0 };
     live.radius = cornerFor(origin, windowEl, panel, closing, corner);
+    // 收回时这块面板已经是一段画面了，不用还原。
+    if (closing) (windowEl ?? panel).style.borderRadius = `${live.radius}px`;
     flight.add(panel, dialogWindowFrames(start, target, final, live.radius, true, grow, !!windowEl), shape);
     const content = windowEl
       ? (windowEl.querySelector<HTMLElement>('[data-dialog-content]') ?? windowEl)
@@ -489,6 +511,11 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       // 来处顶上那截在顶栏底下、窗口从顶栏下沿长出来（belowLine）：拷贝往上挪同样多，字留在原处，被窗口裁掉的是顶栏底下那截。
       const cut = from ? Math.max(0, from.top - source!.getBoundingClientRect().top) : 0;
       Object.assign(replica.style, { position: 'absolute', left: '0', top: `${-Math.round(cut * 10) / 10}px`, zIndex: '4', pointerEvents: 'none' });
+      // 来处自己歪着摆（信匣里的信封）：拷贝也歪同样多、对准中心，落地和真的那只严丝合缝。
+      const tilt = bare ? tiltOf(source) : 0;
+      if (tilt && source && from) {
+        Object.assign(replica.style, { left: `${(from.width - source.offsetWidth) / 2}px`, top: `${(from.height - source.offsetHeight) / 2}px`, rotate: `${tilt}deg` });
+      }
       // 来处的底铺满整个飞行窗口（替身底下一层，和替身同进同出）：窗口比来处大的那几帧露出的也是来处所在的那块底（信纸），
       // 不是面板自己的实底——来处是信纸上一枚小标签时，以前飞着的是一块深色（浅色下是白色）的方块，落地前在标签上压成一颗深色药丸。
       // 替身自己的样式（类名带的淡底色、圆角）不动，画在这层上面。
@@ -529,7 +556,8 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
     if (closing && source) {
       // 真按钮在面板底下提前亮起来（[data-dialog-source="fading"] 不再被样式表压成透明，透明度交给这一段）。
       source.setAttribute('data-dialog-source', 'fading');
-      const [at, until] = sourceInFor(bare, coversRect(target, from ?? start));
+      // 信匣里那只信封是实的：落定时先在底下亮好、拷贝再淡掉，两份都半透明的话会暗一下。
+      const [at, until] = bare && !source.closest('.shell-head') ? SOURCE_IN_OUTSIDE : sourceInFor(bare, coversRect(target, from ?? start));
       flight.add(source, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
     }
     // 开：窗口一开始长就换手（正文画好了就接，最早 4%）。
@@ -542,12 +570,15 @@ function build(backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin |
       // 关：倒着放。内容在回程前段淡掉，替身接着亮起来（CLOSE_CONTENT_OUT / CLOSE_REPLICA_IN 上面的说明）。
       const landed = (span: readonly [number, number]): readonly [number, number] => [onShape(span[0]), onShape(span[1])];
       const apart = panel.querySelector('[data-words-apart]') !== null;
-      const contentOut = bare ? BARE_PAPER_OUT : landed(apart ? APART_CONTENT_OUT : CLOSE_CONTENT_OUT);
-      const replicaIn = bare ? BARE_REPLICA_IN : landed(apart ? APART_REPLICA_IN : CLOSE_REPLICA_IN);
+      const chip = from !== null && (isTile(from, target) || (!apart && isChip(from, target)));
+      const leaving = chip ? chipSpan(0.1, 0.26) : apart ? APART_CONTENT_OUT : CLOSE_CONTENT_OUT;
+      const swap = bare ? bareSwap(start, target) : null;
+      const contentOut = swap ? swap.paper : landed(leaving);
+      const replicaIn = swap ? swap.replica : landed(chip ? chipSpan(0.03, 0.12) : apart ? APART_REPLICA_IN : CLOSE_REPLICA_IN);
       if (content) fade(content, [{ opacity: NEARLY_HIDDEN }, { opacity: NEARLY_HIDDEN, offset: contentOut[0] }, { opacity: 1, offset: contentOut[1] }, { opacity: 1 }]);
       // 底层比替身早亮：内容一开始淡就铺上来源那块底（盖在淡掉的内容上），不留面板自己的深色实底在中间露一下。
       for (const layer of replicaLayers) {
-        const [at, until] = layer === replica ? replicaIn : landed([CLOSE_CONTENT_OUT[0] + 0.06, CLOSE_CONTENT_OUT[1]]);
+        const [at, until] = layer === replica ? replicaIn : landed([chip ? leaving[0] : CLOSE_CONTENT_OUT[0] + 0.06, chip ? leaving[1] : CLOSE_CONTENT_OUT[1]]);
         fade(layer, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0, offset: until }, { opacity: 0 }]);
       }
     } else {
@@ -593,6 +624,14 @@ const quickClose = (backdrop: HTMLElement, panel: HTMLElement) => {
   fade.finished.then(cleanup, cleanup);
 };
 
+/** 第一次开的弹窗：至少看这么久（要过几帧才轮到 GPU 去画），最多等这么久。 */
+const FIRST_LOOK_MS = 90;
+const FIRST_WAIT_MS = 420;
+/** 开过的弹窗，按里面装的是什么认。 */
+const opened = new Set<string>();
+const kindOf = (panel: HTMLElement): string =>
+  panel.querySelector('.dialog-scroll')?.firstElementChild?.className ?? panel.firstElementChild?.className ?? panel.className;
+
 /** `onEscape`：开到一半按 Esc 时调用（弹窗据此关掉自己，关的动画从此刻原路收回）。 */
 const open = (backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin | null, onEscape?: () => void) => {
   let resolve: () => void = () => undefined;
@@ -626,6 +665,13 @@ const open = (backdrop: HTMLElement, panel: HTMLElement, origin: FlightOrigin | 
     const at = openTimeFor(resumeAt);
     for (const animation of live.flight.anims) animation.currentTime = at * live.flight.duration;
   }
+  // 这种弹窗第一次开：GPU 要现编译绘制管线、画里面的信封和邮票，占一两百毫秒。动画已经在放的话，这一段就被整个吞掉，
+  // 画面从一个小方块一下跳到撑满。先停在按钮上（看着就是那颗按钮），等画好了再长；以后再开画好的都在，点下去就动。
+  else if (!opened.has(kindOf(panel))) {
+    const go = live.flight.hold();
+    void whenFramesSteady(FIRST_WAIT_MS, 2, FIRST_LOOK_MS).then(go);
+  }
+  opened.add(kindOf(panel));
   if (onEscape) escapes.set(backdrop, onMotionEscape(() => { if (!live.flight.running()) return false; forgetEscape(backdrop); onEscape(); return true; }));
 };
 

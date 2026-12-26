@@ -5,22 +5,23 @@
  *
  * 首次启动（只判断一次，记在真实 localStorage）：
  *   - 新装（没连过账号、也没同步过）→ 进示例沙盒，先选语言，再走总览，看完回到「账号与设备」卡去连接；
- *   - 有数据的库（从 2.x 或早期 beta 升上来、从没见过引导的）→ 同样先选语言再走总览，看完回到概览。
- *     本机 AI 客户端里还登记着旧版 zeppbridge-mcp 时，引导前先记下，回到真实应用后浮一张卡，
- *     请用户去「交给 AI 工具」卡重新连一次。
- * 老安装、引导版本落后（3.1.1 重写引导，lib/tour/progress.ts 的 TOUR_VERSION）：清空看过，
- *   **等这一版的作者来信收好**再进总览，不走选语言那一屏；各板块第一次打开时也会重新就地讲。
+ *   - 有数据的库（从 2.x 或早期 beta 升上来、从没见过引导的）→ 不放演示，和下面的老安装一样只告诉一声。
+ *     本机 AI 客户端里还登记着旧版 zeppbridge-mcp 时，先浮一张卡请用户去「交给 AI 工具」卡重新连一次。
+ * 老安装、引导版本落后（lib/tour/progress.ts 的 TOUR_VERSION）：不自动放引导，
+ *   **等这一版的作者来信收好**再浮一张小卡告诉一声，点开是设置里的引导地图；看过的照旧亮着。
+ *   没点之前每次启动都会出，点了（看地图 / 以后再说）才算收下。
  */
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import TourOverlay from './TourOverlay.vue';
 import TourWelcome from './TourWelcome.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import { launchSandbox, offerLetterPillTip, startTour, useTour } from '../../composables/useTour';
 import { useSyncController } from '../../composables/useSyncController';
 import { ALL_CHAPTERS, INTRO } from '../../lib/tour/chapters';
 import { TOUR_VERSION, storageWasLost } from '../../lib/tour/progress';
 import {
-  firstLaunchHandled, leaveSandbox, letterPillSeen, markFirstLaunchHandled, markSeen, markToolsReminder, markTourVersion, retourDue, sandboxFlags, takeToolsReminder,
+  firstLaunchHandled, leaveSandbox, letterPillSeen, markFirstLaunchHandled, markSeen, markTourVersion, retourDue, sandboxFlags, settleRetour,
 } from '../../lib/tour/sandbox';
 import { backend, isDesktop } from '../../lib/bridge';
 import { pendingUpdateNotice, updateNotice } from '../../services/updateNotice';
@@ -30,8 +31,11 @@ const t = useTourText();
 const { active, welcomeOpen } = useTour();
 const { appStatus, refreshStatus } = useSyncController();
 const toolsStale = ref(false);
+const guideNews = ref(false);
 const router = useRouter();
 const flags = sandboxFlags();
+/** 演示里加 `scene=guide-news` 看这张小卡，不记任何东西。 */
+const demoNews = window.__ZB_DEMO__?.scene === 'guide-news';
 
 const startFromWelcome = () => {
   welcomeOpen.value = false;
@@ -88,10 +92,12 @@ const decideRetour = async () => {
     return;
   }
   await letterPutAway();
-  if (!retourDue()) return;
-  markTourVersion(true);
-  recordTour();
-  launchSandbox([INTRO], { ret: router.currentRoute.value.fullPath });
+  if (retourDue()) guideNews.value = true;
+};
+const settleNews = (open: boolean) => {
+  guideNews.value = false;
+  if (!demoNews) { settleRetour(); recordTour(); }
+  if (open) void router.push('/settings/guide');
 };
 
 /* 看过引导这件事在库里也记一份：WebView 的存储丢了也认得出来，不会每次开机都从选语言重走。
@@ -120,18 +126,19 @@ const decideFirstLaunch = async () => {
   const status = appStatus.value;
   if (!status) return;
   markFirstLaunchHandled();
-  markTourVersion(true);
-  recordTour();
   const fresh = !status.configured && !status.last_sync && !status.streams.some((stream) => (stream.records ?? 0) > 0);
   if (!fresh) {
-    // 引导是整页载入进沙盒，回来时这里已经不再走首次启动：旧版 MCP 的提醒先记在真实 localStorage 里。
     const sidecar = await Promise.race([
       backend.getMcpSidecar().catch(() => null),
       new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 1500)),
     ]);
-    if (sidecar?.stale_clients?.length) markToolsReminder();
+    await decideRetour();
+    if (sidecar?.stale_clients?.length) toolsStale.value = true;
+    return;
   }
-  launchSandbox([INTRO], { welcome: true, ret: fresh ? '/settings/account' : '/' });
+  markTourVersion(true);
+  recordTour();
+  launchSandbox([INTRO], { welcome: true, ret: '/settings/account' });
 };
 
 onMounted(() => {
@@ -140,7 +147,7 @@ onMounted(() => {
     else startTour(flags.chapters, 'sandbox');
     return;
   }
-  if (takeToolsReminder()) toolsStale.value = true;
+  if (demoNews) { guideNews.value = true; return; }
   void decideFirstLaunch();
 });
 </script>
@@ -153,6 +160,12 @@ onMounted(() => {
       <span id="tour-tools-text">{{ t.toolsText }}</span>
       <button type="button" class="button primary" @click="openTools">{{ t.toolsGo }}</button>
       <button type="button" class="tour-invite-later" @click="toolsStale = false">{{ t.inviteLater }}</button>
+    </div>
+    <div v-else-if="guideNews" class="tour-invite" role="dialog" aria-labelledby="tour-news-text">
+      <ObjectArt name="import-route" :size="40" flat />
+      <span id="tour-news-text">{{ t.newsText }}</span>
+      <button type="button" class="button primary" @click="settleNews(true)">{{ t.newsGo }}</button>
+      <button type="button" class="tour-invite-later" @click="settleNews(false)">{{ t.inviteLater }}</button>
     </div>
   </Transition>
 </template>

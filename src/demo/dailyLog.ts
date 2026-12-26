@@ -6,14 +6,17 @@ import { demoBaselines } from './details';
 import { dayKey } from './rng';
 import { demoText } from './texts';
 import { drinkCaffeine } from '../lib/caffeine';
+import type { FoodDay } from '../types/food';
+import type { BedtimeCode } from '../types/sleepJournal';
 import type { CycleLog, DailyLog, DayLinks, DayNote, DeviationStatus, DeviationVerdict, Drink, DrinkInput, EffortReport, SleepNeed, StateMode, StateModeKind } from '../types/dailyLog';
 
-export const createDemoDailyLog = (data: DemoData) => {
+export const createDemoDailyLog = (data: DemoData, foodDay: (date: string) => FoodDay, showCycle: () => boolean) => {
   let nextId = 1;
   const drinks: Drink[] = [];
   const notes = new Map<string, DayNote>();
   let halfLife = 5;
   let goal: number | null = null;
+  let cups: number[] | null = null;
   let state: StateMode | null = null;
   let verdict: DeviationVerdict | null = null;
 
@@ -61,11 +64,31 @@ export const createDemoDailyLog = (data: DemoData) => {
 
   /** 前一天的负荷在最近 28 天里排在前一成（和后端同一条线）。 */
   const heavyEve = () => {
-    const loads = Array.from({ length: 28 }, (_, back) => data.workouts.reduce((sum, w) => sum + (dayKey(new Date(w.start_time)) === daysAgo(back + 1) ? w.training_load ?? 0 : 0), 0));
+    const byDay = new Map<string, number>();
+    for (const w of data.workouts) { const day = dayKey(new Date(w.start_time)); byDay.set(day, (byDay.get(day) ?? 0) + (w.training_load ?? 0)); }
+    const loads = Array.from({ length: 28 }, (_, back) => byDay.get(daysAgo(back + 1)) ?? 0);
     return loads[0]! > 0 && loads.filter((load) => load < loads[0]!).length >= 0.9 * (loads.length - 1);
   };
 
   return {
+    /* 和后端 storage/sleep_journal.rs 的 sleep_journal_auto 同一套线：下午两点后的咖啡因，睡前两小时吃的、三小时内练完的、一小时内喝的水。 */
+    sleep_journal_auto: (args: Record<string, unknown>): BedtimeCode[] => {
+      const date = String(args.date);
+      const night = data.sleeps.filter((s) => dayKey(new Date(s.end_time)) === date && s.duration_minutes >= 180).sort((a, b) => b.duration_minutes - a.duration_minutes)[0];
+      if (!night) return [];
+      const asleep = Date.parse(night.start_time);
+      const noon = new Date(`${date}T14:00:00`);
+      const eve = noon.setDate(noon.getDate() - 1);
+      const within = (at: string, hours: number) => Date.parse(at) < asleep && Date.parse(at) >= asleep - hours * 36e5;
+      const eaten = [dayKey(new Date(eve)), date].flatMap((day) => foodDay(day).items);
+      const known: [BedtimeCode, boolean][] = [
+        ['4', data.workouts.some((w) => within(w.end_time, 3))],
+        ['5', eaten.some((item) => !item.hidden && !!item.entry.mealtime && within(item.entry.mealtime, 2))],
+        ['12', drinks.some((d) => d.caffeine_mg > 0 && Date.parse(d.drunk_at) >= eve && Date.parse(d.drunk_at) < asleep)],
+        ['17', drinks.some((d) => d.kind === 'water' && within(d.drunk_at, 1))],
+      ];
+      return known.flatMap(([code, on]) => (on ? [code] : []));
+    },
     effort_report: (): EffortReport => {
       const byDay = new Map<string, number>();
       for (const w of data.workouts) byDay.set(dayKey(new Date(w.start_time)), (byDay.get(dayKey(new Date(w.start_time))) ?? 0) + (w.training_load ?? 0));
@@ -100,7 +123,7 @@ export const createDemoDailyLog = (data: DemoData) => {
         notes: [...notes.values()].filter((n) => n.date >= from && n.date <= to).map((n) => ({ ...n, note: n.note ?? (seeded.has(n.date) ? demoText()[seeded.get(n.date)!] : null) })),
         intake_kcal: (data.metrics.intake_calories ?? []).map((p) => ({ date: p.date.slice(0, 10), value: p.value })).filter((p) => p.date >= from && p.date <= to && p.value > 0),
         strength_minutes: [...lifted].map(([date, value]) => ({ date, value })),
-        half_life_hours: halfLife, water_goal_ml: goal, water_goal_default_ml: 2000, show_cycle: true, usual_bedtime_minutes: 23 * 60 + 20, state,
+        half_life_hours: halfLife, water_goal_ml: goal, water_goal_default_ml: 2000, water_cups_ml: cups, show_cycle: showCycle(), usual_bedtime_minutes: 23 * 60 + 20, state,
       };
     },
     drink_save: (args: Record<string, unknown>) => {
@@ -119,6 +142,7 @@ export const createDemoDailyLog = (data: DemoData) => {
     daily_settings_save: (args: Record<string, unknown>) => {
       if (typeof args.halfLifeHours === 'number') halfLife = args.halfLifeHours;
       if (typeof args.waterGoalMl === 'number') goal = args.waterGoalMl;
+      if (Array.isArray(args.waterCupsMl)) cups = args.waterCupsMl as number[];
     },
     state_mode_set: (args: Record<string, unknown>) => {
       state = args.mode ? { mode: args.mode as StateModeKind, start_date: dayKey(data.now), end_date: null } : null;
@@ -130,7 +154,7 @@ export const createDemoDailyLog = (data: DemoData) => {
         const one = name === 'resting_hr' ? last : demoBaselines(data, [name])[0];
         if (!one) return [];
         const off = one.direction === side;
-        return [{ metric, main: true, value: one.latest, usual: one.median, z: Math.abs(one.delta) / one.spread * 4, off, two_nights: off && name === 'resting_hr' && previous?.direction === side }];
+        return [{ metric, main: true, value: one.latest, usual: one.median, z: Math.abs(one.delta) / one.spread, off, two_nights: off && name === 'resting_hr' && previous?.direction === side }];
       });
       return {
         level: signals.some((signal) => signal.off) ? 'watch' : 'usual', date: dayKey(data.now), baseline_nights: 28, needed_nights: 14, reasons: heavyEve() ? ['training_load'] : [], signals,

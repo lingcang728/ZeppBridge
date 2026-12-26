@@ -6,6 +6,8 @@ import { computed, ref } from 'vue';
 import FinderList from '../FinderList.vue';
 import Icon from '../Icon.vue';
 import ModalDialog from '../ModalDialog.vue';
+import ObjectArt from '../art/ObjectArt.vue';
+import { sportArt } from '../../lib/sportArt';
 import { defineMessages, useMessages } from '../../i18n';
 
 const props = defineProps<{
@@ -13,6 +15,8 @@ const props = defineProps<{
   items: { value: string; label: string }[];
   disabled?: boolean;
   label: string;
+  /** 不画那枚胶囊，由外面（运动详情的「⋯」）调 show() 打开。 */
+  bare?: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
@@ -88,6 +92,7 @@ const show = () => {
   open.value = true;
 };
 const close = () => { open.value = false; };
+defineExpose({ show });
 
 const choose = (value: string) => {
   if (value) {
@@ -100,7 +105,7 @@ const choose = (value: string) => {
 </script>
 
 <template>
-  <button type="button" class="type-picker pill-button" :disabled="disabled" :aria-label="`${label} · ${currentLabel}`"
+  <button v-if="!bare" type="button" class="type-picker pill-button" :disabled="disabled" :aria-label="`${label} · ${currentLabel}`"
     aria-haspopup="dialog" @click="show">
     <span>{{ currentLabel }}</span><Icon name="chevron-down" :size="14" />
   </button>
@@ -111,7 +116,8 @@ const choose = (value: string) => {
     </div>
     <FinderList v-model:query="query" :sections="sections" :placeholder="t.search" :label="label" :empty="t.noMatch" :current="modelValue" @choose="choose($event.value)">
       <template #option="{ option, current }">
-        <span>{{ option.label }}</span>
+        <!-- 一百多张图：滚到跟前才下载。第一项是「不改」，不是运动，图的位置空着、名字照样对齐。 -->
+        <span class="tp-name"><i><ObjectArt v-if="option.value" :name="sportArt(option.value)" :size="36" flat loading="lazy" /></i>{{ option.label }}</span>
         <small v-if="current" class="tp-current"><Icon name="check" :size="14" />{{ t.current }}</small>
       </template>
     </FinderList>
@@ -126,5 +132,7 @@ const choose = (value: string) => {
 .tp-head h2 { margin: 0; font-size: var(--fs-lg); }
 .tp-close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
 .tp-close:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
-.tp-current { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: var(--fs-xs); }
+.tp-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tp-name i { flex: none; width: 36px; height: 36px; }
+.tp-current { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: var(--fs-xs); }
 </style>

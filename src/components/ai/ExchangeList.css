@@ -3,7 +3,7 @@
 .exchange-list > header { display: flex; align-items: baseline; gap: 15px; margin-bottom: 12px; }
 .exchange-list h2 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
 .exchange-list > header p { margin: 0; color: var(--subtle); font-size: 10px; }
-.ex-groups { display: grid; gap: 18px; }
+.ex-groups { position: relative; display: grid; gap: 18px; }
 .ex-group { display: grid; gap: 8px; }
 .ex-day { margin: 0 0 2px 4px; color: var(--subtle); font-size: var(--fs-2xs); font-weight: 650; letter-spacing: .04em; }
 .ex-rows { position: relative; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -36,10 +36,9 @@
 .ex-go { color: var(--subtle); }
 .pill-button.danger { color: var(--danger); }
 .history-empty { display: flex; align-items: center; gap: 10px; padding: 14px 0; color: var(--subtle); font-size: 11px; opacity: .7; }
-/* 删掉一条：淡出、下面的往上补（只动 opacity / translate）。 */
-.ex-enter-active, .ex-leave-active, .ex-move { transition: opacity 260ms ease, translate 360ms cubic-bezier(.4, .6, .2, 1); }
+/* 删掉一条：淡出、下面的往上补（补位走 transform，TransitionGroup 写的；不列进来就直接跳）。 */
+.ex-enter-active, .ex-leave-active, .ex-move { transition: opacity 260ms ease, translate 360ms cubic-bezier(.4, .6, .2, 1), transform 360ms cubic-bezier(.4, .6, .2, 1); }
 .ex-enter-from, .ex-leave-to { opacity: 0; translate: 0 6px; }
-.ex-leave-active { position: absolute; width: 100%; }
 @media (hover: none) { .ex-act { opacity: 1; } }
 @media (max-width: 600px) { .ex-row { grid-template-columns: minmax(0, 1fr) auto; } .ex-icon { display: none; } .mini-week { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ex-enter-active, .ex-leave-active, .ex-move { transition: none; } }

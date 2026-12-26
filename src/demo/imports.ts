@@ -79,12 +79,12 @@ export const createDemoImports = (data: DemoData): Record<string, DemoHandler> =
   return {
     import_batches: () => structuredClone(batches),
     workout_import_sources: () => Object.fromEntries(sources),
-    import_workouts: args => ({ batch_id: null, added: 0, duplicates: (args.paths as string[]).length, unreadable: 0, health_added: 0 }),
+    import_workouts: args => ({ batch_id: null, added: 0, duplicates: (args.paths as string[]).length, unreadable: 0 }),
     // 训记：演示里没有真的 Key，存了就当有；导入时演示数据里没有新的训练。
     xunji_state: () => ({ has_key: xunjiKey, credential_store_ok: true }),
     xunji_save_key: () => { xunjiKey = true; return null; },
     xunji_forget_key: () => { xunjiKey = false; return null; },
-    import_xunji: () => ({ batch_id: null, added: 0, duplicates: 0, unreadable: 0, health_added: 0, refreshed: 0, filled: 0, failed_days: 0 }),
+    import_xunji: () => ({ batch_id: null, added: 0, duplicates: 0, unreadable: 0, refreshed: 0, filled: 0, failed_days: 0 }),
     ...createDemoBodyEntries(data),
     undo_import_batch: args => {
       const batch = batches.find(b => b.id === Number(args.batchId));

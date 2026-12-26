@@ -19,7 +19,7 @@ export type HeldWrite =
   | { kind: 'coach_decide'; id: number; accept: boolean };
 
 const KEY = 'zeppbridge-held-answers';
-const UNDO_MS = 5000;
+export const UNDO_MS = 5000;
 
 const run = (write: HeldWrite): Promise<unknown> => {
   switch (write.kind) {
@@ -87,28 +87,30 @@ export interface Answer {
   revert?: () => Promise<unknown>;
   /** 写好以后（比如问后端还有没有下一条）。 */
   after?: () => unknown;
+  /** 走了以后换哪张上来；不写就是排在后面的那张。 */
+  then?: string;
 }
 /** 还能撤销的那一次。 */
 export const answered = shallowRef<Answer | null>(null);
 /** 那一叠挂着时由它放退场和飞回来。 */
-export const stage = shallowRef<{ away: (card: string, hide: () => unknown) => Promise<unknown>; back: (card: string, restore: () => unknown) => Promise<unknown> } | null>(null);
+export const stage = shallowRef<{ front: string; show: (card: string) => void; away: (card: string, hide: () => unknown, then?: string) => Promise<unknown>; back: (card: string, restore: () => unknown) => Promise<unknown> } | null>(null);
 let timer = 0;
 
-/** 不再等撤销：把那一条写掉。写不进去就把卡放回来。 */
-export const settle = async () => {
+/** 不再等撤销：把那一条写掉。写不进去就把卡放回来。`relay`：紧接着就是下一条，那枚撤销钮留着换成它的。 */
+export const settle = async (relay = false) => {
   const last = answered.value;
   if (!last) return;
   window.clearTimeout(timer);
-  answered.value = null;
+  if (!relay) answered.value = null;
   if (last.write && !(await release(last.write.kind))) { await last.restore(); return; }
   await last.after?.();
 };
 export const answer = async (next: Answer) => {
-  await settle();
+  await settle(true);
   if (next.write) hold(next.write);
   answered.value = next;
   timer = window.setTimeout(() => { void settle(); }, UNDO_MS);
-  await (stage.value ? stage.value.away(next.card, next.hide) : next.hide());
+  await (stage.value ? stage.value.away(next.card, next.hide, next.then) : next.hide());
 };
 export const undo = async () => {
   const last = answered.value;
@@ -118,8 +120,9 @@ export const undo = async () => {
     try { await last.revert(); } catch { return; }
   }
   if (last.write) drop(last.write.kind);
-  answered.value = null;
-  await (stage.value ? stage.value.back(last.card, last.restore) : last.restore());
+  // 撤销钮和卡在同一次换版面里换：先收钮再放卡，下面的内容会上下跳一下。
+  const restore = () => { answered.value = null; return last.restore(); };
+  await (stage.value ? stage.value.back(last.card, restore) : restore());
 };
 /** 离开概览、藏起窗口、关窗：等着的全部立刻写。 */
 export const flushAnswers = async () => {

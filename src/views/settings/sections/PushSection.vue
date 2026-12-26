@@ -9,8 +9,11 @@
  * 设过了：一行状态（上次推送的结果）+ 立即推送；这台电脑装着 ZeppBridge Cloud 组件时，给 Agent 发只读密钥的那几行也在这里；
  * 换站点 / 连接码、移除收在下面。
  * 不跳文档、不开浏览器；密钥只写不读，界面只知道「有没有」。 */
-import { computed, onActivated, onMounted, ref } from 'vue';
+import { computed, nextTick, onActivated, onMounted, ref } from 'vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
 import Icon from '../../../components/Icon.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
+import { useCardStep } from '../../../composables/settings/useCardStep';
 import { useCloudCompanion } from '../../../composables/useCloudCompanion';
 import { useServerPush } from '../../../composables/useServerPush';
 import { useMessages } from '../../../i18n';
@@ -33,11 +36,15 @@ const configured = computed(() => !!state.value?.configured);
 const formOpen = ref(false);
 const site = ref('');
 const code = ref('');
+const siteField = ref<HTMLInputElement | null>(null);
 const openForm = () => {
   site.value = state.value?.site ?? '';
   code.value = '';
   formOpen.value = true;
+  void nextTick(() => siteField.value?.focus({ preventScroll: true }));
 };
+/* 填到一半按 Esc：只收起表单，不把整张卡关掉。 */
+useCardStep('labs', () => formOpen.value && !busy.value, () => { formOpen.value = false; });
 const submit = async () => {
   copyNote.value = null;
   const ok = await save({ site: site.value.trim(), connection_code: code.value.trim() || null, enabled: true });
@@ -76,6 +83,8 @@ const copy = async (text: string, done: string) => {
 };
 /** 最近一句提示：操作结果优先，其次是复制结果。表单开着时显示在按钮旁边。 */
 const note = computed(() => outcome.value ?? copyNote.value);
+useBriefNote(outcome, null, (value) => !!value?.ok);
+useBriefNote(copyNote, null, (value) => !!value?.ok);
 const TASKS_COMMAND = "Unregister-ScheduledTask -TaskName 'ZeppBridge Cloud Follow','ZeppBridge Cloud Upload' -Confirm:$false";
 
 const removing = ref(false);
@@ -123,10 +132,11 @@ const askRemove = async () => {
       </div>
 
       <!-- 填站点和连接码 -->
+      <FoldTransition padded even>
       <form v-if="formOpen" class="s-row is-block push-form" data-setting="push-form" @submit.prevent="submit">
         <label class="push-field">
           <span>{{ t.siteLabel }}</span>
-          <input v-model="site" class="mat-field mono" type="text" spellcheck="false" autocomplete="off" :placeholder="t.sitePlaceholder" :disabled="!!busy" />
+          <input ref="siteField" v-model="site" class="mat-field mono" type="text" spellcheck="false" autocomplete="off" :placeholder="t.sitePlaceholder" :disabled="!!busy" />
           <small>{{ t.siteHint }}</small>
         </label>
         <label class="push-field">
@@ -140,9 +150,11 @@ const askRemove = async () => {
           <span v-if="note" :class="note.ok ? 'hint-line ok' : 'api-error'" :role="note.ok ? 'status' : 'alert'">{{ note.text }}</span>
         </div>
       </form>
+      </FoldTransition>
 
       <!-- 没设过：两条路 -->
-      <template v-if="!configured && !formOpen">
+      <FoldTransition even>
+      <div v-if="!configured && !formOpen">
         <div class="s-row">
           <!-- 说明收进「?」浮层（和实验室其余几行同一枚），行里只留一句标题。 -->
           <div class="s-row-main"><LabRowText :title="t.haveSite" :detail="t.codeHint" /></div>
@@ -169,7 +181,8 @@ const askRemove = async () => {
             <div class="push-prompt-inner"><pre class="push-prompt" :tabindex="showPrompt ? 0 : -1">{{ prompt }}</pre></div>
           </div>
         </div>
-      </template>
+      </div>
+      </FoldTransition>
 
       <!-- 设过了：组件的计划任务还在就提醒删 -->
       <div v-if="configured && state?.companion_tasks" class="s-row">
@@ -183,12 +196,14 @@ const askRemove = async () => {
       <CloudReaderRows v-if="configured && companion.state.value?.uploader_dir" />
 
       <!-- 设过了：换、移除 -->
+      <FoldTransition padded even>
       <div v-if="configured && !formOpen" class="s-row">
         <div class="s-actions">
           <button class="button secondary" type="button" data-setting="push-change" :disabled="!!busy" @click="openForm">{{ t.change }}</button>
           <button :class="['button', 'secondary', { 'danger-button': removing }]" type="button" data-setting="push-remove" :disabled="!!busy" @click="askRemove">{{ removing ? t.removeConfirm : t.remove }}</button>
         </div>
       </div>
+      </FoldTransition>
     </div>
     <Transition name="notice">
       <p v-if="note && !formOpen" :key="note.text" :class="note.ok ? 'hint-line ok push-note' : 'api-error push-note'" :role="note.ok ? 'status' : 'alert'">{{ note.text }}</p>

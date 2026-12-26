@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: '每一只錶，都認得。', sub: '自動辨識；認錯時，親手指認。' },
     local: { title: '健康資料只留在你的電腦上。', sub: '從不經過我們的伺服器。' },
     metrics: { title: '數十項指標，盡收眼底。' },
-    focusAreas: { title: '睡眠還是訓練，首頁隨你排。' },
     hourly: { title: '一日之步，按時細數。' },
     workout: { title: '跑過的路，都有回聲。', sub: '與自己以往相近距離的每一次相比。' },
     blank: { title: '絕不編造任何資料。' },

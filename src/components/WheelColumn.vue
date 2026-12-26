@@ -15,16 +15,17 @@ import { newWheelAccel, wheelSteps } from '../lib/wheel/momentum';
 import { useGlassLens } from '../composables/useGlassLens';
 import { lessMotion } from '../lib/motion/lessMotion';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   items: { value: number; label: string }[];
   modelValue: number;
   label: string;
-}>();
+  /** 露几行（奇数），正中一行是选中项。 */
+  rows?: 3 | 5;
+}>(), { rows: 5 });
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
 
-/** 每一行的高度（px）与可见行数（奇数，正中一行是选中项）。 */
+/** 每一行的高度（px）。 */
 const ROW = 34;
-const VISIBLE = 5;
 
 const root = ref<HTMLElement | null>(null);
 /* 折射（lib/glassLens.ts）：玻璃带上面再盖一块同样大小的玻璃，滚动时从带子上下沿经过的数字被弯折，
@@ -119,7 +120,7 @@ onBeforeUnmount(() => {
 const RADIUS = ROW * 2.3;
 const itemStyle = (index: number) => {
   const d = index - pos.value;
-  if (Math.abs(d) > VISIBLE / 2 + 1) return { visibility: 'hidden' as const };
+  if (Math.abs(d) > props.rows / 2 + 1) return { visibility: 'hidden' as const };
   const rad = Math.max(-1.4, Math.min(1.4, (d * ROW) / RADIUS));
   return {
     transform: `translateY(${(RADIUS * Math.sin(rad)).toFixed(2)}px) rotateX(${(-rad * 180 / Math.PI).toFixed(2)}deg)`,
@@ -137,7 +138,7 @@ const current = computed(() => props.items[indexOf(props.modelValue)]);
   <div
     ref="root"
     :class="['wheel-col', { moving, 'has-lens': refract.active.value }]"
-    :style="{ height: `${ROW * VISIBLE}px` }"
+    :style="{ height: `${ROW * rows}px` }"
     role="spinbutton"
     tabindex="0"
     :aria-label="label"

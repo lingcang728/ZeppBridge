@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* 换机与重装：先问这台电脑是要带走还是恢复。 */
 import Icon from '../Icon.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import ModalDialog from '../ModalDialog.vue';
 import { useMessages } from '../../i18n';
 import { transferMessages } from './transfer.i18n';
@@ -21,12 +22,12 @@ const t = useMessages(transferMessages);
         <button type="button" class="tc-close" :aria-label="t.close" @click="emit('close')"><Icon name="x" :size="16" /></button>
       </header>
       <button type="button" class="tc-option" @click="emit('choose', 'take')">
-        <span class="tc-icon take"><Icon name="export" :size="24" /></span>
+        <ObjectArt name="move-pack" :size="72" flat />
         <span class="tc-text"><strong>{{ t.takeChoice }}</strong><span>{{ t.takeChoiceSub }}</span></span>
         <Icon name="chevron-right" :size="18" />
       </button>
       <button type="button" class="tc-option" @click="emit('choose', 'restore')">
-        <span class="tc-icon restore"><Icon name="download" :size="24" /></span>
+        <ObjectArt name="move-unpack" :size="72" flat />
         <span class="tc-text"><strong>{{ t.restoreChoice }}</strong><span>{{ t.restoreChoiceSub }}</span></span>
         <Icon name="chevron-right" :size="18" />
       </button>
@@ -46,8 +47,6 @@ header p { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-md); }
 .tc-option:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .tc-option:focus-visible, .tc-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tc-option > :last-child { flex: none; color: var(--muted); }
-.tc-icon { --tone: var(--accent); display: grid; width: 50px; height: 50px; flex: none; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--tone) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
-.tc-icon.restore { --tone: var(--pace); }
 .tc-text { display: grid; flex: 1; gap: 3px; min-width: 0; }
 .tc-text strong { font-size: var(--fs-lg); font-weight: 650; }
 .tc-text > span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }

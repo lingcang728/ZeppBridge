@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { fontsReady } from '../../lib/fontsReady';
 import { useRoute, useRouter } from 'vue-router';
 import { revealWeeklyReport } from '../../lib/revealWeeklyReport';
@@ -10,6 +10,7 @@ import { useUpdateText } from './update.i18n';
 import Icon, { type IconName } from '../Icon.vue';
 import CapsuleWheel from '../CapsuleWheel.vue';
 import SegmentTrack from '../SegmentTrack.vue';
+import GlassPopover from '../GlassPopover.vue';
 import GlassRim from './GlassRim.vue';
 import { useSyncController } from '../../composables/useSyncController';
 import { useTheme } from '../../composables/useTheme';
@@ -40,7 +41,6 @@ const messages = defineMessages(
     lastSyncPrefix: '上次同步：',
     notFetchedYet: '尚未获取',
     timeUnknown: '时间未知',
-    today: '今天',
     syncNow: '立即同步',
     verifyFirst: '先完成连接验证',
     connectPill: '连接账号',
@@ -68,7 +68,6 @@ const messages = defineMessages(
     lastSyncPrefix: 'Last sync: ',
     notFetchedYet: 'Not fetched yet',
     timeUnknown: 'Time unknown',
-    today: 'Today',
     syncNow: 'Sync now',
     verifyFirst: 'Verify the connection first',
     connectPill: 'Connect account',
@@ -96,7 +95,6 @@ const messages = defineMessages(
     lastSyncPrefix: 'Última sincronización: ',
     notFetchedYet: 'Aún sin datos',
     timeUnknown: 'Hora desconocida',
-    today: 'Hoy',
     syncNow: 'Sincronizar ahora',
     verifyFirst: 'Verifica la conexión primero',
     connectPill: 'Conectar cuenta',
@@ -311,7 +309,7 @@ const lastSyncClock = computed(() => {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
   }).format(date).replace(/\//g, '-');
 });
-/* 胶囊里放短格式：今天只写「今天 15:22」，别的日子写「09-26 15:22」。
+/* 胶囊里放短格式：今天只写「15:22」，别的日子写「09-26 15:22」；完整的在悬停提示里。
    完整的年月日时分放不下，以前会被截成「2026-09-26 15:…」。 */
 const lastSyncShort = computed(() => {
   const date = lastSyncDate.value;
@@ -319,7 +317,7 @@ const lastSyncShort = computed(() => {
   const time = displayDateTimeFormatter({ hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
   const now = new Date();
   const sameDay = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
-  if (sameDay) return `${t.value.today} ${time}`;
+  if (sameDay) return time;
   const day = displayDateTimeFormatter({ month: '2-digit', day: '2-digit' }).format(date).replace(/\//g, '-');
   return `${day} ${time}`;
 });
@@ -371,9 +369,9 @@ const onSyncClick = () => {
 
 /* 主题三格，和设置「显示与语言」里的一模一样：深色 / 浅色 / 跟随系统，点哪格就是哪条规则。 */
 const themeOptions = computed<{ value: ThemeMode; label: string; icon: IconName }[]>(() => [
-  { value: 'dark', label: t.value.themeDark, icon: 'moon' },
-  { value: 'light', label: t.value.themeLight, icon: 'sun' },
-  { value: 'system', label: t.value.themeSystem, icon: 'monitor' },
+  { value: 'dark', label: t.value.themeDark, icon: 'theme-dark' },
+  { value: 'light', label: t.value.themeLight, icon: 'theme-light' },
+  { value: 'system', label: t.value.themeSystem, icon: 'theme-system' },
 ]);
 /* 新主题从被点的那枚图标处扩散开：按钮中心就是扩散的圆心（键盘切换也一样）。 */
 const themeTrack = ref<{ $el: HTMLElement } | null>(null);
@@ -395,7 +393,15 @@ const onLocaleChange = (value: string | number) => {
   void import('../../lib/motion/ashSwitch').then(({ switchLocaleWithAsh }) => switchLocaleWithAsh(String(value) as Locale, origin));
 };
 
-/* 同步胶囊的字一变（「今天 10:30」→「数据已备好 · 交给 AI」），宽度平滑伸缩，不跳。 */
+/* 语言多了以后一格一格转太远：点一下镜片里的当前语言，全部语言摊开来点。转、拖、滚轮照旧。 */
+const localeListOpen = ref(false);
+const localeListId = `locale-list-${useId()}`;
+const chooseLocale = async (value: Locale, close: () => Promise<void> | void) => {
+  await close();
+  if (value !== shownLocale.value) onLocaleChange(value);
+};
+
+/* 同步胶囊的字一变（「10:30」→「数据已备好 · 交给 AI」），宽度平滑伸缩，不跳。 */
 const syncPill = ref<HTMLElement | null>(null);
 // 伸缩放完再量一次放不放得下（变窄时回到该有的档位），见下面 watch 的注释。
 useWidthMorph(syncPill, () => (readyToHand.value ? readyText.value : syncText.value), undefined, () => scheduleFit());
@@ -664,9 +670,18 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
         <SegmentTrack ref="themeTrack" class="theme-toggle" variant="bare" icon-only :items="themeOptions"
           :model-value="themeMode" :aria-label="t.themeTitle" @update:model-value="onThemeChange" @reselect="onThemeChange" />
         <span class="group-divider" aria-hidden="true"></span>
-        <CapsuleWheel ref="localeWheel" class="locale-wheel" variant="bare" loop tap-to-scroll :span="168" :fit-peek="fit >= FIT_SHORT_LOCALE ? 12 : 26" :items="localeOptions"
-          :model-value="shownLocale" :aria-label="t.localeLabel" @update:model-value="onLocaleChange" />
+        <CapsuleWheel ref="localeWheel" class="locale-wheel" variant="bare" loop tap-to-scroll activatable :span="96" :fit-peek="fit >= FIT_SHORT_LOCALE ? 0 : 6" :items="localeOptions"
+          :model-value="shownLocale" :aria-label="t.localeLabel" @update:model-value="onLocaleChange" @activate="localeListOpen = true" />
       </div>
+      <GlassPopover v-if="localeListOpen" :anchor="localeWheel?.$el ?? null" :labelledby="localeListId" :width="430" @close="localeListOpen = false">
+        <template #default="{ close }">
+          <h2 :id="localeListId" class="locale-list-title">{{ t.localeLabel }}</h2>
+          <div class="locale-list">
+            <button v-for="option in localeOptions" :key="option.value" type="button" :lang="option.value" :class="['locale-option', { 'is-on': option.value === shownLocale }]"
+              :aria-pressed="option.value === shownLocale" @click="chooseLocale(option.value, close)">{{ option.label }}</button>
+          </div>
+        </template>
+      </GlassPopover>
     </div>
   </header>
 </template>
@@ -794,6 +809,12 @@ watch(() => (readyToHand.value ? readyText.value : syncText.value), scheduleFit)
 .icon-group { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; }
 .theme-toggle { --seg-pad: 1px; }
 .theme-toggle :deep(.segment-item) { min-height: 34px; }
+.locale-list-title { margin: 2px 0 6px; font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; }
+.locale-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.locale-option { min-height: 40px; padding: 6px 14px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font-size: var(--fs-sm); text-align: start; cursor: pointer; }
+.locale-option:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.locale-option.is-on { background: var(--cap-glass-thumb); box-shadow: var(--cap-glass-thumb-rim); font-weight: 700; }
+.locale-option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .group-divider { width: 1px; height: 18px; margin: 0 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
 
 /* 回退档位（见 refit）：只有量出来放不下时才会升档。 */

@@ -40,8 +40,11 @@ describe('演示数据集', () => {
     expect(series[0].days_with_data).toBeLessThan(30);
     expect(series[2].days_with_data).toBeLessThan(series[0].days_with_data);
     expect(series.every(s => s.source === 'metric_samples')).toBe(true);
-    expect(series[0].minimum).toBe(106);
-    expect(series[0].maximum).toBe(126);
+    // 收缩压始终高过舒张压；三档范围看到的读数不一样多。
+    expect(series[0].minimum!).toBeGreaterThan(series[1].maximum!);
+    const counts = [7, 30, 180].map((days) => metricSeries(data, days, ['blood_pressure_systolic'])[0].days_with_data);
+    expect(counts[0]).toBeLessThan(counts[1]!);
+    expect(counts[1]).toBeLessThan(counts[2]!);
     expect(demoCapabilities(data).items.find(i => i.stream === 'blood_pressure')?.ingested).toBe(true);
   });
   const data = buildDemoData(NOW);

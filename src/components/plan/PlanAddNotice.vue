@@ -5,6 +5,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from '../Icon.vue';
+import FoldTransition from '../FoldTransition.vue';
 import { keyDone } from '../../lib/ime';
 import type { ImportNeed } from '../../lib/trainingPlan/importWorkout';
 import type { PlanAddOutcome } from '../../composables/usePlanAdd';
@@ -57,6 +58,7 @@ const text = computed(() => {
 </script>
 
 <template>
+  <FoldTransition padded>
   <form v-if="need" class="ai-message need" @submit.prevent="submit">
     <Icon name="info" :size="14" />
     <label for="plan-need-input">{{ need === 'ftp' ? l.needFtp : l.needPace }}</label>
@@ -68,6 +70,7 @@ const text = computed(() => {
     <Icon :name="outcome?.kind === 'failed' ? 'warning' : 'info'" :size="14" /><span>{{ text }}</span>
     <button type="button" class="pill-button quiet" @click="emit('dismiss')">{{ pt.dismiss }}</button>
   </div>
+  </FoldTransition>
 </template>
 
 <style scoped>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /* 心率区间分布（手表最多下发六段）。台前调度（2026-11-13）起单独一张卡。 */
-import GlyphTile from '../GlyphTile.vue';
 import { hrZoneColor } from '../../lib/metricTone';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
@@ -22,7 +21,6 @@ const t = useMessages(workoutDetailMessages);
   <section class="surface-card hr-zone-card" :aria-label="t.hrZonesAria">
     <div class="section-head">
       <h2>{{ t.hrZonesTitle }}</h2>
-      <span class="route-note">{{ t.hrZoneTotal(zones.totalLabel) }}</span>
     </div>
     <div class="hr-zone-bar" role="img" :aria-label="t.hrZoneBarAria">
       <span v-for="row in zones.rows" :key="row.index" class="hr-zone-fill" :style="{ width: `${row.percent}%`, background: hrZoneColor(row.index) }"></span>
@@ -36,7 +34,6 @@ const t = useMessages(workoutDetailMessages);
       </li>
     </ul>
     <WorkoutHrRecovery v-if="recovery && recovery.after.length" :recovery="recovery" />
-    <p class="mapping-note"><GlyphTile name="verified" :size="18" />{{ t.hrZonesNote }}</p>
   </section>
 </template>
 
@@ -44,7 +41,6 @@ const t = useMessages(workoutDetailMessages);
 .hr-zone-card { padding: 22px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
 .section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
-.route-note { margin-left: auto; color: var(--subtle); font-size: var(--fs-xs); }
 .hr-zone-bar { display: flex; overflow: hidden; height: 15px; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .hr-zone-fill { min-width: 0; }
 .hr-zone-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 24px; margin: 20px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
@@ -54,5 +50,4 @@ const t = useMessages(workoutDetailMessages);
 .hr-zone-list em { min-width: 46px; color: var(--subtle); font-style: normal; text-align: right; }
 .hr-zone-dot { width: 9px; height: 9px; border-radius: 3px; }
 /* 六段由凉到热（lib/metricTone.ts 的 hrZoneColor），和心率本身的强度方向一致。 */
-.mapping-note { display: flex; align-items: flex-start; gap: 7px; margin: 20px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--muted); font-size: var(--fs-2xs); line-height: 1.7; }
 </style>

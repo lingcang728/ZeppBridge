@@ -35,7 +35,7 @@ const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 export const useBackfillOffer = (place: string) => {
   const { appStatus } = useSyncController();
   const prefs = ref<UserPrefs | null>(null);
-  const backfill = useHistoryBackfill(() => prefs.value, (next) => { prefs.value = next; });
+  const backfill = useHistoryBackfill(() => prefs.value);
   const dismissed = dismissedRef(place);
   const earliest = computed(() => appStatus.value?.coverage?.earliest_day ?? null);
 

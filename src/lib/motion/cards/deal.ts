@@ -77,9 +77,11 @@ export const dealCards = async (cards: HTMLElement[], origin: Landing | null, op
   const baseAngle = source.kind === 'pile' ? source.angle ?? 0 : 0;
   const start = (rest: Rest, i: number) => poseTransform(rest, stackPose(from, i, n, startScale, baseAngle));
   const pulled = (rest: Rest, i: number) => poseTransform(rest, stackPose(drawn, i, n, drawnScale, baseAngle));
+  // 从一叠里发：两边走得最远，先动身——中间先动的话那几张几乎不挪，看上去整叠停住了一拍。
+  const wait = (i: number) => { const off = Math.abs(i - (n - 1) / 2); return (options.fromStack ? (n - 1) / 2 - off : off) * STAGGER_MS; };
   const fan = (card: HTMLElement, i: number, rest: Rest) => card.animate(
     [{ transform: pulled(rest, i), opacity: 1 }, { transform: 'none', opacity: 1 }],
-    { duration, delay: Math.abs(i - (n - 1) / 2) * STAGGER_MS, easing, fill: 'backwards' },
+    { duration, delay: wait(i), easing, fill: 'backwards' },
   );
   const track = options.track ?? (() => undefined);
   if (options.fromStack) {

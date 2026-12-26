@@ -11,6 +11,9 @@
   will-change: transform;
   contain: layout style;
 }
+/* 飞着的时候裁切归动画管（lib/motion/stageFlight.ts）。只动一层的飞行（is-gliding）裁的就是窗口自己：
+   !important 会压过动画，那条裁切整段不生效，卡落定时才一下子裁短，所以不能罩到它头上。 */
+.stage-window.is-flying:not(.is-gliding) { clip-path: none !important; }
 .stage-window::before {
   position: absolute;
   inset: var(--fl-t, 0px) var(--fl-r, 0px) var(--fl-b, 0px) var(--fl-l, 0px);
@@ -39,15 +42,16 @@
   transform-origin: 0 0;
 }
 /* 滚到头接着滚整页（不写 overscroll-behavior: contain：没内容可滚的卡也会把滚轮吃掉）。
-   平时隐藏滚动条保持克制；内容真的超出窗口高度时，悬停浮现一条极细的半透明滑块提示可滚。 */
-.mode-stage .window-body, .mode-pip .window-body { overflow: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+   滚动条浮在内容上面，不占宽：内容固定和窗口一样宽。以前它一冒出来卡就窄 10px，图表换成矮一档的排法、滚动条又没了，
+   卡再变宽，一帧一次来回抖（2026-12-25）。平时隐藏滚动条保持克制；内容真的超出窗口高度时，悬停浮现一条极细的半透明滑块提示可滚。 */
+.mode-stage .window-body, .mode-pip .window-body { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .mode-stage .window-body:hover, .mode-pip .window-body:hover { scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
 .mode-stage .window-body::-webkit-scrollbar, .mode-pip .window-body::-webkit-scrollbar { width: 5px; height: 5px; }
 .mode-stage .window-body::-webkit-scrollbar-track, .mode-pip .window-body::-webkit-scrollbar-track { background: transparent; }
 .mode-stage .window-body::-webkit-scrollbar-thumb, .mode-pip .window-body::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
 .mode-stage .window-body:hover::-webkit-scrollbar-thumb, .mode-pip .window-body:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 22%, transparent); }
 /* 内托一律是没有描边的浅底，分隔线收到几乎看不见：和训练、身体、睡眠页的卡同一种样子。 */
-.window-content { --mat-inset-shadow: none; --mat-line: color-mix(in srgb, var(--ink) 7%, transparent); min-width: 0; }
+.window-content { width: var(--win-w); --mat-inset-shadow: none; --mat-line: color-mix(in srgb, var(--ink) 7%, transparent); min-width: 0; }
 /* 拉过下边：内容按列排，卡根节点撑满窗口，图表这类能伸的吃掉多出来的高（WorkoutChartCard）。
    只在拉过时撑：平时窗口高跟着量到的内容高走，撑满会让量到的高只增不减。 */
 .fill .window-content { display: flex; flex-direction: column; min-height: 100%; }
@@ -67,12 +71,16 @@
   box-shadow: none;
 }
 
-/* 侧栏里的缩略卡：投影深一点，像一摞斜放的牌。只露上半截的整块底部淡出（含外框和投影，mask 是静态的，飞行只动 transform）。 */
+/* 侧栏里的缩略卡：投影深一点，像一摞斜放的牌。只露上半截的整块底部淡出（含外框和投影）；飞着的时候不蒙，只裁。 */
 .mode-strip::after { box-shadow: var(--mat-shadow), 0 24px 46px -24px rgb(var(--drop) / calc(.6 * var(--drop-k))); }
-.mode-strip.cropped {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+.mode-strip.cropped:not(.is-flying) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cut) - var(--thumb-fade)), transparent calc(100% - var(--cut)));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cut) - var(--thumb-fade)), transparent calc(100% - var(--cut)));
+  animation: thumb-fade 420ms cubic-bezier(.3, 0, .2, 1);
 }
+/* 飞着时底边是直切的：落定后渐隐从 0 慢慢长出来。以前最后一帧一下子换成渐隐，十张卡同时跳一下。 */
+@property --thumb-fade { syntax: '<length>'; inherits: false; initial-value: 64px; }
+@keyframes thumb-fade { from { --thumb-fade: 0px; } }
 .mode-pip::after { box-shadow: 0 16px 34px -14px rgb(var(--drop) / calc(.65 * var(--drop-k))); }
 .mode-hidden, .mode-behind { pointer-events: none; }
 
@@ -145,6 +153,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .window-grip, .handle-bl::after, .handle-br::after { transition: none; }
+  .mode-strip.cropped:not(.is-flying) { animation: none; }
 }
 /* 画中画里的肌肉人形卡只留人形和色例（卡自己不知道在不在画中画里）。 */
 .mode-pip :deep(.strength-map-card) { padding: 8px; gap: 0; }

@@ -6,7 +6,7 @@ import { METRICS as BODY_METRICS } from '../../../views/body/bodyCards';
 
 /*
  * 「?」浮层的守门（D6）：页面上传给 MetricInfoButton / MetricTrendCard 的指标 id
- * 必须在注册表里有完整的三段（这是什么 / 这张图展示什么 / 怎么算的与来源），三种
+ * 必须在注册表里有完整的两段（这是什么 / 怎么算的与来源），三种
  * 界面语言都要有——少一段就是一块开着空白的浮层。身体状态页的 id 清单直接从
  * bodyCards 拿（真来源，不是抄一份）；其余页面在模板里写死 id，就在这里列死并注明。
  */
@@ -34,13 +34,13 @@ const LOCALES: Locale[] = ['zh', 'en', 'es'];
 describe('metric info registry', () => {
   beforeEach(() => setLocale('zh'));
 
-  it('every id used by a card has all three layers in zh / en / es', () => {
+  it('every id used by a card has both layers in zh / en / es', () => {
     for (const locale of LOCALES) {
       setLocale(locale);
       for (const id of PAGE_METRICS) {
         const info = metricInfo(id);
         expect(info, `${locale}: ${id} not in the registry`).not.toBeNull();
-        for (const layer of ['what', 'chart', 'how'] as const) {
+        for (const layer of ['what', 'how'] as const) {
           const text = info?.[layer];
           expect(typeof text, `${locale}: ${id}.${layer}`).toBe('string');
           expect((text ?? '').length, `${locale}: ${id}.${layer}`).toBeGreaterThan(0);
@@ -52,14 +52,13 @@ describe('metric info registry', () => {
     }
   });
 
-  it('every registered id itself has all three layers (no empty entries)', () => {
+  it('every registered id itself has both layers (no empty entries)', () => {
     for (const locale of LOCALES) {
       setLocale(locale);
       for (const id of METRIC_INFO_IDS) {
         const info = metricInfo(id);
         expect(info, `${locale}: ${id}`).not.toBeNull();
         expect(info?.what.length, `${locale}: ${id}.what`).toBeGreaterThan(0);
-        expect(info?.chart.length, `${locale}: ${id}.chart`).toBeGreaterThan(0);
         expect(info?.how.length, `${locale}: ${id}.how`).toBeGreaterThan(0);
       }
     }

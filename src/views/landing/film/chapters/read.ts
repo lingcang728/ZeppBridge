@@ -2,8 +2,6 @@ import type { Chapter } from '../types';
 import { ADD_EVENT, page, tapNth } from './look';
 import { openTable } from './cards';
 
-const PAGE_TRACK = '.main-content .page .segment-track';
-
 /**
  * 第三章 看懂（计划 3.1–3.6）：指标墙、按关注组卡、每小时步数、运动详情与 FIT、缺了就留白、生活事件。
  * 每镜一页；生活事件那镜顺带拍到「生活事件分类」玻璃条和滚轮式日期（计划 1.1 的 ⑦⑧）。
@@ -22,14 +20,6 @@ export const read: Chapter = {
       },
     },
     {
-      // 3.2 睡眠还是训练，首页随你排：概览「我关注」在 睡眠 → 日常状态 → 训练 → 均衡 之间切，指标卡跟着换。
-      id: 'focusAreas', ms: 5600, pose: 'full', caption: 'focusAreas',
-      async run(d) {
-        await page(d, '/');
-        for (const index of [1, 2, 3, 0]) await tapNth(d, `${PAGE_TRACK} .segment-item`, index, 700);
-      },
-    },
-    {
       // 3.3 一日之步，按时细数：今日步数下钻到每小时（步数、距离、热量、活动时长）。
       id: 'hourly', ms: 5200, pose: 'full', caption: 'hourly',
       async run(d) {
@@ -45,7 +35,7 @@ export const read: Chapter = {
         await d.cut(async () => {
           await d.clear();
           await d.go('/workouts', 200);
-          await d.follow('.record-list a');
+          await d.follow('.album-row a');
           await d.showCard('insight');
           await d.scrollTo('.insight-card', 70, 1);
         });
@@ -74,8 +64,6 @@ export const read: Chapter = {
       async run(d) {
         await d.cut(() => openTable(d));
         await tapNth(d, '.card-table .segment-item', 1, 400);
-        // 1 个月按自然周叠成 5 叠，第 4 叠（10/5–10/11）两头各有一天没测到。
-        await d.tap(await d.find('.card-table button.pcard.week:not(.empty)', { index: 3 }), { after: 400 });
         await d.find('.card-table button.pcard.day');
         const gaps = d.all('.card-table button.pcard.day.disabled');
         if (gaps.length) await d.camera(gaps[gaps.length - 1]!, { zoom: 2.2, fill: 0.5, ms: 900, hold: 2200 });

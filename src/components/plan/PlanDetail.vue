@@ -14,9 +14,11 @@
  *   - issue #190 起它们只存本机、不挡发布：标「只在本机」，不再标成警告。草稿管不到的日子上已经生效的那些
  *     （`index` 为 -1）在原文里没有位置，只读。
  */
+import ObjectArt from '../art/ObjectArt.vue';
 import { computed } from 'vue';
-import { useMessages } from '../../i18n';
-import { workoutToolsMessages } from '../WorkoutTools.i18n';
+import ExplainTitle from '../../views/settings/sections/LabRowText.vue';
+import InfoNote from '../InfoNote.vue';
+import { useEditorText } from './editor.i18n';
 import SegmentTrack, { type SegmentItem } from '../SegmentTrack.vue';
 import { SPORT_VARIANTS } from '../../lib/trainingPlan/reshape';
 import PlanStrip from './PlanStrip.vue';
@@ -38,7 +40,7 @@ const props = withDefaults(defineProps<{ row: DayRow | null; issues: PlanIssue[]
 const emit = defineEmits<{ retype: [index: number, sport: PlanSport]; remove: [index: number] }>();
 const { t, sport, activity, variant, intensity, minutes, length, target } = usePlanText();
 const bridgeText = useBridgeText();
-const tools = useMessages(workoutToolsMessages);
+const editor = useEditorText();
 const restTime = computed(() => { const n = props.row?.rest?.bedtime_minutes; return n == null ? null : `${String(Math.floor(n / 60)).padStart(2,'0')}:${String(n % 60).padStart(2,'0')}`; });
 
 const dateLine = computed(() => {
@@ -54,12 +56,8 @@ const facts = computed(() => {
   const kind = variant(workout.value.sport, workout.value.variant) ?? sport(workout.value.sport);
   return [kind, profile.value.approx ? t.value.totalAbout(total) : total];
 });
-/* 手表上第三方计划只到大类：跑步、骑行要再选一次子类型。游泳不用。 */
-const pickNote = computed(() => {
-  const current = workout.value;
-  if (!current || !SPORT_VARIANTS[current.sport].length) return '';
-  return tools.value.planHint;
-});
+/* 跑步、骑行有子类型：手表只认大类，写在「?」里。 */
+const typed = computed(() => Boolean(workout.value && SPORT_VARIANTS[workout.value.sport].length));
 /* 只管手表收不下的（走路这类）；能发的大类只是缺东西的，在单天页的编辑器里补。 */
 const held = computed<PlanHeldWorkout[]>(() => props.row?.held.filter((item) => item.activity) ?? []);
 const heldMinutes = (item: PlanHeldWorkout) => {
@@ -96,11 +94,10 @@ const stepTarget = (row: StepRow) => target(row.target);
       <header v-if="showDate || (showWorkout && !restDay)" class="head">
         <p v-if="showDate" class="date">{{ dateLine }}</p>
         <h3 v-if="showWorkout">{{ workout?.name ?? held[0]?.name ?? t.rest }}</h3>
-        <p v-if="showWorkout && facts.length" class="facts"><span v-for="fact in facts" :key="fact">{{ fact }}</span></p>
+        <p v-if="showWorkout && facts.length" class="facts"><span v-for="fact in facts" :key="fact">{{ fact }}</span><InfoNote v-if="typed" :label="editor.sportLabel" :what="editor.sportWhat" :how="editor.sportHow" /></p>
         <p v-if="showWorkout && (workout?.focus || workout?.description)" class="brief">
           <b v-if="workout?.focus">{{ workout.focus }}</b><span v-if="workout?.description">{{ workout.description }}</span>
         </p>
-        <p v-if="showWorkout && pickNote" class="note pick"><Icon name="watch" :size="13" />{{ pickNote }}</p>
       </header>
 
       <section v-for="item in held" :key="`${item.index}-${item.date}-${item.name}`" class="held" :class="{ local: item.local }" :aria-label="item.local ? t.localBadge : t.heldBadge">
@@ -159,12 +156,12 @@ const stepTarget = (row: StepRow) => target(row.target);
         <h3>{{ t.rest }}</h3>
         <p v-if="row.before[0]" class="was">{{ t.wasName(row.before[0].name) }}</p>
         <p v-if="row.rest && (restTime || row.rest.sleep_target_seconds != null)" class="sleep-chips">
-          <span v-if="restTime"><Icon name="moon" :size="14" />{{ bridgeText.bedtime }} <b>{{ restTime }}</b></span>
-          <span v-if="row.rest.sleep_target_seconds != null"><Icon name="moon" :size="14" />{{ bridgeText.sleepTarget }} <b>{{ minutes(Math.round(row.rest.sleep_target_seconds / 60)) }}</b></span>
+          <span v-if="restTime"><ObjectArt name="night-moon" :size="20" flat />{{ bridgeText.bedtime }} <b>{{ restTime }}</b></span>
+          <span v-if="row.rest.sleep_target_seconds != null"><ObjectArt name="night-moon" :size="20" flat />{{ bridgeText.sleepTarget }} <b>{{ minutes(Math.round(row.rest.sleep_target_seconds / 60)) }}</b></span>
         </p>
         <p v-if="row.rest?.note" class="rest-note" :lang="langOf(row.rest.note)">{{ row.rest.note }}<small v-if="foreignToUi(row.rest.note)" class="ai-original" :title="t.aiOriginalHint" lang="">{{ t.aiOriginal }}</small></p>
       </div>
-      <div v-if="row.rest && !restDay" class="local-rest"><Icon name="moon" :size="18"/><div><p><span v-if="restTime">{{ bridgeText.bedtime }} {{ restTime }}</span><span v-if="row.rest.sleep_target_seconds != null">{{ bridgeText.sleepTarget }} {{ minutes(Math.round(row.rest.sleep_target_seconds / 60)) }}</span></p><p v-if="row.rest.note" :lang="langOf(row.rest.note)">{{ row.rest.note }}<small v-if="foreignToUi(row.rest.note)" class="ai-original" :title="t.aiOriginalHint" lang="">{{ t.aiOriginal }}</small></p></div></div>
+      <div v-if="row.rest && !restDay" class="local-rest"><ObjectArt name="night-moon" :size="26" flat /><div><p><span v-if="restTime">{{ bridgeText.bedtime }} {{ restTime }}</span><span v-if="row.rest.sleep_target_seconds != null">{{ bridgeText.sleepTarget }} {{ minutes(Math.round(row.rest.sleep_target_seconds / 60)) }}</span></p><p v-if="row.rest.note" :lang="langOf(row.rest.note)">{{ row.rest.note }}<small v-if="foreignToUi(row.rest.note)" class="ai-original" :title="t.aiOriginalHint" lang="">{{ t.aiOriginal }}</small></p></div></div>
 
       <p v-if="!row.inWindow && workout" class="note">{{ t.outsideNote }}</p>
 
@@ -176,7 +173,7 @@ const stepTarget = (row: StepRow) => target(row.target);
             <span class="msg"><b v-if="line.where">{{ line.where }} · </b>{{ line.text }}</span>
           </li>
         </ul>
-        <p v-if="hasUnverified" class="note"><Icon name="info" :size="13" />{{ t.unverifiedNote }}</p>
+        <p v-if="hasUnverified" class="note"><ExplainTitle heading :title="t.issueUnverified" :detail="t.unverifiedNote" /></p>
       </div>
     </template>
   </section>
@@ -190,7 +187,7 @@ const stepTarget = (row: StepRow) => target(row.target);
 .head { display: grid; gap: 2px; }
 .date { margin: 0; color: var(--subtle); font-size: var(--fs-xs); font-weight: 600; }
 h3 { margin: 0; font-size: var(--fs-2xl); line-height: 1.25; }
-.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 0; color: var(--muted); font-size: var(--fs-xs); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 2px 0 0; color: var(--muted); font-size: var(--fs-xs); }
 .facts span + span::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 12px 3px -8px; border-radius: 50%; background: var(--subtle); }
 
 .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 36px; align-items: start; }
@@ -238,7 +235,6 @@ h3 { margin: 0; font-size: var(--fs-2xl); line-height: 1.25; }
 .issues .note { margin-top: 8px; }
 .brief { display: grid; gap: 2px; margin: 6px 0 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.6; white-space: pre-line; }
 .brief b { color: var(--ink); font-weight: 650; }
-.pick { margin-top: 4px; }
 .held { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .held-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
 .held-kind { color: var(--ink); font-weight: 700; }

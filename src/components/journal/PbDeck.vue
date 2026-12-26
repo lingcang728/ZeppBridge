@@ -4,9 +4,9 @@
  * 叠在一起的牌就该像更新信的信纸一样能甩）。
  *
  * 每张都是完整的大字卡：距离、成绩、配速 · 日期、怎么算出来的，右上角一枚奖牌（1 金 2 银 3 铜）。
- * 后面的牌错开一点、转一点角，露出牌边。拖着顶牌横着甩（门槛同信纸，见 lib/journal/pbDeck.ts）：
- * 往左甩 = 顶牌抽出去落到最底；往右甩 = 最底那张从右边抽出来盖上来。路径是信纸那条不停的圈（lib/letters/turn.ts），
- * 往右时镜像。半路再甩，从此刻的样子接着走。减少动态效果时直接换，不飞。
+ * 后面的牌错开一点、转一点角，露出牌边，补位时一张跟着一张。拖着顶牌横着甩（门槛同信纸，见 lib/journal/pbDeck.ts）：
+ * 往左甩 = 顶牌抽出去落到最底；往右甩 = 最底那张从右边抽出来盖上来。路径是不停的一圈（lib/motion/tuck.ts）：
+ * 抽出去时抬起一点，让开以后从底下滑回来。半路再甩，从此刻的样子接着走。减少动态效果时直接换，不飞。
  * 点顶牌（没拖过）去那次运动，卡↔页形变从顶牌出发；拖完浏览器补发的那下 click 吞掉。键盘 ← / → 换牌、Enter 打开。
  * 只动 transform（层次靠 WAAPI 的 z-index 离散关键帧在抽到最远处换）。
  * 压在下面的牌带 data-ash-skip：被顶牌整张盖住，换语言时不必烧字，查文字重叠时也不算。
@@ -19,8 +19,9 @@ import { clockText } from '../../lib/logbook/clock';
 import { journalShortDay } from '../../lib/logbook/display';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { paced } from '../../lib/motion/timing';
-import { poseTransform, turnKeyframes, type Pose } from '../../lib/letters/turn';
-import { deckDepth, deckMover, deckNext, deckPose, dragOffset, dragPose, isHorizontalDrag, poseFromMatrix, releaseSide } from '../../lib/journal/pbDeck';
+import { poseTransform, type Pose } from '../../lib/letters/turn';
+import { poseNow, tuckKeyframes } from '../../lib/motion/tuck';
+import { deckDepth, deckMover, deckNext, deckPose, dragOffset, dragPose, isHorizontalDrag, releaseSide } from '../../lib/journal/pbDeck';
 import type { Effort, RecordRow } from '../../types/logbook';
 
 const props = defineProps<{ row: RecordRow }>();
@@ -67,16 +68,20 @@ const swipe = (side: -1 | 1) => {
   const el = els[mover];
   // 此刻的样子（拖着的、正在飞的、正在摆正的都算）：先读，再取消旧动画，新动画首帧就是它。
   const style = el ? getComputedStyle(el) : null;
-  const start: Pose = poseFromMatrix(style?.transform ?? 'none');
   const fromZ = style?.zIndex && style.zIndex !== 'auto' ? style.zIndex : String(n - deckDepth(mover, top.value, n));
+  const from = el ? poseNow(el) : null;
   // 它正飞在一边（刚往左甩落底、马上又往右甩，动的还是这张）：不穿过整叠飞到另一边，就在这一边掉头回来。
   const path = flights.get(mover)?.side ?? side;
   land(mover);
   top.value = deckNext(top.value, n, side);
-  if (!el || lessMotion()) return;
+  if (!el || !from || lessMotion()) return;
+  // 前一张还没回来：催一下，外面不同时飞着好几张。
+  for (const one of flights.values()) one.animation.updatePlaybackRate(1.8);
   const end = deckPose(mover, top.value, n);
-  const toZ = side < 0 ? '0' : String(n + 2);
-  const flight = el.animate(turnKeyframes(start, end, el.offsetWidth, el.offsetHeight, fromZ, toZ, path), { duration: TURN_MS });
+  const flight = el.animate(tuckKeyframes({
+    from, to: { ...end, k: 1 }, out: { x: path * (el.offsetWidth + 10), y: 0 }, sway: { x: 0, y: el.offsetHeight * -0.03 }, tilt: path * 2.5,
+    zFrom: side < 0 ? Math.max(n, Number(fromZ)) : Number(fromZ), zTo: side < 0 ? 0 : n + 2,
+  }), { duration: TURN_MS });
   flights.set(mover, { animation: flight, side: path });
   setMoving(mover, true);
   void flight.finished.then(() => { if (flights.get(mover)?.animation === flight) { flights.delete(mover); setMoving(mover, false); } }, () => undefined);
@@ -107,7 +112,7 @@ const move = (event: PointerEvent) => {
     // 顶牌还在飞（刚盖上来）：从它此刻的样子起拖，不跳回原位。
     const el = els[top.value];
     dragWidth = el?.offsetWidth || dragWidth;
-    dragBase.value = el && flights.has(top.value) ? poseFromMatrix(getComputedStyle(el).transform) : undefined;
+    dragBase.value = el && flights.has(top.value) ? poseNow(el) : undefined;
     land(top.value);
   }
   if (horizontal) drag.value = dragOffset(dx);
@@ -152,6 +157,7 @@ const cardStyle = (i: number) => {
   const pose = held ? dragPose(drag.value, dragWidth, dragBase.value) : deckPose(i, top.value, n);
   const style: Record<string, string> = { zIndex: String(n - d), transform: poseTransform(pose) };
   if (held || moving.value.has(i) || lessMotion()) style.transition = 'none';
+  else style.transitionDelay = `${d * 70}ms, 0ms`;
   return style;
 };
 </script>
@@ -190,7 +196,7 @@ const cardStyle = (i: number) => {
 .pb-card { grid-area: 1 / 1; position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; min-height: 148px; box-sizing: border-box;
   padding: 20px 16px; border-radius: 16px; background: var(--mat-inset); box-shadow: var(--cap-track-shadow), 0 1px 3px rgb(var(--drop) / calc(.16 * var(--drop-k)));
   color: inherit; text-decoration: none; transform-origin: 50% 60%; will-change: transform;
-  transition: transform 700ms cubic-bezier(.3, .7, .25, 1), background 160ms ease; }
+  transition: transform 560ms cubic-bezier(.3, .7, .25, 1), background 160ms ease; }
 .swipeable .pb-card { cursor: inherit; }
 /* 后面的牌：一层淡淡的影子，翻上来时退掉。 */
 .pb-card:not(.top)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: rgb(0 0 0 / .06); }

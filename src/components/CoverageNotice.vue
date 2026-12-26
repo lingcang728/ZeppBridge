@@ -47,7 +47,7 @@ const messages = defineMessages(
     wrongAccount: '登录的可能不是手表绑定的那个账号；用 Google / Apple 注册的账号，要先在 Zepp App 里绑定邮箱（首页右上角头像 → 最下面的「设置」→「账号与安全」→「更换邮箱」），再用邮箱登录。',
     reconnect: '去重新连接',
     short: (covered: number, earliest: string) =>
-      `本机只有 ${covered} 天数据（最早 ${earliest}）。更早的空白是因为还没从云端取回——不是那段时间没有记录。`,
+      `本机只有 ${covered} 天数据（最早 ${earliest}）。`,
     backfill: '补拉更多历史',
     backfilling: '正在补拉…',
     syncNow: '立即同步',
@@ -65,7 +65,7 @@ const messages = defineMessages(
     wrongAccount: 'You may have signed in to a different account than the one paired with your watch. If you created that account with Google or Apple, first link an email address to it in the Zepp app. Then return to ZeppBridge and sign in with that address.',
     reconnect: 'Reconnect account',
     short: (covered: number, earliest: string) =>
-      `This machine holds ${covered} days (earliest ${earliest}). Earlier dates are blank because they are not fetched yet — not because you recorded nothing then.`,
+      `This machine holds ${covered} days (earliest ${earliest}).`,
     backfill: 'Backfill more history',
     backfilling: 'Backfilling…',
     syncNow: 'Sync now',
@@ -83,7 +83,7 @@ const messages = defineMessages(
     wrongAccount: 'Puede que hayas iniciado sesión con una cuenta distinta de la vinculada a tu reloj. Si creaste esa cuenta con Google o Apple, primero vincula una dirección de correo electrónico a esa cuenta desde la app Zepp. Luego vuelve a ZeppBridge e inicia sesión con esa dirección.',
     reconnect: 'Volver a conectar la cuenta',
     short: (covered: number, earliest: string) =>
-      `Este equipo solo tiene ${covered} días de datos (desde ${earliest}). Lo anterior está en blanco porque aún no se descarga de la nube, no porque no hubiera registros.`,
+      `Este equipo solo tiene ${covered} días de datos (desde ${earliest}).`,
     backfill: 'Recuperar más historial',
     backfilling: 'Recuperando…',
     syncNow: 'Sincronizar ahora',

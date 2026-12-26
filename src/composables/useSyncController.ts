@@ -182,8 +182,6 @@ const initialize = async () => {
         void refreshStatus({ preserveError: true });
         if (report?.content_changed ?? (report?.total_records ?? 0) > 0) dataRevision.value += 1;
       }),
-      // 关联的 unstrap 备份文件夹自动补进来了数据：让各页重查。
-      safeListen('imports://added', () => { dataRevision.value += 1; }),
       safeListen<number>('compaction://started', (pending) => {
         compactionPending.value = typeof pending === 'number' ? pending : 0;
         compactingEvent.value = true;

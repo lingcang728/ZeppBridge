@@ -46,7 +46,7 @@ const items = computed(() => (slices.value ?? []).map((slice) => ({ value: slice
       <Transition name="macro-food"><ObjectArt :key="active.key" :name="active.art" :size="128" flat /></Transition>
     </span>
     <div class="macro-main">
-      <h2>{{ t.macroTitle }}<InfoNote :label="t.macroTitle" :text="t.macroNote" /></h2>
+      <h2>{{ t.macroTitle }}<InfoNote :label="t.macroTitle" :what="t.macroWhat" :how="t.macroFrom" trust="computed" /></h2>
       <p class="macro-read">
         <strong><RollingNumber :value="formatNumber(active.grams, { maximumFractionDigits: 0 })" /></strong><span>{{ t.gramsDaily }}</span>
         <b><RollingNumber :value="`${active.percent}%`" /></b>

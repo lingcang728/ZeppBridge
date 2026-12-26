@@ -11,6 +11,8 @@ import { FALLBACK_APP_VERSION } from '../../lib/appVersion';
  * 不弹更新信封。「版本号 = 打包说明的版本」这条只对正式版成立，打 v* 标签的那一版必须满足。
  */
 const PRERELEASE = FALLBACK_APP_VERSION.includes('-');
+/** 紧急修复（docs/releases/README.md）只要中英两份，其余语言看英文。 */
+const URGENT = `../../../docs/releases/${BUNDLED_VERSION}/urgent.txt` in import.meta.glob('../../../docs/releases/*/urgent.txt');
 
 describe('release notes after a successful restart', () => {
   let storage: Map<string, string>;
@@ -167,10 +169,12 @@ describe('bundled release notes for the current version', () => {
     // 繁体从 3.1.1 起才有自己那份；之前的版本回落简体（下面逐语言读得到就行）。
     const bundled = bundledNoteLocales();
     const published = bundled.filter((l) => l !== 'zh-TW' && !DRAFT_LOCALES.some((draft) => l === draft));
-    expect(published).toEqual(LOCALES.filter((l) => l !== 'zh-TW').sort());
+    if (URGENT) expect(published).toEqual(expect.arrayContaining(['en', 'zh']));
+    else expect(published).toEqual(LOCALES.filter((l) => l !== 'zh-TW').sort());
     for (const language of new Set([...LOCALES, ...bundled])) {
       const notes = await loadBundledNotes(BUNDLED_VERSION, language);
       expect(notes, language).toBeTruthy();
+      expect(notes, language).not.toContain('**TODO**');
       const rows = releaseRows(notes!);
       expect(rows.length, language).toBeGreaterThan(0);
       // 每一行都带类别词：漏写的话界面上只会显示一个笼统的「更新」。

@@ -46,6 +46,19 @@ export function echoProblems(version, show) {
   return problems;
 }
 
+/**
+ * 紧急修复：docs/releases/<版本>/urgent.txt 写着原因的补丁版。应用下好后会趁窗口不在眼前时自己装
+ * （src-tauri/src/updates/urgent.rs）。免写信，更新说明只要中英两份；只有补丁号能用。
+ */
+export const URGENT_NOTE_LOCALES = ['zh', 'en'];
+export const urgentPath = (version) => `docs/releases/${version}/urgent.txt`;
+export const isPatchVersion = (version) => /^\d+\.\d+\.[1-9]\d*$/.test(version);
+export function isUrgent(version, show) {
+  if (!show(urgentPath(version))?.trim()) return false;
+  if (!isPatchVersion(version)) throw new Error(`${version} 不是补丁版，不能走紧急修复`);
+  return true;
+}
+
 export function compareVersions(a, b) {
   const pa = a.split('.').map(Number);
   const pb = b.split('.').map(Number);

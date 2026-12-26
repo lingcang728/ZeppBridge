@@ -40,7 +40,7 @@ describe('workout climbs card', () => {
     expect(flat).toContain('海拔范围 7–12 米');
     const noAltitude = text(await render({ method, segments: [] }, false, { min: null, max: null, gain: 55, loss: 60 }));
     expect(noAltitude).toContain('海拔范围 —');
-    expect(noAltitude).toContain('落差和坡度都没到下面的门槛');
+    expect(noAltitude).toContain('没有明显爬升');
   });
 
   it('adds the time-by-slope bar and how it is worked out only when it could be computed', async () => {

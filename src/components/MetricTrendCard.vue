@@ -1,24 +1,20 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useLifeEvents } from '../composables/useLifeEvents';
 import { useQueuedOption } from '../composables/useQueuedOption';
-import { eventChartTone, layoutEpochLabels, validEventDate, overlapsEvent } from '../lib/lifeEvents';
-const { open: openEvent, events: lifeEvents, chipFocus, chartFocus, ensureLoaded } = useLifeEvents();
+import { eventChartTone, layoutEpochLabels, overlapsEvent } from '../lib/lifeEvents';
+const { events: lifeEvents, chipFocus, chartFocus, ensureLoaded } = useLifeEvents();
 ensureLoaded();
-/* 指针吸到有事件的那天 → 页头那枚胶囊亮起（反方向见 focusBands）；点一下打开那件事。
-   正指着曲线上的点时，点一下是给那天记一件事。 */
+/* 指针吸到有事件的那天 → 页头那枚胶囊亮起（反方向见 focusBands）。 */
 const eventsOn = (date: string) => lifeEvents.value.filter((event) => overlapsEvent(event, date, date));
 const eventOn = (date: string) => { const list = eventsOn(date); return list.find((event) => !event.epoch) ?? null; };
 const chartHover = (index: number | null) => {
   const date = index === null ? undefined : axisDates.value[index];
   chartFocus.value = (date && eventOn(date)?.id) || null;
 };
-const chartClick = ({ name }: HoverParam) => {
-  const event = eventOn(name);
-  if (event) openEvent(event);
-  else if (validEventDate(name)) openEvent(undefined, name);
-};
-import type { HoverParam } from '../lib/chartHover';
+import type { HoverPick } from '../lib/chartHover';
+import { useCardCollection } from '../composables/useCardCollection';
+import type { CurvePick } from './cards/CurveCard.vue';
 import { chartPalette } from '../lib/echartsSetup';
 import { chartFontFamily } from '../lib/echartsTheme';
 import { formatDay, formatMetric } from '../lib/format';
@@ -31,6 +27,7 @@ import BaselineTag from './ask/BaselineTag.vue';
 import UsualRange from './ask/UsualRange.vue';
 import MetricInfoButton from './MetricInfoButton.vue';
 import PickDaysButton from './cards/PickDaysButton.vue';
+const CurveCard = defineAsyncComponent(() => import('./cards/CurveCard.vue'));
 import { vAvoid } from '../lib/motion/avoid';
 import type { MetricSeries } from '../types';
 import { defineMessages, useMessages } from '../i18n';
@@ -41,27 +38,18 @@ const messages = defineMessages(
     trendAria: (label: string) => `${label}趋势曲线`,
     onlyOneDay: '这段范围只有 1 天记录，画不出趋势。',
     defaultEmpty: '同步后展示这项指标的趋势。',
-    average: '平均',
-    minimum: '最低',
-    maximum: '最高',
   },
   {
     widened: (asked: string, shown: string) => `Too few records in ${asked} · showing ${shown}`,
     trendAria: (label: string) => `${label} trend line`,
     onlyOneDay: 'Only one day of data in this range — no trend to draw yet.',
     defaultEmpty: 'Trend appears here after a sync.',
-    average: 'Avg',
-    minimum: 'Min',
-    maximum: 'Max',
   },
   {
     widened: (asked: string, shown: string) => `Pocos registros en ${asked} · mostrando ${shown}`,
     trendAria: (label: string) => `Línea de tendencia de ${label}`,
     onlyOneDay: 'Solo hay 1 día de datos en este rango; no hay tendencia que trazar.',
     defaultEmpty: 'Esta métrica muestra su tendencia una vez sincronizada.',
-    average: 'Prom.',
-    minimum: 'Mín.',
-    maximum: 'Máx.',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
   'components/MetricTrendCard',
@@ -108,6 +96,8 @@ const props = withDefaults(defineProps<{
    * 同一句话不在卡上和浮层里各排一遍。
    */
   info?: string;
+  /** 一张卡说的是几个指标（血压）时，「参与分析」一起拨的那几个。 */
+  infoMembers?: string[];
   series?: MetricSeries | null;
   color: string;
   unit?: string;
@@ -132,12 +122,12 @@ const props = withDefaults(defineProps<{
   calendarAxis?: boolean;
   /** 成对读数的下半截（血压的舒张压）：每天画一根从它到主读数的胶囊。 */
   low?: MetricSeries | null;
+  /** 下面那颗点的颜色；不给就和上面同色。 */
+  lowColor?: string;
   /** 这张卡还接住哪几个指标的定位（空格分隔，见 lib/motion/focusTarget.ts）。 */
   focusKeys?: string;
   /** 不在图上写纪元名：和小卡排在一起的宽卡，写了只会把自己的图压矮。 */
   quietEpochs?: boolean;
-  /** Leave out the average / min / max row (a card whose chart has more than one series). */
-  hideStats?: boolean;
 }>(), {
   decimals: 0,
   showSpread: false,
@@ -176,16 +166,6 @@ const widened = computed(() => {
   return t.value.widened(rangeLabel(range.value as RangeDays), rangeLabel(shown as RangeDays));
 });
 
-const stats = computed(() => {
-  const series = props.series;
-  if (!series || !series.points.length) return [];
-  const rows: { label: string; value: string }[] = [];
-  if (typeof series.average === 'number') rows.push({ label: t.value.average, value: render.value(series.average) });
-  if (typeof series.minimum === 'number') rows.push({ label: t.value.minimum, value: render.value(series.minimum) });
-  if (typeof series.maximum === 'number') rows.push({ label: t.value.maximum, value: render.value(series.maximum) });
-  return rows;
-});
-
 const option = computed(() => {
   const series = props.series;
   if (!series || !hasTrend.value) return null;
@@ -198,14 +178,14 @@ const option = computed(() => {
     chart: props.chart,
     calendarAxis: props.calendarAxis,
     low: props.low,
+    lowColor: props.lowColor,
   });
-  /* 生活事件画成竖向浅色区带（一天的画成一根竖线），颜色跟事件分类走、和页头胶囊同色；点一下打开编辑。
+  /* 生活事件画成竖向浅色区带（一天的画成一根竖线），颜色跟事件分类走、和页头胶囊同色。
      以前是 9px 无标签的品牌绿圆点，新用户会当成数据点样式（U24）。
      事件名写进悬停浮出的那块读数里（日期、数值下面），不再画在图上：竖线的标签落在画布顶边外，
      字被裁掉一半（比如「模拟：进入半马准备期」）。 */
   const palette = chartPalette.value;
   const axisDates = ((result.xAxis as { data?: string[] }).data ?? []);
-  result.hover = { clickable: (param: HoverParam, near: boolean) => near || Boolean(eventOn(param.name)) };
   const areas: unknown[] = [];
   const lines: unknown[] = [];
   const marked: { event: (typeof lifeEvents.value)[number]; color: string }[] = [];
@@ -278,7 +258,7 @@ const option = computed(() => {
   return result;
 });
 /* 切范围时十来张图同时换数据：排队，一帧只换一张（见 useQueuedOption）。 */
-const shownOption = useQueuedOption(option);
+const shownOption = useQueuedOption(option, card);
 const axisDates = computed(() => (shownOption.value?.xAxis as { data?: string[] } | undefined)?.data ?? []);
 /** 页头指着的那枚事件胶囊在图上点亮（悬停层里画，不重画图）。 */
 const focusBands = computed(() => {
@@ -287,24 +267,43 @@ const focusBands = computed(() => {
   if (!event || !covered.length) return [];
   return [{ from: covered[0]!, to: covered[covered.length - 1]!, color: `color-mix(in srgb, ${eventChartTone(event.category, chartPalette.value)} 28%, transparent)` }];
 });
+
+/* 点曲线 = 挑那天，横着拖 = 挑一段：变成牌飞进收集箱；都已经在箱子里的，再来一下就飞回来。 */
+const box = useCardCollection();
+const flying = shallowRef<CurvePick[]>([]);
+let flights = 0;
+const pickedDates = computed(() => box.picks.value.filter((pick) => pick.key === props.series?.metric).map((pick) => pick.date));
+const chartPick = ({ from, to, x, y }: HoverPick) => {
+  const series = props.series;
+  if (!series) return;
+  const metric = series.metric;
+  const busy = new Set(flying.value.flatMap((pick) => pick.days.map((day) => day.date)));
+  const low = new Map(props.low?.points.map((point) => [point.date, point.value]));
+  const days = series.points.filter((point) => point.date >= from && point.date <= to && Number.isFinite(point.value) && !busy.has(point.date))
+    .map((point) => ({ date: point.date, value: point.value, low: low.get(point.date) ?? null }));
+  if (!days.length) return;
+  const back = days.every((day) => box.has(metric, day.date));
+  flights += 1;
+  flying.value = [...flying.value, { id: flights, metric, x, y, back, days: back ? days : days.filter((day) => !box.has(metric, day.date)) }];
+};
+const landed = (id: number) => { flying.value = flying.value.filter((pick) => pick.id !== id); };
 </script>
 
 <template>
-  <!-- 四块自上而下：卡头（标题 / 最新读数）、覆盖说明、曲线、统计。
-       卡片是父网格的 subgrid，同一行几张卡的这四块各自对齐（见 material.css 的 .trend-grid）。
+  <!-- 三块自上而下：卡头（标题 / 最新读数）、覆盖说明、曲线。
+       卡片是父网格的 subgrid，同一行几张卡的这三块各自对齐（见 material.css 的 .trend-grid）。
        以前标题和说明挤在左边、最新读数占着右上角：葡语这种长标题被压成一列一个词竖着排，
        右边却空着一大块。现在标题独占一行、读数在它下面；解释挪进了标题旁的「?」浮层。 -->
-  <section ref="card" class="trend-card" :style="{ '--tone': color }" :aria-label="label" :data-focus-key="series?.metric" :data-focus-keys="focusKeys">
+  <section ref="card" :class="['trend-card', { picking: flying.length }]" :style="{ '--tone': color }" :aria-label="label" :data-focus-key="series?.metric" :data-focus-keys="focusKeys">
     <header v-avoid="ACTIONS_AVOID" class="trend-head">
       <!-- 标题在左，放不下折成两行（收缩压和舒张压只差后半截，截掉就分不清）；
            三枚图标（?、挑日子、问 AI）永远锁在第一行右边。 -->
       <div class="trend-top">
         <strong class="trend-title" :title="label">{{ label }}</strong>
-        <span class="trend-actions"><MetricInfoButton v-if="info" :metric="info" :label="label" /><PickDaysButton :metric="series?.metric" :label="label" :tint="color" :format="renderRaw" :unit="unit" /><AskAiButton :metric="series?.metric" :label="label" /></span>
+        <span class="trend-actions"><MetricInfoButton v-if="info" :metric="info" :members="infoMembers" :label="label" /><PickDaysButton :metric="series?.metric" :label="label" :tint="color" :format="renderRaw" :unit="unit" /><AskAiButton :metric="series?.metric" :label="label" /></span>
       </div>
       <!-- 这个大数字是**最近一次读数**，不是这个范围的汇总，所以切 7 天 / 1 个月
-           / 6 个月时它本来就不该变（最近一次还是同一次）。后面写明是哪天的；
-           跟着范围变的是下面的平均/最低/最高。 -->
+           / 6 个月时它本来就不该变（最近一次还是同一次）。后面写明是哪天的。 -->
       <span class="trend-latest">
         <slot name="latest">
           <strong>{{ latest }}</strong>
@@ -332,25 +331,14 @@ const focusBands = computed(() => {
       :option="shownOption"
       :aria-label="t.trendAria(label)"
       :focus-bands="focusBands"
-      @click="chartClick"
+      :marks="pickedDates"
+      @pick="chartPick"
       @axis="chartHover"
     />
     <p v-else-if="hasPoints" class="trend-empty">{{ t.onlyOneDay }}</p>
     <p v-else class="trend-empty">{{ emptyMessage }}</p>
 
-
-    <!-- 统计一行横排（平均 · 最低 · 最高），单位只在末尾写一次（第三轮 B7）：以前每个数后面都跟着单位，
-         VO₂max 的「ml/kg/min」把这一行撑成三行，同一行别的卡底下空出一截。放不下才折。
-         单位紧跟最后一个数（和它不拆行）：以前被推到这一行的最右端，离数字隔着半张卡。 -->
-    <slot v-if="$slots.stats && hasPoints" name="stats" />
-    <dl v-else-if="stats.length && !hideStats" class="trend-stats">
-      <div v-for="(row, index) in stats" :key="row.label">
-        <dt>{{ row.label }}</dt>
-        <dd>{{ row.value }}<small v-if="unit && index === stats.length - 1" class="trend-stats-unit">{{ unit }}</small></dd>
-      </div>
-    </dl>
-    <!-- 没有统计也占住第四行：subgrid 要求每张卡的行数一样。 -->
-    <span v-else class="trend-stats-empty" aria-hidden="true"></span>
+    <CurveCard v-for="pick in flying" :key="pick.id" :pick="pick" :tint="color" :low-tint="lowColor" :format="render" :unit="unit" @done="landed(pick.id)" />
   </section>
 </template>
 
@@ -358,25 +346,27 @@ const focusBands = computed(() => {
 /* 和概览卡同一种有厚度的板：不描边，边界靠顶边高光、底边暗线和投影。 */
 .trend-card {
   display: grid;
-  /* 在 .trend-grid 里：四块各占父网格的一行（subgrid），同一行的卡互相对齐；
-     单独放在别处时退回普通的四行网格。 */
-  grid-row: span 4;
+  /* 在 .trend-grid 里：三块各占父网格的一行（subgrid），同一行的卡互相对齐；
+     单独放在别处时退回普通的三行网格。 */
+  grid-row: span 3;
   grid-template-rows: subgrid;
   row-gap: var(--space-2);
   align-content: start;
   min-width: 0;
   padding: 18px 18px 16px;
   border-radius: var(--radius-lg);
-  background: radial-gradient(90% 110% at 100% 0, color-mix(in srgb, var(--tone, transparent) var(--tone-wash), transparent), transparent 62%), var(--mat-card);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, transparent) var(--tone-edge), transparent), var(--mat-rim), var(--mat-shadow);
+  background: var(--mat-card);
+  box-shadow: var(--mat-rim), var(--mat-shadow);
   overflow: clip;
 }
+/* 牌正站在曲线上：底下的读数框让开，不露半截。 */
+.picking :deep(.chart-hover-tip) { opacity: 0 !important; }
 .trend-head { display: grid; align-content: start; gap: 4px; min-width: 0; }
 /* 标题一列、按钮一列。按钮不许换行到标题上或下一张卡里。 */
 .trend-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; min-width: 0; }
 .trend-actions { display: inline-flex; align-items: center; gap: 2px; min-width: 0; margin-right: -6px; }
-/* 三枚都留在外面（常用），只是平时不带底：一页十几张卡，每张三个圆底会盖过读数。 */
-.trend-actions :deep(:is(.metric-info, .pick-days, .ask-ai):not(:hover, .lit, .open, [aria-expanded='true'])) { background: none; box-shadow: none; }
+/* 三枚都留在外面（常用）。「?」和别处一样带圆底；另外两枚平时不带，免得一页十几张卡全是圆底、盖过读数。 */
+.trend-actions :deep(:is(.pick-days, .ask-ai):not(:hover, .lit, .open, [aria-expanded='true'])) { background: none; box-shadow: none; }
 .trend-actions :deep(.metric-info),
 .trend-actions :deep(.pick-days),
 .trend-actions :deep(.ask-ai) { position: relative; width: 30px; height: 30px; padding: 0; justify-content: center; gap: 0; }
@@ -414,24 +404,4 @@ const focusBands = computed(() => {
   color: var(--subtle);
   font-size: var(--fs-sm);
 }
-.trend-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  align-self: start;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-.trend-stats > div { display: flex; align-items: baseline; gap: var(--space-1); }
-.trend-stats dt { color: var(--subtle); font-size: var(--fs-xs); }
-.trend-stats dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-}
-.trend-stats > div { white-space: nowrap; }
-.trend-stats-unit { margin-left: 3px; color: var(--subtle); font-size: var(--fs-2xs); white-space: nowrap; }
 </style>

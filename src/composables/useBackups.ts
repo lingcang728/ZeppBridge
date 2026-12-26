@@ -1,3 +1,4 @@
+import { useBriefNote } from './settings/useBriefNote';
 import { computed, onMounted, ref } from 'vue';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
 import { formatBytes } from '../lib/format';
@@ -29,6 +30,7 @@ export const useBackups = () => {
   const busy = ref<string | null>(null);
   const error = ref<string | null>(null);
   const message = ref<string | null>(null);
+  useBriefNote(message, null);
 
   const kindLabel = (kind: string): string => lookup(t.value.kind, kind) ?? kind;
   const compatibilityCopy = (kind: string): string =>

@@ -110,8 +110,10 @@ const items = computed(() => props.rhythm.items.map((item) => {
 .rep-rail {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 2px;
+  padding: 3px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--mat-inset);
   box-shadow: var(--mat-inset-shadow);
 }
@@ -123,7 +125,6 @@ const items = computed(() => props.rhythm.items.map((item) => {
   scrollbar-width: thin;
 }
 .rep-cell {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -132,6 +133,7 @@ const items = computed(() => props.rhythm.items.map((item) => {
   min-width: 0;
   padding: 8px 6px;
   border: 0;
+  border-radius: 11px;
   background: transparent;
   color: var(--ink);
   text-align: center;
@@ -139,29 +141,12 @@ const items = computed(() => props.rhythm.items.map((item) => {
   cursor: pointer;
   transition: background-color 140ms ease;
 }
-.rep-cell + .rep-cell::before {
-  position: absolute;
-  top: 22%;
-  bottom: 22%;
-  left: 0;
-  width: 1px;
-  content: '';
-  background: var(--mat-line);
-}
 .rep-cell:hover,
 .rep-cell.active {
   background: color-mix(in srgb, var(--pace) 13%, transparent);
 }
 .rep-cell.locked {
-  background: color-mix(in srgb, var(--pace) 18%, transparent);
-}
-.rep-cell.locked::after {
-  position: absolute;
-  inset: auto 22% 0;
-  height: 2px;
-  content: '';
-  border-radius: 2px 2px 0 0;
-  background: var(--pace);
+  background: color-mix(in srgb, var(--pace) 30%, transparent);
 }
 .rep-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .rep-range {

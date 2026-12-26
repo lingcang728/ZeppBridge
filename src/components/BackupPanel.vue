@@ -3,8 +3,10 @@
  * 数据库快照与恢复（设置卡叠「高级与维护」里）。
  * 状态和动作在 composables/useBackups.ts；这里只排版：待恢复提示 → 操作 → 快照列表 → 恢复预览。
  */
+import FoldTransition from './FoldTransition.vue';
 import Icon from './Icon.vue';
 import { useBackups } from '../composables/useBackups';
+import { useCardStep } from '../composables/settings/useCardStep';
 import { formatDate, formatFullDateTime } from '../lib/format';
 
 defineOptions({ name: 'BackupPanel' });
@@ -14,6 +16,8 @@ const {
   kindLabel, compatibilityCopy, verifyProblemText, restoreBlockerText, formatBytes, previewRows,
   load, createBackup, verify, togglePinned, openPreview, confirmRestore, cancelRestore,
 } = useBackups();
+/* 恢复前的对比开着时按 Esc：先收起它，不把整张卡关掉。 */
+useCardStep('advanced', () => preview.value !== null && !busy.value, () => { preview.value = null; });
 </script>
 
 <template>
@@ -27,6 +31,7 @@ const {
       <b>{{ t.comparePackName }}</b>{{ t.comparePack }}
     </p>
 
+    <FoldTransition padded>
     <div v-if="pending" class="pending-banner" role="status">
       <Icon name="clock" :size="15" />
       <div>
@@ -39,6 +44,7 @@ const {
         {{ t.cancelRestore }}
       </button>
     </div>
+    </FoldTransition>
 
     <div class="s-list">
       <div class="s-row">
@@ -54,7 +60,16 @@ const {
         </div>
       </div>
 
-      <div v-for="item in backups" :key="item.id" class="s-row is-block backup-row">
+      <!-- 做完的那句话紧挨着按钮：快照多的时候，列表底下是看不见的。 -->
+      <FoldTransition padded>
+        <div v-if="error || message" class="s-row note-row">
+          <p v-if="error" class="api-error" role="alert">{{ error }}</p>
+          <p v-else class="hint-line ok" role="status"><Icon name="check" :size="13" />{{ message }}</p>
+        </div>
+      </FoldTransition>
+
+      <template v-for="item in backups" :key="item.id">
+      <div class="s-row is-block backup-row">
         <div class="backup-head">
           <span class="chip kind-tag" :class="item.kind">{{ kindLabel(item.kind) }}</span>
           <strong>{{ formatFullDateTime(item.created_at) }}</strong>
@@ -90,13 +105,9 @@ const {
           >{{ t.restoreToThis }}</button>
         </div>
       </div>
-    </div>
-
-    <p v-if="error" class="api-error" role="alert">{{ error }}</p>
-    <p v-else-if="message" class="hint-line ok" role="status"><Icon name="check" :size="13" />{{ message }}</p>
-
-    <div v-if="preview" class="s-list preview-panel">
-      <div class="s-row is-block">
+      <!-- 恢复前的对比就在选中的那一份下面。 -->
+      <FoldTransition padded>
+      <div v-if="preview?.manifest.id === item.id" class="s-row is-block preview-panel">
         <span class="s-row-title">{{ t.previewTitle }}</span>
         <span class="s-row-sub">{{ compatibilityCopy(preview.compatibility) }}</span>
         <table class="preview-table">
@@ -124,7 +135,10 @@ const {
           <button class="button secondary" type="button" @click="preview = null">{{ t.cancel }}</button>
         </div>
       </div>
+      </FoldTransition>
+      </template>
     </div>
+
   </div>
 </template>
 
@@ -156,7 +170,8 @@ const {
 .good { color: var(--accent); }
 .bad { color: var(--danger); font-style: normal; }
 .backup-row .s-actions { margin-top: 6px; }
-.preview-panel .s-row { gap: 8px; }
+.preview-panel { gap: 8px; background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.note-row { min-height: 0; }
 .preview-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
 .preview-table th, .preview-table td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--mat-line); }
 .preview-table th:first-child, .preview-table td:first-child { text-align: left; }

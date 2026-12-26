@@ -5,7 +5,7 @@
 import { computed, ref, watch } from 'vue';
 import type { AgeFactor, BodyAgeReport } from '../../types/bodyAge';
 import { ageDomain } from './ageScale';
-import { ageText, shownAges, shownYears, signedYears } from './ageNumbers';
+import { ageText, shownAges, shownYears, plainYears } from './ageNumbers';
 import { factorTone } from './factors';
 import { assembleOrder, SEGMENT_GAP_MS } from './assemble';
 import { useBodyAgeText } from './bodyAge.i18n';
@@ -46,12 +46,12 @@ watch(named, (next) => { if (next) last.value = next; });
   <div v-if="plot" :class="['age-ruler', { 'is-on': revealed, 'is-compact': compact, 'has-link': named }]" :aria-hidden="compact || undefined">
     <div class="names" aria-hidden="true">
       <span :class="['actual', plot.side]" :style="{ left: plot.actual }">{{ t.actualAge(ageText(plot.ages.actual)) }}</span>
-      <span v-if="last" class="rail" :style="{ transform: `translateX(${last.middle})` }"><b>{{ t.factors[last.factor] }} {{ t.years(signedYears(last.value)) }}</b></span>
+      <span v-if="last" class="rail" :style="{ transform: `translateX(${last.middle})` }"><b>{{ t.factors[last.factor] }} {{ t.years(plainYears(last.value)) }}</b></span>
     </div>
     <div class="track">
       <component :is="compact ? 'i' : 'button'" v-for="span in plot.spans" :key="span.factor" :type="compact ? undefined : 'button'" :class="['span', { 'is-older': span.value > 0, 'is-linked': span.factor === linked }]"
         :style="{ '--tone': factorTone(span.factor), left: span.left, width: span.width, '--wait': revealed ? span.delay : '0ms' }"
-        :aria-label="compact ? undefined : `${t.factors[span.factor]} ${t.years(signedYears(span.value))}`" :aria-pressed="compact ? undefined : pinned === span.factor"
+        :aria-label="compact ? undefined : `${t.factors[span.factor]} ${span.value > 0 ? t.axisOlder : t.axisYounger} ${t.years(plainYears(span.value))}`" :aria-pressed="compact ? undefined : pinned === span.factor"
         @pointerenter="emit('link', span.factor)" @pointerleave="emit('link', null)" @focus="emit('link', span.factor)" @blur="emit('link', null)" @click="emit('pin', span.factor)" />
       <i class="stem" :style="{ left: plot.actual }" />
       <i class="stop" :style="{ left: plot.estimated, '--wait': revealed ? plot.arrive : '0ms' }" />
@@ -69,7 +69,7 @@ watch(named, (next) => { if (next) last.value = next; });
 .actual.is-start { transform: translateX(-8px); }
 /* 名字跟着段走：外面这层和条一样宽，挪百分之几就是条上的百分之几。 */
 .rail { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 180ms ease, transform 260ms var(--ease-out); }
-.rail b { position: absolute; left: 0; width: max-content; font-weight: 700; transform: translateX(-50%); }
+.rail b { display: flex; align-items: center; gap: 6px; position: absolute; left: 0; width: max-content; font-weight: 700; transform: translateX(-50%); }
 .has-link .rail { opacity: 1; }
 .has-link .actual { opacity: 0; }
 .track { position: relative; height: 30px; }

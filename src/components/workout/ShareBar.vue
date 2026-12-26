@@ -94,7 +94,7 @@ const onMove = (event: PointerEvent) => {
 .share-bar.is-rows { container-type: inline-size; gap: 10px; }
 .is-rows .share-title { color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
 .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 28px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-@container (min-width: 620px) { .rows:has(li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(3, auto); } }
+@container (min-width: 760px) { .rows:has(li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(3, auto); } }
 .rows li { display: grid; grid-template-columns: 2.6em minmax(5.5em, auto) minmax(40px, 1fr) 3.2em 3.6em; align-items: center; gap: 10px; min-width: 0; min-height: 26px; }
 .rows .tag { justify-self: start; padding: 2px 7px; border-radius: 7px; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); font-family: var(--font-num); font-size: var(--fs-xs); font-weight: 700; }
 .rows .range { overflow: hidden; color: var(--muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }

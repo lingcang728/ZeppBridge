@@ -1,19 +1,18 @@
 <script setup lang="ts">
-/* 月档每一组的组头（月度分析）：大数在上、标签在下，一栏一项，栏间一道细竖线。
-   - 睡眠：平均时长 · 平均评分 · 平均入睡 · 记录几晚，右边分期占比环 + 四色图例；
-   - 运动：次数 · 运动天数 · 距离 · 时长。
-   「比上个月」不单占一栏：挂成小胶囊贴在被比较的那一项旁边（睡眠比平均时长，运动比距离），涨绿跌红，标签行补一句「比 十月」。
+/* 睡眠月档每一组的组头（月度分析）：大数在上、标签在下，一栏一项，栏间一道细竖线。
+   - 平均时长 · 平均评分 · 平均入睡 · 记录几晚，右边分期占比环 + 四色图例；
+   「比上个月」不单占一栏：挂成小胶囊贴在被比较的那一项旁边（平均时长），涨绿跌红，标签行补一句「比 十月」。
    哪一项没有数据就写「—」，上个月没有记录就不写比较（不拿 0 当上个月）。 */
 import { computed } from 'vue';
 import { useMessages } from '../../i18n';
 import { albumMessages } from './album.i18n';
-import { formatDistance, formatDuration } from '../../lib/format';
+import { formatDuration } from '../../lib/format';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
 import { sleepStageLabel } from '../../lib/sleepStages';
-import { clockFromNoon, periodDelta, previousMonth, type AlbumKind, type SleepPeriod, type WorkoutPeriod } from '../../lib/album/album';
+import { clockFromNoon, periodDelta, previousMonth, type SleepPeriod } from '../../lib/album/album';
 import StageRing from './StageRing.vue';
 
-const props = defineProps<{ kind: AlbumKind; month: string; periods: (WorkoutPeriod | SleepPeriod)[] }>();
+const props = defineProps<{ month: string; periods: SleepPeriod[] }>();
 const t = useMessages(albumMessages);
 
 const dateOf = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
@@ -26,9 +25,9 @@ const signed = (value: number, text: string) => `${value > 0 ? '+' : '−'}${tex
 const STAGES = ['deep', 'light', 'rem', 'awake'] as const;
 
 const sleep = computed(() => {
-  if (props.kind !== 'sleep' || !period.value) return null;
-  const p = period.value as SleepPeriod;
-  const delta = periodDelta(props.periods as SleepPeriod[], props.month, (x) => x.avg_duration_min);
+  if (!period.value) return null;
+  const p = period.value;
+  const delta = periodDelta(props.periods, props.month, (x) => x.avg_duration_min);
   const total = STAGES.reduce((sum, key) => sum + Math.max(0, p.stages[key]), 0);
   const facts: Fact[] = [
     {
@@ -44,26 +43,11 @@ const sleep = computed(() => {
     : [];
   return { facts, stages: p.stages, legend };
 });
-const workout = computed(() => {
-  if (props.kind !== 'workouts' || !period.value) return null;
-  const p = period.value as WorkoutPeriod;
-  const delta = periodDelta(props.periods as WorkoutPeriod[], props.month, (x) => (x.distance_m > 0 ? x.distance_m : null));
-  const facts: Fact[] = [
-    { key: 'count', label: t.value.count, value: String(p.count) },
-    { key: 'days', label: t.value.activeDays, value: p.active_days === null ? '—' : String(p.active_days) },
-    {
-      key: 'distance', label: t.value.distance, value: formatDistance(p.distance_m, '—'),
-      delta: delta === null || Math.abs(delta) < 50 ? null : { text: signed(delta, formatDistance(Math.abs(delta))), good: delta > 0 },
-    },
-    { key: 'duration', label: t.value.duration, value: p.duration_s > 0 ? formatDuration(p.duration_s / 60) : '—' },
-  ];
-  return { facts };
-});
-const facts = computed(() => sleep.value?.facts ?? workout.value?.facts ?? []);
+const facts = computed(() => sleep.value?.facts ?? []);
 </script>
 
 <template>
-  <header :class="['month-head', kind]">
+  <header class="month-head sleep">
     <h3 class="month-name">{{ title }}</h3>
     <div v-if="facts.length" class="month-row">
       <!-- 各项均分整行宽度（不再左边挤一团、右边一个环、中间空一大截），分期环是最后一栏。 -->

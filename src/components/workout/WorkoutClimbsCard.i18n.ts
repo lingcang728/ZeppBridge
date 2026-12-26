@@ -5,7 +5,7 @@ export const workoutClimbsMessages = defineMessages(
   {
     title: '主要爬升与下降',
     aria: '主要爬升与下降段',
-    flat: '没有明显爬升：落差和坡度都没到下面的门槛。',
+    flat: '没有明显爬升。',
     climb: '上坡',
     descent: '下坡',
     range: (from: string, to: string) => `${from}–${to}`,
@@ -24,7 +24,7 @@ export const workoutClimbsMessages = defineMessages(
   {
     title: 'Main climbs and descents',
     aria: 'Main climb and descent segments',
-    flat: 'No notable climbs: nothing reached the elevation and grade thresholds below.',
+    flat: 'No notable climbs.',
     climb: 'Climb',
     descent: 'Descent',
     range: (from: string, to: string) => `${from}–${to}`,
@@ -43,7 +43,7 @@ export const workoutClimbsMessages = defineMessages(
   {
     title: 'Subidas y bajadas principales',
     aria: 'Tramos principales de subida y bajada',
-    flat: 'Sin subidas notables: ningún tramo alcanzó los umbrales de desnivel y pendiente de abajo.',
+    flat: 'Sin subidas notables.',
     climb: 'Subida',
     descent: 'Bajada',
     range: (from: string, to: string) => `${from}–${to}`,

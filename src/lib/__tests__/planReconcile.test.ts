@@ -69,4 +69,12 @@ describe('planReconcile', () => {
     expect(summary.greyZoneCount).toBe(1);
     expect(summary.avgOverBpm).toBe(9);
   });
+
+  it('pairs two sessions on one day by length, not by plan order', () => {
+    const plans = [makePlan('2026-12-15', 'Short', 130, 145, 1200), makePlan('2026-12-15', 'Long', 130, 145, 4800)];
+    const both = matchPlanExecutions(plans, [makeRun('long', '2026-12-15', 140, 5400), makeRun('short', '2026-12-15', 140, 1800)], '2026-12-21');
+    expect(both.map((row) => row.actual?.workout_id)).toEqual(['short', 'long']);
+    const one = matchPlanExecutions(plans, [makeRun('long', '2026-12-15', 140, 5400)], '2026-12-21');
+    expect(one.map((row) => row.actual?.workout_id ?? null)).toEqual([null, 'long']);
+  });
 });

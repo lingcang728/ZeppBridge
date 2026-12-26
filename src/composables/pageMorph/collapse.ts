@@ -5,7 +5,7 @@ import {
 import { exemptFromSettle } from '../../lib/motion/interrupt';
 import { settleCssAnimations } from '../../lib/motion/settle';
 import { whenFramesSteady } from '../../lib/motion/steady';
-import { bleedRect, cardReplica, visibleWindow } from '../../lib/motion/window';
+import { bleedRect, cardReplica, ownTone, visibleWindow } from '../../lib/motion/window';
 import { whenScrollRestored } from '../../lib/returnScroll';
 import { currentCard, main, noop, rectOf, STAYING, viewportOf, type Trail } from './links';
 import { MIN_TURN_MS } from './ledger';
@@ -132,6 +132,7 @@ export const startCollapse = (ctx: MorphCtx, job: Collapse) => {
     duration,
     easing: PAGE_BACK_EASE,
     replica: present ? cardReplica(present) : null,
+    tone: ownTone(present),
     replicaFade: early ? replicaBack(reversing.snap.replica) : replicaArrive(hand, reversing ? reversing.snap.replica : 0),
     fillFade: early ? replicaBack(reversing.snap.fill) : fillArrive(hand, reversing ? reversing.snap.fill : 0),
     head: contentLeave(hand, reversing ? reversing.snap.content : 1),

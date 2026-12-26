@@ -4,7 +4,8 @@
    四个来源是四张带图标的小卡（扩展名小字标在下面）；读文件时点的那张卡上走一道光、其余变淡，
    结果提示和新的一批导入记录都是长出来的，不「啪」地出现。 */
 import { computed, onMounted, ref, useId } from 'vue';
-import Icon, { type IconName } from '../Icon.vue';
+import Icon from '../Icon.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import GlassSwitch from '../GlassSwitch.vue';
 import SegmentTrack from '../SegmentTrack.vue';
 import { lessMotion } from '../../lib/motion/lessMotion';
@@ -20,11 +21,11 @@ const t = useMessages(workoutImportMessages);
 const { markDataChanged } = useSyncController();
 
 type FileSourceKey = 'gpx' | 'fit' | 'strava' | 'apple_health';
-const SOURCES: { key: FileSourceKey; extensions: string[]; multiple: boolean; icon: IconName }[] = [
-  { key: 'gpx', extensions: ['gpx', 'tcx', 'gz'], multiple: true, icon: 'map' },
-  { key: 'fit', extensions: ['fit', 'gz'], multiple: true, icon: 'fit' },
-  { key: 'strava', extensions: ['zip'], multiple: false, icon: 'run' },
-  { key: 'apple_health', extensions: ['zip', 'xml'], multiple: false, icon: 'heart' },
+const SOURCES: { key: FileSourceKey; extensions: string[]; multiple: boolean; art: string }[] = [
+  { key: 'gpx', extensions: ['gpx', 'tcx', 'gz'], multiple: true, art: 'import-route' },
+  { key: 'fit', extensions: ['fit', 'gz'], multiple: true, art: 'import-device' },
+  { key: 'strava', extensions: ['zip'], multiple: false, art: 'import-bundle' },
+  { key: 'apple_health', extensions: ['zip', 'xml'], multiple: false, art: 'import-health' },
 ];
 /** 卡上那行小字：压缩包（.gz）是附带支持，不单列。 */
 const extensionsOf = (source: (typeof SOURCES)[number]) => source.extensions.filter((ext) => ext !== 'gz').map((ext) => `.${ext}`).join(' ');
@@ -57,7 +58,7 @@ const pick = async (source: (typeof SOURCES)[number]) => {
     const report = await tauriApi.importWorkouts(source.key, paths);
     note.value = importReportText(report, t.value);
     await loadBatches();
-    if (report.added || report.health_added) { markDataChanged(); }
+    if (report.added) { markDataChanged(); }
   } catch (cause) { note.value = ''; error.value = toUserMessage(cause, t.value.failed); }
   finally { busy.value = false; reading.value = null; }
 };
@@ -125,7 +126,7 @@ const undo = async (batch: ImportBatch) => {
   busy.value = true; error.value = ''; note.value = '';
   try {
     const removed = await tauriApi.undoImportBatch(batch.id);
-    // 只有健康数据的一批（unstrap）没有运动可数，只说撤销了。
+    // 旧版本只补了健康数据的一批没有运动可数，只说撤销了。
     note.value = removed || !batch.health_added ? t.value.removed(removed) : t.value.undone;
     await loadBatches();
     markDataChanged();
@@ -148,12 +149,12 @@ const span = (batch: ImportBatch): string => {
     <div class="import-sources">
       <button v-for="source in SOURCES" :key="source.key" :class="['import-source', { 'is-reading': reading === source.key }]" type="button"
         :disabled="busy" :aria-busy="reading === source.key" @click="pick(source)">
-        <span class="source-glyph" aria-hidden="true"><Icon :name="source.icon" :size="18" /></span>
+        <ObjectArt class="source-glyph" :name="source.art" :size="46" flat />
         <span class="source-text"><b>{{ t.sources[source.key] }}</b><small>{{ extensionsOf(source) }}</small></span>
       </button>
       <button :class="['import-source', { 'is-reading': reading === 'xunji', 'is-open': xunjiOpen }]" type="button"
         :disabled="busy && reading !== 'xunji'" :aria-busy="reading === 'xunji'" :aria-expanded="xunjiOpen" @click="toggleXunji">
-        <span class="source-glyph" aria-hidden="true"><Icon name="bolt" :size="18" /></span>
+        <ObjectArt class="source-glyph" name="gear-dumbbell" :size="46" flat />
         <span class="source-text"><b>{{ t.xunji }}</b><small>{{ t.xunjiTag }}</small></span>
       </button>
     </div>
@@ -223,8 +224,6 @@ const span = (batch: ImportBatch): string => {
 .import-source.is-open { box-shadow: var(--cap-thumb-rim), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
 .import-source:disabled:not(.is-reading) { opacity: .45; }
 .import-source:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.source-glyph { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .source-text { display: grid; gap: 1px; min-width: 0; }
 .source-text b { font-size: var(--fs-sm); font-weight: 650; overflow-wrap: anywhere; }
 .source-text small { color: var(--subtle); font-family: var(--font-num); font-size: var(--fs-2xs); white-space: nowrap; }

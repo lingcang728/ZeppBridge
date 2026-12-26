@@ -29,7 +29,7 @@ import VChartBase from 'vue-echarts';
 import { computed, defineComponent, h, onBeforeUnmount, ref, shallowRef, type Component, type VNode } from 'vue';
 import { resolvedTheme } from '../composables/useTheme';
 import { chartPalettes, zeppThemeDark, zeppThemeLight } from './echartsTheme';
-import { ChartHover, withoutHover, type FocusBand, type HoverParam } from './chartHover';
+import { ChartHover, withoutHover, type FocusBand, type HoverParam, type HoverPick } from './chartHover';
 import { deferResize, motionBusy, nextSlot, whenMotionIdle } from './motion/budget';
 
 use([
@@ -62,6 +62,7 @@ registerTheme('zeppbridge-light', zeppThemeLight);
    这里做它原本的事：观察容器，尺寸真的变了才 resize()，同样 100 ms 节流；ResizeObserver 第一次回调
    也在首帧绘制之前，建图时尺寸还不是最终值的情况照样会被纠正。 */
 const RESIZE_THROTTLE_MS = 100;
+const NO_MARKS: string[] = [];
 type ChartHandle = { chart?: EChartsType; root?: HTMLElement };
 
 const followSize = (handle: () => ChartHandle | null): (() => void) => {
@@ -110,17 +111,20 @@ const DeferredChart = defineComponent({
     let hover: ChartHover | null = null;
     let hoverChart: EChartsType | null = null;
     let hoverOption: unknown = null;
+    let hoverMarks: string[] = NO_MARKS;
     const option = () => attrs.option as Record<string, unknown>;
     const syncHover = () => {
       const instance = chart.value?.chart ?? null;
       const root = chart.value?.root;
-      if (instance !== hoverChart) {
+      const fresh = instance !== hoverChart;
+      if (fresh) {
         hover?.dispose();
         hover = null;
         hoverChart = instance;
         if (instance && root) {
           hover = new ChartHover(root, instance, option, () => ({
             axis: (value) => (attrs.onUpdateAxisPointer as ((event: unknown) => void) | undefined)?.({ axesInfo: value === null ? [] : [{ axisDim: 'x', value }] }),
+            pick: (attrs.onPick as ((pick: HoverPick) => void) | undefined) ?? null,
             click: (attrs.onClick as ((param: HoverParam) => void) | undefined) ?? null,
           }), String(attrs['aria-label'] ?? attrs.ariaLabel ?? ''));
         }
@@ -128,6 +132,9 @@ const DeferredChart = defineComponent({
       hoverOption = attrs.option;
       hover?.join(String(attrs.group ?? ''));
       hover?.setFocus((attrs['focus-bands'] as FocusBand[] | undefined) ?? []);
+      const marks = (attrs.marks as string[] | undefined) ?? NO_MARKS;
+      if (marks !== hoverMarks || fresh) hover?.setMarks(marks);
+      hoverMarks = marks;
     };
     const dropHover = () => {
       hover?.dispose();
@@ -158,7 +165,7 @@ const DeferredChart = defineComponent({
     const autoresize = () => 'autoresize' in attrs && attrs.autoresize !== false;
     return () => {
       if (!ready.value) return h('div', { class: attrs.class, style: attrs.style, 'aria-hidden': 'true' });
-      const { autoresize: _autoresize, group: _group, 'focus-bands': _focus, onClick: _click, onUpdateAxisPointer: _axis, ...rest } = attrs;
+      const { autoresize: _autoresize, group: _group, 'focus-bands': _focus, marks: _marks, onPick: _pick, onClick: _click, onUpdateAxisPointer: _axis, ...rest } = attrs;
       return h(
         VChartBase as Component,
         { ...rest, option: withoutHover(option()), ref: chart, onVnodeMounted: onMounted, onVnodeUpdated: syncHover, onVnodeUnmounted: onUnmounted },

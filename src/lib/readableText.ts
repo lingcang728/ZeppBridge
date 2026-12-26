@@ -12,7 +12,10 @@ const LATIN_END = /[.!?;]/;
 
 const closeSemicolon = (sentence: string): string => sentence.replace(/；$/, '。').replace(/;$/, '.');
 
-export const sentencesOf = (text: string): string[] => {
+/** 自己写了换行的先按行分。 */
+export const sentencesOf = (text: string): string[] => text.split('\n').flatMap(split);
+
+const split = (text: string): string[] => {
   const out: string[] = [];
   let depth = 0;
   let start = 0;

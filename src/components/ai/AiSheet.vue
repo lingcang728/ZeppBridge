@@ -21,12 +21,21 @@ const t = useBridgeText();
 const root = ref<HTMLElement | null>(null);
 const close = () => { void router.push('/ai'); };
 
-let releaseEscape: (() => void) | null = null;
+/* 在 setup 里就登记：后登记的先问，里面的页（挑选、改名）自己的 Esc 要排在「关大卡」前面。
+   光标在输入框里时不关：这一下是给输入框的（放弃改名、收起编辑），再按一次才关。 */
+const typing = () => {
+  const el = document.activeElement;
+  return el instanceof HTMLElement && !!root.value?.contains(el) && el.matches('textarea, input[type="text"]');
+};
+const releaseEscape = onMotionEscape(() => {
+  if (typing()) return false;
+  close();
+  return true;
+});
 onMounted(() => {
-  releaseEscape = onMotionEscape(() => { close(); return true; });
   if (root.value) openSheet(root.value, props.name);
 });
-onBeforeUnmount(() => releaseEscape?.());
+onBeforeUnmount(releaseEscape);
 
 const label = computed(() => t.value.close);
 </script>
@@ -43,7 +52,7 @@ const label = computed(() => t.value.close);
 
 <style scoped>
 /* 盖住内容区、压在顶栏下面（顶栏 z-index 30，仍然能点：返回、换页都是关）。 */
-.ai-sheet { position: fixed; inset: 0; z-index: 25; display: grid; justify-items: center; align-items: start; padding: 84px 24px 24px; pointer-events: none; }
+.ai-sheet { position: fixed; inset: 0; z-index: 25; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: start; padding: 84px 24px 24px; pointer-events: none; }
 /* 静态模糊 + 暗色：只淡入淡出它自己（祖先不做 opacity，免得变成模糊的取样边界）。 */
 .sheet-veil { position: absolute; inset: 0; pointer-events: auto; background: color-mix(in srgb, var(--canvas) 46%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); }
@@ -54,6 +63,8 @@ const label = computed(() => t.value.close);
   scrollbar-width: none; }
 /* 里面的页照旧是「页」的版式，去掉整页才需要的上下留白。 */
 .sheet-body :deep(.page) { padding-top: 4px; padding-bottom: 10px; }
+/* 窄窗口里内容贴到卡边，标题行给右上角的关闭按钮让出位置。 */
+@media (max-width: 1000px) { .sheet-body :deep(.page-header) { padding-inline-end: 36px; } }
 .sheet-close { position: absolute; top: 14px; right: 14px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--mat-glass-line);
   border-radius: 50%; background: var(--mat-glass-strong); color: var(--muted); cursor: pointer; transition: color 140ms ease, scale 160ms ease; }
 .sheet-close:hover { color: var(--ink); scale: 1.06; }

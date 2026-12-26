@@ -512,6 +512,8 @@ async fn run_sync(
             error.code
         )),
     }
+    #[cfg(feature = "github-updater")]
+    crate::updates::silent::check_after_sync(app);
     result
 }
 

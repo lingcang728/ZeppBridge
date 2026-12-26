@@ -10,7 +10,7 @@ import type { RecapCardId, RecapView } from '../../lib/recap/view';
 import type { BitmapName } from '../../lib/recap/bitmaps';
 import { planTour } from '../../lib/recap/mapCamera';
 import { summitTimes, climbed, peakLeft, PEAKS } from '../../lib/recap/climb';
-import { drawFeat, oceanMarks, riverMarks, roadMarks, type Mark } from '../../lib/recap/featArt';
+import { bubbleSpot, drawFeat, roadMarks, trenchMarks, type Mark } from '../../lib/recap/featArt';
 import type { FeatId } from '../../lib/recap/feats';
 import { inkOf, lookOf } from '../../lib/recap/palette';
 import { lessMotion } from '../../lib/motion/lessMotion';
@@ -70,10 +70,15 @@ const marks = computed(() => {
       return named(PEAKS.map((peak) => ({ key: peak.key, left: peakLeft(peak.key), top: 1, at: times[climbed(amount).done.indexOf(peak)] ?? 2 })), text.peak);
     }
     case 'run': return named(roadMarks(amount, props.view.china), text.stop);
-    case 'ride': return named(riverMarks(amount), text.river);
-    case 'swim': return named(oceanMarks(amount), text.ocean);
+    case 'swim': return named(trenchMarks(amount), text.ocean);
     default: return [];
   }
+});
+/** 潜水员停下来还在喘气：气泡一直往海面冒，翻到别的牌就停。 */
+const bubbles = computed(() => {
+  if (props.id !== 'swim' || !feat.value || !props.play || props.passed) return null;
+  const { left, top, rise } = bubbleSpot(feat.value.amount);
+  return rise > 0 ? { left: `${left * 100}%`, top: `${top * 100}%`, '--rise': rise, ...after(SCENE_AT + SCENE_MS) } : null;
 });
 const cover = computed<Draw>(() => {
   const year = String(props.view.year);
@@ -150,6 +155,7 @@ const hours = computed(() => {
       <div :class="['scene', `scene-${id}`]">
         <PixelCanvas :draw="scene" :play="play" :delay="SCENE_AT" :ms="SCENE_MS" />
         <span v-for="mark in marks" :key="mark.key" :class="['mark', { on: mark.at <= 1 }]" :style="{ left: `${mark.left * 100}%`, top: `${mark.top * 100}%`, ...after(SCENE_AT + Math.min(1, mark.at) * SCENE_MS) }">{{ mark.name }}</span>
+        <template v-if="bubbles"><i v-for="n in 3" :key="n" class="bubble" :style="{ ...bubbles, '--n': n - 1 }" /></template>
       </div>
       <div class="saying">
         <p v-if="feat.line" class="step" :style="after(SCENE_AT + SCENE_MS)">{{ feat.line }}</p>
@@ -246,10 +252,13 @@ small { margin: 0 .16em 0 .14em; font-size: .46em; font-weight: 650; }
 @keyframes mark-on { from { opacity: .62; } }
 .waiting .mark.on { opacity: .62; }
 .scene-climb .mark, .scene-run .mark { translate: -50% 1.2cqi; }
-.scene-ride .mark { translate: 0 -55%; }
-.scene-ride { min-height: 52cqi; margin-bottom: 2.2cqi; }
-.scene-swim .mark { color: var(--card-ink); translate: 0 2.3cqi; }
-.scene-swim .mark:last-of-type { translate: 0 calc(-100% - 2cqi); }
+/* 最后一站靠着牌边，长地名往左让，不贴到边上。 */
+.scene-run .mark:last-of-type { left: auto !important; right: 2.6cqi; translate: 0 1.2cqi; }
+.scene-ride { min-height: 56cqi; margin-bottom: 2.2cqi; }
+.scene-swim .mark { color: var(--card-ink); font-size: 3.2cqi; translate: 0 calc(-100% - 2cqi); }
+.bubble { position: absolute; width: 1.7cqi; height: 1.7cqi; margin-left: calc(var(--n) * .9cqi); background: #d6f3ff; opacity: .7; transform: translateY(calc(var(--n) * var(--rise) * -.6cqi)); }
+.moving .bubble { animation: bubble-up 2700ms linear calc(var(--d) + var(--n) * 900ms) infinite backwards; }
+@keyframes bubble-up { from { opacity: 0; transform: translateY(0); } 12% { opacity: .95; } to { opacity: 0; transform: translateY(calc(var(--rise) * -1.92cqi)); } }
 .saying { display: grid; gap: .9cqi; padding-top: 2.6cqi; }
 .saying p { font-size: 5cqi; font-weight: 750; line-height: 1.22; text-wrap: balance; }
 .saying .rest { font-size: 4.2cqi; font-weight: 600; }

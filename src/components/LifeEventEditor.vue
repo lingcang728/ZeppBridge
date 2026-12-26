@@ -104,7 +104,6 @@ async function remove() {
       <footer v-else>
         <p v-if="error === 'failed'" class="save-error" role="alert">{{ t.failed }}</p>
         <button v-if="draft.id" type="button" class="button button-danger" :disabled="busy" @click="confirmingDelete = true">{{ t.remove }}</button>
-        <p class="event-hint">{{ t.local }}</p>
         <button type="button" class="button button-secondary" :disabled="busy" @click="close">{{ t.cancel }}</button>
         <button type="submit" class="button button-primary" :disabled="busy">{{ t.save }}</button>
       </footer>
@@ -126,9 +125,7 @@ textarea { resize:vertical; }
 .check { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--ink); font-size:var(--fs-sm); }
 .epoch-check > span { display:grid; gap:2px; }
 .epoch-check small { color:var(--subtle); font-size:var(--fs-xs); line-height:1.5; }
-.event-hint { color:var(--subtle); font-size:var(--fs-xs); line-height:1.6; }
-footer { position:sticky; bottom:-20px; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:0 -20px -20px; padding:12px 20px 18px; border-radius:0 0 var(--radius-lg) var(--radius-lg); background:var(--mat-glass-strong); -webkit-backdrop-filter:var(--mat-glass-blur); backdrop-filter:var(--mat-glass-blur); }
-footer .event-hint { flex:1 1 180px; min-width:0; }
+footer { position:sticky; bottom:-20px; z-index:2; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 -20px -20px; padding:12px 20px 18px; border-radius:0 0 var(--radius-lg) var(--radius-lg); background:var(--mat-glass-strong); -webkit-backdrop-filter:var(--mat-glass-blur); backdrop-filter:var(--mat-glass-blur); }
 .delete-confirm { display:grid; gap:10px; }
 [aria-invalid="true"] { box-shadow: 0 0 0 2px var(--heart); }
 .field-error, .save-error { color: var(--heart); } .save-error { flex: 1 0 100%; }

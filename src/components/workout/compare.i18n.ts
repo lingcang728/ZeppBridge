@@ -2,10 +2,7 @@ import { defineMessages, useMessages } from '../../i18n';
 
 export const compareMessages = defineMessages(
   {
-    overlayToggle: '对照',
-    overlayActive: (date: string) => `对照 ${date}`,
     overlayPopTitle: '叠加一次同类运动对照',
-    overlayPopHint: '心率、配速、海拔与步频图将按共同里程同步叠加虚线对照曲线，并在上方总结关键差异。',
     overlayExit: '关闭对照',
     overlayLoading: '正在对齐共同里程…',
     overlayLoadFailed: '无法读取对照运动的采样数据。',
@@ -37,10 +34,7 @@ export const compareMessages = defineMessages(
       `请帮我对比这两次跑步：本次「${labelA}」对照「${labelB}」。同里程实测差异：${summary}。请结合两次的心率曲线、配速、天气温湿和各自前一晚睡眠，拆解差异背后的原因以及接下来训练怎么参考。`,
   },
   {
-    overlayToggle: 'Compare',
-    overlayActive: (date: string) => `vs ${date}`,
     overlayPopTitle: 'Overlay a previous run',
-    overlayPopHint: 'Heart rate, pace, elevation, and cadence charts all align by shared distance with a dashed reference curve.',
     overlayExit: 'Turn off overlay',
     overlayLoading: 'Aligning shared distance…',
     overlayLoadFailed: 'Could not load samples for the reference workout.',
@@ -72,10 +66,7 @@ export const compareMessages = defineMessages(
       `Compare these two runs: "${labelA}" vs "${labelB}". Measured shared-distance diff: ${summary}. Looking at HR, pace, weather, and prior sleep for both sessions, why did they differ and what should I take into my next session?`,
   },
   {
-    overlayToggle: 'Comparar',
-    overlayActive: (date: string) => `vs ${date}`,
     overlayPopTitle: 'Superponer otra sesión',
-    overlayPopHint: 'Los gráficos de FC, ritmo, altitud y cadencia se alinean por distancia común con curva discontinua.',
     overlayExit: 'Salir de comparación',
     overlayLoading: 'Alineando distancia común…',
     overlayLoadFailed: 'No se pudieron cargar las muestras de la sesión de referencia.',

@@ -9,6 +9,8 @@ import { today } from '../../../lib/currentDay';
 import { useMessages } from '../../../i18n';
 import { settingsMessages } from '../../Settings.i18n';
 import { archiveCardMessages } from './archive.i18n';
+import FoldTransition from '../../../components/FoldTransition.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
 import type { ExportDataType } from '../../../types';
 
 const t = useMessages(settingsMessages);
@@ -36,6 +38,7 @@ const toggle = (kind: Kind) => {
 
 const busy = ref(false);
 const note = ref('');
+useBriefNote(note, '');
 const error = ref('');
 
 const run = async () => {
@@ -82,8 +85,8 @@ const run = async () => {
           @click="toggle(kind)"
         >{{ kindLabel[kind] }}</button>
       </div>
-      <span v-if="note" class="s-row-sub" role="status">{{ note }}</span>
-      <span v-if="error" class="s-row-sub csv-error" role="alert">{{ error }}</span>
+      <FoldTransition><span v-if="note" class="s-row-sub" role="status">{{ note }}</span></FoldTransition>
+      <FoldTransition><span v-if="error" class="s-row-sub csv-error" role="alert">{{ error }}</span></FoldTransition>
     </div>
     <div class="s-row-control">
       <SegmentTrack compact :model-value="span" :items="spans" :aria-label="a.csvTitle" @update:model-value="(value) => (span = Number(value))" />
@@ -106,7 +109,9 @@ const run = async () => {
   transition: color .2s ease, background-color .2s ease, border-color .2s ease;
 }
 .csv-kind:hover:not(:disabled) { color: var(--ink); }
-.csv-kind.on { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.csv-kind::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 20%, transparent); vertical-align: 1px; transition: background .2s ease; }
+.csv-kind.on { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.csv-kind.on::before { background: var(--accent); }
 .csv-kind:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .csv-error { color: var(--danger, var(--warning)); }
 </style>

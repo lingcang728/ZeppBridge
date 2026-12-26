@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 import { ensureLocalePack, locale, setLocale, type Locale } from '../../i18n';
-import { dustLayer } from './ashDust';
+import { BATCH_MS, dustLayer } from './ashDust';
 import { drawVisibleText, featherOf, grainsOf, TEXT_INK, type AshOrigin } from './ashGlyphs';
 import { breatheCharts, closeSweep, openSweep, settleNewText, startSweep } from './ashReveal';
 import { localeTarget } from './localeTarget';
@@ -8,6 +8,7 @@ import { whenFramesSteady } from './steady';
 import { LOCALE_REVEAL_MS, OPEN_EASE } from './timing';
 import { canUseViewTransitions } from './viewTransitions';
 import { lessMotion } from './lessMotion';
+import { quietGlass } from './quietGlass';
 import { beginFrameLog, claimHeavy, endFrameLog } from './performance';
 
 /**
@@ -87,6 +88,8 @@ const ripple = async (value: Locale, origin: AshOrigin, scope: Element | undefin
   root.style.setProperty('--ash-f', `${feather}px`);
   const unmask = () => { for (const name of ['--ash-x', '--ash-y', '--ash-f']) root.style.removeProperty(name); };
   root.dataset.ashMorph = '';
+  // 新快照是活的：玻璃外沿的折射不摘掉，涟漪每扩一帧就要整圈重算一遍，4K 下大半的时间花在它上面。
+  quietGlass(BATCH_MS);
   if (scope) root.dataset.ashScoped = '';
   openSweep(origin, reach);
   const transition = doc.startViewTransition!(async () => {
@@ -120,6 +123,7 @@ const ripple = async (value: Locale, origin: AshOrigin, scope: Element | undefin
   for (const animation of parts) animation.pause();
   await whenFramesSteady();
   for (const animation of parts) if (animation.playState === 'paused') animation.play();
+  quietGlass(BATCH_MS);
   if (batch) layer!.start(batch, grow);
   startSweep();
   settle?.start();

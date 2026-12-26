@@ -7,7 +7,7 @@ import { RouterView, useRoute, useRouter, type RouteLocationNormalized } from 'v
 import type { DesignIconName } from './components/DesignIcon.vue';
 import GlyphTile from './components/GlyphTile.vue';
 import Icon from './components/Icon.vue';
-import { backDestination, historyBackPath, navigationBranch, pageMotion, TAB_ORDER, type PageMotion } from './lib/navigation';
+import { backDestination, historyBackPath, navigationBranch, pageMotion, type PageMotion, canGoBack } from './lib/navigation';
 import AppTopBar from './components/shell/AppTopBar.vue';
 import SegmentTrack from './components/SegmentTrack.vue';
 import OverlayScrollbar from './components/scroll/OverlayScrollbar.vue';
@@ -117,7 +117,10 @@ const navigation = computed(() => [
 const contentUnderBar = ref(false);
 
 /* 左上角返回键：只在二级页出现；它回到来处（history 里的上一页），标签跟着说回哪儿。 */
-const showBack = computed(() => !(TAB_ORDER as readonly string[]).includes(route.path));
+const showBack = computed(() => {
+  void route.fullPath;
+  return canGoBack(route.path, historyBackPath());
+});
 const backLabel = computed(() => {
   void route.fullPath;
   const target = backDestination(route.fullPath, historyBackPath());
@@ -207,6 +210,9 @@ const removeAfterEach = router.afterEach((_to, _from, failure) => {
 });
 const onPageBeforeLeave = (el: Element) => {
   (el as HTMLElement).style.top = `${-leavingScroll}px`;
+  // 焦点还在离场的页里：它一撤掉，浏览器会把滚动区归零，刚回到原处的页又跳回顶部。先放开。
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && el.contains(focused)) focused.blur();
 };
 /* 滚动中（html[data-scrolling]，停下 160ms 后撤）：顶栏玻璃外沿只留模糊、摘掉 SVG 折射，内容暂不接指针（shell.css）。
    内容在顶栏底下每帧都在动，折射就要每帧重算一遍——降速实测首页滚动 30 帧，摘掉后回到 60 帧。 */

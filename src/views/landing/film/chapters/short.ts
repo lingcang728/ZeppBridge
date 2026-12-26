@@ -14,7 +14,6 @@ import { finale } from './settings';
 const TABLE = '.card-table';
 const DAY = `${TABLE} button.pcard.day:not(.disabled)`;
 const MONTH = `${TABLE} button.pcard.month:not(.empty)`;
-const WEEK = `${TABLE} button.pcard.week:not(.empty)`;
 const BOX = '#card-collection-box:not(.empty)';
 const SEND = 'button.lock:not(:disabled)';
 
@@ -74,13 +73,12 @@ export const short: Chapter = {
     reuse(lookIntro, 'morph', 4000),
     wall('deckwall', 'cards', 'poker', 3000),
     {
-      // 一层层展开：6 个月 → 点进一月（月牌收到左上角、周牌展开）→ 点进一周（日牌展开）。
+      // 一层层展开：6 个月 → 点进一月（月牌收到左上角、这个月的日牌铺成一手）。
       id: 'layers', ms: 6500, pose: 'full', caption: 'poker',
       async run(d) {
         await d.cut(() => openTable(d));
         await d.tap(await d.find(`${TABLE} .segment-item`, { index: 2 }), { after: 500, travel: 240 });
         await d.tap(await d.find(MONTH, { index: 5 }), { after: 600 });
-        await d.tap(await d.find(WEEK, { index: 1 }), { after: 500 });
       },
     },
     {

@@ -23,6 +23,13 @@ export const findFocusTarget = (page: Element, key: string): HTMLElement | null 
 /** 目标卡停在可视区里的位置：顶栏下面留一点（可视区包括顶栏那一条）。 */
 const TOP_GAP = 96;
 
+/** 排版上的纵向位置，不含 transform：形变途中页面和里面各块都缩放着，量 getBoundingClientRect 是错的。 */
+const layoutTop = (el: HTMLElement): number => {
+  let y = 0;
+  for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop;
+  return y;
+};
+
 /**
  * 把目标卡滚到可视区上方要滚多少（正数往下）；已经在合适位置就是 0。
  *
@@ -31,13 +38,12 @@ const TOP_GAP = 96;
  * scrollTop 夹回来——形变刚落定整页就往下一沉（睡眠 HRV、静息心率、训练负荷点进去都这样）。
  */
 export const focusScrollDelta = (target: HTMLElement, scroller: HTMLElement, page?: HTMLElement): number => {
-  const box = target.getBoundingClientRect();
-  const view = scroller.getBoundingClientRect();
-  const wanted = box.top - (view.top + TOP_GAP);
+  const origin = layoutTop(scroller) + scroller.clientTop;
+  const wanted = layoutTop(target) - origin - scroller.scrollTop - TOP_GAP;
   let bottom = scroller.scrollHeight;
   if (page) {
     const pad = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-    bottom = Math.min(bottom, page.getBoundingClientRect().bottom - view.top - scroller.clientTop + scroller.scrollTop + pad);
+    bottom = Math.min(bottom, layoutTop(page) + page.offsetHeight - origin + pad);
   }
   const max = Math.max(0, bottom - scroller.clientHeight - scroller.scrollTop);
   return Math.max(-scroller.scrollTop, Math.min(wanted, max));
@@ -119,8 +125,7 @@ export const revealFocusLater = (page: HTMLElement, key: string, waitMs = 2500):
     const view = scroller.getBoundingClientRect();
     const alreadyInSafeZone = !userScrolled
       && box.top >= view.top + 64
-      && box.bottom <= view.bottom - 24
-      && Math.abs(delta) < 120;
+      && box.bottom <= view.bottom - 24;
     if (Math.abs(delta) <= 4 || alreadyInSafeZone) {
       ringFocus(target);
       return;

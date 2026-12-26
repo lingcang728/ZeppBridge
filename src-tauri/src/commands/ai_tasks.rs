@@ -99,6 +99,21 @@ pub async fn ai_task_delete_many(
     .await
 }
 
+/// 撤销删除：把刚删的几份原样放回去，时间和置顶都不变。
+#[tauri::command]
+pub async fn ai_task_restore(
+    state: tauri::State<'_, AppState>,
+    items: Vec<DeletedAiTask>,
+) -> std::result::Result<(), AppError> {
+    with_write(
+        &state.data_dir,
+        &state.db,
+        WritePurpose::Metadata,
+        move |db| db.restore_ai_tasks(&items),
+    )
+    .await
+}
+
 /// 模板列表，内置模板在前。
 #[tauri::command]
 pub async fn ai_template_list(

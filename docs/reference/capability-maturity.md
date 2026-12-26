@@ -13,11 +13,11 @@
 |---|---|---|---|---|---|---|
 | Advanced data sync / history backfill | ✓ | ✓ manual, automatic, 180 days after first connect | ✓ `sync` | ✓ `sync_now` (runs the CLI sync) | — | refused |
 | Official open-platform authorization and pulls | ✓ | ✓ authorization relayed through Cloudflare | ✓ pulls and refresh with desktop-issued credentials: `sync`, `sleep-history`, `workout-details` | `sync_now` via CLI | — | n/a |
-| Imports (GPX with track segments, FIT with individual sessions and strength sets, Strava bundle, Apple Health; unstrap backup in the Beta lab, by hand or from a linked folder) | ✓ | ✓ | ✗ | — | — | n/a |
+| Imports (GPX with track segments, FIT with individual sessions and strength sets, Strava bundle, Apple Health) | ✓ | ✓ | ✗ | — | — | n/a |
 | 训记 (Xunji) strength import (Open API, original names, primary and secondary muscles, timed sets, bodyweight sets and individual sets within supersets and drop sets; re-importing updates earlier imports; optionally adds sets to an overlapping watch workout; this machine only, undoable as one batch) | ✓ | ✓ key pasted under Workouts → Import | ✓ `import-xunji` | ✓ `import_xunji` (runs the CLI) | — | refused |
 | Manual weight / body composition, deleting wrong weigh-ins (this machine only; a deleted synced weigh-in stays out after replays and can be restored) | ✓ | ✓ Weigh-ins on the Body page | — | — | — | n/a |
 | Local reprocessing | ✓ | ✓ automatic at startup by revision, manual in Settings | ✓ `reprocess` | — | — | n/a |
-| Data export (JSON / CSV with wake-day sleep and mean heart rate / segmented GPX / FIT with strength sets; per-workout sheet CSV with summary and weather, km splits with stride, and interval details, which can also be saved alone; CSV by period from Settings; every workout as one zip of FIT files; "take everything with you"; unstrap zip in the Beta lab) | ✓ | ✓ | ✓ `export` (JSON / CSV / GPX / FIT) | ✓ `export_data` (JSON, at most 366 days) | — | refused |
+| Data export (JSON / CSV with wake-day sleep and mean heart rate / segmented GPX / FIT with strength sets; per-workout sheet CSV with summary and weather, km splits with stride, and interval details, which can also be saved alone; CSV by period from Settings; every workout as one zip of FIT files; "take everything with you") | ✓ | ✓ | ✓ `export` (JSON / CSV / GPX / FIT) | ✓ `export_data` (JSON, at most 366 days) | — | refused |
 | Local corrections: replace a workout with a corrected FIT (sets from the file or the cloud), trim a workout's start and end, hide a misdetected nap; every one can be undone, stored records stay untouched | ✓ | ✓ | ✓ `fit-override` (the whole file); `export --include-hidden` | read through the same corrections | read through the same corrections | n/a |
 | Send to AI (single `.md` task bundle with sleep heart rate and measured minutes; selected workouts carry weather and the course name, interval sessions their fast reps with recovery and every session of the same course; a range over 120 days is summarised by week, over 730 days by month, the last 14 days stay day by day) | ✓ | ✓ | ✗ | shares the task definition for task scope | — | it is the source |
 | Read-only queries: workouts / metrics / sleep / food / life events / data health / baselines | ✓ | ✓ per page | `status` gives an overview only | ✓ 16 tools | partial: `/health`, `/workouts/{id}/series` | MCP only |
@@ -108,10 +108,15 @@ as `3.0.0`.
   workout has a load; today is still running and does not count. An older
   library gets this record from its stored workout lists during one local
   reprocess; days whose lists were cleaned up stay blank.
-- **Self-update**: silent. The app checks on launch and downloads a new version
+- **Self-update**: silent. The app checks on launch, after each sync (unless it checked in the
+  last 10 minutes) and hourly otherwise, and downloads a new version
   in the background (signature-checked); a ring around the top-left logo shows
-  progress and glows once it is ready, and nothing is replaced until the user
-  clicks **Update**, which first waits for any sync or backfill to finish. The
+  progress and glows once it is ready, and it is replaced when the user
+  clicks **Update**, which first waits for any sync or backfill to finish. If nobody
+  clicks, the update is installed when the app quits, or on the next launch when
+  there was no time at exit (macOS waits for the next quit). It is not installed
+  unattended when automatic updates are off, the program folder is not writable,
+  or the same version was already tried twice. The
   installer build updates through NSIS (passive), the portable build swaps its
   own exe in place, Apple-silicon macOS replaces the `.app`. Linux is left to
   the package manager or a manual download. The portable path needs each release to carry the

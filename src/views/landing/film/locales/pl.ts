@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Każdy zegarek na Twoim nadgarstku zostanie rozpoznany.', sub: 'Wykrywany automatycznie, z możliwością ręcznej korekty.' },
     local: { title: 'Twoje dane zdrowotne zostają na Twoim komputerze.', sub: 'Nigdy nie przechodzą przez nasze serwery.' },
     metrics: { title: 'Każdy wskaźnik na wyciągnięcie ręki.' },
-    focusAreas: { title: 'Sen czy trening. Twój przegląd, Twoja kolejność.' },
     hourly: { title: 'Każda godzina pod kontrolą.' },
     workout: { title: 'Każdy bieg ma swoje echo.', sub: 'W porównaniu z Twoimi biegami na podobnym dystansie.' },
     blank: { title: 'Żadnych zmyślonych danych.' },

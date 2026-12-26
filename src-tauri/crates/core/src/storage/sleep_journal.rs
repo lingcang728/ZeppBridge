@@ -9,11 +9,13 @@
 //! - **本机记过的不被云端冲掉**：`source = 'local'` 的行，同步拉回的云端那份不动它。
 //!   （v55 的 `pending_upload` / `cloud_synced_at` 两列已不再用，迁移只能追加，列留着。）
 //! - **问一次就够**：首页打卡只问「昨晚」那一晚，醒来后当天有效；记过、关掉、「这周别问」都不再问。
+//! - **别处记过的自动点亮**：[`Database::sleep_journal_auto`] 从喝的、吃的、运动记录里认出四样，只是提示给界面，
+//!   用户动过这一晚才跟着存。看一眼不写库：写了就成了本机记过的，Zepp 那份再也并不进来。
 //! - **睡前因素只比记过的晚上**：有这个标签的晚上 vs 记过但没这个标签的晚上，两边都够
 //!   [`FACTOR_MIN_NIGHTS`] 晚才给差值。没记的晚上不知道做没做，不当「没有」用。
 use super::Database;
 use crate::models::{error::Result, ZeppBridgeError};
-use chrono::{DateTime, Duration, Local, NaiveDate, Utc};
+use chrono::{DateTime, Duration, Local, NaiveDate, NaiveDateTime, Timelike, Utc};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -47,9 +49,16 @@ pub const PROMPT_WINDOW_HOURS: i64 = 18;
 /// 主睡眠至少多长才算「那一晚」（午睡不算）。
 pub const MAIN_SLEEP_MIN_MINUTES: i64 = 180;
 /// 睡前因素：有 / 没有这个标签的晚上，两边各至少几晚才给差值。
-pub const FACTOR_MIN_NIGHTS: usize = 3;
+pub const FACTOR_MIN_NIGHTS: usize = 5;
 /// 睡前因素往回看多少天的记录。
 pub const FACTOR_WINDOW_DAYS: i64 = 365;
+
+/// 自动点亮：这个钟点以后喝的咖啡因算（和「看关联」的下午咖啡因同一条线）。
+const LATE_CAFFEINE_HOUR: u32 = 14;
+/// 自动点亮：睡着前多久之内算「晚」。
+const LATE_MEAL_HOURS: i64 = 2;
+const LATE_WORKOUT_HOURS: i64 = 3;
+const LATE_WATER_HOURS: i64 = 1;
 
 const SNOOZE_KEY: &str = "sleep_journal_snooze_until";
 const DISMISSED_KEY: &str = "sleep_journal_dismissed_date";
@@ -125,6 +134,20 @@ impl SleepJournalEntry {
             "wakeMood": self.mood.as_deref().and_then(mood_code),
         }))
     }
+}
+
+/// 记录里的时刻：带时区的照用，不带的当本地时间。
+fn moment(text: &str) -> Option<DateTime<Utc>> {
+    if let Ok(at) = DateTime::parse_from_rfc3339(text) {
+        return Some(at.with_timezone(&Utc));
+    }
+    let naive = NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S")
+        .or_else(|_| NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S"))
+        .ok()?;
+    naive
+        .and_local_timezone(Local)
+        .earliest()
+        .map(|at| at.with_timezone(&Utc))
 }
 
 /// 界面保存时传来的一晚。
@@ -362,6 +385,81 @@ impl Database {
                 },
             )
             .optional()?)
+    }
+
+    /// 醒来那天 `date` 的前一晚，别处已经记下的睡前事项（sb 码）。没有主睡眠就不知道几点睡，什么都不亮。
+    pub fn sleep_journal_auto(&self, date: &str) -> Result<Vec<String>> {
+        let day =
+            NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|_| invalid("日期格式不对"))?;
+        let Some(asleep) = self
+            .main_sleep_ending_on(date)?
+            .and_then(|night| moment(&night.start_time))
+        else {
+            return Ok(Vec::new());
+        };
+        let eve = day - Duration::days(1);
+        let within =
+            |at: DateTime<Utc>, hours: i64| at < asleep && at >= asleep - Duration::hours(hours);
+        let mut found = Vec::new();
+
+        let mut statement = self.conn.prepare(
+            "SELECT drunk_at, kind, caffeine_mg FROM drinks WHERE date BETWEEN ?1 AND ?2",
+        )?;
+        let drinks = statement
+            .query_map([eve.to_string(), date.to_owned()], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, f64>(2)?,
+                ))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        for (at, kind, caffeine) in drinks {
+            let Some(at) = moment(&at).filter(|at| *at < asleep) else {
+                continue;
+            };
+            let local = at.with_timezone(&Local);
+            let late = local.date_naive() == day || local.hour() >= LATE_CAFFEINE_HOUR;
+            if caffeine > 0.0 && late {
+                found.push("12".to_owned());
+            }
+            if kind == "water" && within(at, LATE_WATER_HOURS) {
+                found.push("17".to_owned());
+            }
+        }
+
+        for each in [eve, day] {
+            let ate_late = self.food_day(each)?.items.iter().any(|item| {
+                !item.hidden
+                    && item
+                        .entry
+                        .mealtime
+                        .as_deref()
+                        .and_then(moment)
+                        .is_some_and(|at| within(at, LATE_MEAL_HOURS))
+            });
+            if ate_late {
+                found.push("5".to_owned());
+            }
+        }
+
+        let mut statement = self.conn.prepare(
+            "SELECT end_time FROM workouts_visible
+              WHERE date(end_time, 'localtime') BETWEEN ?1 AND ?2",
+        )?;
+        let ends = statement
+            .query_map([eve.to_string(), date.to_owned()], |row| {
+                row.get::<_, String>(0)
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        if ends
+            .iter()
+            .filter_map(|end| moment(end))
+            .any(|end| within(end, LATE_WORKOUT_HOURS))
+        {
+            found.push("4".to_owned());
+        }
+        Ok(clean_behaviors(&found))
     }
 
     /// 首页现在该不该问「昨晚」：今天醒来的那一段主睡眠、醒来 18 小时内、还没记、没关掉、没「这周别问」。

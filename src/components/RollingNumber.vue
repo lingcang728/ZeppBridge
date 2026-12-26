@@ -92,8 +92,9 @@ watch(() => props.value, (now, before) => {
 <style scoped>
 .rolling { position: relative; display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .face { display: inline-block; }
-/* 一位数字：占位的 0 撑出宽高和基线，竖条绝对定位叠在上面，clip-path 只露一格（不用 overflow，免得基线掉到底边）。 */
-.digit { position: relative; display: inline-block; clip-path: inset(0); }
+/* 一位数字：占位的 0 撑出宽高和基线，竖条绝对定位叠在上面，contain: paint 只露一格（不用 overflow，免得基线掉到底边；
+   也不用 clip-path：它只管看不见，竖条的高度仍算进外面那张卡里，键盘切换时整张卡会被滚上去）。 */
+.digit { position: relative; display: inline-block; contain: paint; }
 .hold { visibility: hidden; }
 .strip { position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; }
 .strip > span { display: block; }

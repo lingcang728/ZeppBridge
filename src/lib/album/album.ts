@@ -1,19 +1,20 @@
 /**
- * 运动 / 睡眠列表的缩放：纯函数（三档、偏好、缩放手势的累计、按月 / 按年汇总与分析）。
+ * 运动 / 睡眠列表的缩放：纯函数（几档、偏好、缩放手势的累计、按月 / 按年汇总与分析）。
  *
- * - 三档：日（逐条列表）→ 月（按月分组的小格 + 月度组头）→ 年（睡眠：每年一块热图 + 年度分析；运动：整页履历）。
- * - 入口只有两条，走同一个 `go()`：Ctrl + 滚轮 / 触控板捏合，和左下托盘（拖动吸附 / 面板里点）。
+ * - 睡眠三档：日（逐条列表）→ 月（按月分组的小格 + 月度组头）→ 年（每年一块热图 + 年度分析）。
+ *   运动四档：日（按周分卡的列表）→ 周（一周七根柱子）→ 月（月历）→ 年（整页履历）。
+ * - 入口走同一个 `go()`：Ctrl + 滚轮 / 触控板捏合，和档位按钮（运动在标题右边，睡眠在左下托盘）。
  * 偏好按列表分别记（运动、睡眠各一份）。
  */
-import type { SleepMonth, WorkoutMonth } from '../../types/album';
+import type { SleepMonth, WorkoutMonth, WorkoutTally } from '../../types/album';
 
 export type AlbumKind = 'workouts' | 'sleep';
-export type AlbumZoom = 'day' | 'month' | 'year';
+export type AlbumZoom = 'day' | 'week' | 'month' | 'year';
 
 /** 由细到粗。下标就是「缩得多远」：往外捏下标加一，往里捏减一。 */
-export const ZOOMS: readonly AlbumZoom[] = ['day', 'month', 'year'];
-export const zoomIndex = (zoom: AlbumZoom): number => ZOOMS.indexOf(zoom);
-export const isAlbumZoom = (value: unknown): value is AlbumZoom => ZOOMS.includes(value as AlbumZoom);
+export const ZOOMS_OF: Record<AlbumKind, readonly AlbumZoom[]> = { workouts: ['day', 'week', 'month', 'year'], sleep: ['day', 'month', 'year'] };
+export const zoomIndex = (kind: AlbumKind, zoom: AlbumZoom): number => ZOOMS_OF[kind].indexOf(zoom);
+export const isAlbumZoom = (kind: AlbumKind, value: unknown): value is AlbumZoom => ZOOMS_OF[kind].includes(value as AlbumZoom);
 
 const storageKey = (kind: AlbumKind) => `zeppbridge-album-${kind}`;
 
@@ -25,7 +26,7 @@ export const readAlbumZoom = (kind: AlbumKind): AlbumZoom => {
   try {
     const raw = JSON.parse(window.localStorage.getItem(storageKey(kind)) ?? 'null') as { zoom?: unknown; level?: unknown; density?: unknown } | null;
     if (!raw || typeof raw !== 'object') return 'day';
-    if (isAlbumZoom(raw.zoom)) return raw.zoom;
+    if (isAlbumZoom(kind, raw.zoom)) return raw.zoom;
     if (raw.level === 'month' || raw.level === 'year') return 'year';
     const density = Number(raw.density);
     return density === 1 ? 'month' : density === 2 ? 'year' : 'day';
@@ -45,7 +46,6 @@ export const ZOOM_STEP_IN = 1.22;
 export const ZOOM_STEP_OUT = 1 / ZOOM_STEP_IN;
 /** 已经是最细 / 最粗的那一档还往外拉：只给这么一点橡皮筋。 */
 const EDGE_STRETCH = 0.05;
-const LAST = ZOOMS.length - 1;
 
 /** 一次滚轮事件折成的缩放倍数。鼠标滚轮一格（deltaY≈100）就是整整一档；触控板捏合是一串小 delta，连续地走。 */
 export const wheelFactor = (deltaY: number, deltaMode = 0): number => {
@@ -54,23 +54,23 @@ export const wheelFactor = (deltaY: number, deltaMode = 0): number => {
   return Math.exp(-clamped * 0.0022);
 };
 
-/** 越过这一档的边界之后，手势里的缩放只显示成一小截橡皮筋。`index`：此刻在第几档（0 = 日）。 */
-export const stretchAtEdge = (scale: number, index: number): number => {
+/** 越过这一档的边界之后，手势里的缩放只显示成一小截橡皮筋。`index`：此刻在第几档（0 = 日），`last`：最粗的是第几档。 */
+export const stretchAtEdge = (scale: number, index: number, last: number): number => {
   if (index === 0 && scale > 1) return 1 + EDGE_STRETCH * (1 - 1 / scale) * 4;
-  if (index === LAST && scale < 1) return 1 - EDGE_STRETCH * (1 - scale) * 4;
+  if (index === last && scale < 1) return 1 - EDGE_STRETCH * (1 - scale) * 4;
   return scale;
 };
 
 /** 累计缩放够一档了没有：放大到 ZOOM_STEP_IN → 往细的一档（-1），缩小到 ZOOM_STEP_OUT → 往粗的一档（+1）；到头了就是 0。 */
-export const zoomStep = (scale: number, index: number): -1 | 0 | 1 => {
+export const zoomStep = (scale: number, index: number, last: number): -1 | 0 | 1 => {
   if (scale >= ZOOM_STEP_IN && index > 0) return -1;
-  if (scale <= ZOOM_STEP_OUT && index < LAST) return 1;
+  if (scale <= ZOOM_STEP_OUT && index < last) return 1;
   return 0;
 };
 
 /** 托盘把手上下拖：竖直位移（向上为负）折成第几档。每 `pitch` 像素一档，吸附到最近的那档。 */
-export const trayZoomAt = (start: number, dy: number, pitch: number): number =>
-  Math.max(0, Math.min(LAST, Math.round(start - dy / pitch)));
+export const trayZoomAt = (start: number, dy: number, pitch: number, last: number): number =>
+  Math.max(0, Math.min(last, Math.round(start - dy / pitch)));
 
 /* ---------- 按月 / 按年 ---------- */
 
@@ -82,6 +82,8 @@ export interface WorkoutPeriod {
   active_days: number | null;
   distance_m: number;
   duration_s: number;
+  /** 这个月从 1 号到「今天是几号」为止的合计。 */
+  so_far?: WorkoutTally;
 }
 
 export interface SleepStages { deep: number; light: number; rem: number; awake: number }
@@ -97,7 +99,7 @@ export interface SleepPeriod {
 }
 
 export const workoutMonthPeriods = (months: WorkoutMonth[]): WorkoutPeriod[] =>
-  months.map((month) => ({ key: month.month, count: month.count, active_days: month.active_days ?? null, distance_m: month.distance_m, duration_s: month.duration_s }));
+  months.map((month) => ({ key: month.month, count: month.count, active_days: month.active_days ?? null, distance_m: month.distance_m, duration_s: month.duration_s, so_far: month.so_far }));
 
 export const sleepMonthPeriods = (months: SleepMonth[]): SleepPeriod[] => months.map((month) => ({
   key: month.month,
@@ -126,6 +128,16 @@ export const periodDelta = <T extends { key: string }>(periods: readonly T[], ke
   const a = pick(current);
   const b = pick(previous);
   return a === null || b === null ? null : a - b;
+};
+
+/**
+ * 一个月拿什么来比：上个日历月的合计；这个月还没过完（`today` 在里面）就只取上个月同样的几天。
+ * 上个月没有记录、或后端没给「同样几天」的合计时是 null，界面不写比较。
+ */
+export const monthBaseline = (periods: readonly WorkoutPeriod[], key: string, today: string): (Omit<WorkoutTally, 'active_days'> & { active_days: number | null }) | null => {
+  const previous = periods.find((period) => period.key === previousMonth(key));
+  if (!previous) return null;
+  return key === today.slice(0, 7) ? previous.so_far ?? null : previous;
 };
 
 export interface SleepYearAnalysis {

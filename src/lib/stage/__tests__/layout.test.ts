@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_TWO_COL, GAP, NARROW_W, solve, STRIP_W, THUMB_W, TILT, transformOf, type LayoutInput } from '../layout';
+import { FLOW_TWO_COL, GAP, NARROW_W, solve, STRIP_W, THUMB_W, TILT, transformOf, type LayoutInput } from '../layout';
 import { COLUMN_SNAP, GRID_SNAP, ROW_SNAP, type StageState } from '../state';
 
 const input = (state: StageState, over: Partial<LayoutInput> = {}): LayoutInput => ({
@@ -8,7 +8,6 @@ const input = (state: StageState, over: Partial<LayoutInput> = {}): LayoutInput 
   state,
   cards: ['a', 'b', 'c', 'd', 'm'],
   contentH: { a: 500, b: 900, c: 300, d: 400, m: 320 },
-  lastW: {},
   pip: new Set(['m']),
   stripOpen: false,
   ...over,
@@ -67,7 +66,7 @@ describe('stage layout', () => {
     expect(box(open, 'a')).toEqual(box(folded, 'a'));
     for (const id of ['b', 'c']) {
       expect(box(folded, id).mode).toBe('strip');
-      expect(box(open, id)).toMatchObject({ mode: 'classic', tilt: 0, scale: 1 });
+      expect(box(open, id)).toMatchObject({ mode: 'flow', tilt: 0, scale: 1 });
       expect(box(open, id).y).toBeGreaterThanOrEqual(500 + GAP);
     }
   });
@@ -140,23 +139,28 @@ describe('stage layout', () => {
     expect(out.canvasH).toBeGreaterThanOrEqual(b.y + b.h);
   });
 
-  it('classic view lays every card out in the old two columns without overlap, hidden ones too', () => {
+  it('lays the strip cards out below the stage in two columns without overlap', () => {
     const columns = { c: 'full', d: 'side', m: 'float' } as const;
-    const out = solve(input(pair(0), { view: 'classic', columns, width: CLASSIC_TWO_COL + 200 }));
-    expect(out.classic).toBe(true);
+    const state: StageState = { stage: { ids: ['a'], snap: 1 }, strip: ['b', 'c', 'd', 'm'].map((id) => ({ ids: [id], snap: 0 })), hidden: [] };
+    const out = solve(input(state, { unfolded: true, columns, width: FLOW_TWO_COL + 200 }));
     const tiles = ['a', 'b', 'c', 'd', 'm'].map((id) => out.placements.get(id)!);
-    expect(tiles.every((t) => t.mode === 'classic' && t.tilt === 0 && t.scale === 1)).toBe(true);
-    expect(out.placements.get('c')).toMatchObject({ x: 0, y: 0, w: CLASSIC_TWO_COL + 200 });
-    expect(out.placements.get('d')!.x).toBeGreaterThan(out.placements.get('a')!.x + out.placements.get('a')!.w);
+    expect(tiles.slice(1).every((t) => t.mode === 'flow' && t.tilt === 0 && t.scale === 1)).toBe(true);
+    expect(out.placements.get('c')).toMatchObject({ x: 0, w: FLOW_TWO_COL + 200 });
+    expect(out.placements.get('d')!.x).toBeGreaterThan(out.placements.get('b')!.x + out.placements.get('b')!.w);
     for (const [i, t] of tiles.entries()) for (const u of tiles.slice(i + 1)) {
-      const apart = t.x + t.w <= u.x || u.x + u.w <= t.x || t.y + t.h <= u.y || u.y + u.h <= t.y;
-      expect(apart).toBe(true);
+      expect(t.x + t.w <= u.x || u.x + u.w <= t.x || t.y + t.h <= u.y || u.y + u.h <= t.y).toBe(true);
     }
-    // 「哪栏矮放哪栏」：侧栏只有 d（400），主栏 a + b（1400），m 进侧栏。
+    // 「哪栏矮放哪栏」：侧栏只有 d（400），主栏 b（900），m 进侧栏。
     expect(out.placements.get('m')!.x).toBe(out.placements.get('d')!.x);
-    expect(out.canvasH).toBeGreaterThanOrEqual(1400);
-    const narrow = solve(input(pair(0), { view: 'classic', columns, width: CLASSIC_TWO_COL - 1 }));
-    expect(new Set(['a', 'b', 'd', 'm'].map((id) => narrow.placements.get(id)!.x))).toEqual(new Set([0]));
+    // 侧栏里就按铺开后的宽和高排好：往下铺时内容不重排。
+    const folded = solve(input(state, { columns, width: FLOW_TWO_COL + 200 }));
+    for (const id of ['b', 'c', 'd', 'm']) {
+      const thumb = folded.placements.get(id)!, flat = out.placements.get(id)!;
+      expect(thumb.w).toBe(flat.w);
+      expect(thumb.h + (thumb.cut ?? 0)).toBeCloseTo(flat.h, 0);
+    }
+    const single = solve(input(state, { unfolded: true, columns, width: FLOW_TWO_COL - 1 }));
+    expect(new Set(['b', 'd', 'm'].map((id) => single.placements.get(id)!.x))).toEqual(new Set([0]));
   });
 
   it('tilts each card around its own left edge so strip cards never drift into the next one', () => {

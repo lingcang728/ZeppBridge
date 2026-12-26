@@ -9,6 +9,7 @@
  *   以前展开那半秒整页每帧都在重排。展开后各行依次浮上来；收起时先淡出再合上。
  * - 因素表等卡 ↔ 页形变放完再读，不和形变抢帧。
  */
+import ObjectArt from '../art/ObjectArt.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { afterMotion } from '../../lib/motion/budget';
 import { reducedMotion } from '../../lib/motion/cards';
@@ -58,7 +59,6 @@ const toggle = async () => {
   }
 };
 useRevisionReload(() => { void journal.loadFactors(); });
-watch(journal.saves, () => { void journal.loadFactors(); });
 
 const items = computed<SegmentItem<Metric>[]>(() => [
   { value: 'score', label: t.value.metricScore },
@@ -125,7 +125,7 @@ const dotsOf = (n: number) => Math.min(n, 9);
   <section v-if="visible" ref="root" :class="['bedtime-factors', { open }]" aria-labelledby="bedtime-factors-title">
     <header class="bf-head">
       <button type="button" class="bf-toggle" :aria-expanded="open" aria-controls="bedtime-factors-body" @click="toggle">
-        <span class="bf-ic" aria-hidden="true"><Icon name="moon" :size="16" /></span>
+        <span class="bf-ic" aria-hidden="true"><ObjectArt name="night-moon" :size="24" flat /></span>
         <h3 id="bedtime-factors-title">{{ t.factorsTitle }}</h3>
         <span v-if="!open" class="bf-summary">
           <span v-for="row in summary" :key="row.code" :class="['bf-pill', row.tone]">

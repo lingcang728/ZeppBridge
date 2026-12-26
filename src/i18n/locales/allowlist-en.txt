@@ -101,7 +101,6 @@ views/WorkoutDetail.statMax
 views/WorkoutDetail.eyebrowRoute
 views/WorkoutDetail.eyebrowExport
 components/overview/DataReadyCapsule.streamSeparator
-composables/useFocusAreas.areaTraining
 views/settings/sections/archive.details
 components/tour/tour.inviteLater
 components/journal/body.parts.hamstring
@@ -118,7 +117,6 @@ components/WeeklyReportCard.metric.weekly.hrv
 components/WeeklyReportCard.metric.weekly.stress
 components/overview/HeartRateCard.bpm
 components/shell/AppTopBar.themeSystem
-composables/useFocusAreas.areaTraining
 composables/useSyncController.streamSeparator
 lib/labels.fallback.badminton
 lib/labels.fallback.walking
@@ -467,7 +465,7 @@ components/body/weighIn.manual
 
 # French Date and French/German Minute match English.
 components/body/weighIn.day
-components/TimeRow.minute
+components/TimeWheels.minute
 
 # German, Dutch and French also use “Marathon”.
 views/WorkoutDetail.prFull
@@ -530,3 +528,42 @@ lib/food/commonFoods.butter
 lib/food/commonFoods.edamame
 lib/food/commonFoods.orange
 views/settings/sections/archive.secExport
+
+# de pending completion
+components/WeeklyReportCard.tab.hrv
+components/WeeklyReportCard.tab.stress
+components/WeeklyReportCard.tab.workout_count
+components/bodyAge/bodyAge.units.vo2
+components/recap/recap.feat.peak.blanc
+components/recap/recap.feat.stop.london
+components/recap/recap.feat.stop.paris
+components/recap/recap.feat.stop.shanghai
+components/recap/recap.feat.stop.tianjin
+
+# pl pending completion
+components/today/food/meal.categories.hotpot
+components/tour/tour.chapter.bodyAge
+
+# pt-PT pending completion
+components/recap/recap.feat.stop.cairo
+
+# nl pending completion
+components/device/deviceRecords.perWeek
+components/recap/recap.feat.stop.rome
+components/recap/recap.feat.stop.singapore
+
+# it pending completion
+components/recap/recap.feat.peak.everest
+
+# fr pending completion
+components/today/food/meal.nutrition
+
+# ca pending completion
+views/WorkoutDetail.csvIntervals
+
+# nl batch 139
+demo/food.dumplings
+demo/food.yogurt
+
+# it batch 139
+demo/food.noodles

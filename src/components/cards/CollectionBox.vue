@@ -2,7 +2,9 @@
 /**
  * 收集箱（精修批次 7.3；第四轮 1A·A4 / A8 / A9 / A12 + 1B·B1 / B2 重做）。
  *
- * - 箱子是一只**合盖的小丑盒**（侧面印数量），右下角悬浮，里面有牌才出现；牌桌开着时先滑走（挑了几张写在牌桌底栏上），收了牌桌再滑回来。
+ * - 箱子是一只**合盖的小丑盒**（侧面印数量），右下角悬浮。牌飞进来时盖子弹开接住、落进去再合上（fly.ts → box.ts）。
+ *   空箱写「收集箱 · 空」，不画虚线框；有牌被拖着悬在箱子上方时亮起「松手放进来」（`dropHover`，拖拽在牌桌那边做）。
+ *   牌桌开着时哪怕是空的也跟着牌桌一起从右下角滑进来；牌桌收起且箱子仍空就跟着滑出去。
  * - 铺开：盖子弹起 → 牌像弹簧一样从盒口蹦出来，再落到各自的位置（按项、按日期排成一条流下去，牌不互相压，见 lib/cards/hand.ts）
  *   → 盖子合上 → 分组标签、底部按钮最后浮上。收起反过来：按钮和标签先淡下去 → 盖子弹开 → 牌依次落回盒子 → 合上。
  *   中途再点箱子 / Esc = 从此刻原路收回或展开（打断接力 `relay`）。
@@ -18,7 +20,6 @@ import Icon from '../Icon.vue';
 import { useCardsText } from './cards.i18n';
 import { useCardCollection } from '../../composables/useCardCollection';
 import { useAiTaskDraft } from '../../composables/useAiTaskDraft';
-import { armPageMorph } from '../../composables/usePageMorph';
 import { useHandGestures } from '../../composables/useHandGestures';
 import { animateFromNow, lidClose, lidOpen, reducedMotion, relay, settled, SPRINGS, springCurve } from '../../lib/motion/cards';
 import { CLOSE_EASE, OPEN_EASE, paced } from '../../lib/motion/timing';
@@ -62,15 +63,16 @@ const empty = computed(() => box.count.value === 0);
 const goLabel = computed(() => (router.currentRoute.value.path === '/ai' ? t.value.boxPour : t.value.boxGo));
 /** 成对的指标（乳酸阈值）：小牌也是对角斜切双色。 */
 const duoStyle = (key: string, style: Record<string, string>) => (PAIRED_METRICS[key] ? { ...style, '--tint2': metricColor(PAIRED_METRICS[key]!) } : style);
+const boxLabel = computed(() => (box.dropHover.value ? t.value.boxDropHere : empty.value ? t.value.boxEmptyLabel : t.value.boxTitle));
 
-/* 空闲贴右缘。悬停、键盘焦点、刚多了牌时探出来。手牌铺开时不贴。 */
+/* 空闲贴右缘。悬停、键盘焦点、拖牌过来、刚接进一张牌时探出来。手牌铺开时不贴。 */
 const pointerInside = ref(false);
 const focused = ref(false);
 const docked = ref(false);
 const burst = ref(false);
 let idleTimer = 0;
 let burstTimer = 0;
-const pinOpen = computed(() => open.value || pointerInside.value || focused.value || burst.value);
+const pinOpen = computed(() => open.value || pointerInside.value || focused.value || box.dropHover.value || box.pointerDragging.value || burst.value);
 const clearIdle = () => { window.clearTimeout(idleTimer); idleTimer = 0; };
 const armIdle = () => {
   clearIdle();
@@ -115,8 +117,8 @@ const atBox = (card: HTMLElement, scale: number, lift = 0, spin = 0) => {
 };
 const restTransform = (card: HTMLElement) => card.style.transform || 'none';
 
-/* ---------- 箱子本身：滑进滑出 ---------- */
-const shouldShow = computed(() => box.count.value > 0 && !box.tableOpen.value);
+/* ---------- 箱子本身：跟着牌桌滑进滑出 ---------- */
+const shouldShow = computed(() => box.count.value > 0 || box.tableOpen.value);
 let slide: Animation | null = null;
 const slideIn = async () => {
   present.value = true;
@@ -284,7 +286,6 @@ const go = async () => {
   ctl.applyPicks(box.byCategory(), dayKey(), box.workoutIds());
   box.handedToTask.value = true;
   await hide();
-  armPageMorph(boxButton.value, '/ai', { anySize: true });
   await router.push('/ai');
 };
 const clearAll = async () => {
@@ -309,14 +310,14 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <button v-if="present" id="card-collection-box" ref="boxButton" type="button" :class="['collection-box', { open, empty, 'is-docked': docked && !open, 'was-docked': wasDocked }]"
+    <button v-if="present" id="card-collection-box" ref="boxButton" type="button" :class="['collection-box', { open, empty, hover: box.dropHover.value, 'is-docked': docked && !open, 'was-docked': wasDocked }]"
       :aria-label="t.boxAria(box.count.value)" :aria-expanded="open" @click="empty ? undefined : toggle()"
       @pointerenter="pointerInside = true" @pointerleave="pointerInside = false" @focus="focused = true" @blur="focused = false">
       <span class="jack" aria-hidden="true">
         <span class="box-lid"></span>
         <span class="jack-body"><Transition name="count-roll"><em v-if="!empty" :key="box.count.value">{{ box.count.value }}</em></Transition></span>
       </span>
-      <span class="box-copy">{{ t.boxTitle }}</span>
+      <span class="box-copy">{{ boxLabel }}</span>
     </button>
     <div v-if="open" :class="['box-spread', { 'chrome-in': chromeIn }]" role="dialog" aria-modal="true" :aria-label="t.boxTitle">
       <div ref="backdrop" class="spread-backdrop" aria-hidden="true" @click="hide()"></div>

@@ -46,6 +46,14 @@ export type PageMotion = 'forward' | 'back' | 'left' | 'right' | 'expand' | 'col
 
 const isTabRoot = (path: string) => (TAB_ORDER as readonly string[]).includes(path);
 
+/** 左上角要不要放返回键：详情页都有；从某个详情页「问 AI」过来的，交给 AI 页也有，不然那一页就回不去了。 */
+export const canGoBack = (path: string, back: string | null): boolean => {
+  if (!isTabRoot(path)) return true;
+  if (path !== '/ai' || !back) return false;
+  const from = back.split(/[?#]/)[0]!;
+  return !isTabRoot(from) && navigationBranch(from) === '/';
+};
+
 /**
  * 切页时画面往哪儿走。
  *

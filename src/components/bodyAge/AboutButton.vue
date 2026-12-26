@@ -1,48 +1,49 @@
 <script setup lang="ts">
-/* 「怎么算的」：这一份结果的范围和数据，几句话，加出处。每个系数的完整核对表在 docs/reference/body-age.md。 */
-import { ref } from 'vue';
-import GlassPopover from '../GlassPopover.vue';
+/* 「怎么算的」：这次估算的范围、用了哪段时间的数据，下面是能点开的论文。每个系数的完整核对表在 docs/reference/body-age.md。 */
+import { computed } from 'vue';
+import InfoNote from '../InfoNote.vue';
 import Icon from '../Icon.vue';
-import { sentencesOf } from '../../lib/readableText';
+import ObjectArt from '../art/ObjectArt.vue';
 import type { BodyAgeReport } from '../../types/bodyAge';
-import { formatDate, formatNumber } from '../../lib/format';
+import { formatDate } from '../../lib/format';
 import { useBodyAgeText } from './bodyAge.i18n';
+import { FACTOR_ART } from './factors';
+import { backend } from '../../lib/bridge';
 
-defineProps<{ report: BodyAgeReport }>();
+const props = defineProps<{ report: BodyAgeReport }>();
 
 const t = useBodyAgeText();
-const open = ref(false);
-const button = ref<HTMLElement | null>(null);
-/** 文献名不翻译。 */
-const STUDIES = ['Windred 2024 (Sleep)', 'Paluch 2022 (Lancet Public Health)', 'Arem 2015, Gebel 2015 (JAMA Intern Med)', 'Momma 2022 (Br J Sports Med)', 'Kodama 2009 (JAMA)', 'Zhang 2016 (CMAJ)', 'Levine 2018 (Aging)'];
+/** 这次估算的范围、用了哪段时间的数据。 */
+const how = computed(() => {
+  const { range, windowDays, asOf } = props.report;
+  const basis = t.value.basis(windowDays, formatDate(asOf, 'auto'));
+  return range ? `${t.value.rangeLabel} ${t.value.ageValue(`${Math.round(range[0])}–${Math.round(range[1])}`)}
+${basis}` : basis;
+});
+/** 每一项依据的论文，文献名不翻译。 */
+const PAPERS = [
+  { art: FACTOR_ART.sleep, name: 'Windred 2024', doi: '10.1093/sleep/zsad253' },
+  { art: FACTOR_ART.steps, name: 'Paluch 2022', doi: '10.1016/S2468-2667(21)00302-9' },
+  { art: FACTOR_ART.aerobic, name: 'Arem 2015', doi: '10.1001/jamainternmed.2015.0533' },
+  { art: FACTOR_ART.aerobic, name: 'Gebel 2015', doi: '10.1001/jamainternmed.2015.0541' },
+  { art: FACTOR_ART.strength, name: 'Momma 2022', doi: '10.1136/bjsports-2021-105061' },
+  { art: FACTOR_ART.vo2max, name: 'Kodama 2009', doi: '10.1001/jama.2009.681' },
+  { art: FACTOR_ART.resting_hr, name: 'Zhang 2016', doi: '10.1503/cmaj.150535' },
+  { art: 'body-blood', name: 'Levine 2018', doi: '10.18632/aging.101414' },
+].map((paper) => ({ ...paper, url: `https://doi.org/${paper.doi}` }));
+const read = (url: string) => { void backend.openExternalUrl(url).catch(() => undefined); };
 </script>
 
 <template>
-  <button ref="button" type="button" class="about" :title="t.aboutLabel" :aria-label="t.aboutLabel" aria-haspopup="dialog" :aria-expanded="open" @click="open = true"><Icon name="help" :size="16" /></button>
-  <GlassPopover v-if="open" :anchor="button" labelledby="body-age-about" :width="400" @close="open = false">
-    <h2 id="body-age-about" data-pop-item>{{ t.aboutLabel }}</h2>
-    <section v-if="report.range" data-pop-item class="this-one">
-      <dl><div><dt>{{ t.rangeLabel }}</dt><dd>{{ t.ageValue(`${Math.round(report.range[0])}–${Math.round(report.range[1])}`) }}</dd></div><div><dt>{{ t.completenessLabel }}</dt><dd>{{ formatNumber(report.completeness, { style: 'percent' }) }}</dd></div></dl>
-      <p class="study">{{ t.basis(report.windowDays, formatDate(report.asOf, 'auto')) }}</p>
-    </section>
-    <section data-pop-item><p v-for="(line, index) in sentencesOf(t.aboutHow)" :key="index">{{ line }}</p></section>
-    <section data-pop-item><h3>{{ t.aboutLimitsLabel }}</h3><p v-for="(line, index) in [...sentencesOf(t.aboutLimits), t.blood.separate]" :key="index">{{ line }}</p></section>
-    <section data-pop-item><h3>{{ t.sources }}</h3><p v-for="study in STUDIES" :key="study" class="study">{{ study }}</p></section>
-  </GlassPopover>
+  <InfoNote :label="t.title" :what="t.about" :how="how" trust="computed">
+    <section class="info-section" data-pop-item><h3>{{ t.sources }}</h3><ul><li v-for="paper in PAPERS" :key="paper.doi"><a :href="paper.url" @click.prevent="read(paper.url)"><ObjectArt :name="paper.art" :size="26" flat /><span>{{ paper.name }}</span><Icon name="external" :size="14" /></a></li></ul></section>
+  </InfoNote>
 </template>
 
 <style scoped>
-.about { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 999px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--muted); cursor: pointer; }
-.about:hover { color: var(--ink); }
-.about:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* 拖着浮层走的时候不顺带把字刷蓝。 */
-h2, section { user-select: none; }
-h2 { margin: 0 0 10px; font-size: var(--fs-lg); font-weight: 600; }
-h3 { margin: 16px 0 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-p { margin: 0 0 8px; font-size: var(--fs-sm); line-height: 1.6; }
-dl { display: flex; flex-wrap: wrap; gap: 6px 32px; margin: 0 0 6px; }
-dt { color: var(--muted); font-size: var(--fs-xs); }
-dd { margin: 0; font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
-.this-one { margin-bottom: 14px; }
-.study { margin: 0 0 3px; color: var(--muted); font-size: var(--fs-xs); }
+ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 8px; margin: 0 -8px; padding: 0; list-style: none; }
+a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; color: var(--ink); font-size: var(--fs-sm); text-decoration: none; white-space: nowrap; }
+a:hover { background: var(--mat-inset); }
+a:focus-visible { outline: 2px solid var(--focus); }
+a > :last-child { margin-inline-start: auto; color: var(--muted); }
 </style>

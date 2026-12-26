@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /* Beta 实验室（2026-11-10，计划 C1）：顶替「反馈问题」卡的位置。每一项都标明实验性。
-   unstrap 导入 / 导出在 UnstrapRows.vue。
 
    「Personal Agent 选项」（2026-11-18 与推送入口合并，用户：「只要开关关闭，就不要出现任何东西」）：
    这枚开关就是推送的总闸——关着时界面上哪儿都没有推送 / 云端的字样，推送目标也一并暂停（后端同步后不推）；
@@ -13,7 +12,6 @@ import { cloudMessages } from './cloud.i18n';
 import { labsMessages } from './labs.i18n';
 import LabRowText from './LabRowText.vue';
 import PushSection from './PushSection.vue';
-import UnstrapRows from './UnstrapRows.vue';
 
 const t = useMessages(labsMessages);
 const c = useMessages(cloudMessages);
@@ -32,7 +30,6 @@ const toggle = async (on: boolean) => {
   <section id="labs" class="s-section">
     <p class="s-note">{{ t.lead }}</p>
     <div class="s-list">
-      <UnstrapRows />
       <div class="s-row">
         <div class="s-row-main">
           <LabRowText :title="c.labTitle" :detail="c.labSub" />

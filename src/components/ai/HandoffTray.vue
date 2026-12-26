@@ -35,7 +35,7 @@ const t = useMessages(defineMessages(
     changed: '和添加时不同',
     advanced: '高级选项',
     preciseGps: '精确路线（GPS 坐标）',
-    preciseGpsHint: '默认关；打开后导出轨迹保留原始坐标。',
+    preciseGpsHint: '打开后导出轨迹保留原始坐标。',
     detail: '详细程度',
     detailSummary: '摘要',
     detailStandard: '标准',
@@ -57,7 +57,7 @@ const t = useMessages(defineMessages(
     changed: 'changed since added',
     advanced: 'Advanced options',
     preciseGps: 'Precise route (GPS coordinates)',
-    preciseGpsHint: 'Off by default; when on, exported tracks keep raw coordinates.',
+    preciseGpsHint: 'When on, exported tracks keep raw coordinates.',
     detail: 'Detail level',
     detailSummary: 'Summary',
     detailStandard: 'Standard',
@@ -79,7 +79,7 @@ const t = useMessages(defineMessages(
     changed: 'Modificado tras agregar',
     advanced: 'Opciones avanzadas',
     preciseGps: 'Ruta precisa (coordenadas GPS)',
-    preciseGpsHint: 'Desactivado por defecto; al activarlo, conserva coordenadas originales.',
+    preciseGpsHint: 'Al activarlo, conserva coordenadas originales.',
     detail: 'Nivel de detalle',
     detailSummary: 'Resumen',
     detailStandard: 'Estándar',
@@ -122,7 +122,7 @@ const pick = async (replaceId?: string) => {
     <p class="ai-label">{{ t.attachTitle }}</p>
     <ul v-if="rows.length" class="files">
       <li v-for="row in rows" :key="row.id" :class="{ 'is-missing': row.status === 'missing' }">
-        <Icon :name="row.kind === 'pdf' ? 'file' : 'pin'" :size="14" />
+        <Icon name="file" :size="14" />
         <span class="file-name">{{ row.name }}</span>
         <span class="file-size">{{ formatBytes(row.byte_len) }}</span>
         <span v-if="row.status === 'missing'" class="file-flag bad">{{ t.missing }}</span>

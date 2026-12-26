@@ -64,6 +64,16 @@ export const createDemoExtras = (data: DemoData): Record<string, DemoHandler> =>
     data.workouts.push(workout);
     data.workoutDays.add(dayKey(new Date(workout.start_time)));
   }
+  /* 手表自己识别、一天记下好几段的活动：列表里同一天同类型的压成一条。 */
+  for (const [back, parts] of [[2, [[8, 12, 96], [12, 18, 102], [15, 9, 94], [18, 24, 108], [20, 11, 98]]], [9, [[12, 14, 99], [17, 21, 105]]], [23, [[9, 16, 97], [13, 10, 95], [19, 19, 104]]]] as const) {
+    for (const [hour, minutes, avg] of parts) {
+      const workout: Workout = { ...unknownWorkout(now, back, hour, 223, minutes, avg), workout_type: 'activity', normalized_type: 'activity', effective_type: 'activity', type_source: 'numeric_mapped' };
+      workout.hr_zones = [[0, 114, .62], [1, 133, .3], [2, 152, .08]].map(([index, upper, share]) => ({ index: index!, upper_bound_bpm: upper!, seconds: Math.round(minutes * 60 * share!) }));
+      if (Date.parse(workout.end_time!) > now.getTime()) continue;
+      data.workouts.push(workout);
+      data.workoutDays.add(dayKey(new Date(workout.start_time)));
+    }
+  }
   data.workouts.sort((a, b) => b.start_time.localeCompare(a.start_time));
   const applyLabels = () => {
     for (const w of data.workouts) if (w.workout_type.startsWith('unknown:')) w.custom_label = labels.get(w.zepp_type ?? -1)?.label ?? null;

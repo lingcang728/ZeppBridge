@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { onMotionSkip } from '../lib/motion/interrupt';
 import { lessMotion } from '../lib/motion/lessMotion';
 import { whenFramesSteady } from '../lib/motion/steady';
+import { quietGlass } from '../lib/motion/quietGlass';
 import { fadeLayers, TAB_FADE, type FadeRect } from '../lib/motion/tabFade';
 
 /**
@@ -64,6 +65,7 @@ export function useTabFade(o: { viewport: () => HTMLElement | null }) {
     const now = before ? new Map(fadeLayers(el, view).map((layer) => [layer, Number(getComputedStyle(layer).opacity)])) : null;
     if (before) drop(before);
     // 计时用的空动画：空关键帧不碰样式（页面根上哪怕是 1→1 的透明度动画也会让页里的毛玻璃失去取样）。
+    quietGlass(enter ? TAB_FADE.in : TAB_FADE.out);
     const side: Side = { el, enter, animations: [], layers: new Set(), clock: el.animate([], { duration: enter ? TAB_FADE.in : TAB_FADE.out }) };
     if (enter) side.clock.pause();
     onPage.set(el, side);

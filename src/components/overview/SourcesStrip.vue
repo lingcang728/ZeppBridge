@@ -6,9 +6,8 @@
  * 账户状态；点进去落到对应设备页或设置。 */
 import { computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import GlyphTile from '../GlyphTile.vue';
 import DeviceVisual from '../DeviceVisual.vue';
-import Icon from '../Icon.vue';
+import ObjectArt from '../art/ObjectArt.vue';
 import { deviceStateLabel, useDevices } from '../../composables/useDevices';
 import { useSyncController } from '../../composables/useSyncController';
 import { formatWhen } from '../../lib/format';
@@ -95,7 +94,7 @@ const chips = computed(() => [
       <RouterLink v-for="chip in chips" :key="chip.key" class="source-chip" :to="chip.to" :title="chip.kind === 'device' && chip.when ? t.latestData(chip.when) : deviceStateLabel(chip.state)">
         <span v-if="chip.kind === 'cloud' || (chip.kind === 'device' && chip.model.image)" class="chip-icon">
           <DeviceVisual v-if="chip.kind === 'device'" :src="chip.model.image" :alt="chip.name" :kind="chip.model.kind" compact />
-          <GlyphTile v-else name="zepp-cloud" :size="22" />
+          <ObjectArt v-else name="zepp-cloud" :size="26" flat />
         </span>
         <span class="chip-name">{{ chip.name }}</span>
         <i :class="['dot', { on: chip.state !== 'unknown' }]"></i>
@@ -103,10 +102,7 @@ const chips = computed(() => [
       </RouterLink>
     </div>
     <!-- 「管理」不放进会折行的那一排：它永远钉在最右边，设备再多、译文再长也不会被挤出去。 -->
-    <RouterLink class="source-chip manage" to="/settings/account">
-      <Icon name="sliders" :size="14" />
-      <span>{{ t.manage }}</span>
-    </RouterLink>
+    <RouterLink class="pill-button manage" to="/settings/account">{{ t.manage }}    </RouterLink>
   </section>
 </template>
 
@@ -146,34 +142,33 @@ const chips = computed(() => [
   max-width: 100%;
   align-items: center;
   gap: 7px;
-  padding: 5px 10px 5px 6px;
-  border: 1px solid var(--mat-line);
+  min-height: 38px;
+  padding: 3px 14px 3px 6px;
+  border: 0;
   border-radius: 999px;
-  background: var(--mat-card);
+  background: var(--btn);
   color: inherit;
   font-size: var(--fs-xs);
   text-decoration: none;
   white-space: nowrap;
-  transition: border-color 150ms ease, background-color 150ms ease; box-shadow: var(--mat-rim), var(--mat-shadow);
+  transition: background-color 150ms ease;
 }
-.source-chip:hover { border-color: var(--line-control); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.source-chip:hover { background: var(--btn-hover); }
 .chip-icon {
   display: grid;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--mat-inset);
-  color: var(--muted); box-shadow: var(--mat-inset-shadow);
 }
 .chip-icon :deep(.device-visual) {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   min-width: 0;
   min-height: 0;
-  flex: 0 0 26px;
+  flex: 0 0 30px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -183,11 +178,10 @@ const chips = computed(() => [
 .dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--subtle); }
 .dot.on { background: var(--accent); }
 .chip-state { min-width: 0; overflow: hidden; color: var(--subtle); text-overflow: ellipsis; }
-.source-chip.manage { flex: none; padding: 5px 12px; color: var(--muted); gap: 6px; }
-.source-chip.manage:hover { color: var(--accent); }
+.manage { flex: none; }
 @media (max-width: 760px) {
   .sources-strip { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px 14px; }
   .sources-row { width: 100%; }
-  .source-chip.manage { align-self: flex-end; }
+  .manage { align-self: flex-end; }
 }
 </style>

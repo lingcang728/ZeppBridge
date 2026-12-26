@@ -19,7 +19,6 @@ fn file(starts: &[DateTime<Utc>]) -> ParsedFile {
     ParsedFile {
         activities: starts.iter().map(|start| activity(*start)).collect(),
         unreadable: 2,
-        ..Default::default()
     }
 }
 
@@ -104,30 +103,32 @@ fn retention_cleanup_keeps_imported_workouts() {
     assert_eq!(samples, 2);
 }
 
-#[test]
-fn unstrap_batches_pass_the_rebuilt_source_check_and_keep_older_batches() {
-    // 新库也会先按 v46 建表、再走 v50 重建：旧批次照搬，'unstrap' 能写进去。
-    let db = Database::in_memory().unwrap();
-    let day = chrono::Duration::days(1);
-    db.import_activities(ImportSource::Gpx, Some("a.gpx"), file(&[ts()]), ts())
-        .unwrap();
-    let report = db
-        .import_activities(
-            ImportSource::Unstrap,
-            Some("unstrap-backup-2026-11-09.zip"),
-            file(&[ts() + day]),
-            ts(),
+/// 旧版本从备份导入留下的一批：来源名还是当时那个，数据行带着批次号。
+fn older_backup_batch(db: &Database) -> i64 {
+    db.conn
+        .execute(
+            "INSERT INTO import_batches(source, file_name, imported_at, added, duplicates, unreadable, health_added)
+             VALUES('unstrap', 'backup.zip', ?1, 0, 0, 0, 3)",
+            [ts().to_rfc3339()],
         )
         .unwrap();
-    assert_eq!(report.added, 1);
+    db.conn.last_insert_rowid()
+}
+
+#[test]
+fn the_source_check_keeps_older_sources_and_rejects_unknown_ones() {
+    // 新库也会先按 v46 建表、再走 v50 重建：旧来源的批次照样能读。
+    let db = Database::in_memory().unwrap();
+    db.import_activities(ImportSource::Gpx, Some("a.gpx"), file(&[ts()]), ts())
+        .unwrap();
+    older_backup_batch(&db);
     let sources: Vec<String> = db
         .import_batches()
         .unwrap()
         .into_iter()
         .map(|batch| batch.source)
         .collect();
-    assert_eq!(sources.len(), 2);
-    assert!(sources.contains(&"gpx".to_string()) && sources.contains(&"unstrap".to_string()));
+    assert_eq!(sources, ["unstrap", "gpx"]);
     let rejected = db.conn.execute(
         "INSERT INTO import_batches(source, imported_at, added, duplicates, unreadable) VALUES('nope', 'x', 0, 0, 0)",
         [],
@@ -174,85 +175,46 @@ fn imported_rows(db: &Database) -> i64 {
 }
 
 #[test]
-fn unstrap_health_only_fills_gaps_survives_retention_and_undoes_with_the_batch() {
-    use crate::import::unstrap_health::{HealthDaily, HealthSample, ParsedHealth};
+fn health_data_from_an_older_import_survives_retention_and_undoes_with_its_batch() {
     let db = Database::in_memory().unwrap();
     let t = ts();
-    let minute = chrono::Duration::minutes(1);
-    let day = chrono::Duration::days(1);
-    // 本机（Zepp 同步来的）已有：这一分钟的心率、11-15 的静息心率、头一晚的睡眠。
+    let later = t + chrono::Duration::days(3);
+    let batch = older_backup_batch(&db);
+    for (at, of) in [(t, None), (later, Some(batch))] {
+        db.conn
+            .execute(
+                "INSERT INTO metric_samples(metric, timestamp, value, unit, source_scope, device_id, import_batch_id)
+                 VALUES('heart_rate', ?1, 60, 'bpm', 'device', 'band', ?2)",
+                params![at.to_rfc3339(), of],
+            )
+            .unwrap();
+    }
     db.conn
         .execute(
-            "INSERT INTO metric_samples(metric, timestamp, value, unit, source_scope, device_id)
-             VALUES('heart_rate', ?1, 60, 'bpm', 'device', 'band')",
-            [t.to_rfc3339()],
+            "INSERT INTO daily_metrics(date, metric, value, unit, source_scope, device_id, import_batch_id)
+             VALUES('2023-11-16', 'resting_hr', 51, 'bpm', 'device', 'band', ?1)",
+            [batch],
         )
+        .unwrap();
+    db.insert_sleep_session(&night("older-night", later, 7, "band"))
         .unwrap();
     db.conn
         .execute(
-            "INSERT INTO daily_metrics(date, metric, value, unit, source_scope, device_id)
-             VALUES('2023-11-15', 'resting_hr', 52, 'bpm', 'device', 'band')",
-            [],
+            "UPDATE sleep_sessions SET import_batch_id = ?1 WHERE sleep_id = 'older-night'",
+            [batch],
         )
         .unwrap();
-    db.insert_sleep_session(&night("zepp-night", t, 8, "band"))
-        .unwrap();
+    assert_eq!(db.import_batches().unwrap()[0].health_added, 3);
 
-    let sample = |metric, unit, at, value| HealthSample {
-        metric,
-        unit,
-        timestamp: at,
-        value,
-    };
-    let daily = |date: &str, value| HealthDaily {
-        metric: "resting_hr",
-        unit: "bpm",
-        date: date.into(),
-        value,
-    };
-    let health = || ParsedHealth {
-        samples: vec![
-            sample("heart_rate", "bpm", t + chrono::Duration::seconds(20), 70.0),
-            sample("heart_rate", "bpm", t + minute, 72.0),
-            sample("spo2", "%", t, 97.0),
-        ],
-        daily: vec![daily("2023-11-15", 50.0), daily("2023-11-16", 51.0)],
-        sleeps: vec![
-            night("unstrap:a", t + chrono::Duration::hours(1), 6, "unstrap"),
-            night("unstrap:b", t + day, 7, "unstrap"),
-        ],
-    };
-    let parsed = || ParsedFile {
-        health: Some(health()),
-        ..Default::default()
-    };
-
-    let report = db
-        .import_activities(ImportSource::Unstrap, Some("u.zip"), parsed(), t)
-        .unwrap();
-    // 下一分钟的心率、血氧、11-16 的静息心率、第二晚：4 条；其余本机已有。
-    assert_eq!((report.added, report.health_added), (0, 4));
-    let batch = report.batch_id.unwrap();
-    let zepp: f64 = db
-        .conn
-        .query_row(
-            "SELECT value FROM metric_samples WHERE metric = 'heart_rate' AND timestamp = ?1",
-            [t.to_rfc3339()],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(zepp, 60.0);
-    assert_eq!(db.import_batches().unwrap()[0].health_added, 4);
-
-    // 再导一遍：全都已有，不建空批次。
-    let again = db
-        .import_activities(ImportSource::Unstrap, None, parsed(), t)
-        .unwrap();
-    assert_eq!((again.batch_id, again.health_added), (None, 0));
+    // 同步前的探测拿这个时刻比云端：导入的心率不能把它推到后面。
+    let newest = db.stream_freshness().unwrap()["heart_rate"]
+        .newest_sample_at
+        .clone();
+    assert_eq!(newest, Some(t.to_rfc3339()));
 
     // 保留期清理只删同步来的，导入的留着。
     db.cleanup_old_data(30).unwrap();
-    assert_eq!(imported_rows(&db), 4);
+    assert_eq!(imported_rows(&db), 3);
     let synced: i64 = db
         .conn
         .query_row(
@@ -269,109 +231,12 @@ fn unstrap_health_only_fills_gaps_survives_retention_and_undoes_with_the_batch()
     let stages: i64 = db
         .conn
         .query_row(
-            "SELECT COUNT(*) FROM sleep_stages WHERE sleep_id = 'unstrap:b'",
+            "SELECT COUNT(*) FROM sleep_stages WHERE sleep_id = 'older-night'",
             [],
             |r| r.get(0),
         )
         .unwrap();
     assert_eq!(stages, 0);
-}
-
-#[test]
-fn imported_heart_rate_does_not_count_as_the_newest_cloud_sample() {
-    use crate::import::unstrap_health::{HealthSample, ParsedHealth};
-    let db = Database::in_memory().unwrap();
-    db.conn
-        .execute(
-            "INSERT INTO metric_samples(metric, timestamp, value, unit, source_scope, device_id)
-             VALUES('heart_rate', ?1, 60, 'bpm', 'device', 'band')",
-            [ts().to_rfc3339()],
-        )
-        .unwrap();
-    let later = ts() + chrono::Duration::days(3);
-    let parsed = ParsedFile {
-        health: Some(ParsedHealth {
-            samples: vec![HealthSample {
-                metric: "heart_rate",
-                unit: "bpm",
-                timestamp: later,
-                value: 66.0,
-            }],
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    db.import_activities(ImportSource::Unstrap, None, parsed, ts())
-        .unwrap();
-    // 同步前的探测拿这个时刻比云端：导入的心率不能把它推到后面。
-    let newest = db.stream_freshness().unwrap()["heart_rate"]
-        .newest_sample_at
-        .clone();
-    assert_eq!(newest, Some(ts().to_rfc3339()));
-}
-
-#[test]
-fn imported_hourly_steps_stay_out_of_days_that_already_have_steps() {
-    use crate::import::unstrap_health::{HealthDaily, HealthSample, ParsedHealth};
-    let db = Database::in_memory().unwrap();
-    // 11-15 本机已有 Zepp 的总步数；11-16 没有。正午取样，换哪个时区都还是同一天。
-    db.conn
-        .execute(
-            "INSERT INTO daily_metrics(date, metric, value, unit, source_scope, device_id)
-             VALUES('2023-11-15', 'steps', 8000, 'steps', 'user_fused', NULL)",
-            [],
-        )
-        .unwrap();
-    let noon = |day: u32| Utc.with_ymd_and_hms(2023, 11, day, 12, 0, 0).unwrap();
-    let hour = |day, value| HealthSample {
-        metric: "steps_hourly",
-        unit: "steps",
-        timestamp: noon(day),
-        value,
-    };
-    let total = |date: &str, value| HealthDaily {
-        metric: "steps",
-        unit: "steps",
-        date: date.into(),
-        value,
-    };
-    let parsed = ParsedFile {
-        health: Some(ParsedHealth {
-            samples: vec![hour(15, 600.0), hour(16, 700.0)],
-            daily: vec![total("2023-11-15", 7000.0), total("2023-11-16", 7100.0)],
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    let report = db
-        .import_activities(ImportSource::Unstrap, None, parsed, noon(20))
-        .unwrap();
-    // 只有 11-16 的一个小时和一天进来；11-15 的总数和小时都让给 Zepp。
-    assert_eq!(report.health_added, 2);
-    let steps: Vec<(String, f64)> = db
-        .conn
-        .prepare("SELECT date, value FROM daily_metrics WHERE metric = 'steps' ORDER BY date")
-        .unwrap()
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
-        .unwrap()
-        .collect::<std::result::Result<_, _>>()
-        .unwrap();
-    assert_eq!(
-        steps,
-        [
-            ("2023-11-15".to_string(), 8000.0),
-            ("2023-11-16".to_string(), 7100.0)
-        ]
-    );
-    let hours: Vec<String> = db
-        .conn
-        .prepare("SELECT timestamp FROM metric_samples WHERE metric = 'steps_hourly'")
-        .unwrap()
-        .query_map([], |r| r.get(0))
-        .unwrap()
-        .collect::<std::result::Result<_, _>>()
-        .unwrap();
-    assert_eq!(hours, [noon(16).to_rfc3339()]);
 }
 
 #[test]

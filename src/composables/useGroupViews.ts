@@ -2,8 +2,8 @@
  * 牌桌上每一叠（周 / 月 / 季 / 年）牌面要显示的东西，一次算好放进一张表（10-28 牌桌卡顿，从 CardTable.vue 拆出来）。
  *
  * 以前模板里每张叠牌现场调 `groupSummary` / `pickableDates` / `groupDots` / `coverageOf`，每次 O(天数)
- * （「全部」是十年 3650 天），`box.has` 又是对整张已挑清单线性扫；而任何一个状态一变就整桌重渲染，
- * `dots` 每次是新数组，逼每张牌重打补丁——横扫过一排年牌，每一步都在把十年的日子重数一遍。
+ * （「全部」是十年 3650 天），`box.has` 又是对整张已挑清单线性扫；而按住、拖起、悬停任何一个状态一变就整桌重渲染，
+ * `dots` 每次是新数组，逼每张牌重打补丁——拖一张年牌，每帧都在把十年的日子重数一遍。
  *
  * 现在：
  * - 只看叠本身的部分（概况、能挑的日子、按月分好的小点）按叠对象缓存（叠是不可变的，换层 / 换范围才换新的）；
@@ -24,9 +24,8 @@ export interface GroupView {
   dots: Array<boolean | 'picked'>;
   empty: boolean;
   coverage: GroupCoverage;
-  /** 挑了几天（几次）；没挑是 0。 */
-  count: number;
-  /** 挑了一部分（牌角写数）还是整叠挑满（牌角打勾）。 */
+  badge: string | null;
+  /** 挑了一部分 = 虚线；整叠挑满 = 实线实底（10-08 H5）。 */
   picked: 'some' | 'all' | null;
   aria: string;
   description: string;
@@ -47,7 +46,7 @@ const factsOf = (group: DeckGroup): GroupFacts => {
 };
 
 const sameView = (a: GroupView, b: GroupView) => a.title === b.title && a.top === b.top && a.value === b.value && a.empty === b.empty && a.coverage === b.coverage
-  && a.count === b.count && a.picked === b.picked && a.aria === b.aria && a.description === b.description
+  && a.badge === b.badge && a.picked === b.picked && a.aria === b.aria && a.description === b.description
   && a.dots.length === b.dots.length && a.dots.every((dot, i) => dot === b.dots[i]);
 
 export const useGroupViews = (options: {
@@ -101,10 +100,10 @@ export const useGroupViews = (options: {
           dots: buckets.map((days) => (days.some((day) => day.has && isPicked(day)) ? 'picked' : days.some((day) => day.has))),
           empty: !summary.recorded,
           coverage: groupCoverage(group, ctx),
-          count: n,
+          badge: n ? t.value.pickedOf(n, pickable.length) : null,
           picked: !n ? null : n >= pickable.length ? 'all' : 'some',
           aria: t.value.groupAria(title, sub),
-          description: n ? t.value.pickedOf(n, pickable.length) : '',
+          description: n && n === pickable.length ? t.value.holdToUnpick : t.value.holdToPick,
         };
         const before = previous.get(group.id);
         next.set(group.id, before && sameView(before, view) ? before : view);

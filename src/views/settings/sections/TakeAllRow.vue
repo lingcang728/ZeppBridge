@@ -7,10 +7,13 @@ import { dayKey } from '../../../lib/aiTask/bridgeScale';
 import { today } from '../../../lib/currentDay';
 import { useMessages } from '../../../i18n';
 import { archiveCardMessages } from './archive.i18n';
+import FoldTransition from '../../../components/FoldTransition.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
 
 const a = useMessages(archiveCardMessages);
 const busy = ref(false);
 const note = ref('');
+useBriefNote(note, '');
 const error = ref('');
 
 const takeAll = async () => {
@@ -38,8 +41,8 @@ const takeAll = async () => {
     <div class="s-row-main">
       <span class="s-row-title">{{ a.takeTitle }}</span>
       <span class="s-row-sub">{{ a.takeSub }}</span>
-      <span v-if="note" class="s-row-sub" role="status">{{ note }}</span>
-      <span v-if="error" class="s-row-sub take-error" role="alert">{{ error }}</span>
+      <FoldTransition><span v-if="note" class="s-row-sub" role="status">{{ note }}</span></FoldTransition>
+      <FoldTransition><span v-if="error" class="s-row-sub take-error" role="alert">{{ error }}</span></FoldTransition>
     </div>
     <div class="s-row-control">
       <button class="button secondary" type="button" :disabled="busy || !isDesktop()" @click="takeAll">{{ a.takeButton }}</button>

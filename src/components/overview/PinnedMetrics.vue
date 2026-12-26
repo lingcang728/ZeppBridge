@@ -8,6 +8,7 @@
  *
  * 动效：挑完回来，新加的磁贴由下往上漫出类别色再显出内容；留下的原地不动（缓存页回场不重放）。 */
 import { computed, defineAsyncComponent, onMounted, provide, ref } from 'vue';
+import { afterMotion } from '../../lib/motion/budget';
 import Icon from '../Icon.vue';
 import PinTile from './PinTile.vue';
 import { PIN_TILES, type PinTileData } from './pinTiles';
@@ -33,7 +34,10 @@ defineOptions({ name: 'OverviewPinnedMetrics' });
 
 const t = useMessages(pinnedMetricsMessages);
 /* 挑选面板只在点「调整」时才用：不放进概览首屏那一块（首屏 CSS 预算）。本机读 chunk 是同一帧的事。 */
-const PinPicker = defineAsyncComponent(() => import('./PinPicker.vue'));
+const loadPicker = () => import('./PinPicker.vue');
+const PinPicker = defineAsyncComponent(loadPicker);
+/* 面板的代码先备好：点下去才去读的话，弹窗刚要长出来就停一下。 */
+onMounted(() => afterMotion(() => { void loadPicker(); }));
 const range = useTrendRange();
 const { appStatus } = useSyncController();
 
@@ -147,8 +151,8 @@ const apply = async (next: string[]) => {
   <section class="pins" aria-labelledby="pins-title">
     <header class="pins-head">
       <h2 id="pins-title">{{ t.title }}</h2>
-      <button v-if="pins.length" type="button" class="pill-button quiet pins-edit" :title="t.edit" @click="pickerOpen = true">
-        <Icon name="sliders" :size="14" /><span>{{ t.edit }}</span>
+      <button v-if="pins.length" type="button" class="pill-button pins-edit" :title="t.edit" @click="pickerOpen = true">
+        <span>{{ t.edit }}</span>
       </button>
     </header>
 
@@ -161,7 +165,7 @@ const apply = async (next: string[]) => {
          enter-active 把它截断：时长显式给 900。离场是 display:none，不用等。 -->
     <!-- 鼠标避让：指针在哪块上，那块被托起一点，旁边的让开几像素（lib/motion/avoid.ts）。 -->
     <TransitionGroup v-else v-avoid="AVOID" tag="div" name="pin" :appear="justPinned" :duration="PIN_DURATION"
-      :class="gridClass" :style="{ '--n': tileIds.length }">
+      :class="gridClass" :style="{ '--n': tileIds.length, '--pairs': Math.ceil(tileIds.length / 2), '--tile': tileIds.length > 2 ? '166px' : undefined }">
       <PinTile v-for="id in tileIds" :key="id" :id="id" />
     </TransitionGroup>
 
@@ -173,13 +177,13 @@ const apply = async (next: string[]) => {
 .pins { display: grid; gap: 12px; container-type: inline-size; }
 .pins-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; min-height: 34px; }
 .pins-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-xl); font-weight: 700; }
-/* 「调整」：和「查看全部」同一族的 quiet 胶囊按钮，只是比标准的小一号。真玻璃
+/* 「调整」：浮起来的胶囊，一眼看得出能按；比标准的小一号。真玻璃
    （backdrop-filter）只给浮层，标题行是内容层，不该自己磨砂。 */
 .pins-edit { min-height: 30px; padding: 0 12px; font-size: var(--fs-xs); }
 .pins-edit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .pins-empty {
-  display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px;
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: calc(76px + var(--grow, 0px)); padding: 16px 18px;
   border: 1.5px dashed color-mix(in srgb, var(--ink) 16%, transparent); border-radius: var(--radius-lg);
   background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer;
   transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
@@ -194,7 +198,7 @@ const apply = async (next: string[]) => {
 .pins-grid { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; }
 /* 宽度不够一行时两两一行；挑了单数个时最后一块铺满，不留空格。 */
 @container (max-width: 860px) {
-  .pins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pins-grid { --rows: var(--pairs); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pins-grid > :deep(:last-child:nth-child(odd)) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: no-preference) {

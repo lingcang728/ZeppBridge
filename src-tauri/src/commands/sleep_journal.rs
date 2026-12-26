@@ -33,6 +33,18 @@ pub async fn sleep_journal_list(
     .await
 }
 
+/// 醒来那天的前一晚，喝的、吃的、运动记录里已经有的睡前事项。只读，不存。
+#[tauri::command]
+pub async fn sleep_journal_auto(
+    state: tauri::State<'_, AppState>,
+    date: String,
+) -> Result<Vec<String>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.sleep_journal_auto(&date)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn sleep_journal_save(
     state: tauri::State<'_, AppState>,

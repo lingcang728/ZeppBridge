@@ -1,16 +1,17 @@
 <script setup lang="ts">
 /* 设置页：钱包式卡叠。
  *
- * 总览（/settings）是十一张叠着的卡，每张只露出卡头和一句实时状态；点开（/settings/:card）
+ * 总览（/settings）是十张叠着的卡，每张只露出卡头和一句实时状态；点开（/settings/:card）
  * 那张升到最上面摊开，展开后可以左右拖、按按钮或方向键翻到相邻的一张，Esc 回到总览。
  * 各区块的界面和逻辑在 views/settings/sections/，共享状态在 composables/settings/context.ts。 */
 import GlassSwitch from '../components/GlassSwitch.vue';
+import FoldTransition from '../components/FoldTransition.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { useRoute, useRouter } from 'vue-router';
 import CardDeck from '../components/deck/CardDeck.vue';
 import CardBody from './settings/CardBody.vue';
-import GlyphTile from '../components/GlyphTile.vue';
+import ObjectArt from '../components/art/ObjectArt.vue';
 import Icon from '../components/Icon.vue';
 import AccountConflict from './settings/AccountConflict.vue';
 import AuthorByline from '../components/signature/AuthorByline.vue';
@@ -20,7 +21,7 @@ import { useDevices } from '../composables/useDevices';
 import { useSyncController } from '../composables/useSyncController';
 import { useUiScale } from '../composables/useUiScale';
 import { cardCloseDestination, historyBackPath } from '../lib/navigation';
-import { readDefaultExportFormat } from '../lib/exportScope';
+import { defaultExportFormat as exportFormat, refreshCardFacts, seenTours } from '../composables/settings/cardFacts';
 import { distanceUnit, distanceUnitOptionLabel } from '../lib/units';
 import { locale, LOCALE_LABELS, useMessages } from '../i18n';
 import { settingsMessages } from './Settings.i18n';
@@ -32,9 +33,7 @@ import { labFlag } from '../lib/labs';
 import { pushMessages } from './settings/sections/push.i18n';
 import { useTourText } from '../components/tour/tour.i18n';
 import { ALL_CHAPTERS } from '../lib/tour/chapters';
-import { seenChapters } from '../lib/tour/sandbox';
 import {
-  SETTINGS_CARD_ICONS,
   SETTINGS_CARD_TONES,
   SETTINGS_CARD_IDS,
   isSettingsCardId,
@@ -91,8 +90,7 @@ const loginErrorShownInline = computed(() =>
   && !accountConflict.value && !loginConflict.value
   && auth.loginStatus.value.state === 'failed' && loginError.value === auth.loginMessage.value);
 
-const exportFormat = ref(readDefaultExportFormat());
-watch(activeId, () => { exportFormat.value = readDefaultExportFormat(); });
+watch(activeId, refreshCardFacts, { immediate: true });
 
 const titles = computed<Record<SettingsCardId, string>>(() => ({
   account: d.value.cardAccount,
@@ -122,7 +120,7 @@ const summaries = computed<Record<SettingsCardId, string>>(() => {
     ai: d.value.sumAi(exportFormat.value.toUpperCase()),
     display: d.value.sumDisplay(LOCALE_LABELS[locale.value], distanceUnitOptionLabel(distanceUnit.value), scale.value),
     labs: labs.value.summary,
-    guide: tour.value.seenCount(ALL_CHAPTERS.filter((id) => seenChapters().has(id)).length, ALL_CHAPTERS.length),
+    guide: tour.value.seenCount(ALL_CHAPTERS.filter((id) => seenTours.value.has(id)).length, ALL_CHAPTERS.length),
     privacy: d.value.sumPrivacy,
     advanced: d.value.sumAdvanced,
   };
@@ -130,13 +128,11 @@ const summaries = computed<Record<SettingsCardId, string>>(() => {
 
 const toneColor = (tone: string) => (tone === 'neutral' ? 'var(--glyph-neutral)' : `var(--${tone})`);
 /** 内容只有几行的卡：展开后收窄（CardDeck 的 is-narrow）。 */
-const NARROW_CARDS: readonly SettingsCardId[] = ['display', 'labs', 'guide', 'privacy'];
+const NARROW_CARDS: readonly SettingsCardId[] = ['display', 'labs', 'privacy'];
 const cards = computed(() => SETTINGS_CARD_IDS.map((id) => ({
   id,
   /* 实验室开着推送时内容多（演示、表单），不收窄。 */
   narrow: NARROW_CARDS.includes(id) && !(id === 'labs' && pushLab.value),
-  icon: SETTINGS_CARD_ICONS[id],
-  glyphTone: SETTINGS_CARD_TONES[id],
   tone: toneColor(SETTINGS_CARD_TONES[id]),
   title: titles.value[id],
   summary: summaries.value[id],
@@ -197,11 +193,12 @@ useSectionTour('settings', () => route.path === '/settings');
       </div>
     </header>
 
-    <div v-if="statusError" class="alert danger" role="alert">
+    <div class="alerts">
+    <FoldTransition padded><div v-if="statusError" class="alert danger" role="alert">
       <Icon name="warning" :size="15" />{{ statusError }}
       <button type="button" @click="() => refreshStatus()">{{ t.retry }}</button>
-    </div>
-    <div v-if="official.accountConflict.value && !loginError" class="alert warning" role="status">
+    </div></FoldTransition>
+    <FoldTransition padded><div v-if="official.accountConflict.value && !loginError" class="alert warning" role="status">
       <Icon name="info" :size="15" />
       <span class="alert-body">
         <template v-if="official.failureConflict.value">
@@ -211,8 +208,8 @@ useSectionTour('settings', () => route.path === '/settings');
         <span :class="{ 'alert-note': official.failureConflict.value }">{{ t.newAccountWarning }}</span>
       </span>
       <button type="button" :disabled="freshStartBusy" @click="auth.startFresh">{{ t.freshStart }}</button>
-    </div>
-    <div v-if="loginError && !loginErrorShownInline" class="alert danger" role="alert">
+    </div></FoldTransition>
+    <FoldTransition padded><div v-if="loginError && !loginErrorShownInline" class="alert danger" role="alert">
       <Icon name="warning" :size="15" />
       <span class="alert-body">
         {{ loginError }}
@@ -226,14 +223,15 @@ useSectionTour('settings', () => route.path === '/settings');
         <span v-if="accountConflict" class="alert-note">{{ t.newAccountWarning }}</span>
       </span>
       <button v-if="accountConflict" type="button" :disabled="freshStartBusy" @click="auth.startFresh">{{ t.freshStart }}</button>
+    </div></FoldTransition>
+    <FoldTransition padded><div v-if="dataMessage" class="alert success" role="status"><Icon name="circle-check" :size="15" />{{ dataMessage }}</div></FoldTransition>
+    <FoldTransition padded><div v-if="dataError" class="alert danger" role="alert"><Icon name="warning" :size="15" />{{ dataError }}</div></FoldTransition>
     </div>
-    <div v-if="dataMessage" class="alert success"><Icon name="circle-check" :size="15" />{{ dataMessage }}</div>
-    <div v-if="dataError" class="alert danger" role="alert"><Icon name="warning" :size="15" />{{ dataError }}</div>
 
     <CardDeck :cards="cards" :active-id="activeId" @open="openCard" @close="closeDeck" @change="changeCard" @layout="deckLayout = $event">
       <template #face="{ card, centered }">
         <div :class="['face', { centered }]">
-          <GlyphTile :name="card.icon" :tone="card.glyphTone" :size="60" />
+          <ObjectArt :name="`set-${card.id}`" :size="84" flat />
           <div class="face-copy">
             <strong class="face-title">{{ card.title }}</strong>
             <span class="face-summary">{{ card.summary }}</span>
@@ -242,7 +240,7 @@ useSectionTour('settings', () => route.path === '/settings');
         </div>
       </template>
       <template #head="{ card, expanded }">
-        <GlyphTile :name="card.icon" :tone="card.glyphTone" :size="expanded ? 44 : 46" />
+        <ObjectArt :name="`set-${card.id}`" :size="52" flat />
         <div class="card-copy">
           <component :is="expanded ? 'h2' : 'strong'" class="card-title">{{ card.title }}</component>
           <span class="card-summary">{{ card.summary }}</span>
@@ -287,6 +285,9 @@ h1, p { margin-top: 0; }
 h1 { font-size: 26.5px; font-weight: 700; color: var(--ink); }
 .page-intro { margin-bottom: 0; color: var(--muted); font-size: var(--fs-sm); }
 .settings-byline { margin-top: 36px; --byline-line: var(--mat-line); --byline-motto-size: var(--fs-sm); --byline-sign-height: 50px; }
+/* 间距跟着每条提示走、一起展开收起：没有提示时这一格不占地方。 */
+.alerts { display: grid; min-width: 0; margin-bottom: -18px; }
+.alerts > .alert { margin-bottom: 18px; }
 .alert { display: flex; align-items: flex-start; gap: 7px; padding: 9px 12px; border: 1px solid var(--mat-line); border-radius: var(--radius-sm); background: var(--mat-card); color: var(--muted); font-size: var(--fs-sm); }
 .alert.success { color: var(--accent); }
 .alert.danger { color: var(--danger); }

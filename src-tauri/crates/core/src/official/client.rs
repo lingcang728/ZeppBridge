@@ -18,6 +18,8 @@ pub enum ClaimOutcome {
     Failed,
     /// 过期、用过，或者这次授权中转站根本不认识。
     Expired,
+    /// 中转站的数据库暂时写不进去，这次授权没有记下来。
+    Busy,
 }
 
 /// 官方资料里我们用得到的两样：用户编号（核对身份）和昵称（让用户认出是哪个账号）。
@@ -145,6 +147,12 @@ impl OfficialClient {
             return Ok(ClaimOutcome::Pending);
         }
         if status == 503 {
+            if bounded_json(response)
+                .await
+                .is_ok_and(|body| body["error"] == "busy")
+            {
+                return Ok(ClaimOutcome::Busy);
+            }
             return Err(ZeppBridgeError::Unavailable("官方授权服务尚未启用".into()));
         }
         if !(200..300).contains(&status) {

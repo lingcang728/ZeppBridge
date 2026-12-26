@@ -1,11 +1,11 @@
 /* 演示里的睡前日志：前 40 晚里按睡得好坏撒几个标签（睡得差的多半喝了咖啡、刷了屏，睡得好的多半看了书），今天那一晚空着，
-   首页打卡就会问。睡前因素和后端 storage/sleep_journal.rs 同一套算法：有它的晚上减去记过但没它的晚上，两边各至少 3 晚。 */
+   首页打卡就会问。睡前因素和后端 storage/sleep_journal.rs 同一套算法：有它的晚上减去记过但没它的晚上，两边各至少 5 晚。 */
 import type { DemoData } from './dataset';
 import { dayKey } from './rng';
 import type { BedtimeCode, SleepFactor, SleepJournalEntry, SleepJournalInput, WakeMood } from '../types/sleepJournal';
 import type { SleepSession } from '../types';
 
-const MIN_NIGHTS = 3;
+const MIN_NIGHTS = 5;
 const MAIN_SLEEP = 180;
 const wakeDay = (s: SleepSession) => dayKey(new Date(s.end_time));
 const round1 = (v: number) => Math.round(v * 10) / 10;

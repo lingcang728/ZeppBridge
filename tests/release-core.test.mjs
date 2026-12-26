@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NOTE_LOCALES, echoPath, echoProblems, needsLetter, tagMessage } from '../scripts/release/release-core.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { NOTE_LOCALES, echoPath, echoProblems, isUrgent, needsLetter, tagMessage, urgentPath } from '../scripts/release/release-core.mjs';
 
 test('the tag body is the title plus this version’s changes, never the author letter', () => {
   assert.equal(tagMessage('3.1.1', '- Added: **X**.\n'), '# ZeppBridge 3.1.1\n\n- Added: **X**.\n');
@@ -11,6 +15,34 @@ test('every version from 3.0.7 needs a letter, patches included', () => {
   assert.equal(needsLetter('3.0.6'), false);
   assert.equal(needsLetter('3.0.7'), true);
   assert.equal(needsLetter('3.1.1'), true);
+});
+
+test('only a patch version with a written reason is an urgent fix', () => {
+  const only = (version, text) => (path) => (path === urgentPath(version) ? text : null);
+  assert.equal(isUrgent('3.5.1', only('3.5.1', 'sign-in is broken\n')), true);
+  assert.equal(isUrgent('3.5.1', only('3.5.1', ' \n')), false);
+  assert.equal(isUrgent('3.5.2', only('3.5.1', 'sign-in is broken')), false);
+  assert.throws(() => isUrgent('3.6.0', only('3.6.0', 'x')), /不是补丁版/);
+});
+
+test('an ordinary release never tells apps to install themselves', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zb-latest-'));
+  try {
+    const entry = { signature: 's', url: 'https://example.test/x' };
+    const latest = join(dir, 'latest.json');
+    const signature = join(dir, 'mac.sig');
+    writeFileSync(signature, 'mac');
+    writeFileSync(latest, JSON.stringify({ version: '3.4.1', platforms: {
+      'windows-x86_64': entry, 'windows-x86_64-portable-cli': entry, 'windows-x86_64-portable': entry,
+    } }));
+    execFileSync(process.execPath, ['scripts/release/merge-latest-json.mjs', '--windows-latest', latest, '--mac-signature', signature,
+      '--mac-asset', 'x.app.tar.gz', '--version', '3.4.1', '--repo', 'o/r', '--out', latest], { stdio: 'pipe' });
+    const merged = JSON.parse(readFileSync(latest, 'utf8'));
+    assert.equal('urgent' in merged, false);
+    assert.equal(merged.platforms['darwin-aarch64'].signature, 'mac');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('an echo is optional, but once written every language carries the same #ids', () => {

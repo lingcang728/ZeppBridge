@@ -9,30 +9,21 @@ import GlassPopover from '../GlassPopover.vue';
 import BedtimeIcon from './BedtimeIcon.vue';
 import MoodFace from './MoodFace.vue';
 import MoodRow from './MoodRow.vue';
-import BedtimeTray from './BedtimeTray.vue';
-import { sortCodes } from './journalCodes';
+import BedtimePicker from './BedtimePicker.vue';
 import { useSleepJournalText } from './sleepJournal.i18n';
-import { isBlank, useSleepJournal } from '../../composables/useSleepJournal';
-import type { BedtimeCode, WakeMood } from '../../types/sleepJournal';
+import { isBlank } from '../../composables/useSleepJournal';
+import { useNight } from '../../composables/useNight';
 
-const props = defineProps<{ date: string; label: string }>();
+const props = defineProps<{ date: string; label: string; /** 列表换档时这张脸飞向哪一枚（lib/album/albumMotion.ts）。 */ flight?: string }>();
 const t = useSleepJournalText();
-const journal = useSleepJournal();
+const { entry, mood, tags, load, setMood, toggle } = useNight(() => props.date);
 const button = ref<HTMLElement | null>(null);
 const open = ref(false);
 const titleId = `night-journal-${props.date}`;
 
-const entry = computed(() => journal.entries.value.get(props.date) ?? null);
 const blank = computed(() => isBlank(entry.value));
-const mood = computed(() => entry.value?.mood ?? null);
-const tags = computed(() => entry.value?.behaviors ?? []);
 
-const show = (event: Event) => { event.preventDefault(); event.stopPropagation(); open.value = true; };
-const setMood = (next: WakeMood | null) => { journal.saveSoon(props.date, tags.value, next); };
-const toggle = (code: BedtimeCode) => {
-  const next = tags.value.includes(code) ? tags.value.filter((c) => c !== code) : sortCodes([...tags.value, code]);
-  journal.saveSoon(props.date, next, mood.value);
-};
+const show = (event: Event) => { event.preventDefault(); event.stopPropagation(); void load(); open.value = true; };
 </script>
 
 <template>
@@ -42,15 +33,15 @@ const toggle = (code: BedtimeCode) => {
   >
     <template v-if="blank"><span aria-hidden="true" class="nm-plus">+</span></template>
     <template v-else>
-      <MoodFace v-if="mood" :code="mood" :size="24" />
+      <MoodFace v-if="mood" :code="mood" :size="24" :data-album-mark="flight" />
       <BedtimeIcon v-for="code in tags.slice(0, 3)" :key="code" :code="code" :size="22" />
     </template>
   </button>
-  <GlassPopover v-if="open" :anchor="button" :labelledby="titleId" :width="380" @close="open = false">
+  <GlassPopover v-if="open" :anchor="button" :labelledby="titleId" :width="560" @close="open = false">
     <div class="nm-pop" data-pop-item>
       <h4 :id="titleId">{{ label }}</h4>
       <MoodRow :model-value="mood" :size="34" @update:model-value="setMood" />
-      <BedtimeTray :selected="tags" @toggle="toggle" />
+      <BedtimePicker :selected="tags" @toggle="toggle" />
     </div>
   </GlassPopover>
 </template>

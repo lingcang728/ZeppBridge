@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FoldTransition from '../../../components/FoldTransition.vue';
 import GlassSwitch from '../../../components/GlassSwitch.vue';
 import { onMounted } from 'vue';
 import Icon from '../../../components/Icon.vue';
@@ -47,7 +48,8 @@ onMounted(() => { void loadLocalApiStatus(); });
       </div>
     </div>
 
-    <template v-if="localApiStatus?.enabled">
+    <FoldTransition>
+    <div v-if="localApiStatus?.enabled" class="api-more">
       <div class="s-row">
         <code class="api-code">{{ localApiStatus?.base_url || 'http://127.0.0.1:43921' }}/workouts/{id}/series</code>
         <div class="s-row-control">
@@ -74,11 +76,14 @@ onMounted(() => { void loadLocalApiStatus(); });
         </div>
         <p class="s-row-sub">{{ t.apiAuthNoteA }}<code>Authorization: Bearer &lt;token&gt;</code>{{ t.apiAuthNoteB }}</p>
       </div>
-    </template>
+    </div>
+    </FoldTransition>
 
     <div class="s-row is-block">
-      <p v-if="localApiError" class="api-error" role="alert">{{ localApiError }}</p>
-      <p v-else-if="localApiMessage" class="hint-line ok">{{ localApiMessage }}</p>
+      <FoldTransition>
+        <p v-if="localApiError" class="api-error" role="alert">{{ localApiError }}</p>
+        <p v-else-if="localApiMessage" class="hint-line ok" role="status">{{ localApiMessage }}</p>
+      </FoldTransition>
       <p class="s-row-sub">{{ t.apiBindNote }}</p>
     </div>
   </div>
@@ -89,7 +94,7 @@ onMounted(() => { void loadLocalApiStatus(); });
 .api-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
 .api-code { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .token-line { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.is-block { gap: 10px; }
+.is-block { align-content: center; gap: 10px; }
 .is-block p { margin: 0; }
 .s-row-sub code { padding: 1px 5px; border-radius: 4px; background: var(--mat-inset); font-size: var(--fs-2xs); }
 </style>

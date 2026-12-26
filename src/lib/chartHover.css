@@ -1,5 +1,5 @@
 /* 图表悬停层（lib/chartHover.ts）：指示线、点、读数框都是图上面的 DOM，只动 transform / opacity。 */
-.chart-hover { position: absolute; inset: 0; z-index: 2; pointer-events: none; --hover-move: 130ms cubic-bezier(.2, .8, .2, 1); }
+.chart-hover { position: absolute; inset: 0; z-index: 2; pointer-events: none; --hover-move: 130ms cubic-bezier(.2, .8, .2, 1); --band-move: 280ms cubic-bezier(.32, .72, 0, 1); }
 .chart-hover > * { position: absolute; top: 0; left: 0; }
 .chart-hover-hit { right: 0; bottom: 0; border-radius: 8px; outline: none; pointer-events: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart-hover-hit:focus-visible { box-shadow: inset 0 0 0 1.5px var(--focus); }
@@ -12,12 +12,27 @@
 .chart-hover-dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid var(--mat-card-solid); border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 1px color-mix(in srgb, var(--dot) 55%, transparent); }
 .chart-hover-dot.big { width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-width: 2.5px; box-shadow: 0 0 0 1.5px var(--dot); }
 .chart-hover-tip {
-  box-sizing: border-box; width: max-content; max-width: min(300px, 100%); padding: 7px 12px 8px;
+  box-sizing: border-box; width: max-content; max-width: calc(100% - 4px); padding: 7px 12px 8px;
   border: 1px solid var(--mat-glass-line); border-radius: 12px;
   background: var(--mat-glass-strong); -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur); box-shadow: var(--mat-glass-shadow);
   color: var(--ink); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; line-height: 1.42;
 }
 .chart-hover-tip b { font-weight: 700; }
-.chart-hover-focus { border-radius: 6px; opacity: 0; transition: opacity 180ms ease; }
+/* 挑日子：正拖着的一段；松手后等牌长出来再淡掉。 */
+.chart-hover-sweep { border-radius: 8px; background: color-mix(in srgb, var(--dot, var(--accent)) 20%, transparent); opacity: 0; transition: opacity 200ms ease 420ms; }
+.chart-hover-sweep.on { opacity: 1; transition: none; }
+/* 已经在收集箱里的日子；中间隔一圈卡片底色，落在同样是绿色的柱子上也看得见。 */
+.chart-hover-mark { width: var(--mark); height: var(--mark); margin: calc(var(--mark) / -2) 0 0 calc(var(--mark) / -2); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--mat-card-solid), 0 0 0 3px var(--accent);
+  transition: opacity 180ms ease, scale 180ms ease; animation: chart-mark-in 240ms ease backwards; }
+.chart-hover.marks-late .chart-hover-mark { animation-delay: 560ms; }
+.chart-hover-mark.out { opacity: 0; scale: .3; }
+@keyframes chart-mark-in { from { opacity: 0; scale: .3; } }
+.chart-hover-focus {
+  /* 底边一条实线标出这一段，光从线上往上化开：不描边、不铺满，图矮也不会变成一块方板。 */
+  opacity: 0;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--band) 20%, transparent), transparent 88%);
+  transition: opacity 180ms ease, transform var(--band-move), width var(--band-move);
+}
+.chart-hover-focus::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; border-radius: 3px; background: var(--band); content: ''; }
 .chart-hover-focus.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .chart-hover { --hover-move: 0ms; } }
+@media (prefers-reduced-motion: reduce) { .chart-hover { --hover-move: 0ms; --band-move: 0ms; } }

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { quietGlass } from '../lib/motion/quietGlass';
 import {
   SLIDE_IN_EASE,
   SLIDE_IN_MS,
@@ -63,6 +64,7 @@ export const useCardDeck = ({ stage, card, step, reducedMotion }: CardDeckGestur
 
   const animate = async (el: HTMLElement | null, frames: Keyframe[], duration: number, easing = 'cubic-bezier(.22,.75,.25,1)') => {
     if (!el || reducedMotion()) return;
+    quietGlass(duration);
     const animation = el.animate(frames, { duration, easing, fill: 'forwards' });
     animations.add(animation);
     try {
@@ -77,6 +79,7 @@ export const useCardDeck = ({ stage, card, step, reducedMotion }: CardDeckGestur
   const paint = () => {
     frame = 0;
     if (!drag || !card.value) return;
+    quietGlass(200);
     // 只写被拖的这张卡的 transform。以前每帧还往舞台上写三个 CSS 变量（没有任何样式在用），
     // 祖先上的自定义属性一变，整张大卡连同里面整段设置表单每帧都要重算样式——拖起来一顿一顿的。
     const dragged = dragFrame(drag, width(), reducedMotion());

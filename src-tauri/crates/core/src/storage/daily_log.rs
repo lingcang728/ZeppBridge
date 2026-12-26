@@ -35,9 +35,13 @@ pub const MAX_NOTE_CHARS: usize = 300;
 /// 咖啡因半衰期（小时）：成人约 5 小时，个体差得很大，所以能调。
 pub const DEFAULT_HALF_LIFE_HOURS: f64 = 5.0;
 pub const HALF_LIFE_RANGE: (f64, f64) = (2.0, 10.0);
-const WATER_GOAL_RANGE: (f64, f64) = (500.0, 5000.0);
+const WATER_GOAL_RANGE: (f64, f64) = (500.0, 10000.0);
 const HALF_LIFE_KEY: &str = "caffeine_half_life_hours";
 const WATER_GOAL_KEY: &str = "water_goal_ml";
+const WATER_CUPS_KEY: &str = "water_cups_ml";
+/// 「点一下记一杯」有几种杯子，每种能定多大。
+const WATER_CUPS: usize = 3;
+const WATER_CUP_RANGE: (f64, f64) = (50.0, 1500.0);
 
 /// 平时几点睡着：最近这么多天里，至少这么多晚主睡眠的中位数。
 const BEDTIME_DAYS: i64 = 28;
@@ -97,6 +101,8 @@ pub struct DailyLog {
     pub water_goal_ml: Option<f64>,
     /// 没定过目标时用多少：EFSA 2010 成年人从饮品摄入的量，女性 1.6 L，其余 2.0 L。
     pub water_goal_default_ml: f64,
+    /// 用户自己定的三种杯子各多少毫升；没定过是 `None`。
+    pub water_cups_ml: Option<Vec<f64>>,
     /// 资料里填了男性就不显示经期入口。
     pub show_cycle: bool,
     /// 平时几点睡着：本地零点起的分钟数。
@@ -182,6 +188,9 @@ impl Database {
             } else {
                 2000.0
             },
+            water_cups_ml: self
+                .get_app_meta(WATER_CUPS_KEY)?
+                .and_then(|text| serde_json::from_str(&text).ok()),
             show_cycle: sex != Some(Sex::Male),
             usual_bedtime_minutes: self.usual_bedtime_minutes(today)?,
             state: self.state_mode_on(today)?,
@@ -257,12 +266,19 @@ impl Database {
         Ok(())
     }
 
-    /// 改半衰期或饮水目标；没给的那项不动。
+    /// 改半衰期、饮水目标或三种杯子的大小；没给的那项不动。
     pub fn save_daily_settings(
         &self,
         half_life_hours: Option<f64>,
         water_goal_ml: Option<f64>,
+        water_cups_ml: Option<&[f64]>,
     ) -> Result<()> {
+        let (low, high) = WATER_CUP_RANGE;
+        if water_cups_ml.is_some_and(|cups| {
+            cups.len() != WATER_CUPS || !cups.iter().all(|ml| (low..=high).contains(ml))
+        }) {
+            return Err(invalid("数值超出范围"));
+        }
         for (key, value, (low, high)) in [
             (HALF_LIFE_KEY, half_life_hours, HALF_LIFE_RANGE),
             (WATER_GOAL_KEY, water_goal_ml, WATER_GOAL_RANGE),
@@ -272,6 +288,9 @@ impl Database {
                 return Err(invalid("数值超出范围"));
             }
             self.set_app_meta(key, &value.to_string())?;
+        }
+        if let Some(cups) = water_cups_ml {
+            self.set_app_meta(WATER_CUPS_KEY, &serde_json::to_string(cups)?)?;
         }
         Ok(())
     }
@@ -543,8 +562,30 @@ mod tests {
         assert!(db
             .save_day_note("2026-01-09", None, Some(&"长".repeat(301)), now)
             .is_err());
-        assert!(db.save_daily_settings(Some(0.0), None).is_err());
+        assert!(db.save_daily_settings(Some(0.0), None, None).is_err());
+        for bad in [
+            &[200.0, 330.0][..],
+            &[200.0, 330.0, 9.0],
+            &[200.0, f64::NAN, 500.0],
+        ] {
+            assert!(db.save_daily_settings(None, None, Some(bad)).is_err());
+        }
         assert!(db.set_state_mode(Some("busy"), day("2026-01-09")).is_err());
+    }
+
+    #[test]
+    fn cup_sizes_are_remembered_without_touching_the_goal() {
+        let db = Database::in_memory().unwrap();
+        db.save_daily_settings(None, Some(2500.0), None).unwrap();
+        let read = || {
+            db.daily_log("2026-01-09", "2026-01-09", day("2026-01-09"))
+                .unwrap()
+        };
+        assert_eq!(read().water_cups_ml, None);
+        db.save_daily_settings(None, None, Some(&[180.0, 350.0, 750.0]))
+            .unwrap();
+        assert_eq!(read().water_cups_ml, Some(vec![180.0, 350.0, 750.0]));
+        assert_eq!(read().water_goal_ml, Some(2500.0));
     }
 
     #[test]

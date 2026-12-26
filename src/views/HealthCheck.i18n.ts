@@ -14,16 +14,15 @@ export const healthCheckMessages = defineMessages(
     title: '数据健康检查',
     summaryStreams: (ok: number, total: number) => `${ok} / ${total} 条数据流正常`,
     summaryFailed: (n: number) => `${n} 条出了问题，下面「每条数据流走到哪一步」能看到卡在哪`,
-    summaryPending: (n: number) => `${n} 条接口或解析步骤尚未确认；可能是报文格式或测量情况，不能据此判断设备不支持。`,
+    summaryPending: (n: number) => `${n} 条接口或解析步骤尚未确认。`,
     heartRateAlternate: '独立心率接口未返回读数；本机心率由其他已同步来源提供。',
-    heartRateEndpointEmpty: '独立心率接口未返回可用读数。可尝试同步手环明细；空响应不代表设备没有心率。',
+    heartRateEndpointEmpty: '独立心率接口未返回可用读数。可尝试同步手环明细。',
     summaryAllGood: '一切正常：取回、解析、写入都走完了',
-    intro: '每条数据流从云端取回、被解析、写进本机三步各是什么状态，覆盖哪些日期、来自哪个来源。缺就是缺，不用 0 补。',
     rangeAria: '覆盖范围',
     loadingAria: '正在读取数据健康状态',
     replayInProgress: '正在用新版解析器重放本地报文，期间云端同步会让路并自动重试，不是失败。',
 
-    timingsTitle: '三个不一样的「时间」',
+    timingsTitle: '几个不一样的「时间」',
     timingCloud: '上次从云端取回',
     timingCloudNote: '尚无结果',
     timingReplay: '上次本地重放',
@@ -44,7 +43,7 @@ export const healthCheckMessages = defineMessages(
     integrityFailed: (detail: string) => `未通过（${detail}）`,
     integrityDetailBelow: '详情见下',
     integrityLine: (verdict: string, checkedAt: string) => `完整性检查：${verdict} · ${checkedAt}`,
-    integrityNeverRun: '还没跑过完整性检查。它会扫整个库，大库要点时间，所以只在你主动点击时执行。',
+    integrityNeverRun: '还没跑过完整性检查。',
 
     streamsTitle: '每条数据流走到哪一步',
     streamsNote: '取回、解析、写入是三件能各自失败的事。折叠成一个红点，你就不知道该重试、该重新连接，还是账号本就没有这条流。',
@@ -86,12 +85,10 @@ export const healthCheckMessages = defineMessages(
     /* 覆盖说明由 kind / cadence / observed_days / gap_total 组合出来。
        后端也发了一句中文 note，那是给 CLI 的：这里不用它，免得英文界面上
        冒出半句中文。 */
-    coveragePerEvent: '按事件产生：没有记录代表这段时间没有对应活动，不是缺口。',
-    coverageOccasional: '手表偶尔才给一次：空白日期是正常的，不代表数据丢失。',
     coverageNoData: '这段时间还没有任何本地数据；先做一次同步再看。',
     coverageNoGaps: '从第一天有数据起，没有观察到缺口。',
     coverageGaps: (days: number) =>
-      `从第一天有数据起，有 ${days} 天没有观察到数据。手表没戴、没同步或云端未返回都会造成缺口。`,
+      `从第一天有数据起，有 ${days} 天没有观察到数据。`,
 
     action: {
       reauth: { label: '重新连接 Zepp 账号', reason: '有数据流因认证失效拉不到数据。' },
@@ -101,8 +98,9 @@ export const healthCheckMessages = defineMessages(
       integrity_check: { label: '检查数据库完整性', reason: '对整库做一次 SQLite integrity_check，大库要点时间。' },
       open_data_folder: { label: '打开数据文件夹', reason: '本机数据库、备份和导出都在这里。' },
     },
+    reprocessStale: '本机记录还是旧版解析规则算出来的。',
     reprocessReason: (pending: number) =>
-      `有 ${pending} 份保留的报文还没产出标准化记录。重放不触网，不改写云端同步时间。`,
+      `有 ${pending} 份保留的报文还没产出标准化记录。`,
 
     cadence: {
       continuous: '一天多次',
@@ -141,16 +139,15 @@ export const healthCheckMessages = defineMessages(
     title: 'Data health check',
     summaryStreams: (ok: number, total: number) => `${ok} / ${total} data streams healthy`,
     summaryFailed: (n: number) => `${n} need attention — see “which step each stream reached” below`,
-    summaryPending: (n: number) => `${n} endpoints or parsing stages remain unconfirmed. This does not establish whether the device supports them.`,
+    summaryPending: (n: number) => `${n} endpoints or parsing stages remain unconfirmed.`,
     heartRateAlternate: 'The independent heart-rate endpoint returned no readings. Other synced sources supply the local heart-rate data.',
-    heartRateEndpointEmpty: 'The independent heart-rate endpoint returned no usable readings. Try syncing band details; an empty response does not prove the device has no heart-rate data.',
+    heartRateEndpointEmpty: 'The independent heart-rate endpoint returned no usable readings. Try syncing band details.',
     summaryAllGood: 'All good: fetch, parse and write all completed',
-    intro: 'For each stream: how far it got through fetch, parse and write; which dates it covers; where it came from. Missing is missing — never zero-filled.',
     rangeAria: 'Coverage window',
     loadingAria: 'Loading data health status',
     replayInProgress: 'Replaying local payloads through the new parser — cloud syncs step aside and retry themselves; not a failure.',
 
-    timingsTitle: 'Three different "last times"',
+    timingsTitle: 'Different "last times"',
     timingCloud: 'Last fetched from the cloud',
     timingCloudNote: 'No result yet',
     timingReplay: 'Last local replay',
@@ -171,7 +168,7 @@ export const healthCheckMessages = defineMessages(
     integrityFailed: (detail: string) => `failed (${detail})`,
     integrityDetailBelow: 'details below',
     integrityLine: (verdict: string, checkedAt: string) => `Integrity check: ${verdict} · ${checkedAt}`,
-    integrityNeverRun: 'No integrity check yet. It scans the whole database — slow on a large one — so it runs only on demand.',
+    integrityNeverRun: 'No integrity check yet.',
 
     streamsTitle: 'How far each stream got',
     streamsNote: 'Fetch, parse and write fail separately. Collapsed into one red dot you could not tell whether to retry, reconnect, or the account simply has no such stream.',
@@ -210,12 +207,10 @@ export const healthCheckMessages = defineMessages(
     actionReconnect: 'Reconnect the Zepp account in Settings.',
     actionFailed: (label: string) => `${label} failed`,
 
-    coveragePerEvent: 'Produced per event: no record means nothing happened then, not that something is missing.',
-    coverageOccasional: 'The watch only reports this occasionally; blank days are normal and mean nothing was lost.',
     coverageNoData: 'No local data for this period yet. Run a sync first.',
     coverageNoGaps: 'No gaps observed since the first day with data.',
     coverageGaps: (days: number) =>
-      `Since the first day with data, ${days} days have none. An unworn watch, no sync, or an empty cloud response all cause gaps.`,
+      `Since the first day with data, ${days} days have none.`,
 
     action: {
       reauth: { label: 'Connect the Zepp account again', reason: 'Some streams cannot fetch — credentials expired.' },
@@ -225,8 +220,9 @@ export const healthCheckMessages = defineMessages(
       integrity_check: { label: 'Check database integrity', reason: 'Runs one SQLite integrity_check over the whole database — slow on a large one.' },
       open_data_folder: { label: 'Open the data folder', reason: 'Local database, backups and exports live here.' },
     },
+    reprocessStale: 'Local records still come from an older parser.',
     reprocessReason: (pending: number) =>
-      `${pending} stored payloads have produced no normalized record yet. Replay touches no network and does not rewrite the cloud sync time.`,
+      `${pending} stored payloads have produced no normalized record yet.`,
 
     cadence: {
       continuous: 'many times a day',
@@ -265,16 +261,15 @@ export const healthCheckMessages = defineMessages(
     title: 'Revisión del estado de los datos',
     summaryStreams: (ok: number, total: number) => `${ok} / ${total} flujos de datos correctos`,
     summaryFailed: (n: number) => `${n} necesitan atención: mira abajo «Hasta dónde llegó cada flujo»`,
-    summaryPending: (n: number) => `${n} endpoints o etapas de análisis sin confirmar. Esto no demuestra que el dispositivo no los soporte.`,
+    summaryPending: (n: number) => `${n} endpoints o etapas de análisis sin confirmar.`,
     heartRateAlternate: 'El endpoint independiente no devolvió lecturas. Otras fuentes sincronizadas proporcionan la frecuencia cardíaca local.',
-    heartRateEndpointEmpty: 'El endpoint independiente no devolvió lecturas utilizables. Prueba a sincronizar los detalles de la pulsera; una respuesta vacía no demuestra que el dispositivo no mida.',
+    heartRateEndpointEmpty: 'El endpoint independiente no devolvió lecturas utilizables. Prueba a sincronizar los detalles de la pulsera.',
     summaryAllGood: 'Todo correcto: descarga, análisis y escritura completados',
-    intro: 'Para cada flujo: cómo le fue en la descarga desde la nube, el análisis y la escritura local; qué fechas cubre y de dónde vino. Lo que falta, falta: nunca se rellena con un 0 inventado.',
     rangeAria: 'Periodo de cobertura',
     loadingAria: 'Leyendo el estado de los datos',
     replayInProgress: 'Reprocesando registros locales con el analizador nuevo; la sincronización con la nube cede el paso y se reintenta sola. No es un fallo.',
 
-    timingsTitle: 'Tres «últimas veces» distintas',
+    timingsTitle: 'Distintas «últimas veces»',
     timingCloud: 'Última descarga desde la nube',
     timingCloudNote: 'Aún sin resultado',
     timingReplay: 'Último reprocesamiento local',
@@ -295,7 +290,7 @@ export const healthCheckMessages = defineMessages(
     integrityFailed: (detail: string) => `falló (${detail})`,
     integrityDetailBelow: 'detalles abajo',
     integrityLine: (verdict: string, checkedAt: string) => `Comprobación de integridad: ${verdict} · ${checkedAt}`,
-    integrityNeverRun: 'Nunca se ha ejecutado la comprobación de integridad. Recorre toda la base de datos y tarda si es grande, así que solo corre cuando la pides.',
+    integrityNeverRun: 'Nunca se ha ejecutado la comprobación de integridad.',
 
     streamsTitle: 'Hasta dónde llegó cada flujo',
     streamsNote: 'Descargar, analizar y escribir son tres cosas que pueden fallar por separado. Si se plegaran en un solo punto rojo, no sabrías si reintentar, reconectar, o si la cuenta simplemente no tiene ese flujo.',
@@ -334,12 +329,10 @@ export const healthCheckMessages = defineMessages(
     actionReconnect: 'En Configuración, vuelve a conectar la cuenta de Zepp.',
     actionFailed: (label: string) => `${label} falló`,
 
-    coveragePerEvent: 'Se produce por evento: si no hay registro es que no pasó nada en ese momento, no que falte algo.',
-    coverageOccasional: 'El reloj solo reporta esto de vez en cuando; los días en blanco son normales y no significan que se haya perdido algo.',
     coverageNoData: 'Todavía no hay datos locales de este periodo. Sincroniza primero.',
     coverageNoGaps: 'No se observan huecos desde el primer día con datos.',
     coverageGaps: (days: number) =>
-      `${days} días sin datos desde el primer día con datos. No usar el reloj, no sincronizar o que la nube no devuelva nada causan huecos.`,
+      `${days} días sin datos desde el primer día con datos.`,
 
     action: {
       reauth: { label: 'Volver a conectar la cuenta de Zepp', reason: 'Hay flujos que no descargan porque la sesión caducó.' },
@@ -349,8 +342,9 @@ export const healthCheckMessages = defineMessages(
       integrity_check: { label: 'Comprobar la integridad de la base de datos', reason: 'Ejecuta un integrity_check de SQLite en toda la base; tarda si es grande.' },
       open_data_folder: { label: 'Abrir la carpeta de datos', reason: 'La base de datos local, las copias y las exportaciones están aquí.' },
     },
+    reprocessStale: 'Los registros locales aún vienen de un analizador anterior.',
     reprocessReason: (pending: number) =>
-      `Hay ${pending} registros guardados que aún no produjeron registros normalizados. Reprocesar no usa la red ni cambia la hora de sincronización con la nube.`,
+      `Hay ${pending} registros guardados que aún no produjeron registros normalizados.`,
 
     cadence: {
       continuous: 'muchas veces al día',

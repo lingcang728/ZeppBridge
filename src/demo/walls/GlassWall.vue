@@ -5,7 +5,6 @@ import CapsuleWheel from '../../components/CapsuleWheel.vue';
 import type { IconName } from '../../components/Icon.vue';
 import { messages as appMessages } from '../../App.i18n';
 import { LOCALE_LABELS, LOCALES, locale, useMessages } from '../../i18n';
-import { focusChoiceItems } from '../../composables/useFocusAreas';
 import { useCardsText } from '../../components/cards/cards.i18n';
 import { eventCategories, lifeEventMessages } from '../../lib/lifeEvents';
 import { AI_PROVIDERS } from '../../lib/aiProviders';
@@ -23,8 +22,7 @@ const events = useMessages(lifeEventMessages);
 const rows = computed<Bar[][]>(() => [
   [
     { id: 'nav', items: [{ value: 'o', label: app.value.navOverview }, { value: 'a', label: app.value.navHandoff }, { value: 's', label: app.value.navSettings }] },
-    { id: 'theme', iconOnly: true, items: [{ value: 'dark', label: 'dark', icon: 'moon' }, { value: 'light', label: 'light', icon: 'sun' }, { value: 'system', label: 'system', icon: 'monitor' }] },
-    { id: 'focus', items: focusChoiceItems.value.map((item) => ({ value: String(item.value), label: item.label })) },
+    { id: 'theme', iconOnly: true, items: [{ value: 'dark', label: 'dark', icon: 'theme-dark' }, { value: 'light', label: 'light', icon: 'theme-light' }, { value: 'system', label: 'system', icon: 'theme-system' }] },
     { id: 'units', items: [{ value: 'km', label: 'km' }, { value: 'mi', label: 'mi' }] },
   ],
   [
@@ -39,10 +37,9 @@ const rows = computed<Bar[][]>(() => [
     { id: 'nav2', items: [{ value: 'o', label: app.value.navOverview }, { value: 'a', label: app.value.navHandoff }, { value: 's', label: app.value.navSettings }] },
   ],
   [
-    { id: 'theme2', iconOnly: true, items: [{ value: 'light', label: 'light', icon: 'sun' }, { value: 'dark', label: 'dark', icon: 'moon' }, { value: 'system', label: 'system', icon: 'monitor' }] },
+    { id: 'theme2', iconOnly: true, items: [{ value: 'light', label: 'light', icon: 'theme-light' }, { value: 'dark', label: 'dark', icon: 'theme-dark' }, { value: 'system', label: 'system', icon: 'theme-system' }] },
     { id: 'range2', items: [{ value: '180', label: cards.value.range180 }, { value: '30', label: cards.value.range30 }, { value: '7', label: cards.value.range7 }] },
     { id: 'ai2', wheel: true, span: 210, items: [...AI_PROVIDERS].reverse().map((p) => ({ value: p.id, label: p.label, image: p.localIcon })) },
-    { id: 'focus2', items: [...focusChoiceItems.value].reverse().map((item) => ({ value: String(item.value), label: item.label })) },
   ],
 ]);
 

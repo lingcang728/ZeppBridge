@@ -53,7 +53,6 @@ const remaining = computed(() => {
  */
 export const useHistoryBackfill = (
   prefs: () => UserPrefs | null,
-  onPrefsChanged: (prefs: UserPrefs) => void,
 ) => {
   const t = useMessages(archiveMessages);
 
@@ -134,29 +133,6 @@ export const useHistoryBackfill = (
 
   // 换一个补拉起点，占用估算就该跟着变；否则用户看到的是上一个范围的数字。
   watch(requestedDays, () => { void loadEstimate(); });
-
-  const toggleArchive = async () => {
-    const current = prefs();
-    if (!current) return;
-    const next = !current.archive_enabled;
-    if (!next && !(await confirmDialog({ text: t.value.confirmDisableArchive, confirm: 'change', danger: true }))) return;
-    busy.value = true;
-    error.value = null;
-    message.value = null;
-    try {
-      const updated = await backend.setUserPrefs(
-        current.retention_days,
-        current.history_sync_days,
-        next,
-      );
-      onPrefsChanged(updated);
-      message.value = next ? t.value.archiveEnabled : t.value.archiveDisabled;
-    } catch (cause) {
-      error.value = toUserMessage(cause, t.value.archiveSaveFailed);
-    } finally {
-      busy.value = false;
-    }
-  };
 
   /*
    * 估算说明和失败原因都是后端给的**散文**，不是错误——上一轮只给错误加了码，
@@ -383,7 +359,6 @@ export const useHistoryBackfill = (
     autoContinue,
     stopRequested,
     isSyncing,
-    toggleArchive,
     stopBackfill,
     runBackfill,
     fillFrom,

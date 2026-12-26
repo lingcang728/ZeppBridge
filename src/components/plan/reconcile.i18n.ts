@@ -3,16 +3,16 @@ import { defineMessages, useMessages } from '../../i18n';
 export const planReconcileMessages = defineMessages(
   {
     recentTitle: '上周执行对账',
-    recentSubtitle: (done: number, total: number) => `已自动对齐上周实跑记录 · 完成 ${done}/${total}`,
+    recentSubtitle: (done: number, total: number) => `完成 ${done}/${total}`,
     colDate: '日期',
     colWorkout: '计划课表',
     colTarget: '目标心率',
-    colActual: '实跑均心率',
+    colActual: '实际均心率',
     colDelta: '偏差',
     statusOnTarget: '达标',
     statusTooHard: (bpm: number) => `+${bpm} bpm`,
     statusTooEasy: (bpm: number) => `−${Math.abs(bpm)} bpm`,
-    statusMissed: '未跑',
+    statusMissed: '没练',
     statusDone: '已完成',
     statusUpcoming: '待执行',
     greyZoneHint: '轻松跑平均心率超出目标上限（落入灰区）',
@@ -27,7 +27,7 @@ export const planReconcileMessages = defineMessages(
   },
   {
     recentTitle: 'Last week reconciliation',
-    recentSubtitle: (done: number, total: number) => `Matched with last week’s actual runs · ${done}/${total} completed`,
+    recentSubtitle: (done: number, total: number) => `${done}/${total} completed`,
     colDate: 'Date',
     colWorkout: 'Planned',
     colTarget: 'Target HR',
@@ -51,7 +51,7 @@ export const planReconcileMessages = defineMessages(
   },
   {
     recentTitle: 'Balance de la semana pasada',
-    recentSubtitle: (done: number, total: number) => `Alineado automáticamente con tus carreras · ${done}/${total} hechas`,
+    recentSubtitle: (done: number, total: number) => `${done}/${total} hechas`,
     colDate: 'Fecha',
     colWorkout: 'Plan',
     colTarget: 'FC objetivo',

@@ -10,6 +10,8 @@
  * macOS 的更新产物是 `.app.tar.gz`（不是 dmg）。dmg 仅供手动下载，updater
  * 永远不会去取它。
  *
+ * 紧急修复（docs/releases/<版本>/urgent.txt）在这里写上 `urgent: true`，应用据此不等用户点就装。
+ *
  * 用法：
  *   node scripts/release/merge-latest-json.mjs \
  *     --windows-latest release/latest.json \
@@ -20,7 +22,8 @@
  *     --out release/latest.json
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { isUrgent } from './release-core.mjs';
 
 const args = new Map();
 for (let index = 2; index < process.argv.length; index += 2) {
@@ -71,6 +74,11 @@ latest.platforms['darwin-aarch64'] = {
   signature,
   url: `https://github.com/${args.get('repo')}/releases/download/v${version}/${args.get('mac-asset')}`,
 };
+
+if (isUrgent(version, (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null))) {
+  latest.urgent = true;
+  console.log(`${version} 是紧急修复：应用会自动安装`);
+}
 
 writeFileSync(args.get('out'), `${JSON.stringify(latest, null, 2)}\n`, 'utf8');
 console.log(`已写出 ${args.get('out')}，平台：${Object.keys(latest.platforms).join('、')}`);

@@ -1,6 +1,6 @@
 import { defineMessages } from '../../i18n';
 
-/* 运动 / 睡眠列表三档缩放的文案（托盘、月档组头、年档分析、热图）。 */
+/* 运动 / 睡眠列表缩放的文案（托盘、月档组头、年档分析、热图）。 */
 export const albumMessages = defineMessages(
   {
     tray: '缩放与本页操作',
@@ -9,6 +9,7 @@ export const albumMessages = defineMessages(
     wheel: '滚轮',
     wheelHint: (key: string) => `${key} + 滚轮：在日、月、年之间缩放`,
     year: '年',
+    week: '周',
     month: '月',
     day: '日',
     workouts: (count: number) => `${count} 次运动`,
@@ -39,6 +40,7 @@ export const albumMessages = defineMessages(
     wheel: 'Scroll',
     wheelHint: (key: string) => `${key} + scroll: zoom between days, months and years`,
     year: 'Years',
+    week: 'Weeks',
     month: 'Months',
     day: 'Days',
     workouts: (count: number) => (count === 1 ? '1 workout' : `${count} workouts`),
@@ -69,6 +71,7 @@ export const albumMessages = defineMessages(
     wheel: 'Rueda',
     wheelHint: (key: string) => `${key} + rueda: acerca o aleja entre días, meses y años`,
     year: 'Años',
+    week: 'Semanas',
     month: 'Meses',
     day: 'Días',
     workouts: (count: number) => (count === 1 ? '1 entrenamiento' : `${count} entrenamientos`),

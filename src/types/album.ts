@@ -8,6 +8,8 @@ export interface RouteShape {
   points: [number, number][];
 }
 
+export interface WorkoutTally { count: number; active_days: number; distance_m: number; duration_s: number }
+
 /** 一个本地月份的运动汇总。 */
 export interface WorkoutMonth {
   /** YYYY-MM */
@@ -17,6 +19,8 @@ export interface WorkoutMonth {
   active_days: number;
   distance_m: number;
   duration_s: number;
+  /** 从 1 号到「今天是几号」那天为止的合计：本月没过完时，上个月只拿同样的几天来比。 */
+  so_far?: WorkoutTally;
   /** 当月距离最长、带轨迹的那一条的轮廓。 */
   cover: RouteShape | null;
   cover_distance_m: number | null;

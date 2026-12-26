@@ -1,7 +1,10 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { isTauri, toUserMessage } from './useTauriApi';
 import { createLoadSeq } from '../lib/loadSeq';
 import { cached, peek, type Query } from '../lib/readCache';
+
+/** 后端一次最多给这么多条（commands/data 的 MAX_PAGE_SIZE）。 */
+const MAX_PAGE = 500;
 
 /**
  * 睡眠列表和运动列表共用的分页状态（审计 R03）：首页、加载更多、请求代次、按 id 去重。
@@ -25,7 +28,7 @@ export function usePagedRecords<T>(options: {
   firstPage?: () => Query<{ items: T[]; total: number }> | null;
 }) {
   const pageSize = options.pageSize ?? 200;
-  const items = ref([]) as Ref<T[]>;
+  const items = shallowRef<T[]>([]);
   const loading = ref(true);
   const firstQuery = options.firstPage?.() ?? null;
   const first = isTauri() && firstQuery ? peek(firstQuery) : null;
@@ -42,6 +45,27 @@ export function usePagedRecords<T>(options: {
   }
   const epoch = createLoadSeq();
   const hasMore = computed(() => items.value.length < total.value);
+
+  /** 从 `offset` 起取 `count` 条。后端一次最多给 500 条，多的分几趟取。 */
+  const readRange = async (count: number, offset: number) => {
+    const got: T[] = [];
+    let known = 0;
+    for (;;) {
+      const page = await options.loadPage(Math.min(MAX_PAGE, count - got.length), offset + got.length);
+      got.push(...page.items);
+      known = page.total;
+      if (!page.items.length || got.length >= count || offset + got.length >= known) return { items: got, total: known };
+    }
+  };
+  /** 重读回来和手上一字不差的，留着原来那一条：没变的行不用跟着重画。 */
+  const keepSame = (next: T[]) => {
+    const old = new Map(items.value.map((item) => [options.idOf(item), item]));
+    const merged = next.map((item) => {
+      const before = old.get(options.idOf(item));
+      return before && JSON.stringify(before) === JSON.stringify(item) ? before : item;
+    });
+    return merged.length > 0 && merged.length === items.value.length && merged.every((item, i) => item === items.value[i]) ? items.value : merged;
+  };
 
   /*
    * 数据变了之后的重查也走这里：取回「至少已经加载过的那么多」条，而不是退回第一页。
@@ -63,9 +87,9 @@ export function usePagedRecords<T>(options: {
     }
     try {
       const query = keep === pageSize ? options.firstPage?.() : null;
-      const page = await (query ? cached(query) : options.loadPage(keep, 0));
+      const page = await (query ? cached(query) : readRange(keep, 0));
       if (!epoch.isCurrent(seq)) return;
-      items.value = page.items;
+      items.value = keepSame(page.items);
       total.value = page.total;
     } catch (cause) {
       if (!epoch.isCurrent(seq)) return;
@@ -77,12 +101,32 @@ export function usePagedRecords<T>(options: {
     }
   };
 
+  /* 剩下的提前读好、先不画：换到月 / 年、或者滚到底时手上就有，不用等一页一页补。 */
+  let ahead: { seq: number; from: number; page: Promise<{ items: T[]; total: number }> } | null = null;
+  const warm = () => {
+    if (loading.value || !hasMore.value) return null;
+    const seq = epoch.current(), from = items.value.length;
+    if (ahead?.seq !== seq || ahead.from !== from) {
+      const mine = { seq, from, page: readRange(total.value - from, from) };
+      mine.page.catch(() => { if (ahead === mine) ahead = null; });
+      ahead = mine;
+    }
+    return ahead.page;
+  };
+  /** 一次把剩下的全接上。 */
+  const loadAll = async () => {
+    while (loadingMore.value) await new Promise((resolve) => { setTimeout(resolve, 40); });
+    warm();
+    await loadMore();
+  };
+
   const loadMore = async () => {
     if (loadingMore.value || loading.value || !hasMore.value) return;
     const seq = epoch.current();
     loadingMore.value = true;
     try {
-      const page = await options.loadPage(pageSize, items.value.length);
+      const ready = ahead?.seq === seq && ahead.from === items.value.length ? ahead.page : null;
+      const page = await (ready ?? options.loadPage(pageSize, items.value.length));
       if (!epoch.isCurrent(seq)) return;
       const seen = new Set(items.value.map(options.idOf));
       items.value = [...items.value, ...page.items.filter((item) => !seen.has(options.idOf(item)))];
@@ -123,5 +167,5 @@ export function usePagedRecords<T>(options: {
   /** 模板里 `:ref="sentinelRef"` 绑到「加载更多」那一行。 */
   const sentinelRef = (element: unknown) => { sentinel.value = element instanceof HTMLElement ? element : null; };
 
-  return { items, loading, loadingMore, error, staleError, total, hasMore, load, loadMore, preloaded, sentinelRef };
+  return { items, loading, loadingMore, error, staleError, total, hasMore, load, loadMore, loadAll, warm, preloaded, sentinelRef };
 }

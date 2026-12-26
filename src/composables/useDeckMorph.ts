@@ -4,6 +4,7 @@ import {
 } from '../lib/deck/morph';
 import { SLIDE_IN_EASE, SLIDE_IN_MS, slideInFrames } from '../lib/deck/physics';
 import { createFlight, type Flight } from '../lib/motion/flight';
+import { quietGlass } from '../lib/motion/quietGlass';
 import {
   BACK_EASE, BODY_IN, BODY_OUT, CLOSE_MS, COMPRESS_MS, OPEN_EASE, OPEN_MS, RECEDE_SCALE, paced,
 } from '../lib/motion/timing';
@@ -418,7 +419,7 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
         const box = boxOf(el);
         const covered = (box.height - seenBoxOf(el).height) * (el.offsetHeight / Math.max(1, box.height));
         const radius = radiusOf(el);
-        if (covered > 1) clipPath = `inset(0px 0px ${r2(covered)}px 0px round ${radius}px ${radius}px 0px 0px)`;
+        if (covered > 1) clipPath = `inset(0px 0px ${r2(Math.max(0, covered - 2 * radius))}px 0px round ${radius}px)`;
       }
       Object.assign(copy.style, {
         transition: 'none',
@@ -456,6 +457,7 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
       ghost?.remove();
       return Promise.resolve();
     }
+    quietGlass(FLIGHT_MS + order.size * FLIGHT_STAGGER_MS);
     const host = document.getElementById('main-content')?.parentElement;
     if (ghost && host) {
       host.appendChild(ghost);
@@ -543,6 +545,7 @@ export const useDeckMorph = ({ overview, card, reducedMotion }: DeckMorphRefs) =
     settleNow();
     const el = card.value;
     if (!el || reducedMotion()) return;
+    quietGlass(SLIDE_IN_MS);
     el.animate(slideInFrames(direction, el.clientWidth), { duration: SLIDE_IN_MS, easing: SLIDE_IN_EASE });
   };
 

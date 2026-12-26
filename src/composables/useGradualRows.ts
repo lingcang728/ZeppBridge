@@ -14,9 +14,12 @@ const scrollingFar = () => {
   return !!main && main.scrollHeight - main.scrollTop - main.clientHeight > main.clientHeight * 1.5;
 };
 
-export function useGradualRows<T>(items: Ref<readonly T[]>, rowHeight: number) {
+/** `batch`：一批补几个（一项是一整张周卡时要少补）。 */
+export function useGradualRows<T>(items: Ref<readonly T[]>, rowHeight: number, batch: number | (() => number) = BATCH) {
+  const step = () => (typeof batch === 'number' ? batch : batch());
   /** null = 全挂上了。 */
-  const limit = ref<number | null>(Math.ceil(window.innerHeight / rowHeight) + 4);
+  const firstScreen = () => Math.ceil(window.innerHeight / rowHeight) + Math.min(4, step());
+  const limit = ref<number | null>(firstScreen());
   const rendered = computed(() => (limit.value === null ? items.value : items.value.slice(0, limit.value)));
   const rendering = computed(() => rendered.value.length < items.value.length);
   let generation = 0;
@@ -33,7 +36,7 @@ export function useGradualRows<T>(items: Ref<readonly T[]>, rowHeight: number) {
         window.setTimeout(() => nextSlot(addRows), 180);
         return;
       }
-      const next = (limit.value ?? 0) + BATCH;
+      const next = (limit.value ?? 0) + step();
       if (next >= items.value.length) {
         limit.value = null;
         filling = false;
@@ -46,7 +49,8 @@ export function useGradualRows<T>(items: Ref<readonly T[]>, rowHeight: number) {
   };
   const start = () => { active = true; fill(); };
   const stop = () => { active = false; generation += 1; filling = false; };
-  watch(() => items.value.length, fill);
+  // 后读进来的那些也一批一批补，不一次全挂。
+  watch(() => items.value.length, (now, before) => { if (limit.value === null && now > before) limit.value = Math.max(before, firstScreen()); fill(); });
   onMounted(start);
   onActivated(start);
   onDeactivated(stop);
@@ -54,5 +58,9 @@ export function useGradualRows<T>(items: Ref<readonly T[]>, rowHeight: number) {
 
   /** 要跳到远处的某一行、或换成月档 / 年档：全部挂上。 */
   const showAll = () => { limit.value = null; };
-  return { rendered, rendering, showAll };
+  /** 换了一种排法：先只挂一屏（`screen` 个），至少挂到第 `count` 个（要停在那一个上），其余的再一批一批补。 */
+  const restart = (count = 0, screen = firstScreen()) => { limit.value = Math.max(screen, count); fill(); };
+  /** 现在的挂到第 `count` 个为止。 */
+  const reach = (count: number) => { if (limit.value !== null && count > limit.value) limit.value = count; };
+  return { rendered, rendering, showAll, restart, reach };
 }

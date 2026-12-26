@@ -2,7 +2,6 @@
 import { computed, defineAsyncComponent } from 'vue';
 import Icon from '../../../components/Icon.vue';
 import SegmentTrack from '../../../components/SegmentTrack.vue';
-import { useSettingsContext } from '../../../composables/settings/context';
 import { useSyncController } from '../../../composables/useSyncController';
 import { AUTO_SYNC_INTERVALS } from '../../../lib/autoSync';
 import { formatWhen } from '../../../lib/format';
@@ -17,9 +16,8 @@ const t = useMessages(settingsMessages);
 const d = useMessages(deckMessages);
 const s = useMessages(syncCardMessages);
 const {
-  appStatus, syncReport, isSyncing, autoSyncEnabled, autoSyncInterval, setAutoSyncInterval, setAutoSyncEnabled, runSync,
+  appStatus, syncReport, isSyncing, autoSyncEnabled, autoSyncInterval, setAutoSyncInterval, setAutoSyncEnabled, runSync, canIncrementalSync,
 } = useSyncController();
-const { connected } = useSettingsContext().auth;
 
 /* 0 = 关。开关和间隔是同一个决定（多久拉一次，或者不拉），放一个分段里一眼看清。 */
 const items = computed(() => [
@@ -82,7 +80,7 @@ const freshness = computed(() => {
           <span v-if="freshness" class="s-row-sub">{{ freshness }}</span>
         </div>
         <div class="s-row-control">
-          <button class="button secondary" type="button" :disabled="isSyncing || !connected" @click="runSync('incremental')">
+          <button class="button secondary" type="button" :disabled="isSyncing || !canIncrementalSync" @click="runSync('incremental')">
             <Icon name="sync" :size="14" :class="{ spinning: isSyncing }" />{{ isSyncing ? t.syncing : t.syncNow }}
           </button>
         </div>

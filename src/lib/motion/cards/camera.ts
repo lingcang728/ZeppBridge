@@ -77,7 +77,7 @@ export interface Receded {
  * 让 `layer` 收拢进 `pileCard`（这一层里被点的那一叠）并退到后面。立刻返回句柄，动画在 `ready` 里放：
  * `live()` 返回 false 时（被打断）提前停下，退到哪儿算哪儿——调用方随即 `restore()` 原路拉回。
  */
-export const recedeLayer = (layer: HTMLElement, pileCard: HTMLElement, live: () => boolean = () => true): Receded & { ready: Promise<void> } => {
+export const recedeLayer = (layer: HTMLElement, pileCard: HTMLElement, live: () => boolean = () => true): Receded & { stacked: Promise<void>; ready: Promise<void> } => {
   const slot = pileCard.parentElement as HTMLElement | null;
   const rest = restOf(pileCard);
   const pile: Landing = { rect: new DOMRect(rest.center.x - rest.width / 2, rest.center.y - (rest.width * 1.4) / 2, rest.width, rest.width * 1.4), kind: 'pile', angle: rest.angle, width: rest.width };
@@ -133,12 +133,17 @@ export const recedeLayer = (layer: HTMLElement, pileCard: HTMLElement, live: () 
     const c = centerOfRect(rect);
     return { rect: new DOMRect(c.x - width / 2, c.y - (width * 1.4) / 2, width, width * 1.4), kind: 'pile', angle: angleOf(slot), width };
   };
+  let onStacked: () => void = () => undefined;
+  /** 旁边的牌都收进这一叠了：新一层这时就从这一叠里发出来，它自己从底下退到桌角，桌面一刻也不空。 */
+  const stacked = new Promise<void>((resolve) => { onStacked = resolve; });
   const ready = (async () => {
     if (reduced) {
       await settled([layer.animate([{ opacity: 1 }, { opacity: RECEDE_OPACITY }], { duration: 160, fill: 'forwards' })]);
+      onStacked();
       return;
     }
     await stackCards(others, rest.center, rest.angle);
+    onStacked();
     if (!live() || restoring) return;
     // 以那一叠为缩放中心缩小，再整层平移，让那一叠的中心落到牌桌左上角。
     const table = (layer.parentElement ?? layer).getBoundingClientRect();
@@ -151,9 +156,8 @@ export const recedeLayer = (layer: HTMLElement, pileCard: HTMLElement, live: () 
     if (!live() || restoring || back.playState !== 'finished') return;
     // 退好了：换成预先模糊好的静态拷贝（交叉淡化，只动 opacity）。
     copy = blurredCopy(layer);
-    const blurIn = copy.animate([{ opacity: 0 }, { opacity: RECEDE_OPACITY }], { duration: BLUR_SWAP_MS, easing: 'ease-out', fill: 'forwards' });
+    copy.animate([{ opacity: 0 }, { opacity: RECEDE_OPACITY }], { duration: BLUR_SWAP_MS, easing: 'ease-out', fill: 'forwards' });
     animateFromNow(layer, { opacity: 0 }, { duration: BLUR_SWAP_MS, easing: 'ease-out', fill: 'forwards' });
-    await settled([blurIn]);
   })();
-  return { pile, now, restore, drop, fadeOut, fadeIn, ready };
+  return { pile, now, restore, drop, fadeOut, fadeIn, stacked, ready };
 };

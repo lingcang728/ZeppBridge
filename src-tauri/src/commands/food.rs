@@ -209,6 +209,18 @@ pub async fn food_photo(
     .await
 }
 
+/// 这个条码自己以前记过没有；只读本机。
+#[tauri::command]
+pub async fn food_known_barcode(
+    state: tauri::State<'_, AppState>,
+    barcode: String,
+) -> std::result::Result<Option<FoodProfile>, AppError> {
+    spawn_independent_read(state.data_dir.clone(), move |db| {
+        db.known_food_barcode(barcode.trim())
+    })
+    .await
+}
+
 /// 按条码查一次商品。查过的留在本机，再查同一个不联网。
 #[tauri::command]
 pub async fn food_barcode_lookup(

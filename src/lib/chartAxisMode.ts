@@ -20,8 +20,9 @@ const read = (): FixedAxisKey[] => {
 const fixed = ref<FixedAxisKey[]>(read());
 
 export const axisFixed = (key: string): boolean => fixed.value.some((item) => item === key);
-export const toggleAxisFixed = (key: FixedAxisKey): void => {
-  fixed.value = axisFixed(key) ? fixed.value.filter((item) => item !== key) : [...fixed.value, key];
+export const setAxisFixed = (key: FixedAxisKey, on: boolean): void => {
+  if (axisFixed(key) === on) return;
+  fixed.value = on ? [...fixed.value, key] : fixed.value.filter((item) => item !== key);
   try { localStorage.setItem(STORE, JSON.stringify(fixed.value)); } catch { /* 存不了就只管这一次 */ }
 };
 

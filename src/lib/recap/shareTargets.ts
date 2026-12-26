@@ -4,6 +4,8 @@
 import type { Locale } from '../../i18n';
 
 export const SITE_URL = 'https://zeppbridge.com';
+/** 官网首页的下载那一段。 */
+export const DOWNLOAD_URL = `${SITE_URL}/#download`;
 const LINK = encodeURIComponent(SITE_URL);
 
 export interface ShareTarget { id: string; name: string; bg: string; ink: string; path: string; /** 没有网页发帖页的（微信）不写，只复制。 */ url?: (text: string) => string }

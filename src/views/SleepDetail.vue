@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import ObjectArt from '../components/art/ObjectArt.vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CHART_THEME, VChart, chartPalette } from '../lib/echartsSetup';
 import Icon from '../components/Icon.vue';
 import GlassPopover from '../components/GlassPopover.vue';
 import MetricInfoButton from '../components/MetricInfoButton.vue';
@@ -10,11 +10,12 @@ import StageRing from '../components/album/StageRing.vue';
 import StageBar from '../components/StageBar.vue';
 import NightTracks from '../components/NightTracks.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
-import { sleepStageLabel, sleepStageLabels } from '../lib/sleepStages';
+import { sleepStageLabel } from '../lib/sleepStages';
 import { useMessages } from '../i18n';
 
 const t = useMessages(messages);
 import EmptyState from '../components/EmptyState.vue';
+import RecentNights from '../components/sleep/RecentNights.vue';
 import TonightNeed from '../components/sleep/TonightNeed.vue';
 import AskAiButton from '../components/ask/AskAiButton.vue';
 import { dayKey } from '../lib/aiTask/bridgeScale';
@@ -28,7 +29,6 @@ import { useDevices } from '../composables/useDevices';
 import { dataProviderLabel, dataScopeLabel } from '../lib/labels';
 import { isTauri, toUserMessage } from '../composables/useTauriApi';
 import { formatDate, formatDateTime, formatDuration, formatTimeWithPeriod, isFiniteNumber } from '../lib/format';
-import { minutesToHours } from '../lib/missingValues';
 import { backend } from '../lib/bridge';
 import { groupNaps } from '../lib/sleepNaps';
 import SleepVersionsDialog from '../components/sleep/SleepVersionsDialog.vue';
@@ -46,6 +46,7 @@ import { holdInPlace } from '../lib/motion/holdInPlace';
 import { pageQuery, sleepPageQueries } from '../lib/pageQueries';
 import { cached, peekAll } from '../lib/readCache';
 import { afterMotion } from '../lib/motion/budget';
+import { useNightSwap } from '../composables/useNightSwap';
 import { useRecordZoomOut } from '../composables/useRecordFocus';
 import { DEVELOP_DELAY_MS, DEVELOP_GUARD_MS, markDeveloped, shouldDevelop, type InkPhase } from '../lib/motion/develop';
 import { deviceNameText, undeterminedDevice } from '../lib/deviceName';
@@ -223,120 +224,17 @@ const syncTimeLabel = computed(() => {
 const timezoneLabel = computed(() => device.value.timezone || t.value.notProvided);
 const deviceIdentifier = computed(() => maskIdentifier(device.value.device_id || session.value?.device_id));
 
-// 周睡眠堆叠柱状图
-const weeklyChartOption = computed(() => {
-  if (!weekSessions.value.length) return null;
-  const sorted = [...weekSessions.value].sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime());
-  
-  const dates = sorted.map((s) => formatDate(s.start_time));
-
-  const deepData = sorted.map((s) => minutesToHours(s.deep_minutes));
-  const lightData = sorted.map((s) => minutesToHours(s.light_minutes));
-  const remData = sorted.map((s) => minutesToHours(s.rem_minutes));
-  const awakeData = sorted.map((s) => minutesToHours(s.awake_minutes));
-
-  // 标出当前日高亮
-  const currentIndex = sorted.findIndex((s) => s.sleep_id === sleepId.value);
-  const palette = chartPalette.value;
-
-  return {
-    animation: false,
-    grid: { left: 34, right: 12, top: 46, bottom: 24, containLabel: false },
-    legend: {
-      data: sleepStageLabels(),
-      top: 0,
-      right: 0,
-      textStyle: { color: palette.axis, fontSize: 14.5 },
-      itemWidth: 8,
-      itemHeight: 8,
-      icon: 'circle',
-    },
-    tooltip: {
-      trigger: 'axis', triggerOn: 'mousemove|click', showDelay: 0, hideDelay: 0, transitionDuration: 0,
-      // 不画指示框：以前这里是一个灰色的阴影框，把整根柱子框起来，看着多余。
-      // 悬停的那一天由 tooltip 说明，柱子本身不动。
-      axisPointer: { type: 'none' },
-      backgroundColor: palette.tooltipBg,
-      borderColor: palette.tooltipBorder,
-      borderWidth: 1,
-      textStyle: { color: palette.tooltipText, fontSize: 15.5 },
-      formatter: (params: Array<{ seriesName: string; value: number | null; name: string }>) => {
-        if (!params || !params.length) return '';
-        const name = params[0].name;
-        const total = params.reduce((sum, p) => sum + (isFiniteNumber(p.value) ? p.value : 0), 0);
-        let text = t.value.tooltipTotal(name, total.toFixed(1));
-        params.forEach((p) => {
-          text += isFiniteNumber(p.value)
-            ? t.value.tooltipRow(p.seriesName, p.value)
-            : t.value.tooltipRowMissing(p.seriesName);
-        });
-        return text;
-      },
-    },
-    xAxis: {
-      type: 'category',
-      data: dates,
-      axisLine: { lineStyle: { color: palette.gridSoft } },
-      axisTick: { show: false },
-      axisLabel: {
-        color: (_val: string, index: number) => index === currentIndex ? palette.accent : palette.axis,
-        fontSize: 14.5,
-        fontWeight: (_val: string, index: number) => index === currentIndex ? 'bold' : 'normal',
-      },
-    },
-    yAxis: {
-      type: 'value',
-      name: t.value.hoursAxis,
-      nameTextStyle: { color: palette.axis, fontSize: 14.5, align: 'right' },
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: { color: palette.axis, fontSize: 14.5 },
-      splitLine: { show: true, lineStyle: { color: palette.gridSoft, type: 'dashed' } },
-    },
-    series: [
-      {
-        name: sleepStageLabel('deep'),
-        type: 'bar',
-        stack: 'sleep',
-        data: deepData,
-        itemStyle: { color: chartPalette.value.series.sleep.deep },
-        barWidth: 22,
-      },
-      {
-        name: sleepStageLabel('light'),
-        type: 'bar',
-        stack: 'sleep',
-        data: lightData,
-        itemStyle: { color: chartPalette.value.series.sleep.light },
-      },
-      {
-        name: sleepStageLabel('rem'),
-        type: 'bar',
-        stack: 'sleep',
-        data: remData,
-        itemStyle: { color: chartPalette.value.series.sleep.rem },
-      },
-      {
-        name: sleepStageLabel('awake'),
-        type: 'bar',
-        stack: 'sleep',
-        data: awakeData,
-        itemStyle: {
-          color: chartPalette.value.series.sleep.awake,
-          borderRadius: [4, 4, 0, 0],
-        },
-      },
-    ],
-  };
-});
-
 let detailSeq = 0;
 
 const loadDetail = async () => {
   if (leaving) return;
   const seq = ++detailSeq;
   // 已经是这一条（预先读好的、或者只是数据版本变了重读）：内容留着，读完原地换，不退回「加载中」。
-  if (session.value?.sleep_id !== sleepId.value) loading.value = true;
+  if (session.value?.sleep_id !== sleepId.value) {
+    const ready = isTauri() ? peekAll(sleepPageQueries(sleepId.value)) : null;
+    if (ready?.[0]) [session.value, weekSessions.value, nightTracks.value] = ready;
+    else loading.value = true;
+  }
   error.value = null;
   if (!isTauri()) {
     loading.value = false;
@@ -369,6 +267,20 @@ const loadDetail = async () => {
   }
 };
 
+/* 「近 7 天」里点另一晚：先全部读好（小睡也在内），内容淡出、换上、再淡入，不闪骨架也不跳回页顶。 */
+const page = ref<HTMLElement | null>(null);
+const nightSwap = reactive(useNightSwap({
+  page,
+  current: () => sleepId.value,
+  load: async (id) => {
+    const [napStages] = await Promise.all([
+      backend.getSleepNapStages(id).catch(() => []),
+      ...sleepPageQueries(id).map((query) => cached<unknown>(query).catch(() => null)),
+    ]);
+    return async () => { await router.replace(`/sleep/${encodeURIComponent(id)}`); napSlices.value = napStages; };
+  },
+}));
+
 // 第一帧用的是先前读好的数据：重读等形变放完再做，晚到的结果不在形变途中改页面（lib/motion/budget.ts）。
 onMounted(() => { if (preloaded) afterMotion(() => { void loadDetail(); }); else void loadDetail(); });
 watch([dataRevision, sleepId], () => void loadDetail());
@@ -397,7 +309,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
 </script>
 
 <template>
-  <section class="page sleep-page" aria-labelledby="sleep-detail-title">
+  <section ref="page" class="page sleep-page" aria-labelledby="sleep-detail-title">
     <header class="page-heading">
       <div>
         <h1 id="sleep-detail-title">{{ t.title }}</h1>
@@ -424,33 +336,30 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
     <EmptyState v-else-if="!session" :title="t.notFoundTitle" :message="t.notFoundMessage" />
 
     <template v-else>
-      <!-- 这一晚 | 睡前日志 | 今晚需睡：三张并排，没有的那张不出、剩下的补满。 -->
+      <!-- 这一晚 | 今晚需睡（只有昨晚那条才有）；没有就这一晚占满。中间是几点睡着、几点醒和睡前日志。 -->
       <div class="hero-row">
         <article class="sleep-hero" :aria-label="t.heroAria">
-          <!-- 整圈按四个分期的占比分色（和月、年档的环同一种画法），圈中是评分。 -->
-          <div class="hero-score">
-            <StageRing v-if="score !== null || hasStages" class="hero-ring" :stages="ringStages" :value="score" :stroke="4" :ink="ink" :label="t.scoreKicker" />
-            <strong v-else class="score-empty">—</strong>
-            <p class="kicker">{{ t.scoreKicker }}<MetricInfoButton metric="sleep_score" :label="t.scoreKicker" /></p>
-          </div>
           <div class="hero-duration">
-            <p class="kicker">{{ t.durationKicker }}<MetricInfoButton metric="sleep_duration" :label="t.durationKicker" /></p>
+            <p class="kicker"><span class="mark"><ObjectArt name="night-moon" :size="24" flat /></span>{{ t.durationKicker }}<MetricInfoButton metric="sleep_duration" :label="t.durationKicker" /></p>
             <p class="value"><DurationText :minutes="session.duration_minutes" :empty="t.notProvided" /></p>
           </div>
-          <!-- 分期明细就在下面「睡眠阶段」卡里，这里不再列一遍：换成这一晚和近几晚比、夜里醒了几次。 -->
-          <dl v-if="heroFacts.length" class="hero-facts">
-            <div v-for="fact in heroFacts" :key="fact.key">
-              <dt>{{ fact.label }}</dt>
-              <dd>{{ fact.value }}<span v-if="fact.delta" :class="['hero-delta', fact.delta.good ? 'good' : 'bad']">{{ fact.delta.text }}</span></dd>
+          <NightJournalPanel v-if="heroNight" class="hero-night" v-bind="heroNight" />
+          <div class="hero-score">
+            <!-- 整圈按四个分期的占比分色（和月、年档的环同一种画法），圈中是评分。 -->
+            <StageRing v-if="score !== null || hasStages" class="hero-ring" :stages="ringStages" :value="score" :stroke="4" :ink="ink" :label="t.scoreKicker" />
+            <strong v-else class="score-empty">—</strong>
+            <div class="score-copy">
+              <p class="kicker">{{ t.scoreKicker }}<MetricInfoButton metric="sleep_score" :label="t.scoreKicker" /></p>
+              <!-- 分期明细就在下面「睡眠阶段」卡里，这里不再列一遍：换成这一晚和近几晚比、夜里醒了几次。 -->
+              <dl v-if="heroFacts.length" class="hero-facts">
+                <div v-for="fact in heroFacts" :key="fact.key">
+                  <dt>{{ fact.label }}</dt>
+                  <dd>{{ fact.value }}<span v-if="fact.delta" :class="['hero-delta', fact.delta.good ? 'good' : 'bad']">{{ fact.delta.text }}</span></dd>
+                </div>
+              </dl>
             </div>
-          </dl>
-          <p v-if="heroNight" class="hero-span" role="img" :aria-label="heroNight.spanLabel">
-            <span><Icon name="moon" :size="16" /><b>{{ heroNight.asleep }}</b></span>
-            <i aria-hidden="true" />
-            <span><b>{{ heroNight.awake }}</b><Icon name="sun" :size="16" /></span>
-          </p>
+          </div>
         </article>
-        <NightJournalPanel v-if="heroNight?.journal" class="hero-side" :date="heroNight.date" :label="heroNight.label" />
         <TonightNeed v-if="heroNight?.date === dayKey()" class="hero-side" />
       </div>
 
@@ -481,7 +390,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
               @close="nadirOpen = false"
             >
               <h2 id="sleep-nadir-pop-title" class="nadir-pop-title" data-pop-item>
-                <span class="nadir-pop-mark" aria-hidden="true"><Icon name="heart" :size="15" /></span>{{ st.nadirPopTitle }}
+                <span class="nadir-pop-mark" aria-hidden="true"><ObjectArt name="body-heart" :size="22" flat /></span>{{ st.nadirPopTitle }}
               </h2>
               <section class="nadir-pop-section" data-pop-item>
                 <h3>{{ st.nadirPopWhatHead }}</h3>
@@ -497,7 +406,6 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
                 <Icon name="arrow-right" :size="15" />
               </button>
             </GlassPopover>
-            <p>{{ formatTimeWithPeriod(session.start_time) }} – {{ formatTimeWithPeriod(session.end_time) }}</p>
           </div>
         </div>
         <StageBar
@@ -533,18 +441,15 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
         </div>
       </section>
 
-      <!-- 近 7 天结构摊开；来源与设备偏技术，默认收起。 -->
-          <section v-if="weeklyChartOption" class="surface-card chart-card" :aria-label="t.weeklyAria">
-            <div class="stage-head">
-              <h2>{{ t.weeklyTitle }}<MetricInfoButton metric="sleep_weekly" :label="t.weeklyTitle" /></h2>
-              <p>{{ t.weeklySub }}</p>
-            </div>
-            <VChart class="weekly-sleep-chart" :key="CHART_THEME" :theme="CHART_THEME" :option="weeklyChartOption" autoresize role="img" :aria-label="t.weeklyChartAria" />
-          </section>
+      <!-- 最近几晚摊开；来源与设备偏技术，默认收起。 -->
+      <section v-if="weekSessions.length > 1" class="surface-card chart-card" :aria-label="t.weeklyAria">
+        <div class="stage-head"><h2>{{ t.weeklyTitle }}<MetricInfoButton metric="sleep_weekly" :label="t.weeklyTitle" /></h2></div>
+        <RecentNights :nights="weekSessions" :current="nightSwap.picked ?? sleepId" @pick="nightSwap.swapTo" />
+      </section>
         <SectionGroup :title="t.metaAria" :summary="metaSummary" art="state-watch" collapsible>
           <section class="meta-grid" :aria-label="t.metaAria">
             <article class="surface-card meta-card">
-              <p class="meta-title"><Icon name="cloud" :size="15" />{{ t.sourceTitle }}</p>
+              <p class="meta-title"><ObjectArt name="zepp-cloud" :size="22" flat />{{ t.sourceTitle }}</p>
               <dl>
                 <div>
                   <dt>{{ t.sourceProvider }}</dt>
@@ -565,7 +470,7 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
               </dl>
             </article>
             <article class="surface-card meta-card">
-              <p class="meta-title"><Icon name="watch" :size="15" />{{ t.deviceTitle }}</p>
+              <p class="meta-title"><ObjectArt name="state-watch" :size="22" flat />{{ t.deviceTitle }}</p>
               <dl>
                 <div>
                   <dt>{{ t.deviceName }}</dt>
@@ -582,7 +487,6 @@ const metaSummary = computed(() => [providerLabel.value, deviceLabel.value].filt
               </dl>
             </article>
           </section>
-          <p class="note">{{ t.footnote }}</p>
         </SectionGroup>
     </template>
     </template>

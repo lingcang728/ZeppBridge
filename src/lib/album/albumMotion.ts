@@ -1,7 +1,8 @@
 /**
  * 列表三档缩放的动效（DOM 一侧）：捏合 / 托盘换档时，旧的先让开，新的再出来。
  * 旧排版冻成幽灵板，字先淡完，新排版的字才出现，两份字不同时看得见；中间不空，是因为两头都有的那枚标记
- * （睡眠的分期环、运动的轨迹或实物图，`data-album-mark`）一路看得见，从旧位置飞到新位置。
+ * （睡眠的分期环和醒来的脸、运动的轨迹或实物图，`data-album-mark`）一路看得见，从旧位置飞到新位置。
+ * 两头长得不一样的（月档的分期环 ↔ 年档的一格）走同一条路，路上旧的淡成新的。
  * 视口正中那一条记录前后都钉在同一高度（滚动跟着补）；整块只绕中线轻轻缩一点，不冲出卡片。
  * 逐帧只动 transform / opacity。
  */
@@ -43,7 +44,7 @@ export interface Ghost {
  * 所以边走边拷：含有单元的容器只做浅拷、逐个孩子往下走；单元在屏外就整棵跳过（连 rect 都不量它的子孙，
  * 免得逼着 content-visibility 跳过的月份排版）；不含单元的子树（卡头、图标）才整棵深拷。
  */
-const FREEZE_UNITS = '[data-album-item], .tile-month, .heat-year, .period-group';
+const FREEZE_UNITS = '[data-album-item], .album-card, .tile-month, .heat-year, .period-group';
 export const freeze = (body: HTMLElement): Ghost => {
   const view = viewportBox();
   let keep: { original: HTMLElement; copy: HTMLElement } | null = null;
@@ -122,12 +123,29 @@ const onView = (r: DOMRect, view: WindowRect) => r.width > 0 && r.bottom > view.
 const marksIn = (body: HTMLElement) => {
   const view = viewportBox();
   const out = new Map<string, { el: HTMLElement | SVGElement; rect: DOMRect }>();
+  // 不在屏幕上的月份、年份、行不往里量：它们本来不排版（content-visibility），量一枚就逼着排一次，
+  // 几百晚的列表来回排几百次，换档那一下就停住两秒。
+  const blocks = new Map<Element, boolean>();
+  const blockOn = (block: Element) => { let on = blocks.get(block); if (on === undefined) { on = onView(block.getBoundingClientRect(), view); blocks.set(block, on); } return on; };
   body.querySelectorAll<HTMLElement | SVGElement>('[data-album-mark]').forEach((el) => {
     const id = el.dataset.albumMark;
+    const block = el.closest('.tile-month, .heat-year');
+    if (!id || (block && !blockOn(block))) return;
+    const row = el.closest('[data-album-item]');
+    if (row && row !== el && !blockOn(row)) return;
     const rect = el.getBoundingClientRect();
-    if (id && onView(rect, view)) out.set(id, { el, rect });
+    if (onView(rect, view)) out.set(id, { el, rect });
   });
   return out;
+};
+
+/** 把一枚标记拷到飞行层：离开原来的父级，靠继承来的颜色和大小要写死在自己身上。 */
+const markCopy = (el: HTMLElement | SVGElement, rect: DOMRect, origin: DOMRect) => {
+  const copy = el.cloneNode(true) as HTMLElement | SVGElement;
+  copy.removeAttribute('data-album-mark');
+  if (el instanceof HTMLElement) copy.style.background = getComputedStyle(el).background;
+  Object.assign(copy.style, { position: 'absolute', margin: '0', left: `${rect.left - origin.left}px`, top: `${rect.top - origin.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  return copy;
 };
 
 /**
@@ -160,6 +178,7 @@ export async function zoomSwap(body: HTMLElement, anchor: HTMLElement | null, sw
   /** 标记飞行层：和幽灵板一样跟着滚动补位，屏幕上不动。 */
   const sky = document.createElement('div');
   sky.setAttribute('aria-hidden', 'true');
+  sky.inert = true;
   Object.assign(sky.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', pointerEvents: 'none', zIndex: '2' });
   let skyTop = 0;
   body.style.removeProperty('transform');
@@ -179,21 +198,21 @@ export async function zoomSwap(body: HTMLElement, anchor: HTMLElement | null, sw
     leaving.forEach((item) => { item.top += delta; item.copy.style.top = `${item.top}px`; });
     followed = top;
   };
-  if (target && main && options.pinTop) {
+  // 没给落点的（月 ↔ 年）钉在原来的高度：中线对中线。
+  const middle = old ? (el: HTMLElement) => old.top + old.height / 2 - el.getBoundingClientRect().height / 2 : null;
+  const pinTop = options.pinTop ?? middle;
+  if (target && main && pinTop) {
     // 新排版里没画过的行按 content-visibility 的估计高度占位，滚过去以后它们才按真高度排开，那一条又被往下推一截。
     // 新画面先藏着（动画本来就从透明起），等一两帧排稳了再钉一次，钉准了才起飞；幽灵板一直跟着滚动留在原处。
     next.style.opacity = '0';
     for (let round = 0; round < 4; round += 1) {
-      const delta = target.getBoundingClientRect().top - options.pinTop(target);
+      const delta = target.getBoundingClientRect().top - pinTop(target);
       if (round > 0 && Math.abs(delta) < 1) break;
       main.scrollTop += delta;
       keepGhost();
       await new Promise((resolve) => { requestAnimationFrame(resolve); });
     }
     next.style.removeProperty('opacity');
-  } else if (old && target && main) {
-    const now = target.getBoundingClientRect();
-    main.scrollTop += now.top + now.height / 2 - (old.top + old.height / 2);
   }
   keepGhost();
   const timing = { duration: ZOOM_MS, easing: OPEN_EASE };
@@ -208,15 +227,22 @@ export async function zoomSwap(body: HTMLElement, anchor: HTMLElement | null, sw
     marksIn(next).forEach(({ el, rect }, id) => {
       const from = oldMarks.get(id)?.rect;
       if (!from) return;
-      const copy = el.cloneNode(true) as HTMLElement | SVGElement;
-      copy.removeAttribute('data-album-mark');
-      Object.assign(copy.style, { position: 'absolute', margin: '0', left: `${rect.left - origin.left}px`, top: `${rect.top - origin.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      const left = ghost.el.querySelector<HTMLElement | SVGElement>(`[data-album-mark="${CSS.escape(id)}"]`);
       const scale = Math.min(from.width / rect.width, from.height / rect.height);
       const dx = from.left + from.width / 2 - (rect.left + rect.width / 2);
       const dy = from.top + from.height / 2 - (rect.top + rect.height / 2);
-      flights.push({ copy, frames: [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'translate(0px, 0px) scale(1)' }] });
+      const start = `translate(${dx}px, ${dy}px)`;
+      const turns = Boolean(left && left.tagName !== el.tagName);
+      if (left && turns) {
+        flights.push({ copy: markCopy(left, from, origin), frames: [
+          { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.75 },
+          { transform: `translate(${-dx}px, ${-dy}px) scale(${1 / scale})`, opacity: 0 }] });
+      }
+      flights.push({ copy: markCopy(el, rect, origin), frames: turns
+        ? [{ transform: `${start} scale(${scale})`, opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }]
+        : [{ transform: `${start} scale(${scale})` }, { transform: 'translate(0px, 0px) scale(1)' }] });
       landing.push(el);
-      ghost.el.querySelector<HTMLElement | SVGElement>(`[data-album-mark="${CSS.escape(id)}"]`)?.style.setProperty('visibility', 'hidden');
+      left?.style.setProperty('visibility', 'hidden');
     });
     landing.forEach((el) => el.style.setProperty('visibility', 'hidden'));
     skyTop = 0;

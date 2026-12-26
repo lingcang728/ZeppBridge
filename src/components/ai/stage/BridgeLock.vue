@@ -34,11 +34,11 @@ const RING_R = 47;
 const RING = 2 * Math.PI * RING_R;
 /**
  * 蓄力 → 发射（10-13 重做，用户：「长按出来的进度条很丑；要有蓄力、有加速度，到临界点抖一下，像火箭发射」）：
- * - 蓄力 ~0.95 秒，看起来**先慢后快**（进度按 p^2.2 换算）：环越画越粗、越来越亮，锁里那枚 AI 图标被往下压、
- *   周围一圈光越聚越浓，越到后面抖得越厉害（抖动幅度随蓄力三次方涨）；配一股越来越尖的引擎声（静音也不影响看）。
+ * - 蓄力 ~0.95 秒，看起来**先慢后快**（进度按 p^2.2 换算）：环越画越粗，锁里那枚 AI 图标被往下压、
+ *   越到后面抖得越厉害（抖动幅度随蓄力三次方涨）；配一股越来越尖的引擎声（静音也不影响看）。
  * - 蓄满：图标先猛抖一下，再「点火」——压到最低后弹起、冲出一圈冲击波，一声闷响 + 喷气；这一下放完才寄出，
  *   接着左边的牌沿线飞进锁（useStageSend / converge.ts）。
- * - 没蓄满就松手：环和光原路退掉，声音收掉，不寄。减少动效时按一下就寄。
+ * - 没蓄满就松手：环原路退回去，声音收掉，不寄。减少动效时按一下就寄。
  */
 const HOLD_MS = 950;
 /** 蓄满以后抖一下、点火，放完这一段再寄出。 */
@@ -64,19 +64,39 @@ const hold = usePressHold(() => {
   launchTimer = window.setTimeout(finishLaunch, LAUNCH_MS);
 }, reducedMotion() ? 1 : HOLD_MS);
 /** 蓄力的「感觉」：先慢后快。环、光、下压、抖动都按它走。 */
-const charge = computed(() => (launching.value ? 1 : hold.progress.value ** 2.2));
+const charge = computed(() => (launching.value ? 1 : hold.holding.value ? hold.progress.value ** 2.2 : ebb.value));
+/** 松手或寄出以后环退回去的那一段：从此刻的长度走到零，不是一帧没了。 */
+const EBB_MS = 420;
+const ebb = ref(0);
+let ebbing = 0;
+let peak = 0;
+const ebbAway = () => {
+  cancelAnimationFrame(ebbing);
+  const from = peak, began = performance.now();
+  peak = 0;
+  if (reducedMotion() || !from) { ebb.value = 0; return; }
+  ebb.value = from;
+  const step = (now: number) => {
+    const p = Math.min(1, Math.max(0, now - began) / EBB_MS);
+    ebb.value = from * (1 - p) ** 3;
+    if (p < 1) ebbing = requestAnimationFrame(step);
+  };
+  ebbing = requestAnimationFrame(step);
+};
 const meter = computed(() => `${charge.value * RING} ${RING}`);
-const charging = computed(() => hold.holding.value || hold.progress.value > 0);
+const charging = computed(() => hold.holding.value || launching.value);
 /** 越蓄越抖：每一帧随机挪一点，幅度随蓄力三次方涨（最多 2.6px）。 */
 const tremble = computed(() => {
   const a = hold.holding.value ? 2.6 * charge.value ** 3 : 0;
   return a > 0.05 ? `${((Math.random() * 2 - 1) * a).toFixed(2)}px ${((Math.random() * 2 - 1) * a).toFixed(2)}px` : '0 0';
 });
 watch(charge, (level) => {
+  if (hold.holding.value || launching.value) peak = level;
   if (!hold.holding.value || reducedMotion()) return;
   hum ??= chargeHum();
   hum.set(level);
 });
+watch(charging, (on) => { if (on) { cancelAnimationFrame(ebbing); ebb.value = 0; } else ebbAway(); });
 /** 按住开始蓄。准备途中再按 = 收回，不蓄第二圈。没转满就松手，弧收回。 */
 const onPointerDown = (event: PointerEvent) => {
   if (props.busy) { emit('go'); return; }
@@ -89,7 +109,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 };
 const onKeyUp = (event: KeyboardEvent) => { if (!fired) { hold.keyup(event); stopHum(); } };
 const go = () => { if (!props.disabled) emit('go'); };
-onBeforeUnmount(() => { window.clearTimeout(launchTimer); stopHum(); });
+onBeforeUnmount(() => { cancelAnimationFrame(ebbing); window.clearTimeout(launchTimer); stopHum(); });
 
 /** 换了 AI：锁里那枚图标从小弹回原大、转半圈落定（只动图标自己的 scale / rotate，不碰锁的蓄力位移）。 */
 const icon = ref<HTMLImageElement | null>(null);
@@ -107,18 +127,11 @@ watch(() => props.provider.id, async (next, prev) => {
       <button type="button" :class="['lock', { busy, disabled, near, charging, launching }]" :style="{ '--charge': charge.toFixed(3) }" :disabled="disabled"
         :title="`${title}\n${s.ringHint}`" :aria-label="busy ? s.lockBusy : s.lock(provider.label)"
         @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="onPointerUp" @keydown="onKeyDown" @keyup="onKeyUp" @click.prevent>
-        <span class="halo" aria-hidden="true"></span>
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <linearGradient id="lock-charge-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="var(--accent)" stop-opacity=".55" />
-              <stop offset="1" stop-color="var(--accent)" />
-            </linearGradient>
-          </defs>
           <circle class="track" cx="50" cy="50" :r="RING_R" />
-          <circle v-if="(hold.progress.value > 0 || launching) && !busy" class="meter" cx="50" cy="50" :r="RING_R" :stroke-dasharray="meter" stroke="url(#lock-charge-grad)" />
+          <circle v-if="charge > 0.001" class="meter" cx="50" cy="50" :r="RING_R" :stroke-dasharray="meter" />
         </svg>
-        <svg v-if="busy" class="spin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" :r="RING_R" :stroke-dasharray="`${RING * 0.18} ${RING}`" /></svg>
+        <Transition name="spin-in"><svg v-if="busy" class="spin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" :r="RING_R" :stroke-dasharray="`${RING * 0.18} ${RING}`" /></svg></Transition>
         <span class="wave" aria-hidden="true"></span>
         <span class="disc" :style="{ translate: tremble }"><img ref="icon" :src="provider.localIcon" alt="" /></span>
       </button>
@@ -151,28 +164,20 @@ watch(() => props.provider.id, async (next, prev) => {
 .lock.disabled { cursor: default; filter: grayscale(.7); opacity: .65; }
 .lock.near:not(:disabled) { scale: 1.08; }
 .lock.near .ring .track { stroke: color-mix(in srgb, var(--accent) 45%, transparent); }
-.lock.near .disc { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 34px -6px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 0 7px color-mix(in srgb, var(--canvas) 70%, transparent); }
+.lock.near .disc { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 0 7px color-mix(in srgb, var(--canvas) 70%, transparent); }
 .ring .track { transition: stroke 220ms ease; }
 .disc { transition: box-shadow 220ms ease; }
 .ring, .spin { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); rotate: -90deg; }
 .ring circle, .spin circle { fill: none; stroke-width: 2; stroke-linecap: round; }
 .ring .track { stroke: color-mix(in srgb, var(--ink) 14%, transparent); }
-/* 蓄力环：越蓄越粗、越亮（--charge 0–1，已经按加速度换算）。 */
-.ring .meter { stroke-width: calc(2.6px + var(--charge) * 3.4px); filter: drop-shadow(0 0 calc(1px + var(--charge) * 6px) color-mix(in srgb, var(--accent) 80%, transparent)); }
-.lock.charging .ring .track { stroke: color-mix(in srgb, var(--accent) 38%, transparent); }
-/* 锁周围那一圈光：随蓄力聚拢、变浓。 */
-.halo { position: absolute; inset: -22px; border-radius: 50%; pointer-events: none; opacity: var(--charge); scale: calc(1.25 - var(--charge) * .3);
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0 46%, transparent 70%); }
-/* 图标被往下压（蓄力越满压得越低），里面亮起一圈。 */
-.lock.charging .disc { scale: calc(1 - var(--charge) * .1); }
-.disc { position: relative; }
-.disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: var(--charge);
-  box-shadow: inset 0 0 calc(var(--charge) * 26px) color-mix(in srgb, var(--accent) 60%, transparent); }
+/* 蓄力环：墨色的一圈，越蓄越粗（--charge 0–1，已经按加速度换算）；不发光、不染色，锁里那枚图标才是主角。 */
+.ring .meter { stroke-width: calc(2.6px + var(--charge) * 3.4px); stroke: color-mix(in srgb, var(--ink) 88%, transparent); }
+/* 图标被往下压（蓄力越满压得越低）。 */
+.disc { position: relative; scale: calc(1 - var(--charge) * .1); }
 /* 点火：猛抖一下 → 压到最低 → 弹起冲出去；一圈冲击波往外散开。 */
-.wave { position: absolute; inset: -9px; border: 3px solid var(--accent); border-radius: 50%; opacity: 0; pointer-events: none; }
+.wave { position: absolute; inset: -9px; border: 2px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 50%; opacity: 0; pointer-events: none; }
 .lock.launching .disc { animation: lock-ignite 320ms cubic-bezier(.3, 0, .2, 1) both; }
 .lock.launching .wave { animation: lock-wave 640ms 150ms cubic-bezier(.1, .6, .3, 1) both; }
-.lock.launching .halo { animation: lock-flash 520ms 140ms ease-out both; }
 @keyframes lock-ignite {
   0% { translate: 0 0; scale: .9; }
   8% { translate: -3px 1px; } 16% { translate: 3px -2px; } 24% { translate: -3px 2px; } 32% { translate: 3px -1px; }
@@ -181,11 +186,12 @@ watch(() => props.provider.id, async (next, prev) => {
   100% { translate: 0 0; scale: 1; }
 }
 @keyframes lock-wave { from { opacity: .9; scale: .96; } to { opacity: 0; scale: 2.4; border-width: 1px; } }
-@keyframes lock-flash { 0% { opacity: 1; scale: .95; } 100% { opacity: 0; scale: 1.6; } }
-.spin circle { stroke: var(--accent); stroke-width: 3; }
+.spin circle { stroke: color-mix(in srgb, var(--ink) 88%, transparent); stroke-width: 3; }
+.spin-in-enter-active, .spin-in-leave-active { transition: opacity 300ms ease; }
+.spin-in-enter-from, .spin-in-leave-to { opacity: 0; }
 .spin { animation: spin 1.1s linear infinite; }
 .disc { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--mat-raised);
-  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 18px 40px -18px rgb(var(--drop) / calc(.7 * var(--drop-k))), 0 0 0 7px color-mix(in srgb, var(--canvas) 70%, transparent); }
+  box-shadow: var(--mat-raised-rim), inset 0 0 0 1px var(--mat-line), 0 18px 40px -18px rgb(var(--drop) / calc(.7 * var(--drop-k))), 0 0 0 7px color-mix(in srgb, var(--canvas) 70%, transparent); }
 .disc img { width: 42%; height: 42%; border-radius: 22%; object-fit: contain; }
 /* 滚轮底座是一块毛玻璃（10-08 H19）。玻璃画在垫底的 ::before 上、不画在底座自己身上：祖先带 backdrop-filter 的话，
    滚轮镜片的折射就取样不到背后（lib/glassLens.ts，同 ModalDialog 的 .dialog-glass）。 */
@@ -214,5 +220,5 @@ watch(() => props.provider.id, async (next, prev) => {
 .ready-line:hover { translate: 0 -2px; color: var(--ink); }
 .ready-line:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @keyframes spin { to { rotate: 270deg; } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .lock { transition: none; } .lock.launching .disc, .lock.launching .wave, .lock.launching .halo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .lock { transition: none; } .lock.launching .disc, .lock.launching .wave { animation: none; } }
 </style>

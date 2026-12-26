@@ -5,7 +5,6 @@ export const heartRateDetailMessages = defineMessages(
   {
     trendsTitle: '静息心率与 HRV 趋势',
     title: '心率',
-    intro: '最近 24 小时、48 小时或 7 天的逐条心率，以及按天的心率极值（最高、平均、最低）、静息心率与 HRV。没采样的时间不画线。',
     desktopOnly: '浏览器预览不读账户数据，用桌面应用打开。',
     dayFailed: '心率读数读不到。',
     dailyMaxFailed: '每日心率极值读不到。',
@@ -29,7 +28,7 @@ export const heartRateDetailMessages = defineMessages(
     noSamplesWindow: (windowLabel: string) => `${windowLabel}没有心率采样，不画曲线。`,
     bpmTooltip: (clock: string, value: number) => `${clock}　<b>${value}</b> 次/分`,
     restingLabel: '静息心率',
-    dailyMaxTitle: '每日心率范围（本机原始样本）',
+    dailyMaxTitle: '每日心率范围',
     dailyMaxAria: '每日最高、平均与最低心率趋势',
     dailyMaxNone: '这段范围本机没有心率样本，没有可比的极值。',
     dailyMaxSparse: (days: number) =>
@@ -45,7 +44,6 @@ export const heartRateDetailMessages = defineMessages(
   {
     trendsTitle: 'Resting heart rate and HRV trends',
     title: 'Heart rate',
-    intro: 'Every reading over the last 24 hours, 48 hours, or 7 days, plus daily range (peak, average, min), resting heart rate and HRV. Unsampled stretches stay blank.',
     desktopOnly: 'Use the desktop app. This browser preview reads no account data.',
     dayFailed: 'Could not load heart rate readings.',
     dailyMaxFailed: 'Could not load daily heart rate range.',
@@ -69,7 +67,7 @@ export const heartRateDetailMessages = defineMessages(
     noSamplesWindow: (windowLabel: string) => `No heart rate samples in ${windowLabel.toLowerCase()} — no curve to draw.`,
     bpmTooltip: (clock: string, value: number) => `${clock}　<b>${value}</b> bpm`,
     restingLabel: 'Resting heart rate',
-    dailyMaxTitle: 'Daily heart rate range (raw samples on this machine)',
+    dailyMaxTitle: 'Daily heart rate range',
     dailyMaxAria: 'Daily peak, average, and minimum heart rate trend',
     dailyMaxNone: 'No local heart rate samples in this range — no daily extremes to compare.',
     dailyMaxSparse: (days: number) =>
@@ -85,7 +83,6 @@ export const heartRateDetailMessages = defineMessages(
   {
     trendsTitle: 'Tendencias de FC en reposo y VFC',
     title: 'Frecuencia cardíaca',
-    intro: 'Cada lectura de las últimas 24 horas, 48 horas o 7 días, más el rango diario (máxima, promedio y mínima), la frecuencia en reposo y la VFC. Sin muestras no se dibuja línea.',
     desktopOnly: 'La vista previa del navegador no lee datos de la cuenta; usa la app de escritorio.',
     dayFailed: 'No se pudieron leer las muestras de frecuencia cardíaca.',
     dailyMaxFailed: 'No se pudo leer el rango diario de frecuencia cardíaca.',
@@ -109,7 +106,7 @@ export const heartRateDetailMessages = defineMessages(
     noSamplesWindow: (windowLabel: string) => `Sin muestras de frecuencia cardíaca en ${windowLabel.toLowerCase()}: no hay curva.`,
     bpmTooltip: (clock: string, value: number) => `${clock}　<b>${value}</b> lpm`,
     restingLabel: 'Frecuencia cardíaca en reposo',
-    dailyMaxTitle: 'Rango diario de frecuencia cardíaca (muestras originales en este equipo)',
+    dailyMaxTitle: 'Rango diario de frecuencia cardíaca',
     dailyMaxAria: 'Tendencia diaria de frecuencia cardíaca máxima, promedio y mínima',
     dailyMaxNone: 'Sin muestras de frecuencia cardíaca locales en este rango; no hay extremos que comparar.',
     dailyMaxSparse: (days: number) =>

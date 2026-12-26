@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: '차고 있는 시계를 모두 알아봅니다.', sub: '자동으로 감지하고, 필요하면 직접 고칠 수 있습니다.' },
     local: { title: '건강 데이터는 내 컴퓨터에 남습니다.', sub: '우리 서버를 거치지 않습니다.' },
     metrics: { title: '모든 지표를 한눈에.' },
-    focusAreas: { title: '수면이든 훈련이든. 내 개요, 내 순서.' },
     hourly: { title: '한 시간 한 시간이 기록됩니다.' },
     workout: { title: '모든 러닝에는 지난 러닝이 겹쳐집니다.', sub: '비슷한 거리의 내 기록과 비교합니다.' },
     blank: { title: '지어내는 데이터는 없습니다.' },

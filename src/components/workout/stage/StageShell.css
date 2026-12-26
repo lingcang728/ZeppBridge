@@ -19,7 +19,6 @@
 }
 .head-title { flex: 1 1 280px; min-width: 0; }
 .head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
-.head-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--mat-line); }
 .head-button {
   min-height: 34px;
   padding: 5px 14px;

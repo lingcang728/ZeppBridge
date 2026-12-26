@@ -265,7 +265,10 @@ const dailyMaxChartOption = computed(() => {
   const rows = dailyExtremes.value;
   const palette = chartPalette.value;
   const heart = palette.series.heart;
-  const barMaxWidth = 12;
+  /* 样本太少的那天在上下沿各点一个空心点，别的日子只有线。 */
+  const dots = (pick: (row: (typeof rows)[number]) => number) => rows.map((row) => (row.samples < SPARSE_SAMPLE_THRESHOLD
+    ? { value: pick(row), symbol: 'emptyCircle', symbolSize: 6 } : { value: pick(row), symbol: 'none' }));
+  const edge = { type: 'line', stack: 'range', smooth: 0.2, smoothMonotone: 'x', showAllSymbol: true, itemStyle: { color: heart }, lineStyle: { width: 1.4, color: heart, opacity: 0.5 } };
   return {
     animationDuration: 0,
     grid: { left: 40, right: 24, top: 16, bottom: 28 },
@@ -294,25 +297,16 @@ const dailyMaxChartOption = computed(() => {
       splitLine: { lineStyle: { color: palette.gridSoft, type: 'dashed' } },
     },
     series: [
-      { type: 'bar', stack: 'range', silent: true, barMaxWidth, itemStyle: { color: 'transparent' }, data: rows.map((row) => row.min) },
-      {
-        type: 'bar',
-        stack: 'range',
-        barMaxWidth,
-        data: rows.map((row) => ({
-          value: row.max - row.min,
-          itemStyle: { color: `${heart}${row.samples < SPARSE_SAMPLE_THRESHOLD ? '2E' : '73'}`, borderRadius: 6 },
-        })),
-      },
+      { ...edge, silent: true, data: dots((row) => row.min) },
+      { ...edge, data: dots((row) => row.max - row.min), areaStyle: { color: `${heart}26` } },
       {
         type: 'line',
         data: rows.map((row) => row.average),
-        showSymbol: true,
-        showAllSymbol: true,
-        symbol: 'circle',
-        symbolSize: rows.length > 60 ? 3 : 6,
-        lineStyle: { width: 0 },
-        itemStyle: { color: palette.tooltipText },
+        smooth: 0.2,
+        smoothMonotone: 'x',
+        showSymbol: false,
+        itemStyle: { color: heart },
+        lineStyle: { width: 2.6, color: heart, cap: 'round' },
       },
     ],
   };
@@ -420,8 +414,8 @@ const daySpan = computed(() => {
                 <h2>{{ t.dailyMaxTitle }}<MetricInfoButton metric="daily_max_hr" :label="t.dailyMaxTitle" /></h2>
               </div>
               <span v-if="dailyExtremes.length" class="range-key" aria-hidden="true">
-                <span><i class="key-bar" />{{ t.dailyMaxLegendMin }} – {{ t.dailyMaxLegendMax }}</span>
-                <span><i class="key-dot" />{{ t.dailyMaxLegendAvg }}</span>
+                <span><i class="key-band" />{{ t.dailyMaxLegendMin }} – {{ t.dailyMaxLegendMax }}</span>
+                <span><i class="key-line" />{{ t.dailyMaxLegendAvg }}</span>
               </span>
             </header>
             <SwapChart

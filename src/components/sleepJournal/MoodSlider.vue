@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 心情：按住脸往右拖，表情、颜色、名字跟着手一路变，松手吸到最近一档才算选上。
- * 全站问「感觉怎么样」的地方都是它：今天的心情、醒来的感觉、跑后打分。
+ * 全站问「感觉怎么样」的地方都是它：今天的心情、醒来的感觉。
  *
  * 手上的反馈：脸往前倾、眼睛看着去的方向，每过一档颠一下，经过的地方跟着染上此刻的颜色（只有一个颜色，不铺五色）；
  * 松手落定时按心情各有一个小动作（很好蹦两下、一般晃一晃、很差缩一下），从脸后面荡开一圈同色的环。
@@ -24,13 +24,9 @@ const props = withDefaults(defineProps<{
   size: number;
   compact?: boolean;
   disabled?: boolean;
-  /** 某一处的颜色 [r, g, b]；不给就是心情的五色。 */
-  tone?: (at: number) => readonly [number, number, number];
-  /** 越往右越难受（打分「太难」）：脸反着变。 */
-  flip?: boolean;
   /** 选过还能不能清掉。 */
   clearable?: boolean;
-}>(), { compact: false, disabled: false, tone: moodTone, flip: false, clearable: true });
+}>(), { compact: false, disabled: false, clearable: true });
 const emit = defineEmits<{ 'update:modelValue': [number | null] }>();
 const t = useSleepJournalText();
 const slots = useSlots();
@@ -48,23 +44,30 @@ const held = ref(false);
 const open = ref(false);
 const picked = computed(() => held.value || props.modelValue !== null);
 const near = computed(() => Math.min(last.value, Math.max(0, Math.round(level.value))));
-const color = computed(() => `rgb(${props.tone(level.value).join(' ')})`);
+const color = computed(() => `rgb(${moodTone(level.value).join(' ')})`);
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
+/** 挨着的几档可以是同一个名字，过档时不重复滚一遍。 */
+const says = computed(() => props.names.reduce<{ name: string; from: number; to: number }[]>((list, name, index) => {
+  const held = list[list.length - 1];
+  if (held?.name === name) held.to = index; else list.push({ name, from: index, to: index });
+  return list;
+}, []));
+
 /* ---------- 位置 ---------- */
-let room = 0;
+const room = ref(0);
 /** 名字和颜色此刻跟着位置走；收回那段路上只挪位置，表情不变。 */
 let live = !tucked.value;
 let landing = false;
-const placeOf = (value: number | null) => (value === null ? 0 : (value / last.value) * room);
+const placeOf = (picked: number | null) => (picked === null ? 0 : (picked / last.value) * room.value);
 /** 松手后落到那一档 / 收回左边：收回更松一点。 */
 const SETTLE = [190, 21] as const;
 const RETURN = [150, 21] as const;
 const hop = createSpring(0, () => pose(), 430, 17);
 const slide = createSpring(0, (x, v) => {
-  if (live && picked.value && room) {
+  if (live && picked.value && room.value) {
     const before = near.value;
-    level.value = clamp((x / room) * last.value, 0, last.value);
+    level.value = clamp((x / room.value) * last.value, 0, last.value);
     if (held.value && near.value !== before) hop.go(0, -230);
   }
   look.value = Math.abs(v) < 4 ? 0 : clamp(v / 420, -1, 1);
@@ -90,8 +93,7 @@ const GESTURES: Keyframe[][] = [
 ];
 const react = () => {
   if (lessMotion() || !body.value || !face.value) return;
-  const at = props.flip ? last.value - near.value : near.value;
-  const mood = Math.round((at / last.value) * 4);
+  const mood = Math.round((near.value / last.value) * 4);
   body.value.animate(GESTURES[mood]!, { duration: paced([420, 760, 620, 480, 700][mood]!), easing: 'ease-in-out' });
   const spark = (css: string, frames: Keyframe[], ms: number, delay = 0) => {
     const el = document.createElement('span');
@@ -138,7 +140,7 @@ watch(() => props.modelValue, (value) => {
   if (held.value || landing) return;
   if (tucked.value) { if (!open.value) level.value = value ?? last.value / 2; return; }
   slide.feel(...SETTLE);
-  if (value === null) { level.value = last.value / 2; }
+  if (value === null) level.value = last.value / 2;
   slide.go(placeOf(value));
 });
 
@@ -150,7 +152,7 @@ const follow = (event: PointerEvent) => {
   held.value = true;
   slide.feel(760, 50);
   // 界面整体缩放时，屏幕上的一像素不等于布局里的一像素。
-  slide.go(clamp((event.clientX - box.left) * (lane.value!.offsetWidth / box.width) - props.size / 2, 0, room));
+  slide.go(clamp((event.clientX - box.left) * (lane.value!.offsetWidth / box.width) - props.size / 2, 0, room.value));
 };
 const down = (event: PointerEvent) => {
   // 卡叠、列表行自己也接拖动：在这里按下就只归它。
@@ -178,7 +180,7 @@ const up = (event: PointerEvent) => {
   gesture = null;
   const was = held.value;
   held.value = false;
-  if (done.moved && was && event.type === 'pointerup') { choose(clamp(Math.round((slide.to / Math.max(1, room)) * last.value), 0, last.value)); return; }
+  if (done.moved && was && event.type === 'pointerup') { choose(clamp(Math.round((slide.to / Math.max(1, room.value)) * last.value), 0, last.value)); return; }
   if (was) { slide.feel(...SETTLE); slide.go(tucked.value && !open.value ? 0 : placeOf(props.modelValue)); return; }
   // 点一下脸：收着的展开给人看有哪几档，开着的收回。
   if (!tucked.value) { react(); return; }
@@ -202,8 +204,8 @@ const key = (event: KeyboardEvent) => {
 
 const measure = () => {
   const width = Math.max(0, (lane.value?.clientWidth ?? 0) - props.size);
-  if (width === room) return;
-  room = width;
+  if (width === room.value) return;
+  room.value = width;
   if (!held.value) slide.set(tucked.value && !open.value ? 0 : placeOf(props.modelValue));
 };
 let sized: ResizeObserver | null = null;
@@ -222,12 +224,12 @@ onBeforeUnmount(() => { window.clearTimeout(idle); slide.stop(); hop.stop(); siz
       </div>
       <div ref="face" class="face" role="slider" :tabindex="disabled ? -1 : 0" :aria-label="label" :aria-disabled="disabled || undefined" aria-valuemin="1" :aria-valuemax="names.length"
         :aria-valuenow="near + 1" :aria-valuetext="modelValue === null && !held ? '—' : names[near]" @keydown="key">
-        <span ref="body" class="body"><MoodFace :level="flip ? last - level : level" :look="look" :tint="flip ? tone(level) : undefined" :size="size" /></span>
+        <span ref="body" class="body"><MoodFace :level="level" :look="look" :size="size" /></span>
       </div>
     </div>
     <p class="says" aria-hidden="true">
       <!-- 五个名字叠在同一格里：谁露出来都不改宽度，旁边的轨道不会跟着挪。 -->
-      <b v-for="(name, index) in names" :key="index" :class="{ on: picked && near === index, past: near > index }">{{ name }}</b>
+      <b v-for="word in says" :key="word.from" :class="{ on: picked && near >= word.from && near <= word.to, past: near > word.to }">{{ word.name }}</b>
       <i v-if="!compact" :class="{ on: !picked }">{{ names[0] }} – {{ names[last] }}</i>
     </p>
     <button v-if="clearable" type="button" class="clear" :disabled="disabled || modelValue === null || (tucked && !open)" :aria-label="t.clearMood" :title="t.clearMood" @click="clear"><Icon name="x" :size="14" /></button>

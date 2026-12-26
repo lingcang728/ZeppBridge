@@ -3,6 +3,7 @@
  * 自己重渲染，外面那层 TransitionGroup 不动、不再整排量位置（性能审计 11）。 */
 import { computed, inject } from 'vue';
 import { RouterLink } from 'vue-router';
+import RollingNumber from '../RollingNumber.vue';
 import Sparkline from '../Sparkline.vue';
 import UsualRange from '../ask/UsualRange.vue';
 import { pinHref, pinNumberText } from '../../lib/pinnedMetrics';
@@ -26,21 +27,19 @@ const tile = computed(() => tiles.value.get(props.id)!);
     :class="['pin-tile', 'tone-card', { 'is-empty': tile.value === '—', 'is-locked': tile.locked }]" :style="{ '--tone': tile.tone }"
     :aria-label="tile.locked ? lock.aria(tile.label) : t.tileAria(tile.label, tile.value)">
     <span class="pin-label"><i class="pin-dot" aria-hidden="true"></i>{{ tile.label }}</span>
-    <span class="pin-value"><strong>{{ tile.value }}</strong><small v-if="tile.unit && tile.value !== '—'">{{ tile.unit }}</small></span>
+    <span class="pin-value"><strong><RollingNumber :value="tile.value" arrive /></strong><small v-if="tile.unit && tile.value !== '—'">{{ tile.unit }}</small><UsualRange class="pin-usual" :metric="tile.id" :format="(v: number) => pinNumberText(tile.metric, v)" /></span>
     <!-- 今天的读数不用再说「今天」；不是今天的才写是哪天。 -->
     <span v-if="tile.locked || tile.when || !tile.spark.length" class="pin-when">{{ tile.locked ? lock.lock : tile.when ?? tile.coverage }}</span>
     <Sparkline v-if="tile.spark.length > 1" class="pin-spark" fill :values="tile.spark" :color="tile.tone" :label="`${tile.label} · ${tile.coverage}`" />
     <!-- 没有记录不画线（不编数据），留一块和曲线同高的浅槽，几块磁贴照样齐平。 -->
     <span v-else class="pin-spark pin-spark-empty" aria-hidden="true"><Icon v-if="tile.locked" name="key" :size="18" /></span>
-    <!-- 底行：和自己比的结论 ←→ 自己近 90 天的常态（3.1）。数据不够就没有这一行。 -->
-    <UsualRange class="pin-usual" :metric="tile.id" :format="(v: number) => pinNumberText(tile.metric, v)" />
   </RouterLink>
 </template>
 
 <style scoped>
 /* 底色、描边走 .tone-card（styles/material.css）；曲线吃掉中间剩下的高度，同一行的两块齐平。 */
 .pin-tile {
-  position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 190px; padding: 16px 18px 14px;
+  position: relative; display: flex; flex-direction: column; gap: 4px; min-height: calc(var(--tile, 190px) + var(--grow, 0px) / var(--rows, 1)); padding: 16px 18px 14px;
   color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out), box-shadow var(--dur-base) ease;
 }
 .pin-tile:hover { translate: 0 -2px; }
@@ -81,6 +80,5 @@ const tile = computed(() => tiles.value.get(props.id)!);
 @keyframes pin-content { 0%, 45% { opacity: 0; translate: 0 6px; } 100% { opacity: 1; translate: 0 0; } }
 
 @media (max-width: 520px) { .pin-tile { min-height: 172px; padding: 14px; } }
-/* 底行「平时 ←→ 常态 52–60」（只和自己比）。 */
-.pin-usual { margin-top: 6px; font-size: var(--fs-xs); }
+.pin-usual { margin-left: 5px; }
 </style>

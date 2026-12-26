@@ -5,6 +5,7 @@
  * 图谱上的覆盖弧就够了。
  */
 import { computed } from 'vue';
+import Icon from '../Icon.vue';
 import type { AiTaskPreview } from '../../lib/bridge/types';
 import { coverageRows, formatBytes } from '../../lib/aiTask/coverage';
 import { defineMessages, useMessages } from '../../i18n';
@@ -38,7 +39,7 @@ const rows = computed(() => coverageRows(props.preview.coverage, props.preview.w
 
 <template>
   <details class="details">
-    <summary>{{ t.summary(formatBytes(preview.estimated_bytes)) }}</summary>
+    <summary><Icon name="chevron-right" :size="14" />{{ t.summary(formatBytes(preview.estimated_bytes)) }}</summary>
     <div class="scroll">
       <table>
         <thead>
@@ -60,13 +61,17 @@ const rows = computed(() => coverageRows(props.preview.coverage, props.preview.w
 
 <style scoped>
 .details { margin-top: 12px; }
-.details > summary { color: var(--muted); font-size: var(--fs-sm); cursor: pointer; }
+.details > summary { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; list-style: none; }
+.details > summary::-webkit-details-marker { display: none; }
+.details > summary :deep(svg) { flex: none; transition: rotate 300ms cubic-bezier(.4, .6, .2, 1); }
+.details[open] > summary :deep(svg) { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .details > summary :deep(svg) { transition: none; } }
 .scroll { margin-top: 8px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
 th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--subtle); font-weight: 600; white-space: nowrap; }
 td { color: var(--ink); }
 td small { color: var(--subtle); }
-.mono { font-family: var(--font-mono); white-space: nowrap; }
+.mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
 tr.is-missing td { color: var(--subtle); }
 </style>

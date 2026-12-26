@@ -89,16 +89,20 @@ const ringYear = (year: number, today: string, items: Item[], days: Set<string>,
   };
 };
 
+/** 更早那几年只跟今天是哪天有关，算一次就留着。 */
+let olderYears: { today: string; made: ReturnType<typeof synthesize> } | null = null;
+
 export const demoAnnualRings = (data: DemoData, raceResults: { name: string; date: string; seconds: number }[], recordDates: [RingYear['personal_records'][number], string][]): AnnualRings => {
   const now = data.now;
   const today = dayKey(now);
   const year = now.getFullYear();
   const windowStart = at(now, -364);
-  const old = synthesize(new Date(year - 5, 8, 6), windowStart, day => {
+  const old = olderYears?.today === today ? olderYears.made : synthesize(new Date(year - 5, 8, 6), windowStart, day => {
     const y = day.getFullYear();
     if (y === year - 3) return true; // 整年没戴
     return y === year - 2 && day.getMonth() === 6 && day.getDate() > 2; // 七月断了四周
   }, 1, 20261222);
+  olderYears = { today, made: old };
   const recent: Item[] = data.workouts.map(w => ({
     id: w.workout_id,
     date: dayKey(new Date(w.start_time)),

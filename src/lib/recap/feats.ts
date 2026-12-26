@@ -18,32 +18,31 @@ export const ROUTES: Record<'china' | 'europe', readonly { key: Stop; meters: nu
   china: [{ key: 'beijing', meters: 0 }, { key: 'tianjin', meters: 110_000 }, { key: 'shanghai', meters: 1_070_000 }, { key: 'guangzhou', meters: 1_890_000 }, { key: 'singapore', meters: 4_470_000 }],
   europe: [{ key: 'london', meters: 0 }, { key: 'paris', meters: 340_000 }, { key: 'rome', meters: 1_430_000 }, { key: 'athens', meters: 2_390_000 }, { key: 'cairo', meters: 3_510_000 }],
 };
-export type River = 'seine' | 'rhine' | 'danube' | 'yangtze';
-export const RIVERS: readonly { key: River; meters: number }[] = [
-  { key: 'seine', meters: 777_000 }, { key: 'rhine', meters: 1_230_000 }, { key: 'danube', meters: 2_850_000 }, { key: 'yangtze', meters: 6_300_000 },
-];
-export const OCEAN = { titanic: 3_800, floor: 10_935 };
+/** 环法自行车赛：21 个赛段，近几届全程都在 3400 公里上下，按平均每站算。 */
+export const TOUR = { meters: 3_400_000, stages: 21 };
+/** 马里亚纳海沟最深处，米。 */
+export const TRENCH = 10_935;
 /** 走一圈多长：西湖约 10 公里，纽约中央公园的环路 6.1 英里。 */
 export const LAPS = { westLake: 10_000, centralPark: 9_800 };
 const DAY = 86_400;
 
-/** 走到哪一级、下一级是哪个、走完最后一级一共几趟。 */
+/** 走到哪一级、下一级是哪个。 */
 export const rung = <T extends { meters: number }>(steps: readonly T[], amount: number) => {
   const done = steps.filter((step) => step.meters <= amount);
   const next = steps.find((step) => step.meters > amount) ?? null;
-  const last = steps[steps.length - 1]!;
-  return { reached: done[done.length - 1] ?? null, next, gap: next ? next.meters - amount : 0, times: amount / last.meters };
+  return { reached: done[done.length - 1] ?? null, next, gap: next ? next.meters - amount : 0 };
 };
-/** 从海面到最深的海底再回来算一趟。 */
+/** 从海面到马里亚纳海沟底再回来算一趟。 */
 export const dive = (meters: number) => {
-  const { titanic, floor } = OCEAN;
-  const trip = floor * 2;
+  const trip = TRENCH * 2;
   const trips = Math.floor(meters / trip);
-  const rest = meters - trips * trip;
-  if (trips) return { stage: 'trips' as const, trips, gap: trip - rest };
-  if (meters >= floor) return { stage: 'floor' as const, trips, gap: trip - meters };
-  if (meters >= titanic) return { stage: 'titanic' as const, trips, gap: floor - meters };
-  return { stage: 'start' as const, trips, gap: titanic - meters };
+  if (trips) return { stage: 'trips' as const, trips, gap: (trips + 1) * trip - meters };
+  return meters >= TRENCH ? { stage: 'floor' as const, trips, gap: trip - meters } : { stage: 'start' as const, trips, gap: TRENCH - meters };
+};
+/** 够骑完几个赛段、离下一个还差多少；骑满整届以后只看一共几届。 */
+export const tour = (meters: number) => {
+  const done = Math.min(TOUR.stages, Math.floor(meters * TOUR.stages / TOUR.meters));
+  return { done, gap: done < TOUR.stages ? (done + 1) * TOUR.meters / TOUR.stages - meters : 0, times: meters / TOUR.meters };
 };
 export const laps = (meters: number, lap: number) => { const done = Math.floor(meters / lap); return { done, gap: (done + 1) * lap - meters }; };
 /** 不停地练，练了几天几夜。 */

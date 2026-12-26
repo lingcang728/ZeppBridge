@@ -6,17 +6,16 @@
      窄窗口里整年横着滚。悬停 / 聚焦的那格放大一圈，上面浮出那天的记录；点一下回到日档、滚到那一天（`day` 事件）。
    每格都带 data-album-id / data-album-day，组和月份标记带 data-timeline（滚动条的年份刻度靠它），换档时靠它们把那一条钉住。 */
 import { computed, ref } from 'vue';
-import { RouterLink } from 'vue-router';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
 import { byMonth, heatDays, localDay, type AlbumTile } from '../../lib/album/album';
-import { armPageMorph } from '../../composables/usePageMorph';
+import AlbumTileCard from './AlbumTileCard.vue';
 import { useMessages } from '../../i18n';
 import { albumMessages } from './album.i18n';
 import { useYearText } from '../journal/year/year.i18n';
 
 const props = defineProps<{ tiles: AlbumTile[]; view: 'month' | 'year'; kind?: 'workouts' | 'sleep' }>();
 const emit = defineEmits<{ day: [day: string, cell: HTMLElement] }>();
-defineSlots<{ tile(props: { tile: AlbumTile }): unknown; head?(props: { month: string }): unknown; 'year-head'?(props: { year: number }): unknown }>();
+const slots = defineSlots<{ tile(props: { tile: AlbumTile }): unknown; head?(props: { month: string }): unknown; 'year-head'?(props: { year: number }): unknown }>();
 const t = useMessages(albumMessages);
 const y = useYearText();
 
@@ -84,13 +83,6 @@ const showTip = (event: Event, year: number) => {
 };
 const hideTip = () => { tip.value = null; };
 
-/* 点月档的一格：详情页从这一格长出来，返回时缩回这一格（不然小格子会退到整个月份那块板上）。 */
-const arm = (event: Event) => {
-  const el = event.currentTarget as HTMLElement;
-  const href = el.getAttribute('href');
-  if (href) armPageMorph(el, href, { anySize: true });
-};
-const onKeyArm = (event: KeyboardEvent) => { if (event.key === 'Enter') arm(event); };
 /* 点热图的一格：不进详情，放大回日档并滚到那一天。 */
 const pickDay = (day: string, event: Event) => emit('day', day, event.currentTarget as HTMLElement);
 </script>
@@ -100,10 +92,8 @@ const pickDay = (day: string, event: Event) => emit('day', day, event.currentTar
     <section v-for="group in groups" :key="group.month" class="tile-month" :data-album-month="group.month" :data-timeline="group.month">
       <slot name="head" :month="group.month"><h3 class="month-title">{{ monthTitle(group.month) }}</h3></slot>
       <div class="tiles">
-        <RouterLink v-for="tile in group.items" :key="tile.id" :to="tile.to" class="tile" data-album-item
-          :data-album-id="tile.id" :data-album-day="tile.day" :aria-label="tile.label" :title="tile.label" @pointerdown="arm" @keydown="onKeyArm">
-          <slot name="tile" :tile="tile" />
-        </RouterLink>
+        <!-- 每格是自己的组件：一批批补格子时，已经画好的那几百格不跟着重画。 -->
+        <AlbumTileCard v-for="tile in group.items" :key="tile.id" :tile="tile" :body="slots.tile" />
       </div>
     </section>
   </div>
@@ -117,7 +107,7 @@ const pickDay = (day: string, event: Event) => emit('day', day, event.currentTar
             :data-album-month="month.inRange ? month.key : undefined" :data-timeline="month.inRange ? month.key : undefined">{{ month.label }}</span>
           <template v-for="cell in block.cells" :key="cell.key">
             <button v-if="cell.hit" type="button" :class="['cell', 'on', `l${cell.level}`]" data-album-item
-              :data-album-id="cell.hit.lead.id" :data-album-day="cell.key" :aria-label="cell.hit.lead.label"
+              :data-album-id="cell.hit.lead.id" :data-album-mark="cell.hit.lead.id" :data-album-day="cell.key" :aria-label="cell.hit.lead.label"
               :style="{ gridColumn: cell.col, gridRow: cell.row }" @click="pickDay(cell.key, $event)" />
             <span v-else :class="['cell', { future: cell.future }]" :data-album-day="cell.key" :style="{ gridColumn: cell.col, gridRow: cell.row }" aria-hidden="true" />
           </template>
@@ -140,25 +130,6 @@ const pickDay = (day: string, event: Event) => emit('day', day, event.currentTar
 .tile-month { content-visibility: auto; contain-intrinsic-size: auto 220px; }
 /* 格子放宽、缝拉开：112px / 8px 时一屏十列挤成一片。 */
 .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
-.tile {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 4px;
-  aspect-ratio: 1;
-  min-width: 0;
-  padding: 12px;
-  overflow: hidden;
-  container-type: inline-size;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent);
-  color: inherit;
-  text-decoration: none;
-  transition: translate var(--dur-base) var(--ease-out), background var(--dur-fast) ease;
-}
-.tile:hover { translate: 0 -2px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---------- 全年热图（颜色和履历页同一组 --cal-*；睡眠换成睡眠蓝） ---------- */
 .album-heat { gap: 26px; }
@@ -222,5 +193,5 @@ const pickDay = (day: string, event: Event) => emit('day', day, event.currentTar
   .album-tiles, .album-heat { padding-inline: 10px; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { .tile, .cell.on { transition: none; } .heat-tip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cell.on { transition: none; } .heat-tip { animation: none; } }
 </style>

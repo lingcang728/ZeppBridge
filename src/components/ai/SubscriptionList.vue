@@ -68,9 +68,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .subs { display: grid; gap: 10px; }
 .hint { margin: 0; color: var(--subtle); font-size: var(--fs-2xs); line-height: 1.6; }
-/* 两列对齐的表：名字列按最长的名字走，分段列紧跟其后；宽的时候并排两组。 */
+/* 两列对齐的表：名字列按最长的名字走，分段列紧跟其后；宽的时候并排两组，右边那组往里让一点（「全部」占了第 1 个，所以右边是奇数个）。 */
 ul { display: grid; grid-template-columns: max-content max-content; justify-content: start; align-items: center; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 900px) { ul { grid-template-columns: repeat(2, max-content max-content); column-gap: 16px; } li:nth-child(even) .who { padding-left: 22px; } }
+@media (min-width: 900px) { ul { grid-template-columns: repeat(2, max-content max-content); column-gap: 16px; } li:nth-child(odd):not(.all) .who { padding-left: 22px; } }
 li { display: contents; }
 /* 「全部」独占表头一行，下面一道细线和各家隔开。 */
 li.all { display: flex; grid-column: 1 / -1; align-items: center; gap: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--mat-line); }

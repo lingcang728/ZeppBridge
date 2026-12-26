@@ -44,7 +44,7 @@ const messages = defineMessages(
     remember: 'Remember',
     reject: 'No',
     inbox: 'Waiting for you',
-    inboxHint: 'Proposed by your AI tool. Nothing reaches an AI until you tap Remember, and a sentence you rejected can’t be proposed again.',
+    inboxHint: 'Proposed by your AI tool. Nothing reaches an AI until you click Remember, and a sentence you rejected can’t be proposed again.',
     kept: 'Remembered',
     keptEmpty: 'Nothing yet. Write one below, or let a connected AI tool propose one.',
     byUser: 'Written by you',

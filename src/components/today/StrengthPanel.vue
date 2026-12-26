@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /* 力量训练录入，三步：找动作 → 一组一组地记 → 核对时间存下。往回走时内容从另一边进来。
  * 草稿按天留着（strength/useStrengthDraft.ts），关掉弹层再打开接着记。 */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ObjectArt from '../art/ObjectArt.vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import Icon from '../Icon.vue';
 import { tauriApi, toUserMessage } from '../../composables/useTauriApi';
 import { useSyncController } from '../../composables/useSyncController';
@@ -17,6 +18,7 @@ import ExerciseGlyph from './strength/ExerciseGlyph.vue';
 import FindView from './strength/FindView.vue';
 import FinishView from './strength/FinishView.vue';
 import SetCard from './strength/SetCard.vue';
+import { PANEL_SWAP } from './usePanelStage';
 import { useExerciseText } from './strength/useExerciseText';
 import { useStrengthDraft } from './strength/useStrengthDraft';
 
@@ -45,7 +47,25 @@ const itemBack = ref(false);
 watch(step, (next, last) => { stepBack.value = next < last; }, { flush: 'sync' });
 watch(place, (next, last) => { itemBack.value = next < last; }, { flush: 'sync' });
 
-const pick = (exercise: StrengthExercise) => { store.addExercise(exercise); finding.value = false; };
+/* 三步之间：下一步从点的那一块长出来，返回缩回它。 */
+const root = useTemplateRef<HTMLElement>('root');
+const swapPanel = inject(PANEL_SWAP, null);
+const carried = ref(false);
+let trip = 0;
+/** 刚点的那一颗；用键盘挑的就是列表里亮着的那行。 */
+let touched: HTMLElement | null = null;
+const touch = (event: Event) => { touched = event.type === 'click' ? (event.target as HTMLElement).closest('button') : null; };
+const through = async (door: string, into: boolean, spot: string, change: () => unknown) => {
+  const from = into ? touched : null;
+  if (!swapPanel) { await change(); return; }
+  const mine = ++trip;
+  carried.value = true;
+  await swapPanel(change, { panel: `strength-${door}`, into, spot: () => (from?.isConnected ? from : root.value?.querySelector<HTMLElement>(spot) ?? null) });
+  if (mine === trip) carried.value = false;
+};
+const pick = (exercise: StrengthExercise) => through('pick', true, '[role="option"][data-active="true"]', () => { store.addExercise(exercise); finding.value = false; });
+const add = () => through('add', true, '[data-door="add"]', () => { finding.value = 'add'; });
+const resume = () => through('resume', true, '[data-door="resume"]', () => { finding.value = false; });
 /** 窄处动作列表在下面，换过去要把记这一组的地方带回眼前。 */
 const open = (item: DraftExercise, event: MouseEvent) => {
   draft.value.activeUid = item.uid;
@@ -87,32 +107,34 @@ const save = async (span: { start: string; end: string }) => {
     const log = await tauriApi.strengthLogSave({ id: draft.value.logId, start_time: span.start, end_time: span.end, sets: draft.value.exercises.flatMap((item) => toLogSets(item)) });
     store.reset();
     await store.loadDay();
-    savedId.value = log.id; finishing.value = false;
+    void through('saved', false, '.entry.fresh', () => { savedId.value = log.id; finishing.value = false; });
     changed();
   } catch (cause) { error.value = toUserMessage(cause, t.value.failed); } finally { busy.value = false; }
 };
-const finish = () => { error.value = ''; finishing.value = true; };
+/** 结束训练：右上角那颗，或者做满以后的大按钮。 */
+const DOOR_FINISH = '[data-door="finish"], .act .primary';
+const finish = () => through('finish', true, DOOR_FINISH, () => { error.value = ''; finishing.value = true; });
 const back = () => {
-  if (started.value && finding.value === 'add') finding.value = false;
+  if (started.value && finding.value === 'add') void through('add', false, '[data-door="add"]', () => { finding.value = false; });
   else if (started.value && finding.value === 'back') emit('back');
-  else if (finishing.value) finishing.value = false;
+  else if (finishing.value) void through('finish', false, DOOR_FINISH, () => { finishing.value = false; });
   else if (draft.value.logId !== null) store.reset();
-  else if (started.value) finding.value = 'back';
+  else if (started.value) void through('resume', false, '[data-door="resume"]', () => { finding.value = 'back'; });
   else emit('back');
 };
 </script>
 
 <template>
-  <div class="strength-panel">
+  <div ref="root" class="strength-panel" @click.capture="touch" @keydown.capture="touch">
     <PanelHead :title="t.title" :back="t.back" @back="back">
       <template v-if="step === 1">
         <UndoButton :label="daily.undo" :show="canUndo" @undo="store.undo" />
-        <span v-if="elapsed" class="clock" role="timer"><Icon name="clock" :size="17" />{{ elapsed }}</span>
-        <button v-if="!closing" type="button" class="pill-button finish" :disabled="!totalSets" @click="finish">{{ draft.logId === null ? t.finish : t.review }}</button>
+        <span v-if="elapsed" class="clock" role="timer"><ObjectArt name="body-aerobic" :size="24" flat />{{ elapsed }}</span>
+        <button v-if="!closing" type="button" class="pill-button finish" data-door="finish" :disabled="!totalSets" @click="finish">{{ draft.logId === null ? t.finish : t.review }}</button>
       </template>
     </PanelHead>
-    <Swap :id="step" :back="stepBack" class="steps">
-      <FindView v-if="step === 0" :adding="started" :resume="finding === 'back' ? active : null" :saved-id="savedId" @pick="pick" @resume="finding = false" @changed="changed" />
+    <Swap :id="step" :back="stepBack" :cut="carried" class="steps">
+      <FindView v-if="step === 0" :adding="started" :resume="finding === 'back' ? active : null" :saved-id="savedId" @pick="pick" @resume="resume" @changed="changed" />
       <div v-else-if="step === 1" class="session">
         <Swap v-if="active" :id="active.uid" :back="itemBack" class="stage"><SetCard :item="active" :onward="onward ? t.nextUp(nameOf(onward.exercise)) : draft.logId === null ? t.finish : t.review" @onward="goOn" @full="full = $event" /></Swap>
         <TransitionGroup tag="div" name="item" class="rail">
@@ -120,7 +142,7 @@ const back = () => {
             <ExerciseGlyph :exercise="item.exercise" :name="nameOf(item.exercise)" :size="46" />
             <span>{{ nameOf(item.exercise) }}<span v-if="pips(item)" class="pips" role="img" :aria-label="t.setsOf(item.sets.length, pips(item))"><i v-for="n in pips(item)" :key="n" :class="{ done: n <= item.sets.length }" /></span></span>
           </button>
-          <button key="add" type="button" class="item add" @click="finding = 'add'"><span class="plus"><Icon name="plus" :size="20" /></span><span>{{ t.add }}</span></button>
+          <button key="add" type="button" class="item add" data-door="add" @click="add"><span class="plus"><Icon name="plus" :size="20" /></span><span>{{ t.add }}</span></button>
         </TransitionGroup>
       </div>
       <FinishView v-else :busy="busy" :error="error" @save="save" />

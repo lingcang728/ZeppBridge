@@ -5,6 +5,7 @@
  * 分发方式…），配置步骤本来就是让用户把提示词丢给 AI 去问的，界面上不用再讲一遍。
  * 将复制的提示词和 AI 能用的工具默认收起，想先看看的人点开就行。 */
 import { computed, ref } from 'vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
 import Icon from '../../../components/Icon.vue';
 import McpConnectRow from './McpConnectRow.vue';
 import McpPublishRow from './McpPublishRow.vue';
@@ -13,6 +14,7 @@ import SuggestCardsRow from './SuggestCardsRow.vue';
 import McpTaskScopes from './McpTaskScopes.vue';
 import McpScopeRow from './McpScopeRow.vue';
 import McpWritesRow from './McpWritesRow.vue';
+import { useBriefNote } from '../../../composables/settings/useBriefNote';
 import type { McpSidecar } from '../../../lib/bridge/types';
 import { genericMcpConfig } from '../../../lib/mcpClients';
 import { useMessages } from '../../../i18n';
@@ -63,13 +65,14 @@ const connectRow = ref<InstanceType<typeof McpConnectRow> | null>(null);
 const onScopeChanged = () => { void connectRow.value?.refresh(); };
 const mcpConfigExample = computed(() => genericMcpConfig(sidecar.value, t.value.mcpConfigPathPlaceholder));
 
-const mcpMessage = ref<string | null>(null);
+const mcpMessage = ref<{ ok: boolean; text: string } | null>(null);
+useBriefNote(mcpMessage, null, (note) => !!note?.ok);
 const copy = async (text: string, done: string, failed: string) => {
   try {
     await navigator.clipboard.writeText(text);
-    mcpMessage.value = done;
+    mcpMessage.value = { ok: true, text: done };
   } catch {
-    mcpMessage.value = failed;
+    mcpMessage.value = { ok: false, text: failed };
   }
 };
 const copyCliPath = () => {
@@ -115,8 +118,10 @@ const copyMcpConfig = () => copy(
           <button class="button secondary" type="button" @click="copyMcpConfig">
             <Icon name="copy" :size="14" />{{ t.mcpCopyConfig }}
           </button>
-          <span v-if="mcpMessage" class="hint-line ok" role="status">{{ mcpMessage }}</span>
         </div>
+        <FoldTransition>
+          <p v-if="mcpMessage" :class="['copy-note', mcpMessage.ok ? 'hint-line ok' : 'api-error']" :role="mcpMessage.ok ? 'status' : 'alert'">{{ mcpMessage.text }}</p>
+        </FoldTransition>
       </div>
       <details class="s-row is-block prompt-fold">
         <summary>{{ d.mcpPreview }}</summary>
@@ -129,8 +134,9 @@ const copyMcpConfig = () => copy(
       <AutoPasteRow />
       <SuggestCardsRow />
       <McpPublishRow />
-      <McpWritesRow />
+      <!-- 「只给共享任务」的说明写着「每条都能在下面撤销」：改动记录排在它下面。 -->
       <McpScopeRow v-if="sidecar" :initial="!!sidecar.task_only" @changed="onScopeChanged" />
+      <McpWritesRow />
       <McpTaskScopes />
     </div>
   </section>
@@ -138,9 +144,11 @@ const copyMcpConfig = () => copy(
 
 <style scoped src="../settings-local.css"></style>
 <style scoped>
+.copy-note { flex: 1 1 100%; }
+.prompt-fold { display: block; padding-block: 16px; }
 .prompt-fold > summary { color: var(--accent); font-size: var(--fs-sm); cursor: pointer; }
-.mcp-config { max-height: 220px; margin: 10px 0 0; padding: 12px 14px; overflow: auto; border-radius: var(--radius-sm); background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.7; white-space: pre-wrap; }
-.mcp-config code { color: inherit; font-size: inherit; }
+.mcp-config { max-height: 220px; margin: 10px 0 0; padding: 12px 14px; overflow: auto; border-radius: var(--radius-sm); background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); color: var(--ink); font-family: var(--font-sans); font-size: var(--fs-xs); line-height: 1.7; white-space: pre-wrap; }
+.mcp-config code { color: inherit; font-family: inherit; font-size: inherit; }
 .tools-label { margin: 12px 0 0; }
 .other-label { flex: none; }
 .cli-path { font-family: var(--font-mono); word-break: break-all; }

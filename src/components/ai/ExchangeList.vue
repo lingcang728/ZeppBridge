@@ -14,6 +14,7 @@ import { useBridgeText } from './bridge/bridge.i18n';
 import { AI_PROVIDERS } from '../../lib/aiProviders';
 import { displayDateTimeFormatter } from '../../lib/dateTime';
 import { keyDone } from '../../lib/ime';
+import { holdRowInPlace } from '../../lib/motion/holdInPlace';
 import { addDays } from '../../lib/aiTask/bridgeScale';
 import { defineMessages, useMessages } from '../../i18n';
 
@@ -120,19 +121,19 @@ const remove = (id: string) => {
 
 <template>
   <section class="exchange-list" aria-labelledby="bridge-exchanges-title">
-    <header><h2 id="bridge-exchanges-title">{{ t.history }}</h2><p>{{ t.historyHint }}</p></header>
+    <header><h2 id="bridge-exchanges-title">{{ t.history }}</h2></header>
     <div v-if="!groups.length" class="history-empty"><Icon name="arrow-right" :size="14" /><span>{{ t.emptyHistory }}</span></div>
-    <TransitionGroup tag="div" name="ex" class="ex-groups">
+    <TransitionGroup tag="div" name="ex" class="ex-groups" @before-leave="holdRowInPlace">
       <section v-for="group in groups" :key="group.key" class="ex-group">
         <h3 class="ex-day">{{ group.label }}</h3>
-        <TransitionGroup tag="ul" name="ex" class="ex-rows">
+        <TransitionGroup tag="ul" name="ex" class="ex-rows" @before-leave="holdRowInPlace">
           <li v-for="row in group.rows" :key="row.item.id" :class="['ex-row', { editing: editing === row.item.id, confirming: confirming === row.item.id }]">
             <span class="ex-icon" aria-hidden="true">
               <img v-if="row.icon" :src="row.icon" alt="" />
               <Icon v-else :name="row.item.provider === 'mcp' ? 'terminal' : 'spark'" :size="15" />
             </span>
             <input v-if="editing === row.item.id" ref="input" class="ai-input ex-rename" type="text" maxlength="120" :value="row.item.title || row.item.question"
-              :aria-label="m.rename" :title="m.renameHint" @blur="commit(row.item, $event)" @keydown.enter="keyDone($event, () => commit(row.item, $event))" @keydown.esc="keyDone($event, () => { editing = null; })" />
+              :aria-label="m.rename" :title="m.renameHint" @blur="commit(row.item, $event)" @keydown.enter="keyDone($event, () => commit(row.item, $event))" @keydown.esc="keyDone($event, () => { editing = null; }, { stop: true })" />
             <RouterLink v-else :to="`/ai/exchanges/${encodeURIComponent(row.item.id)}`" class="ex-main">
               <strong :class="{ renamed: row.renamed }">{{ row.name }}</strong>
               <span class="ex-meta">

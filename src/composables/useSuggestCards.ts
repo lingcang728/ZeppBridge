@@ -5,7 +5,7 @@
  * - 用了某个后端触发的那一问（刚练完、昨晚睡得差、很久没动）：这一次（`key`，如 `workout_done:<运动 id>`）再也不出，
  *   这一类（触发码）今天也不再出别的；
  * - 卡上的刷新键换到的那一问记到当天，第二天重新按推荐来；
- * - 卡上的 ×：不再让卡消失，而是缩成「今天」标题右边的一枚小胶囊（当天有效），点胶囊原路展开；
+ * - 卡上的 ×：不再让卡消失，而是在原处收成一条（当天有效），点它原路展开；
  *   胶囊和卡之间的形变由卡这一头（SuggestCards）放，`suggestMorph` 标着正在往哪边飞（飞的时候胶囊先藏着），
  *   `suggestChip` 是胶囊元素（有能问的就一直挂着占位，没缩小时藏起来，形变才量得到终点）；
  * - 记不住（隐私模式、存储被清）就当没关过，下次照样提示，不报错。
@@ -63,6 +63,8 @@ export const suggestMorph = ref<'idle' | 'to-chip' | 'from-chip'>('idle');
 export const suggestChip = shallowRef<HTMLElement | null>(null);
 /** 首页上正摆着的那张今日一问（卡挂着、没缩成胶囊时写）：睡前打卡记好后把心情和标签飞进它。 */
 export const suggestCard = shallowRef<HTMLElement | null>(null);
+/** 和今日一问叠在一起、还在等回话的提醒有几张：有的时候它收起来就是从这一叠里拿走，不留那一条。 */
+export const suggestCompany = ref(0);
 /** 今天能不能问「昨晚睡得怎么样」：能的话，睡前打卡记好后今日一问当天就换到这一问、打卡并进去。 */
 export const suggestSleepReady = ref(false);
 

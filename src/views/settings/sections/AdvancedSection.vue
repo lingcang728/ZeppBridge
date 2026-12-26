@@ -3,6 +3,7 @@
 import { onActivated, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import BackupPanel from '../../../components/BackupPanel.vue';
+import FoldTransition from '../../../components/FoldTransition.vue';
 import Icon from '../../../components/Icon.vue';
 import AuthSection from './AuthSection.vue';
 import LocalApiPanel from './LocalApiPanel.vue';
@@ -125,8 +126,10 @@ const openDataFolder = async () => {
             <summary>{{ m.compactMore }}</summary>
             <p class="s-row-sub">{{ t.compactNoteA }}<strong>{{ t.compactNoteStrong }}</strong>{{ t.compactNoteB }}</p>
           </details>
-          <p v-if="compactError" class="api-error" role="alert">{{ compactError }}</p>
-          <p v-else-if="compactMessage" class="hint-line ok" role="status">{{ compactMessage }}</p>
+          <FoldTransition>
+            <p v-if="compactError" class="api-error" role="alert">{{ compactError }}</p>
+            <p v-else-if="compactMessage" class="hint-line ok" role="status">{{ compactMessage }}</p>
+          </FoldTransition>
         </div>
       </div>
     </section>
@@ -173,6 +176,8 @@ const openDataFolder = async () => {
 <style scoped src="../settings-local.css"></style>
 <style scoped>
 .advanced { display: grid; gap: 22px; min-width: 0; }
+/* 从别的卡跳过来：标题停在顶栏下面，不被它盖住。 */
+.advanced > .s-section[id] { scroll-margin-top: 104px; }
 .advanced > .s-section + .s-section { margin-top: 0; }
 .compact-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .compact-fold { margin-top: 6px; }
@@ -183,7 +188,7 @@ const openDataFolder = async () => {
 .diag-fold > summary::-webkit-details-marker { display: none; }
 .fold-caret { color: var(--subtle); transition: transform var(--dur-base) var(--ease-out); }
 .diag-fold[open] .fold-caret { transform: rotate(180deg); }
-.build-stamp { font-family: var(--font-mono); }
+.build-stamp { font-family: var(--font-num); }
 .stream-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; min-height: 44px; color: var(--muted); font-size: var(--fs-sm); }
 .stream-row strong { font-weight: 600; color: var(--ink); }
 </style>

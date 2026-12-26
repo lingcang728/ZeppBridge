@@ -3,36 +3,24 @@
  * 今日一问「昨晚睡得怎么样」展开后、问题上面的一条：昨晚 · 一条心情滑杆 · 睡前做了什么。
  * 点一下就记（和首页打卡、睡眠列表是同一份），记的内容自动接在问题后面一起交给 AI。
  */
-import { computed, onMounted } from 'vue';
-import Icon from '../Icon.vue';
+import ObjectArt from '../art/ObjectArt.vue';
+import { onMounted } from 'vue';
 import MoodRow from './MoodRow.vue';
-import BedtimeTray from './BedtimeTray.vue';
-import { sortCodes } from './journalCodes';
+import BedtimePicker from './BedtimePicker.vue';
 import { useSleepJournalText } from './sleepJournal.i18n';
-import { useSleepJournal } from '../../composables/useSleepJournal';
-import type { BedtimeCode, WakeMood } from '../../types/sleepJournal';
+import { useNight } from '../../composables/useNight';
 
 const props = defineProps<{ date: string }>();
 const t = useSleepJournalText();
-const journal = useSleepJournal();
-onMounted(() => { void journal.loadRange(props.date, props.date); });
-
-const entry = computed(() => journal.entries.value.get(props.date) ?? null);
-const mood = computed(() => entry.value?.mood ?? null);
-const tags = computed(() => entry.value?.behaviors ?? []);
-
-const setMood = (next: WakeMood | null) => { journal.saveSoon(props.date, tags.value, next); };
-const toggle = (code: BedtimeCode) => {
-  const next = tags.value.includes(code) ? tags.value.filter((c) => c !== code) : sortCodes([...tags.value, code]);
-  journal.saveSoon(props.date, next, mood.value);
-};
+const { mood, tags, load, setMood, toggle } = useNight(() => props.date);
+onMounted(load);
 </script>
 
 <template>
   <div class="last-night" role="group" :aria-label="t.aria">
-    <span class="ln-who"><Icon name="moon" :size="16" />{{ t.lastNight }}</span>
+    <span class="ln-who"><ObjectArt name="night-moon" :size="24" flat />{{ t.lastNight }}</span>
     <MoodRow :model-value="mood" :size="28" @update:model-value="setMood" />
-    <BedtimeTray :selected="tags" class="ln-tags" @toggle="toggle" />
+    <BedtimePicker :selected="tags" class="ln-tags" @toggle="toggle" />
   </div>
 </template>
 

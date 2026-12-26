@@ -9,7 +9,8 @@
  *
  * 编辑都是弹窗，同一时刻只开一个；关掉后各块按需重读（写入在 useLogbook 里）。
  */
-import { onActivated, onMounted, ref, shallowRef } from 'vue';
+import { onActivated, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { afterMotion, nextSlot } from '../../lib/motion/budget';
 import { useSectionTour } from '../../composables/useTour';
 import YearDashboard from './year/YearDashboard.vue';
 import EpochSection from './EpochSection.vue';
@@ -25,6 +26,12 @@ import type { InjuryInput, RaceInput, ShoeInput } from '../../types/logbook';
 
 const emit = defineEmits<{ day: [day: string] }>();
 const logbook = useLogbook();
+/* 换到这一档先只画最上面的全年日历，底下几块等飞完以后一帧一块补上：六块一起挂，换档那一下就停住了。 */
+const blocks = ref(0);
+let gone = false;
+const more = () => { if (gone || blocks.value >= 5) return; blocks.value += 1; nextSlot(more); };
+onMounted(() => afterMotion(() => { window.setTimeout(more, 420); }));
+onBeforeUnmount(() => { gone = true; });
 let mountedOnce = false;
 onMounted(() => {
   mountedOnce = true;
@@ -55,11 +62,11 @@ useSectionTour('journal');
   <div class="journal-body">
     <div class="journal-grid">
       <YearDashboard class="span-full" @day="(day) => emit('day', day)" />
-      <RecordWall class="span-full" />
-      <EpochSection class="span-full" />
-      <RaceSection class="span-half" @edit="(race, origin) => openEdit({ kind: 'race', value: race, origin })" />
-      <InjurySection class="span-half" @edit="(injury, origin) => openEdit({ kind: 'injury', value: injury, origin })" />
-      <ShoeSection class="span-full" @edit="(shoe, origin) => openEdit({ kind: 'shoe', value: shoe, origin })" />
+      <RecordWall v-if="blocks > 0" class="span-full" />
+      <EpochSection v-if="blocks > 1" class="span-full" />
+      <RaceSection v-if="blocks > 2" class="span-half" @edit="(race, origin) => openEdit({ kind: 'race', value: race, origin })" />
+      <InjurySection v-if="blocks > 3" class="span-half" @edit="(injury, origin) => openEdit({ kind: 'injury', value: injury, origin })" />
+      <ShoeSection v-if="blocks > 4" class="span-full" @edit="(shoe, origin) => openEdit({ kind: 'shoe', value: shoe, origin })" />
     </div>
     <RaceEditor v-if="editing?.kind === 'race'" :key="`race-${editSession}`" :race="editing.value" :origin="editing.origin" @close="close" />
     <ShoeEditor v-if="editing?.kind === 'shoe'" :key="`shoe-${editSession}`" :shoe="editing.value" :origin="editing.origin" @close="close" />

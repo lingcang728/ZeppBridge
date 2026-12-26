@@ -2,18 +2,19 @@ import { holdMotion, stageMotion, whenSlotsDrained } from '../../lib/motion/budg
 import { findFocusTarget, focusScrollDelta, revealFocusLater } from '../../lib/motion/focusTarget';
 import { hurryAnimation, onMotionEscape } from '../../lib/motion/interrupt';
 import {
-  backdropFor, contentIn, fly, hide, PAGE_WINDOW_EASE, PAGE_WINDOW_MS, pageVeil, plateIn, replicaOut, settleTransitions, veilIn, windowBack,
+  backdropFor, contentIn, fillOut, fly, hide, PAGE_WINDOW_EASE, PAGE_WINDOW_MS, pageVeil, plateIn, replicaOut, settleTransitions, tonedFillOut, tonedReplicaOut, veilIn, windowBack,
 } from '../../lib/motion/pageFlight';
 import { whenFramesSteady } from '../../lib/motion/steady';
-import { bleedRect } from '../../lib/motion/window';
+import { bleedRect, ownTone } from '../../lib/motion/window';
 import { bigEnough, main, noop, rectOf, type Origin, type Rect } from './links';
 import type { MorphCtx } from './context';
 import type { Live } from './types';
 
 /** 形变途中有人想滚：剩下的部分在这么长里放完，落地后再把攒下的滚动补上（lib/motion/scrollGuard.ts）。 */
 export const HURRY_MS = 180;
-/** 图表按帧依次挂上的最长等待窗口：期间推迟数据重读（stageMotion），挂完重新锁住后半程重活。 */
-const CHARTS_DRAIN_MS = 260;
+/** 图表按帧依次挂上的最长等待窗口：期间推迟数据重读（stageMotion），挂完重新锁住后半程重活。
+    挂完就走，只有图多的页才等得久。260 毫秒时心率页五张图只挂得上四张，最后一张落地以后才跳出来。 */
+const CHARTS_DRAIN_MS = 300;
 /** 图表挂完以后再等帧节奏恢复：至少看这么久（没有图表的页也要等到 GPU 开始画），最多等这么久。 */
 const PAINT_MIN_MS = 80;
 const PAINT_WAIT_MS = 200;
@@ -40,17 +41,21 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
   // 窗口里从一开始就是滚到那里的那一屏。
   const scroller = main();
   const target = focus ? findFocusTarget(el, focus) : null;
-  if (target && scroller) {
+  const aim = (to: HTMLElement | null): number => {
+    if (!to || !scroller) return 0;
     const before = scroller.scrollTop;
-    scroller.scrollTop = before + focusScrollDelta(target, scroller, el);
+    scroller.scrollTop = before + focusScrollDelta(to, scroller, el);
     const moved = scroller.scrollTop - before;
     if (leaving && moved) leaving.el.style.top = `${(Number.parseFloat(leaving.el.style.top) || 0) + moved}px`;
-  }
+    return moved;
+  };
+  aim(target);
   const box = rectOf(el);
   const focusPart = target ? [...el.children].find((child) => child.contains(target)) : undefined;
   const start = reversing?.snap.window ?? origin.rect;
   const duration = reversing ? Math.max(MIN_REVERSE_MS, reversing.elapsed) : PAGE_WINDOW_MS;
   const full = { rect: bleedRect(viewport, origin.radius), anchor: { x: box.left, y: box.top } };
+  const tone = ownTone(origin.card);
   const flight = fly({
     page: el,
     backdrop: backdropFor(el, viewport, host, origin.radius),
@@ -62,8 +67,9 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     easing: PAGE_WINDOW_EASE,
     replica: origin.replica,
     scaleReplica: bigEnough(origin.card),
-    replicaFade: replicaOut(reversing ? reversing.snap.replica : 1),
-    fillFade: replicaOut(reversing ? reversing.snap.fill : 1),
+    tone,
+    replicaFade: (tone ? tonedReplicaOut : replicaOut)(reversing ? reversing.snap.replica : 1),
+    fillFade: (tone ? tonedFillOut : fillOut)(reversing ? reversing.snap.fill : 1),
     head: contentIn(reversing ? reversing.snap.content : 0),
     body: contentIn(reversing ? reversing.snap.content : 0),
     plate: plateIn(reversing ? reversing.snap.plate : 0),
@@ -72,6 +78,7 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     early: focusPart ? (part) => part === focusPart : undefined,
     // 从卡里长出来：内容各块依次浮上来（掉头接着长时不再浮一遍）。
     rise: !reversing,
+    opening: true,
   });
   const veil = leaving ? pageVeil(leaving.el, viewport) : null;
   settleTransitions(el, leaving?.el);
@@ -110,6 +117,12 @@ export const startExpand = (ctx: MorphCtx, el: HTMLElement, done: () => void, or
     // 打断时账本会先调一次 go 再掉头或停住（ledger.ts 的 freeze），所以这里不看 live。
     job.go = () => {
       job.go = undefined;
+      // 图表挂完、数据回来以后页面才有它真正的高度：起飞前再对准一次。以前这一下留到落地以后才滚，
+      // 看着是「先展开、再往下跳一下」。
+      if (focus) {
+        const moved = aim(findFocusTarget(el, focus));
+        if (moved) flight.scrolled(moved);
+      }
       takeOff();
     };
     void drain.then(() => whenFramesSteady(PAINT_WAIT_MS, 2, PAINT_MIN_MS)).then(() => { if (ctx.state.live === job) job.go?.(); });

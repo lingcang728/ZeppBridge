@@ -7,8 +7,9 @@
  *   2. 把 `theme` / `lang` 参数存起来，等主题和语言层起来以后再应用；
  *   3. 如果带了 `route`，在路由器创建之前把地址改成它——应用一开始就落在那一页，不会先闪一下概览。
  */
-/** `tour` / `welcome` / `ret`：新手引导的示例沙盒（lib/tour/sandbox.ts）——要看的章节、要不要先出语言轮、结束回哪一页。 */
-interface DemoFlags { demo: boolean; theme: string | null; lang: string | null; unit: string | null; showcase: boolean; embed?: boolean; scene?: string; tour?: string; welcome?: boolean; ret?: string; connect?: string }
+/** `seen` / `lit`：引导地图上走过的、已经亮过的几章（逗号隔开）；`back`：这次引导是从演示里进的，看完回演示。
+    `tour` / `welcome` / `ret`：新手引导的示例沙盒（lib/tour/sandbox.ts）——要看的章节、要不要先出语言轮、结束回哪一页。 */
+interface DemoFlags { demo: boolean; theme: string | null; lang: string | null; unit: string | null; showcase: boolean; embed?: boolean; scene?: string; tour?: string; welcome?: boolean; ret?: string; connect?: string; back?: boolean }
 
 declare global {
   interface Window { __ZB_DEMO__?: DemoFlags }
@@ -25,7 +26,7 @@ const read = (): DemoFlags | undefined => {
     return {
       demo: true, theme: params.get('theme'), lang: params.get('lang'), unit: params.get('unit'), showcase: params.get('showcase') === '1', embed: params.get('embed') === '1',
       scene: params.get('scene') ?? undefined, tour, welcome: params.get('welcome') === '1', ret: params.get('ret') ?? undefined,
-      connect: params.get('connect') ?? undefined,
+      connect: params.get('connect') ?? undefined, back: params.get('back') === 'demo',
     };
   } catch {
     return undefined;
@@ -48,6 +49,7 @@ const applyRouteParam = () => {
 
 if (typeof window !== 'undefined' && window.__ZB_DEMO__ === undefined) {
   applyRouteParam();
+  const startSearch = window.location.search;
   const flags = read();
   if (flags) {
     window.__ZB_DEMO__ = flags;
@@ -60,7 +62,7 @@ if (typeof window !== 'undefined' && window.__ZB_DEMO__ === undefined) {
       removeItem: key => { values.delete(key); }, key: index => [...values.keys()][index] ?? null,
     };
     // 引导沙盒要把「看过哪几章」记进真实的那份（lib/tour/sandbox.ts），换掉之前先留个手。
-    if (flags.tour !== undefined) {
+    if (flags.tour !== undefined && !flags.back) {
       try { window.__ZB_REAL_STORAGE__ = window.localStorage; } catch { /* 读不到就只在这次记 */ }
     }
     Object.defineProperty(window, 'localStorage', { configurable: true, value: memory });
@@ -75,6 +77,10 @@ if (typeof window !== 'undefined' && window.__ZB_DEMO__ === undefined) {
       values.set('zeppbridge-distance-unit', 'metric');
     }
     values.set('zb.focusAsked', '1');
+    for (const [name, key] of [['seen', 'zeppbridge.tour.seen'], ['lit', 'zeppbridge.tour.mapLit']] as const) {
+      const list = new URLSearchParams(startSearch).get(name);
+      if (list) values.set(key, JSON.stringify(list.split(',')));
+    }
   }
 }
 

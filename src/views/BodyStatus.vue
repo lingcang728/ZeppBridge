@@ -180,7 +180,7 @@ if (preloaded) afterMotion(() => { belowCharts.value = true; });
       <section class="surface-card day-card" :aria-label="t.curveCardAria">
         <header class="day-head">
           <div>
-            <h2>{{ t.curveTitle }}<InfoNote :label="t.curveTitle" :text="t.curveNote" /></h2>
+            <h2>{{ t.curveTitle }}<InfoNote :label="t.curveTitle" :what="t.curveWhat" :how="t.curveFrom" trust="inferred" /></h2>
           </div>
           <dl class="day-stats">
             <div><dt>{{ t.statLatest }}</dt><dd>{{ curveLatest === null ? '—' : Math.round(curveLatest) }}</dd></div>
@@ -208,7 +208,7 @@ if (preloaded) afterMotion(() => { belowCharts.value = true; });
            切 7 天 / 1 个月会改那张大图。 -->
       <TrendRangeBar />
       <CoverageNotice :requested-days="rangeDays" />
-      <p v-if="!anyData && !error" class="inline-alert" role="status">
+      <p v-if="!anyData && !error && appStatus?.coverage?.covered_days !== 0" class="inline-alert" role="status">
         <Icon name="info" :size="14" />
         {{ t.noneInRange }}
       </p>

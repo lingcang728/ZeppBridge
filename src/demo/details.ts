@@ -1,5 +1,6 @@
-import type { DemoData } from './dataset';
+import { heartDays, type DemoData } from './dataset';
 import { at, dayKey, round } from './rng';
+import { demoRoute } from './routes';
 import type { MetricBaseline } from '../lib/bridge/types';
 import type { ClimbSegment, DailyHeartRateExtreme, HeartRateDrift, HeartRateZoneOptions, HeartRateZonePreference, HourlySteps, TrainingBalancePoint, Workout, WorkoutInsight, WorkoutSeries } from '../types';
 import { demoStrengthDetail } from './strength';
@@ -60,6 +61,39 @@ const hikingClimbs = (workout: Workout, start: number, seconds: number, distance
   ];
 };
 
+/** 十秒一个的心率：整场曲线、心率区间都从这里取，区间统计不必把每场的配速、海拔、轨迹一起算出来。 */
+const movingHeart = (workout: Workout): number[] => {
+  const seconds = workout.moving_seconds ?? 1, distance = workout.distance_meters ?? 1;
+  const total = Math.floor(seconds / 10) + 1;
+  const baseHr = workout.avg_hr ?? 140;
+  if (isDemoIntervalRun(workout)) {
+    const heartAt = demoIntervalHeartRate(workout);
+    return Array.from({ length: total }, (_, i) => heartAt(i * 10));
+  }
+  const longRun = (workout.effective_type === 'running' || workout.effective_type === 'treadmill') && distance >= 10_000;
+  const pauseAt = 3000 / distance, pauseSpan = 52 / Math.max(1, seconds);
+  return Array.from({ length: total }, (_, i) => {
+    const progress = total > 1 ? i / (total - 1) : 0;
+    if (!longRun) return Math.round(baseHr + Math.sin(i / 13) * 5 - Math.max(0, 12 - i) + progress * 6);
+    // 真实长距离心率曲线：前 10% 热身爬升 → 中段稳态 Z2 → 第 4 km 红绿灯短暂停回落 → 第 8 km 起后程心率漂移进 Z3。
+    const warmup = progress < 0.08 ? -16 * (1 - progress / 0.08) : 0;
+    const drift = progress > 0.58 ? ((progress - 0.58) / 0.42) * 22 : (progress - 0.08) * 4;
+    const pauseDip = progress >= pauseAt && progress <= pauseAt + pauseSpan * 1.4 ? -11 : 0;
+    return Math.round(baseHr - 3 + warmup + drift + pauseDip + Math.sin(i / 19) * 2.2);
+  });
+};
+const heartOf = (workout: Workout): (number | null | undefined)[] =>
+  workout.effective_type === 'strength' || workout.effective_type === 'pool_swimming' || !workout.distance_meters
+    ? demoWorkoutSeries(workout).samples.map((sample) => sample.heart_rate)
+    : movingHeart(workout);
+
+/** 缩略轮廓用的轨迹：只取画得出形状的点数。桌面版的轮廓是读库时在后台缩好的，这里不为它把整场曲线算一遍。 */
+export const demoRouteOutline = (workout: Workout) => {
+  if (!workout.gps_available || !workout.distance_meters || workout.effective_type === 'strength' || workout.effective_type === 'pool_swimming') return [];
+  const route = demoRoute(workout);
+  return Array.from({ length: 160 }, (_, i) => route(i / 159));
+};
+
 /** All detail views derive from the same sample records, never an unrelated set of totals. */
 export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
   if (workout.effective_type === 'strength') return strengthSeries(workout);
@@ -75,30 +109,15 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
   const intervalRun = isDemoIntervalRun(workout);
   const longRun = running && !intervalRun && distance >= 10_000;
   const pauseSeconds = longRun ? 52 : 0;
-  const pauseAtProgress = longRun ? 3000 / distance : -1;
-  const pauseSpanProgress = longRun ? pauseSeconds / Math.max(1, seconds) : 0;
+  const hearts = movingHeart(workout);
   const samples = Array.from({ length: totalSamples }, (_, i) => {
     const progress = totalSamples > 1 ? i / (totalSamples - 1) : 0;
     const altitude = indoor ? null : hiking
       ? round(180 + Math.sin(progress * Math.PI) * gain + Math.sin(i / 22) * 12, 1)
       : round(38 + Math.sin(i / 38) * 14, 1);
-    const baseHr = workout.avg_hr ?? 140;
-    let hr: number;
-    if (intervalRun) {
-      hr = demoIntervalHeartRate(workout, i * 10);
-    } else if (longRun) {
-      // 真实长距离心率曲线：前 10% 热身爬升 → 中段稳态 Z2 → 第 4 km 红绿灯短暂停回落 → 第 8 km 起后程心率漂移进 Z3。
-      const warmup = progress < 0.08 ? -16 * (1 - progress / 0.08) : 0;
-      const drift = progress > 0.58 ? ((progress - 0.58) / 0.42) * 22 : (progress - 0.08) * 4;
-      const inPause = progress >= pauseAtProgress && progress <= pauseAtProgress + pauseSpanProgress * 1.4;
-      const pauseDip = inPause ? -11 : 0;
-      hr = Math.round(baseHr - 3 + warmup + drift + pauseDip + Math.sin(i / 19) * 2.2);
-    } else {
-      hr = Math.round(baseHr + Math.sin(i / 13) * 5 - Math.max(0, 12 - i) + progress * 6);
-    }
     return {
       timestamp: new Date(start + i * 10_000).toISOString(),
-      heart_rate: hr,
+      heart_rate: hearts[i]!,
       speed: distance / seconds * (1 + Math.sin(i / 15) * .035),
       pace: pace / 60 * (1 - Math.sin(i / 15) * .035),
       cadence: running ? Math.round((workout.avg_cadence_spm ?? 172) + Math.sin(i / 8) * 3) : null,
@@ -124,10 +143,7 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
     const paused = longRun && i === 3 ? pauseSeconds : 0;
     const splitStartMs = start + seconds * i * 1000 / distance * 1000;
     const splitEndMs = start + seconds * Math.min(distance, (i + 1) * 1000) / distance * 1000;
-    const inSplit = samples.filter((s) => {
-      const ms = Date.parse(s.timestamp);
-      return ms >= splitStartMs && ms <= splitEndMs && s.heart_rate != null;
-    });
+    const inSplit = samples.slice(Math.max(0, Math.ceil((splitStartMs - start) / 10_000)), Math.floor((splitEndMs - start) / 10_000) + 1);
     const splitHr = inSplit.length
       ? Math.round(inSplit.reduce((sum, s) => sum + (s.heart_rate ?? 0), 0) / inSplit.length)
       : (workout.avg_hr == null ? null : Math.round(workout.avg_hr - 6 + Math.min(i, 8) * 1.2));
@@ -142,16 +158,10 @@ export const demoWorkoutSeries = (workout: Workout): WorkoutSeries => {
   });
   const pauses = longRun ? [{ start_time: splits[3]!.start_time, end_time: new Date(Date.parse(splits[3]!.start_time) + pauseSeconds * 1000).toISOString(), kind: 'manual' }] : [];
   const laps = intervalRun ? demoIntervalLaps(workout, samples) : [];
-  // A clearly synthetic loop, never a person's location history. Each record gets its own
-  // wobble and stretch (seeded by its id) so list thumbnails are not a wall of identical circles.
-  const radius = distance / (2 * Math.PI * 111320);
-  const seed = [...workout.workout_id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const lobes = 2 + (seed % 3), wobble = 0.16 + ((seed >>> 3) % 5) * 0.05, phase = ((seed >>> 6) % 628) / 100, stretch = 0.65 + ((seed >>> 9) % 8) * 0.1;
-  const route = workout.gps_available ? samples.map((sample, i) => {
-    const angle = i / Math.max(1, samples.length - 1) * Math.PI * 2;
-    const r = radius * (1 + wobble * Math.sin(lobes * angle + phase));
-    return { timestamp: sample.timestamp, latitude: 25.035 + r * Math.sin(angle), longitude: 121.535 + r * stretch * Math.cos(angle) / Math.cos(25.035 * Math.PI / 180), altitude_m: sample.altitude_m };
-  }) : [];
+  const routeAt = demoRoute(workout);
+  const route = workout.gps_available
+    ? samples.map((sample, i) => ({ timestamp: sample.timestamp, ...routeAt(i / Math.max(1, samples.length - 1)), altitude_m: sample.altitude_m }))
+    : [];
   return { workout_id: workout.workout_id, samples, route, pauses, splits, laps,
     ...(intervalRun ? { intervals: demoIntervalSummary(laps, samples) } : {}),
     summary: { average_pace: pace / 60, average_cadence: workout.avg_cadence_spm, max_cadence: workout.max_cadence_spm,
@@ -166,8 +176,11 @@ export const demoBaselines = (data: DemoData, names: string[]): MetricBaseline[]
   const points = data.metrics[metric]?.slice(-29) ?? [], latest = points[points.length - 1];
   if (!latest || points.length < 15) return [];
   const values = points.slice(0, -1).map(p => p.value).sort((a, b) => a - b);
-  const median = values[Math.floor(values.length / 2)], spread = Math.max(.1, values[values.length - 1] - values[0]);
-  const delta = round(latest.value - median, 2), direction = delta > spread * .3 ? 'above' : delta < -spread * .3 ? 'below' : 'usual';
+  // 离散度和偏离几倍才算「高 / 低」，和 core insight::anomaly 同一个规则：1.4826 × 中位绝对偏差（不小于中位数的 2%），两倍起。
+  const middle = (sorted: number[]) => (sorted[(sorted.length - 1) >> 1]! + sorted[sorted.length >> 1]!) / 2;
+  const median = middle(values);
+  const spread = Math.max(1.4826 * middle(values.map((v) => Math.abs(v - median)).sort((a, b) => a - b)), Math.abs(median) * .02, 1e-9);
+  const delta = round(latest.value - median, 2), direction = delta / spread >= 2 ? 'above' : delta / spread <= -2 ? 'below' : 'usual';
   // 常态带（3.1）：之前 90 天第 10 / 第 90 百分位，和 core insight::anomaly 同一个规则。
   const usual = (data.metrics[metric] ?? []).slice(-91, -1).map(p => p.value).sort((a, b) => a - b);
   const q = (f: number) => usual[Math.round(f * (usual.length - 1))];
@@ -175,21 +188,28 @@ export const demoBaselines = (data: DemoData, names: string[]): MetricBaseline[]
     usual_low: usual.length >= 14 ? q(.1) : null, usual_high: usual.length >= 14 ? q(.9) : null, usual_days: usual.length }];
 });
 
+/** 工作日早晚通勤加午饭后走一走，周末集中在上午和下午；每天各小时有高有低，睡着的时候没有记录。 */
 export const demoHourlySteps = (data: DemoData, start: string, end: string): HourlySteps[] => data.metrics.steps
   .filter(p => p.date >= start && p.date <= end).flatMap(p => {
     const hours = p.date === dayKey(data.now) ? data.now.getHours() + 1 : 24;
-    const weights = Array.from({ length: hours }, (_, h) => h < 6 ? 0 : h === 7 || h === 18 ? 5 : 1);
-    const sum = weights.reduce<number>((a, b) => a + b, 0) || 1;
+    const day = Math.round(new Date(`${p.date}T12:00:00`).getTime() / 86_400_000), weekend = [0, 6].includes(new Date(`${p.date}T12:00:00`).getDay());
+    const shape = weekend ? [0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 6, 4, 2, 1, 2, 5, 4, 2, 2, 1, 1, .5, .3, 0] : [0, 0, 0, 0, 0, 0, .6, 5, 3, 1, .8, 1.2, 3, 1, .6, .9, 1, 1.6, 5, 3, 1.4, .9, .4, 0];
+    const weights = shape.slice(0, hours).map((weight, h) => weight * (.45 + ((day * 37 + h * 53) % 101) / 90));
+    const sum = weights.reduce((a, b) => a + b, 0) || 1;
     let cumulative = 0;
-    return weights.map((weight, hour) => {
+    return weights.flatMap((weight, hour) => {
       const before = Math.round(cumulative / sum * p.value); cumulative += weight;
-      return { date: p.date, hour, steps: Math.round(cumulative / sum * p.value) - before };
+      const steps = Math.round(cumulative / sum * p.value) - before;
+      return steps > 0 ? [{ date: p.date, hour, steps }] : [];
     });
   });
 
 export const demoHeartExtremes = (data: DemoData, days: number): DailyHeartRateExtreme[] => {
-  const from = dayKey(at(data.now, 1 - days)), buckets = new Map<string, number[]>();
-  for (const p of data.heart) { const date = dayKey(new Date(p.timestamp)); if (date >= from) { const values = buckets.get(date) ?? []; values.push(p.value); buckets.set(date, values); } }
+  const from = dayKey(at(data.now, 1 - days)), buckets = new Map<string, number[]>(), dates = heartDays(data.heart);
+  for (let i = Math.max(0, dates.findIndex((date) => date >= from)); i < dates.length; i += 1) {
+    const values = buckets.get(dates[i]!);
+    if (values) values.push(data.heart[i]!.value); else buckets.set(dates[i]!, [data.heart[i]!.value]);
+  }
   return [...buckets].map(([date, v]) => ({ date, min: Math.min(...v), max: Math.max(...v), average: round(v.reduce((a, b) => a + b, 0) / v.length, 1), samples: v.length }));
 };
 
@@ -224,9 +244,9 @@ export const demoZones = (data: DemoData, preference: HeartRateZonePreference, d
   for (const w of data.workouts.filter(w => Date.parse(w.start_time) >= from)) {
     const week = weekly.get(weekOf(w.start_time)) ?? zones.map(() => 0);
     weekly.set(weekOf(w.start_time), week);
-    for (const s of demoWorkoutSeries(w).samples) {
-      const index = zones.findIndex(z => s.heart_rate! >= z.minBpm && s.heart_rate! < z.maxBpm);
-      if (index >= 0) { zones[index].seconds += 10; week[index] += 10; } else if (s.heart_rate! < zones[0].minBpm) below += 10; else above += 10;
+    for (const bpm of heartOf(w)) {
+      const index = zones.findIndex(z => bpm! >= z.minBpm && bpm! < z.maxBpm);
+      if (index >= 0) { zones[index].seconds += 10; week[index] += 10; } else if (bpm! < zones[0].minBpm) below += 10; else above += 10;
     }
   }
   const weeks = [...weekly.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([weekStart, seconds]) => ({ weekStart, seconds }));

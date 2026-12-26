@@ -2,18 +2,19 @@
  * 弹窗里换面板、面板自己变高：玻璃从旧的样子平滑走到新的样子。
  *
  * 从首页点一张卡进去：先把新面板挂好、排稳（画面上还是首页，看不出在等），然后那张卡自己长成整块面板；
- * 返回时面板缩回那张卡。动的只有窗口和它的实底：字从不跟着跑，旧的先在原地淡掉，新的等窗口差不多到位了
- * 才在自己的位置上淡进来，任何一刻都只看得见一层字。玻璃同时走到新框。
+ * 返回时面板缩回那张卡。动的只有窗口和它的实底：字从不跟着跑，旧的先在原地淡掉，新的紧接着
+ * 在自己的位置上淡进来：前后只差一点点，窗口走到一半时里面就有东西，不会露出一整块空板。玻璃同时走到新框。
  * 中途反悔（Esc / 点了返回）：从此刻的窗口、此刻的浓淡原路折回去。
  * 找不到来处那张卡（从别的入口直接换面板）：旧照淡掉、新内容淡进来。
  *
  * 面板里点出一块、列表多一行：内容一帧里变高，玻璃从旧框走过去，内容从旧位置平移过来。
  * 自己带高度动画的小块（FoldTransition）每帧都在变，玻璃直接跟着走，不再叠一层动画。
  */
-import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch, type InjectionKey, type Ref } from 'vue';
 import { exemptFromSettle } from '../../lib/motion/interrupt';
 import { lessMotion } from '../../lib/motion/lessMotion';
 import { OPEN_EASE, paced } from '../../lib/motion/timing';
+import { quietGlass } from '../../lib/motion/quietGlass';
 import { cardReplica, copyLive } from '../../lib/motion/replica';
 
 const MOVE_MS = paced(400);
@@ -23,16 +24,22 @@ const IN_MS = paced(200);
 const IN_DELAY = paced(50);
 /** 两次变高隔得比这还近：是一段正在放的高度动画，跟着走就行。 */
 const CONTINUOUS_MS = 60;
+/** 实底留一点透（看不出来）：完全不透明的话，合成器当它底下全被挡住、不画，窗口的圆角外面就露出一小块黑。 */
+const SEE_THROUGH = 0.999;
 /** 新面板的数据没到齐时最多等这么久再动，免得走到一半又变高。 */
 const SETTLE_MS = 180;
 
 interface Box { left: number; top: number; width: number; height: number }
 const boxOf = (el: Element): Box => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height }; };
-/** 窗口的圆角：整段一个值，裁切才留在合成线程上。 */
-const ROUND = 22;
+/** 面板自己的圆角。窗口的圆角整段一个值，裁切才留在合成线程上：进去用面板的，回来用落点那张卡的。 */
+const PANEL_ROUND = 26;
+const roundOf = (el: HTMLElement | null) => {
+  const round = el ? getComputedStyle(el).borderTopLeftRadius : '';
+  return Math.min(Number.parseFloat(round) * (round.endsWith('%') ? el!.offsetHeight / 100 : 1), (el?.offsetHeight ?? 0) / 2) || PANEL_ROUND;
+};
 /** `outer` 里只露出 `inner` 那一块。 */
-const insetOf = (outer: Box, inner: Box) => `inset(${[inner.top - outer.top, outer.left + outer.width - inner.left - inner.width, outer.top + outer.height - inner.top - inner.height, inner.left - outer.left]
-  .map((side) => `${side.toFixed(1)}px`).join(' ')} round ${ROUND}px)`;
+const insetOf = (outer: Box, inner: Box, round = PANEL_ROUND) => `inset(${[inner.top - outer.top, outer.left + outer.width - inner.left - inner.width, outer.top + outer.height - inner.top - inner.height, inner.left - outer.left]
+  .map((side) => `${side.toFixed(1)}px`).join(' ')} round ${round}px)`;
 /** 一块正裁着的东西此刻露出来的框。 */
 const shownOf = (el: Element): Box => {
   const box = boxOf(el);
@@ -48,6 +55,8 @@ const union = (a: Box, b: Box): Box => {
 const inkOf = (el: Element) => Number(getComputedStyle(el).opacity);
 /** 从首页的哪张卡进去 / 回到哪张卡。 */
 export interface PanelRoute { panel: string; into: boolean; spot: () => HTMLElement | null }
+/** 面板里自己换一屏（记一餐的照片、手动、细改）也走同一段：从点的那块长出来，回去缩回它。 */
+export const PANEL_SWAP: InjectionKey<(change: () => unknown, route?: PanelRoute) => Promise<boolean>> = Symbol('panel-swap');
 
 const frame = () => new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); });
 
@@ -63,6 +72,8 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
   let pinned: Box | null = null;
   let lastResize = 0;
   let observer: ResizeObserver | null = null;
+  /** 弹窗自己还在飞的时候量到的是半路的框：飞完了再记一次。 */
+  const landed = new MutationObserver(() => { const host = panel(); if (host && !flying()) resting = boxOf(host); });
 
   const panel = () => stage.value?.closest<HTMLElement>('.dialog-panel') ?? null;
   const glass = () => panel()?.querySelector<HTMLElement>(':scope > .dialog-glass') ?? null;
@@ -74,6 +85,7 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
     const el = glass();
     if (!host || !el) return null;
     const to = boxOf(host);
+    quietGlass(MOVE_MS);
     glassMove?.cancel();
     // 只缩放和平移：改宽高的话每帧都要重排整块面板的图层。
     const start = { transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` };
@@ -242,10 +254,10 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
         flight = { route, layer, plate, copy: null };
         const seen = turning?.ink ?? 0;
         // 来处自己没有底（「看关联」那颗按钮）：实底浮现出来，不是一下子冒出一块。
-        play(card.el, [{ opacity: 1 - seen }, { opacity: 0, offset: 0.2 }, { opacity: 0 }]);
-        play(plate, [{ opacity: turning?.plate ?? 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.74 }, { opacity: 0 }]);
+        play(card.el, [{ opacity: 1 - seen }, { opacity: 0, offset: 0.16 }, { opacity: 0 }]);
+        play(plate, [{ opacity: turning?.plate ?? 0 }, { opacity: SEE_THROUGH, offset: 0.1 }, { opacity: SEE_THROUGH, offset: 0.74 }, { opacity: 0 }]);
         play(old, [{ opacity: turning?.home ?? 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }]);
-        play(el, [{ opacity: seen }, { opacity: seen, offset: 0.36 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }]);
+        play(el, [{ opacity: seen }, { opacity: seen, offset: 0.12 }, { opacity: 1, offset: 0.42 }, { opacity: 1 }]);
         const box = boxOf(scroller);
         play(scroller, [{ clipPath: insetOf(box, start) }, { clipPath: insetOf(box, end) }], OPEN_EASE);
       } else {
@@ -255,16 +267,17 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
         host.append(layer);
         flight = { route, layer, plate, copy: picture };
         const seen = turning?.ink ?? 1;
-        play(plate, [{ opacity: turning?.plate ?? 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1 }]);
-        play(picture, [{ opacity: seen }, { opacity: 0, offset: 0.13 }, { opacity: 0 }]);
-        play(card.el, [{ opacity: 0 }, { opacity: 0, offset: 0.36 }, { opacity: 1, offset: 0.66 }, { opacity: 1 }]);
+        play(plate, [{ opacity: turning?.plate ?? 0 }, { opacity: SEE_THROUGH, offset: 0.1 }, { opacity: SEE_THROUGH }]);
+        play(picture, [{ opacity: seen }, { opacity: seen, offset: 0.14 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }]);
+        play(card.el, [{ opacity: 0 }, { opacity: 0, offset: 0.34 }, { opacity: 1, offset: 0.58 }, { opacity: 1 }]);
         play(el, [{ opacity: turning?.home ?? 0 }, { opacity: turning?.home ?? 0, offset: 0.14 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }]);
         // 窗口落定后整层淡掉，底下就是真的那张卡，字的位置一样，只是底慢慢让开。
         play(layer, [{ opacity: 1 }, { opacity: 1, offset: 0.78 }, { opacity: 0 }]);
         const box = boxOf(scroller);
         play(scroller, [{ clipPath: insetOf(box, from) }, { clipPath: insetOf(box, to) }], OPEN_EASE);
       }
-      play(layer, [{ clipPath: insetOf(room, start) }, { clipPath: insetOf(room, end) }], OPEN_EASE);
+      const round = route.into ? PANEL_ROUND : roundOf(landing);
+      play(layer, [{ clipPath: insetOf(room, start, round) }, { clipPath: insetOf(room, end, round) }], OPEN_EASE);
       await Promise.all([glide, ...moves].map((move) => move?.finished.catch(() => undefined)));
       if (mine !== run) return false;
       dropGhost();
@@ -310,8 +323,11 @@ export const usePanelStage = (stage: Ref<HTMLElement | null>) => {
     if (!el) return;
     observer = new ResizeObserver(onResize);
     observer.observe(el);
+    const host = panel();
+    landed.disconnect();
+    if (host) landed.observe(host, { attributes: true, attributeFilter: ['class'] });
   }, { flush: 'post', immediate: true });
-  onBeforeUnmount(() => { run += 1; observer?.disconnect(); clearFlight(); dropRelics(); });
+  onBeforeUnmount(() => { run += 1; observer?.disconnect(); landed.disconnect(); clearFlight(); dropRelics(); });
 
   return { moving, swap };
 };

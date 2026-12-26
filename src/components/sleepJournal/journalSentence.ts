@@ -12,7 +12,7 @@ export const journalSentence = (entry: SleepJournalEntry | null, t: Text): strin
   if (!entry) return '';
   const names = entry.behaviors.map((code) => TAG_BY_CODE.get(code)).flatMap((tag) => (tag ? [t.tagInSentence(t.tag[tag.key])] : []));
   const mood = entry.mood ? MOOD_BY_CODE.get(entry.mood) : undefined;
-  return [names.length ? t.extraBefore(names.join(t.listJoin)) : '', mood ? t.extraMood(t.moodInSentence[mood.key]) : '']
+  return [names.length ? t.extraBefore(names.join(t.listJoin)) : '', mood ? t.extraMood(t.wakeInSentence[mood.key]) : '']
     .filter(Boolean)
     .join(t.sentenceGap);
 };

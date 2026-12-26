@@ -4,7 +4,7 @@ import { defineMessages, useMessages } from '../../i18n';
 const messages = defineMessages(
   {
     title: '年轮',
-    intro: '一年长一圈，最里面是最早那年。圈的宽窄是那周练了多少，刻线是每一次运动；缺数据的地方线是断开的。',
+    intro: '一年长一圈，最里面是最早那年。圈的宽窄是那周练了多少，刻线是每一次运动。',
     entry: '年轮',
     empty: '还没有数据。同步之后，这里会长出第一圈。',
     years: '年份',

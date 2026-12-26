@@ -29,6 +29,7 @@ import {
   type DragSample,
 } from '../lib/motion/popoverMorph';
 import { anchoredLeft } from '../lib/popoverPosition';
+import { quietGlass } from '../lib/motion/quietGlass';
 import { holdSource } from '../lib/motion/sourceHold';
 
 const props = withDefaults(defineProps<{ anchor: HTMLElement | null; labelledby?: string; width?: number }>(), { labelledby: undefined, width: 340 });
@@ -144,6 +145,7 @@ const open = async () => {
   ready.value = true;
   focusables()[0]?.focus({ preventScroll: true });
   await whenFramesSteady(160);
+  quietGlass(OPEN_MS);
   for (const animation of held) if (animation.playState === 'paused') animation.play();
   void morph.finished.then(() => {
     replica?.remove();
@@ -177,6 +179,7 @@ const close = (): Promise<void> => {
     dragging.value = false;
     if (el && ready.value) {
       const offset = freezeDrag(el);
+      quietGlass(CLOSE_MS);
       const timing = { duration: CLOSE_MS, fill: 'forwards' as const };
       const veilNow = veil.value ? Number(getComputedStyle(veil.value).opacity) : 1;
       const parts = layers(el);
@@ -339,14 +342,14 @@ defineExpose({ close });
 :root[data-theme='light'] .pop-veil { background: color-mix(in srgb, #0b1210 12%, transparent); }
 /* 面板自己是一块玻璃：底色 + 背景模糊只在面板这一小块上取样。限高，放不下时里面自己滚。
    圆角和 lib/motion/popoverMorph.ts 的 POPOVER_RADIUS 一致：形变的裁切用同一个半径，落地不跳。 */
-.pop-panel { position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0; border: 1px solid var(--mat-glass-line); border-radius: 22px;
+.pop-panel { position: absolute; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); padding: 0; border: 1px solid var(--mat-glass-line); border-radius: 22px;
   background: var(--mat-glass-strong); -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur);
   box-shadow: var(--mat-glass-shadow), 0 30px 60px -30px rgb(var(--drop) / calc(.7 * var(--drop-k))); color: var(--ink); will-change: transform, clip-path; overflow: hidden; }
 /* 开好以后，内容变高 / 窗口变化引起的重摆滑过去（拖着的时候不滑）。拖开的 translate 不走过渡：弹回是 WAAPI 的弹簧，
    过渡在层叠里排在动画前面，会把弹簧盖掉。 */
 .pop-panel.settled:not(.dragging) { transition: left 340ms cubic-bezier(.2, .8, .2, 1), top 340ms cubic-bezier(.2, .8, .2, 1); }
 .pop-panel.morphing { overflow: visible; }
-.pop-body { display: grid; gap: 8px; min-height: 0; padding: 2px 16px 16px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.pop-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; padding: 4px 22px 22px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 /* 抓手：顶上一条短横杠，按住拖；悬停时亮一点、光标变成可抓。 */
 .pop-grip { display: grid; place-items: center; height: 16px; cursor: grab; touch-action: none; }
 .pop-grip i { width: 38px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background 160ms ease, width 200ms ease; }

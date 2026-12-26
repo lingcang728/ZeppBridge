@@ -8,7 +8,6 @@
  * 条带还没读回来时牌面画骨架闪光（`pending`），不画「—」。
  */
 import { computed } from 'vue';
-import type { IconName } from '../../components/Icon.vue';
 import { AI_TASK_CATEGORY_META, categoryLabel, categoryRangeOf, foodExclusionOf } from '../../lib/aiTask/categories';
 import { emptyCategories } from '../../lib/aiTask/emptyCategories';
 import type { AiTask, AiTaskCategory, AiTaskCoverage, AiTaskPreview } from '../../lib/bridge/types';
@@ -40,7 +39,7 @@ export interface StageCardModel {
   id: string;
   kind: 'data' | 'profile';
   category: AiTaskCategory | null;
-  icon: IconName;
+  art: string;
   tint: string;
   title: string;
   line: string;
@@ -115,7 +114,7 @@ export const useStageCards = () => {
     const solo = category === 'workout' ? soloWorkout() : null;
     if (solo) {
       return {
-        id: category, kind: 'data', category, icon: meta.icon, tint: meta.tint, title: anchor.value.thisWorkout,
+        id: category, kind: 'data', category, art: meta.art, tint: meta.tint, title: anchor.value.thisWorkout,
         line: formatDate(solo.start_time),
         have: row ? row.days_with_data : null,
         total: row ? row.days_in_range : null,
@@ -124,7 +123,7 @@ export const useStageCards = () => {
     }
     const extra = category === 'workout' ? draft.value.workout_ids.length : 0;
     return {
-      id: category, kind: 'data', category, icon: meta.icon, tint: meta.tint, title: categoryLabel(category),
+      id: category, kind: 'data', category, art: meta.art, tint: meta.tint, title: categoryLabel(category),
       line: picked ? s.value.picked(picked) : s.value.recent(range.days_before + 1),
       have: row ? row.days_with_data : null,
       total: row ? row.days_in_range : null,
@@ -141,7 +140,7 @@ export const useStageCards = () => {
     const out = STAGE_DATA_ORDER.filter(enabled).map(dataCard);
     const note = draft.value.personal_note.trim();
     out.push({
-      id: 'personal_note', kind: 'profile', category: 'personal_note', icon: 'user', tint: 'var(--muted)', title: b.value.profile,
+      id: 'personal_note', kind: 'profile', category: 'personal_note', art: 'log-notebook', tint: 'var(--muted)', title: b.value.profile,
       line: note ? s.value.profileFilled : s.value.profileEmpty, have: null, total: null, sub: note ? note.slice(0, 28) : null,
     });
     return out;

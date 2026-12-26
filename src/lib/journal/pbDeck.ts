@@ -40,11 +40,3 @@ export const dragPose = (offset: number, width: number, base: Pose = DECK_POSE[0
   y: base.y + Math.min(0, offset) * 0.02,
   r: base.r + (offset / Math.max(1, width)) * 10,
 });
-
-/** 计算样式里的 transform（`matrix(a, b, c, d, e, f)` 或 `none`）→ 位置和转角：半路接着走时用。 */
-export const poseFromMatrix = (transform: string): Pose => {
-  const m = /^matrix\(([^)]+)\)$/.exec(transform.trim());
-  if (!m) return { x: 0, y: 0, r: 0 };
-  const [a = 1, b = 0, , , e = 0, f = 0] = m[1]!.split(',').map((v) => Number.parseFloat(v));
-  return { x: e, y: f, r: (Math.atan2(b, a) * 180) / Math.PI };
-};

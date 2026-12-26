@@ -379,7 +379,7 @@ export interface BridgeBackend {
   /** 心情 1–5 和一句话；两样都是 null 就是清掉。 */
   dayNoteSave(date: string, mood: number | null, note: string | null): Promise<void>;
   /** 只改给了的那项。 */
-  dailySettingsSave(halfLifeHours: number | null, waterGoalMl: number | null): Promise<void>;
+  dailySettingsSave(changed: { halfLifeHours?: number; waterGoalMl?: number; waterCupsMl?: number[] }): Promise<void>;
   stateModeSet(mode: import('../../types/dailyLog').StateModeKind | null): Promise<void>;
   deviationStatus(): Promise<import('../../types/dailyLog').DeviationStatus>;
   deviationFeedback(verdict: import('../../types/dailyLog').DeviationVerdict | null): Promise<void>;
@@ -391,6 +391,8 @@ export interface BridgeBackend {
   sleepJournalPrompt(): Promise<import('../../types/sleepJournal').SleepJournalPrompt | null>;
   /** 一段日期里记过的晚上（醒来那天，含两端），新的在前。 */
   sleepJournalList(from: string, to: string): Promise<import('../../types/sleepJournal').SleepJournalEntry[]>;
+  /** 这一晚喝的、吃的、运动记录里已经有的睡前事项。只读，不存。 */
+  sleepJournalAuto(date: string): Promise<import('../../types/sleepJournal').BedtimeCode[]>;
   /** 记一晚：只存本机，不写回 Zepp。 */
   sleepJournalSave(input: import('../../types/sleepJournal').SleepJournalInput): Promise<import('../../types/sleepJournal').SleepJournalEntry>;
   sleepJournalDismiss(): Promise<void>;
@@ -661,6 +663,8 @@ export interface BridgeBackend {
   foodFavoriteSave(profile: import('../../types/food').FoodProfile): Promise<number>;
   foodFavoriteDelete(id: number): Promise<boolean>;
   foodPhoto(id: string, review?: boolean): Promise<import('../../types/food').FoodPhotoData | null>;
+  /** 这个条码自己以前记过没有；不联网。 */
+  foodKnownBarcode(barcode: string): Promise<import('../../types/food').FoodProfile | null>;
   foodBarcodeLookup(barcode: string): Promise<import('../../types/food').FoodProduct>;
   foodHandoffCopy(prompt: string, image: { review?: string; photoId?: string }): Promise<void>;
   /** 相册视图：按本地月份汇总的运动 / 睡眠，最新的月份在前。 */
@@ -669,9 +673,6 @@ export interface BridgeBackend {
   /** 列表行上的小图：运动轨迹的轮廓（没有轨迹的不在结果里）、一晚的分期条。 */
   getWorkoutRouteShapes(workoutIds: string[]): Promise<import('../../types/album').RouteShape[]>;
   getSleepStageStrips(sleepIds: string[]): Promise<import('../../types/album').SleepStrip[]>;
-  /** Beta 实验室：最近 days 天（null = 全部）的运动写成 unstrap 能导入的 zip，存到 exports\。 */
-  unstrapFolder(action: 'state' | 'set' | 'clear' | 'resume' | 'check', path?: string): Promise<import('../../types/imports').UnstrapFolder>;
-  exportForUnstrap(days: number | null): Promise<import('../../types/imports').UnstrapExportResult>;
   copyWorkoutGpx(workoutId: string): Promise<void>;
   /** FIT 一次运动一个文件，所以收的是目录而不是文件路径。 */
   saveFitExport(selection: ExportSelection, directory: string): Promise<ExportResult>;
@@ -697,8 +698,10 @@ export interface BridgeBackend {
   aiTaskSave(task: AiTask): Promise<AiTask>;
   /** 只删任务记录，不删任何附件原件。 */
   aiTaskDelete(id: string): Promise<void>;
-  /** 批量删除（一个事务）；返回删掉的那几份，撤销时原样存回。 */
+  /** 批量删除（一个事务）；返回删掉的那几份，撤销时交给 `aiTaskRestore`。 */
   aiTaskDeleteMany(ids: string[]): Promise<Array<{ task: AiTask; pinned: boolean }>>;
+  /** 撤销删除：原样放回去，更新时间和置顶都是删除前的样子。 */
+  aiTaskRestore(items: Array<{ task: AiTask; pinned: boolean }>): Promise<void>;
   /** 这几项指标「比平时高 / 低」的结论（数据不够的不返回）。 */
   getMetricBaselines(metrics: string[]): Promise<MetricBaseline[]>;
   /** 用户排除的指标（不参与比较、不交给 AI / MCP；数据不删）。 */

@@ -15,6 +15,9 @@ import { createState, type Collapse } from './pageMorph/types';
 
 export { armPageMorph } from './pageMorph/links';
 
+/** 直接打开的页退回首页：首页要现挂，最多等那张卡这么久；这段时间里画面还是原来那一页。 */
+const UNSEEN_WAIT_MS = 600;
+
 /**
  * 从一张卡点进详情页：新页从那张卡里「长」出来；返回时缩回同一张卡。
  *
@@ -95,6 +98,14 @@ export const usePageMorph = (options: { back: () => void; open: (path: string) =
     document.removeEventListener('keydown', rememberKey, true);
   };
 
+  /** 直接打开的页（托盘、链接、刷新）退回入口首页：来路是猜的，那张卡要等首页上场了才找得到，找不到就落在画面中间淡掉。 */
+  const unseenTrail = (from: RouteLocationNormalized, to: RouteLocationNormalized): Trail | undefined => {
+    const view = viewportOf();
+    if (!view) return undefined;
+    const width = Math.min(420, view.width * 0.6), height = 180;
+    return { back: to.fullPath, href: from.path, index: 0, radius: 22, guess: true, rect: { left: view.left + (view.width - width) / 2, top: view.top + (view.height - height) / 2, width, height } };
+  };
+
   /* ---------- 决定这次切页怎么动 ---------- */
 
   const decide = (from: RouteLocationNormalized, to: RouteLocationNormalized, base: PageMotion): PageMotion => {
@@ -173,7 +184,8 @@ export const usePageMorph = (options: { back: () => void; open: (path: string) =
     }
     // 不看方向，只看来路对不对得上：同一层之间（最近记录 → 睡眠详情）来回都算 forward，
     // 设置卡关回概览又是横向换入口。
-    const trail = state.trails.get(from.fullPath);
+    const known = state.trails.get(from.fullPath);
+    const trail = known ?? (base === 'back' ? unseenTrail(from, to) : undefined);
     if (trail && trail.back === to.fullPath) {
       collapseTo = trail;
       collapsePath = from.fullPath;
@@ -186,8 +198,8 @@ export const usePageMorph = (options: { back: () => void; open: (path: string) =
     // 单天页翻到前一天 / 后一天（replace）：返回时缩回周视图里**这一天**那一格。
     if (trail && from.path.startsWith('/ai/plan/') && to.path.startsWith('/ai/plan/')) {
       state.trails.set(to.fullPath, { ...trail, href: to.fullPath, index: 0 });
-    } else if (trail && (from.path === to.path || (from.path.startsWith('/settings/') && to.path.startsWith('/settings/')))) {
-      // 同一页只换了参数（年轮换年份的 ?year=）、设置里翻到另一张卡（replace）：来路跟着带过去，关掉时仍缩回当初那张卡
+    } else if (trail && (from.path === to.path || ['/settings/', '/sleep/'].some((base) => from.path.startsWith(base) && to.path.startsWith(base)))) {
+      // 同一页只换了参数（年轮换年份的 ?year=）、设置里翻到另一张卡、睡眠详情换看另一晚（replace）：来路跟着带过去，关掉时仍缩回当初那张卡
       // （10-28 录屏：年轮换过年份再返回履历，找不到来路就硬切）。
       state.trails.set(to.fullPath, trail);
     }
@@ -270,7 +282,22 @@ export const usePageMorph = (options: { back: () => void; open: (path: string) =
     state.pendingCollapse = job;
     // 来处页这时还没插回文档，滚动区也要下一帧才恢复到离开时的位置（lib/returnScroll.ts 的 rAF 先登记、先跑）：
     // 那张卡要等到那时才量得准。这一帧详情页带着垫底原样盖着，看不出等了一帧。
-    job.frame = requestAnimationFrame(() => startCollapse(ctx, job));
+    if (!trail.guess) { job.frame = requestAnimationFrame(() => startCollapse(ctx, job)); return; }
+    const until = performance.now() + UNSEEN_WAIT_MS;
+    const look = () => {
+      const card = currentCard(trail);
+      if ((!card || card.closest('.settling')) && performance.now() < until) { job.frame = requestAnimationFrame(look); return; }
+      const scroller = main();
+      if (card && scroller) {
+        // 那张卡可能在一屏以下：先把首页滚到它在眼前，还盖在上面的这一页跟着挪同样的距离，看不出在滚。
+        const before = scroller.scrollTop, box = card.getBoundingClientRect(), view = scroller.getBoundingClientRect();
+        if (box.top < view.top + 80 || box.bottom > view.bottom - 24) scroller.scrollTop = before + box.top - view.top - Math.max(80, (view.height - box.height) / 2);
+        const moved = scroller.scrollTop - before;
+        if (moved) el.style.top = `${(Number.parseFloat(el.style.top) || 0) + moved}px`;
+      }
+      startCollapse(ctx, job);
+    };
+    job.frame = requestAnimationFrame(look);
   };
 
   const onAfterLeave = (el: Element) => {

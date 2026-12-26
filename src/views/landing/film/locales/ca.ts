@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Reconeix tots els rellotges que portes.', sub: 'Es detecta automàticament; si no és correcte, ho pots ajustar.' },
     local: { title: 'Les dades de salut es queden al teu ordinador.', sub: 'No passen mai pels nostres servidors.' },
     metrics: { title: 'Desenes de mètriques, d’un cop d’ull.' },
-    focusAreas: { title: 'Son o entrenament. El teu resum, en l’ordre que triïs.' },
     hourly: { title: 'Els teus passos, hora per hora.' },
     workout: { title: 'Cada cursa deixa empremta.', sub: 'Comparada amb les teves pròpies curses de distàncies semblants.' },
     blank: { title: 'No s’inventa cap dada.' },

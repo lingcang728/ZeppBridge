@@ -54,7 +54,8 @@ export const coverageRows = (
       days_with_data: entry.days_with_data,
       pickedDays: entry.picked_dates?.length ?? 0,
       sources: [...new Set(entry.sources.map((scope) => dataScopeLabel(scope)))],
-      units: [...new Set(Object.values(entry.units).map(unitLabel))],
+      // 有的指标没有单位（次数、指数）：不列，免得表里出现「分, , 毫秒」这样的空格。
+      units: [...new Set(Object.values(entry.units).map(unitLabel).filter(Boolean))],
       missing: entry.missing,
     };
   });

@@ -198,7 +198,7 @@ export const useStageDrag = (o: {
     if (e.button !== 0 || drag.value) return;
     const el = o.element(id);
     const p = o.layout.value.placements.get(id);
-    if (!el || !p || o.layout.value.classic) return;
+    if (!el || !p) return;
     const at = point(e);
     drag.value = {
       id, kind, handle, x: e.clientX, y: e.clientY, el, p, base: o.layout.value, moving: false, gx: at.x, gy: at.y, dx: 0, dy: 0,

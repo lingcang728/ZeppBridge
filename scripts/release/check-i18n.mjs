@@ -49,6 +49,16 @@ const SKIP_FILES = [
  */
 const ALLOWED = [
   {
+    file: 'lib/sportArt.ts',
+    text: 'const ALIASES',
+    why: 'Matched against the titles users type for a workout, never displayed.',
+  },
+  {
+    file: 'components/album/weekSpan.ts',
+    text: "['年', '月', '日']",
+    why: 'Week ranges in Chinese and Japanese only: Intl.formatRange gives "12/21 – 12/27" there, unlike every other date on screen; other languages use formatRange.',
+  },
+  {
     file: 'lib/recap/shareTargets.ts',
     text: "name: '微信'",
     why: 'Brand names of Chinese platforms (WeChat, Xiaohongshu, Weibo); these share targets are only offered when the UI language is zh.',
@@ -381,7 +391,9 @@ const ALLOWED_PROSE = [
   { file: 'views/ai/AiExchanges.vue', text: 'history.error.value', why: 'useExchanges 已经通过 toUserMessage 按错误码本地化。' },
   { file: 'components/today/MealPanel.vue', text: 'meal.error', why: 'useMeal 存进去之前已经通过 toUserMessage 按错误码本地化。' },
   { file: 'components/today/food/AiTab.vue', text: '!meal.error', why: '只判断有没有出错，不渲染；useMeal 存进去之前已经通过 toUserMessage 按错误码本地化。' },
-  { file: 'components/today/food/BarcodeTab.vue', text: 'meal.error && valid', why: '只判断有没有出错，不渲染；useMeal 存进去之前已经通过 toUserMessage 按错误码本地化。' },
+  { file: 'components/today/food/BarcodeButton.vue', text: 'meal.error', why: 'useMeal 存进去之前已经通过 toUserMessage 按错误码本地化。' },
+  { file: 'views/WorkoutDetail.vue', text: 'fit.note', why: 'useWorkoutFitCorrection / useWorkoutTrim 存进去之前已经是当前语言的界面文案。' },
+  { file: 'views/WorkoutDetail.vue', text: 'fit.error', why: '同上，错误经 toUserMessage 按错误码本地化。' },
   { file: 'components/journal/JournalBody.vue', text: 'logbook.error.value', why: '关闭弹窗时清空错误状态；useLogbook 内部已通过 toUserMessage 本地化。' },
   { file: 'components/album/SleepYearCard.vue', text: 'cell.note', why: '年度分析格子的对比小字，由 album.i18n 在前端拼好，不是后端散文字段。' },
   { file: 'lib/trainingPlan/importWorkout/common.ts', text: 'out.note', why: '从 .zwo / .fit 读出来的步骤备注原文，写进草稿的书写格式，不渲染、不是后端界面文案。' },
@@ -400,11 +412,7 @@ const ALLOWED_PROSE = [
   { file: 'composables/useBackfillOffer.ts', text: 'backfill.message', why: '补拉循环自己按界面语言拼的进度句（messagesOf），不是后端散文。' },
   { file: 'components/BackfillOffer.vue', text: 'offer.message', why: '同上：补拉循环在前端按界面语言写的进度句。' },
   { file: 'components/BackfillOffer.vue', text: 'offer.error', why: '补拉循环里已经过 toUserMessage（先查码）的错误句。' },
-  { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'fit.note', why: '#140 前端自己的提示（workoutDetailMessages），不是后端散文。' },
-  { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'fit.error', why: '#140 已经过 toUserMessage（先查 err.workout_fit.* 码）的错误句。' },
   { file: 'components/workout/WorkoutRouteCard.vue', text: 'fit?.error', why: '同上：和来源信息卡共用的「从云端重取」状态，已经过 toUserMessage。' },
-  { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'trim.note', why: '前端自己的提示（trimMessages），不是后端散文。' },
-  { file: 'components/workout/WorkoutProvenanceCard.vue', text: 'trim.error', why: '已经过 toUserMessage（先查 err.trim.* 码）的错误句。' },
   { file: 'views/WorkoutDetail.vue', text: 'trim.error', why: '同上，传给裁剪弹窗。' },
   { file: 'views/SleepDetail.vue', text: 'hiddenNaps.error', why: '已经过 toUserMessage 的错误句。' },
   { file: 'views/SleepDetail.vue', text: 'versions.error', why: 'useSleepVersions 已经过 toUserMessage（先查 err.sleep.* 码）的错误句。' },

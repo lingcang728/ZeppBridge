@@ -1,11 +1,13 @@
 <script setup lang="ts">
-/* 概览的「今日步数」卡：圆环 + 目标行。 */
-import { computed } from 'vue';
+/* 概览的「今日步数」卡：上面今天走了多少、离小旗还有多远，下面一天一座峰，走到目标的那天山头有雪，
+   后面灰色的是再往前七天。 */
+import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import Icon from '../Icon.vue';
 import RollingNumber from '../RollingNumber.vue';
+import StepRidges from '../charts/StepRidges.vue';
 import { metricColor } from '../../lib/metricTone';
-import { formatMetric, formatWhen, isFiniteNumber } from '../../lib/format';
+import { formatMetric, formatWhen, isFiniteNumber, localDateString } from '../../lib/format';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { distanceUnitLabel, toBigDistance } from '../../lib/units';
 import type { MetricSeriesPoint } from '../../types';
@@ -18,55 +20,31 @@ const messages = defineMessages(
     stepsPanelAria: '打开日常活动详情',
     stepsTitle: '今日步数',
     stepsGoalReference: '参考目标',
-    stepsGoalToday: '今日目标',
-    stepsUnit: '步',
     stepsGoalLine: (goal: string, percent: number) => `目标 ${goal} · ${percent}%`,
     seeMore: '看更多',
     stepsNotYet: '今天的步数还没到云端',
     stepsLatest: (when: string) => `云端最新数据停在${when}`,
-    factDistance: '今日距离',
-    factGoal: '目标',
-    factDone: '已完成',
-    factLeft: '还差',
-    factReached: '已达成',
-    weekTitle: '近 7 天',
-    weekAria: '近 7 天每天的步数，虚线是目标',
+    weekAria: '近 7 天每天的步数',
   },
   {
     stepsPanelAria: 'Open daily activity detail',
     stepsTitle: "Today's steps",
     stepsGoalReference: 'Reference goal',
-    stepsGoalToday: "Today's goal",
-    stepsUnit: 'steps',
     stepsGoalLine: (goal: string, percent: number) => `Goal ${goal} · ${percent}%`,
     seeMore: 'See more',
     stepsNotYet: "Today's steps haven't reached the cloud yet",
     stepsLatest: (when: string) => `Newest cloud data is from ${when}`,
-    factDistance: 'Distance',
-    factGoal: 'Goal',
-    factDone: 'Done',
-    factLeft: 'To go',
-    factReached: 'Reached',
-    weekTitle: 'Last 7 days',
-    weekAria: 'Steps on each of the last 7 days; the dashed line is the goal',
+    weekAria: 'Steps on each of the last 7 days',
   },
   {
     stepsPanelAria: 'Abrir el detalle de actividad diaria',
     stepsTitle: 'Pasos de hoy',
     stepsGoalReference: 'Meta de referencia',
-    stepsGoalToday: 'Meta de hoy',
-    stepsUnit: 'pasos',
     stepsGoalLine: (goal: string, percent: number) => `Meta ${goal} · ${percent}%`,
     seeMore: 'Ver más',
     stepsNotYet: 'Los pasos de hoy aún no han llegado a la nube',
     stepsLatest: (when: string) => `Los datos más recientes en la nube son de ${when}`,
-    factDistance: 'Distancia',
-    factGoal: 'Meta',
-    factDone: 'Hecho',
-    factLeft: 'Faltan',
-    factReached: 'Conseguido',
-    weekTitle: 'Últimos 7 días',
-    weekAria: 'Pasos de cada uno de los últimos 7 días; la línea discontinua es la meta',
+    weekAria: 'Pasos de cada uno de los últimos 7 días',
   },
   // moduleId：让 src/i18n/locales/<locale>.ts 的语言包能覆盖这个模块。
   'components/overview/StepsCard',
@@ -80,7 +58,7 @@ const props = defineProps<{
   /** 库里最新一条样本（任何一种）的时间：今天还没有步数时，告诉用户云端的数据停在哪儿。
       有步数时不拿它当「更新于」——它其实是心率样本的时间，步数没有自己的时刻。 */
   latestAt?: string | null;
-  /** 近 7 天每天的步数（只含有记录的日子）：卡片下沿一排小柱，不再空着半张卡。 */
+  /** 近几周每天的步数（只含有记录的日子）：用最近两个七天。 */
   week?: MetricSeriesPoint[];
 }>();
 const latestWhen = computed(() => formatWhen(props.latestAt));
@@ -89,24 +67,25 @@ const distanceText = computed(() => {
   return `${formatMetric(toBigDistance(props.distanceMeters), 2)} ${distanceUnitLabel()}`;
 });
 
-const weekBars = computed(() => {
+/** 从最新那天往回数两个七天，按日历对齐；没记录的那天是平地。 */
+const weeks = computed(() => {
   const points = (props.week ?? []).filter((point) => isFiniteNumber(point.value));
   if (points.length < 2) return [];
-  const top = Math.max(stepGoal.value, ...points.map((point) => point.value));
-  const formatDay = displayDateTimeFormatter({ weekday: 'narrow' });
-  return points.slice(-7).map((point) => ({
-    key: point.date,
-    height: Math.max(4, Math.round((point.value / top) * 100)),
-    reached: point.value >= stepGoal.value,
-    day: formatDay.format(parseDisplayDate(`${point.date}T12:00:00`)),
-    title: `${point.date} · ${formatMetric(point.value)}`,
-  }));
+  const byDate = new Map(points.map((point) => [point.date, point.value]));
+  const newest = parseDisplayDate(`${points[points.length - 1]!.date}T12:00:00`);
+  const week = (ago: number) => Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(newest);
+    day.setDate(day.getDate() - ago * 7 - (6 - index));
+    return { day, steps: byDate.get(localDateString(day)) ?? null };
+  });
+  return [week(0), week(1)].filter((days) => days.some((item) => item.steps !== null));
 });
-const goalLine = computed(() => {
-  const points = (props.week ?? []).filter((point) => isFiniteNumber(point.value));
-  const top = Math.max(stepGoal.value, ...points.map((point) => point.value));
-  return Math.round((stepGoal.value / top) * 100);
+const ridges = computed(() => weeks.value.map((days) => ({ key: localDateString(days[0]!.day), cells: days.map((item) => item.steps) })));
+const weekdays = computed(() => {
+  const format = displayDateTimeFormatter({ weekday: 'narrow' });
+  return (weeks.value[0] ?? []).map((item) => format.format(item.day));
 });
+const hovered = ref<number | null>(null);
 
 const DEFAULT_STEP_GOAL = 10000;
 const stepGoal = computed(() =>
@@ -127,27 +106,24 @@ const ringColor = computed(() => metricColor('steps'));
   <!-- 今天还没有步数（包括第一次同步之前）时不提任何目标：「参考目标 10,000」会让人以为已经有数据了。 -->
   <RouterLink class="metric-panel steps-panel" data-morph-card to="/activity" :aria-label="t.stepsPanelAria">
     <div class="panel-head">
-      <span class="panel-title"><span><strong>{{ t.stepsTitle }}</strong><small v-if="steps !== null">{{ stepGoalIsReference ? t.stepsGoalReference : t.stepsGoalToday }}</small></span></span>
+      <span class="panel-title"><strong>{{ t.stepsTitle }}</strong></span>
       <span class="panel-go" :title="t.seeMore" aria-hidden="true"><Icon name="chevron-right" :size="16" /></span>
     </div>
     <template v-if="steps !== null">
-      <p class="panel-figure"><span class="figure-value"><RollingNumber :value="num(steps)" arrive /></span></p>
-      <div class="panel-meter" role="img" :aria-label="t.stepsGoalLine(formatMetric(stepGoal), stepsPercent)"><i :style="{ width: `${Math.max(2, stepsPercent)}%`, background: ringColor }"></i></div>
-      <!-- 和睡眠卡的分期列表同一种排法：左边是什么，右边多少。 -->
-      <ul class="steps-facts">
-        <li v-if="distanceText"><span>{{ t.factDistance }}</span><strong>{{ distanceText }}</strong></li>
-        <li><span>{{ t.factGoal }}</span><strong>{{ formatMetric(stepGoal) }}</strong></li>
-        <li><span>{{ t.factDone }}</span><strong>{{ stepsPercent }}%</strong></li>
-        <li><span>{{ t.factLeft }}</span><strong>{{ steps >= stepGoal ? t.factReached : formatMetric(stepGoal - steps) }}</strong></li>
-      </ul>
-      <div v-if="weekBars.length" class="steps-week" role="img" :aria-label="t.weekAria">
-        <span class="steps-week-head">{{ t.weekTitle }}</span>
-        <div class="steps-week-bars" :style="{ '--goal': goalLine, '--tone': ringColor }">
-          <span v-for="bar in weekBars" :key="bar.key" class="steps-week-col" :title="bar.title">
-            <i :class="{ 'is-reached': bar.reached }" :style="{ height: `${bar.height}%` }"></i>
-            <small>{{ bar.day }}</small>
-          </span>
+      <div class="steps-body">
+        <div class="steps-now">
+          <p class="steps-count"><RollingNumber :value="num(steps)" arrive /></p>
+          <div class="steps-way">
+          <span class="steps-road" role="img" :aria-label="t.stepsGoalLine(formatMetric(stepGoal), stepsPercent)"><i :style="{ transform: `translateX(${Math.max(6, stepsPercent) - 100}%)` }"></i></span>
+          <p class="steps-ends">
+            <span v-if="distanceText"><Icon name="pin" :size="16" />{{ distanceText }}</span>
+            <span :class="['steps-flag', { reached: steps >= stepGoal }]" :title="stepGoalIsReference ? t.stepsGoalReference : undefined"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M5 22V3" /><path class="cloth" d="M5 4h14l-3.6 4.5L19 13H5Z" /></svg>{{ formatMetric(stepGoal) }}</span>
+          </p>
+          </div>
         </div>
+        <StepRidges v-if="ridges.length" v-model:hovered="hovered" class="steps-week" :ridges="ridges" :target="stepGoal" :lift="8" role="img" :aria-label="t.weekAria">
+          <small v-for="(day, index) in weekdays" :key="index" :class="{ last: hovered === null ? index === weekdays.length - 1 : index === hovered }">{{ day }}</small>
+        </StepRidges>
       </div>
     </template>
     <p v-else class="steps-goal steps-missing">{{ t.stepsNotYet }}<small v-if="latestWhen">{{ t.stepsLatest(latestWhen) }}</small></p>
@@ -155,23 +131,26 @@ const ringColor = computed(() => metricColor('steps'));
 </template>
 
 <style scoped>
-.steps-panel.metric-panel { --tone: var(--accent); display: flex; flex-direction: column; height: 100%; min-height: 286px; padding: 18px; }
+.steps-panel.metric-panel { --tone: v-bind(ringColor); display: flex; flex-direction: column; height: 100%; min-height: 252px; padding: 18px; }
 .steps-goal { margin: 12px 0 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.steps-facts { display: grid; gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
-.steps-facts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--subtle); font-size: var(--fs-sm); }
-.steps-facts strong { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* 近 7 天：排在卡片下沿（margin-top: auto），和旁边那张卡的底边齐平；虚线是目标。 */
-.steps-week { display: grid; gap: 8px; margin-top: auto; padding-top: 16px; }
-.steps-week-head { color: var(--subtle); font-size: var(--fs-2xs); }
-.steps-week-bars { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 72px; }
-.steps-week-bars::before {
-  content: ''; position: absolute; right: 0; bottom: calc(16px + (100% - 16px) * var(--goal) / 100); left: 0;
-  border-top: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); pointer-events: none;
-}
-.steps-week-col { display: grid; grid-template-rows: minmax(0, 1fr) 16px; justify-items: center; align-items: end; min-width: 0; height: 100%; }
-.steps-week-col i { display: block; width: min(16px, 100%); border-radius: 5px 5px 3px 3px; background: color-mix(in srgb, var(--tone) 36%, transparent); }
-.steps-week-col i.is-reached { background: var(--tone); }
-.steps-week-col small { color: var(--subtle); font-size: var(--fs-2xs); line-height: 16px; }
+.steps-body { display: grid; flex: 1; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding-top: 14px; }
+.steps-now { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 32px; min-width: 0; }
+.steps-way { display: grid; gap: 14px; min-width: 0; }
+.steps-count { margin: 0; color: var(--ink); font-family: var(--font-num); font-size: 76px; font-weight: 700; letter-spacing: -.035em; line-height: .9; }
+/* 走到底就是小旗。 */
+.steps-road { position: relative; display: block; height: 12px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--tone) 11%, transparent); }
+.steps-road i { position: absolute; inset: 0; border-radius: inherit; background: var(--tone); transition: transform 900ms cubic-bezier(.25, .7, .2, 1); }
+.steps-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin: -6px 0 0; color: var(--muted); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.steps-ends span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.steps-flag { margin-left: auto; }
+.steps-flag svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.steps-flag .cloth { fill: currentColor; }
+.steps-flag.reached { color: var(--tone); }
+.steps-week { min-height: 150px; }
+.steps-week small { padding-top: 7px; text-align: center; color: var(--subtle); font-size: var(--fs-xs); }
+.steps-week small.last { color: var(--ink); font-weight: 700; }
+@container (max-width: 460px) { .steps-now { gap: 20px; } .steps-count { font-size: 56px; } .steps-week { min-height: 130px; } }
 .steps-missing { display: grid; gap: 3px; margin-top: 18px; }
 .steps-missing small { color: var(--subtle); font-size: var(--fs-xs); }
+@media (prefers-reduced-motion: reduce) { .steps-road i { transition: none; } }
 </style>

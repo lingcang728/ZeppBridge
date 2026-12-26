@@ -13,6 +13,15 @@ pub struct RouteShape {
     pub points: Vec<[f32; 2]>,
 }
 
+/// Workout totals over some days of a month.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct WorkoutTally {
+    pub count: i64,
+    pub active_days: i64,
+    pub distance_m: f64,
+    pub duration_s: i64,
+}
+
 /// One local calendar month of visible workouts.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct WorkoutMonth {
@@ -26,6 +35,9 @@ pub struct WorkoutMonth {
     pub distance_m: f64,
     /// Sum of start-to-end durations.
     pub duration_s: i64,
+    /// 这个月从 1 号到「今天是几号」那天为止的合计：本月没过完时，上个月只拿同样的几天来比。
+    #[serde(default)]
+    pub so_far: WorkoutTally,
     /// The month's longest workout that has a route, drawn on the card.
     pub cover: Option<RouteShape>,
     pub cover_distance_m: Option<f64>,

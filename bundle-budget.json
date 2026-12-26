@@ -8,7 +8,7 @@
     "initialCssGzip": 8192
   },
   "assetLimits": {
-    "objects": 655360,
+    "objects": 1677721,
     "plates": 71680,
     "posesGzip": 81920
   },

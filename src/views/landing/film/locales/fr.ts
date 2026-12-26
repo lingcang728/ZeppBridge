@@ -21,7 +21,6 @@ const pack: FilmPack = {
     devices: { title: 'Chaque montre que vous portez, reconnue.', sub: 'Détectée pour vous ; à vous de rectifier si besoin.' },
     local: { title: 'Vos données de santé restent sur votre ordinateur.', sub: 'Elles ne transitent jamais par nos serveurs.' },
     metrics: { title: 'Chaque indicateur, en un coup d’œil.' },
-    focusAreas: { title: 'Sommeil ou entraînement. Votre accueil, votre ordre.' },
     hourly: { title: 'Chaque pas, heure par heure.' },
     workout: { title: 'Chaque course trouve son écho.', sub: 'Comparée à chacune de vos sorties de distance similaire.' },
     blank: { title: 'Rien n’est jamais inventé.' },

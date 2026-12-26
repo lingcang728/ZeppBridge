@@ -5,6 +5,7 @@ import ObjectArt from '../art/ObjectArt.vue';
 import GlassSwitch from '../GlassSwitch.vue';
 import Icon from '../Icon.vue';
 import SegmentTrack from '../SegmentTrack.vue';
+import FoldTransition from '../FoldTransition.vue';
 import { useTransfer } from '../../composables/useTransfer';
 import { formatBytes, formatDate, formatNumber } from '../../lib/format';
 
@@ -52,7 +53,8 @@ const rows = computed(() => {
         <figcaption v-if="caption"><strong>{{ caption.big }}</strong><span>{{ caption.small }}</span></figcaption>
       </figure>
 
-      <div v-if="mode === 'take'" class="transfer-side">
+      <Transition name="side" mode="out-in">
+      <div v-if="mode === 'take'" key="take" class="transfer-side">
         <div class="s-list">
           <div class="s-row">
             <div class="s-row-main">
@@ -80,8 +82,10 @@ const rows = computed(() => {
           <p>{{ t.signIn }}</p>
           <p class="warn">{{ t.notEncrypted }}</p>
         </div>
-        <p v-if="error" class="transfer-note bad" role="alert">{{ error }}</p>
-        <p v-else-if="note" class="transfer-note good" role="status"><Icon name="check" :size="14" />{{ note }}</p>
+        <FoldTransition>
+          <p v-if="error" class="transfer-note bad" role="alert">{{ error }}</p>
+          <p v-else-if="note" class="transfer-note good" role="status"><Icon name="check" :size="14" />{{ note }}</p>
+        </FoldTransition>
         <div class="transfer-actions">
           <button type="button" class="button primary" :disabled="Boolean(busy) || !summary?.bytes" @click="exportPackage">
             {{ busy === 'export' ? t.saving : t.save }}
@@ -89,7 +93,7 @@ const rows = computed(() => {
         </div>
       </div>
 
-      <div v-else-if="pending" class="transfer-side">
+      <div v-else-if="pending" key="pending" class="transfer-side">
         <div class="transfer-lead"><strong>{{ t.waiting }}</strong><span>{{ t.waitingSub }}</span></div>
         <p v-if="error" class="transfer-note bad" role="alert">{{ error }}</p>
         <div class="transfer-actions">
@@ -98,7 +102,7 @@ const rows = computed(() => {
         </div>
       </div>
 
-      <div v-else-if="preview" class="transfer-side">
+      <div v-else-if="preview" key="preview" class="transfer-side">
         <table class="transfer-table">
           <thead><tr><td></td><th scope="col">{{ t.inPackage }}</th><th scope="col">{{ t.onThisPc }}</th></tr></thead>
           <tbody>
@@ -136,11 +140,12 @@ const rows = computed(() => {
         </div>
       </div>
 
-      <div v-else class="transfer-side is-start">
+      <div v-else key="start" class="transfer-side is-start">
         <button type="button" class="button primary" :disabled="Boolean(busy)" @click="pickPackage">{{ busy === 'inspect' ? t.checking : t.pick }}</button>
         <p class="transfer-hint">{{ t.pickHint }}</p>
         <p v-if="error" class="transfer-note bad" role="alert">{{ error }}</p>
       </div>
+      </Transition>
     </div>
   </section>
 </template>
@@ -159,6 +164,9 @@ figcaption { display: grid; justify-items: center; gap: 2px; text-align: center;
 figcaption strong { font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; }
 figcaption span { color: var(--muted); font-size: var(--fs-sm); }
 .transfer-side { display: grid; gap: 14px; min-width: 0; }
+.side-enter-active { transition: opacity .24s ease-out; }
+.side-leave-active { transition: opacity .13s ease-in; }
+.side-enter-from, .side-leave-to { opacity: 0; }
 .transfer-side.is-start { justify-items: start; }
 .transfer-check { margin: 0 12px; color: var(--accent); }
 .transfer-notes { display: grid; gap: 4px; padding: 0 4px; }

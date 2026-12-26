@@ -59,9 +59,10 @@ pub async fn daily_settings_save(
     state: tauri::State<'_, AppState>,
     half_life_hours: Option<f64>,
     water_goal_ml: Option<f64>,
+    water_cups_ml: Option<Vec<f64>>,
 ) -> Result<(), AppError> {
     with_write(&state.data_dir, &state.db, WritePurpose::Metadata, |db| {
-        db.save_daily_settings(half_life_hours, water_goal_ml)
+        db.save_daily_settings(half_life_hours, water_goal_ml, water_cups_ml.as_deref())
     })
     .await
 }

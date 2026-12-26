@@ -48,6 +48,8 @@ export interface UnfoldPlan {
 }
 
 const STEP = 25;
+/** 抽信到这一刻，信纸还几乎整张在信封里：倒着收时退到这里就算收好了。 */
+export const PAPER_IN = 230;
 const RISE_AT = 140;
 const RISE_MS = 620;
 const HANDOFF = RISE_AT + RISE_MS;

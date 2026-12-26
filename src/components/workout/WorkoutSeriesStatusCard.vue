@@ -15,7 +15,7 @@ const t = useMessages(workoutDetailMessages);
     <div>
       <strong>{{ t.seriesFailedTitle }}</strong>
       <p>{{ error }}</p>
-      <button class="button button-secondary" type="button" @click="emit('retry')">{{ t.retry }}</button>
+      <button class="pill-button" type="button" @click="emit('retry')">{{ t.retry }}</button>
     </div>
   </section>
   <section v-else class="surface-card chart-empty"><GlyphTile name="structured-data" :size="42" /><div><strong>{{ t.chartsEmptyTitle }}</strong><p>{{ t.chartsEmptyBody }}</p></div></section>

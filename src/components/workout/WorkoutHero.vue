@@ -8,7 +8,6 @@ import type { HeroMetric } from '../../composables/useWorkoutPresentation';
 import type { WorkoutMetrics } from '../../composables/useWorkoutDetail';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fontsReady } from '../../lib/fontsReady';
-import { dataScopeLabel, workoutLabel } from '../../lib/labels';
 import { useMessages } from '../../i18n';
 import { workoutDetailMessages } from '../../views/WorkoutDetail.i18n';
 
@@ -86,17 +85,6 @@ watch(() => primaryMetrics.value.map((metric) => metric.label).join('|'), measur
       </div>
       <div class="hero-title-group">
         <p class="hero-device-name">{{ deviceName }}</p>
-        <div class="type-evidence">
-          <details class="type-details">
-            <summary>{{ t.evidenceSummary }}</summary>
-            <div class="type-details-body" :aria-label="t.typeEvidenceAria">
-              <span class="source-chip"><GlyphTile name="verified" :size="18" />{{ t.decodedLocally }} · {{ dataScopeLabel(workout.source_scope) }}</span>
-              <span class="chip">{{ t.zeppRawCode(workout.zepp_type === undefined || workout.zepp_type === null ? t.notProvided : String(workout.zepp_type)) }}</span>
-              <span class="chip">{{ t.zeppBridgeMatch(workoutLabel(workout.normalized_type)) }}</span>
-              <span v-if="workout.custom_label" class="chip">{{ t.customName(String(workout.zepp_type), workout.custom_label) }}</span>
-            </div>
-          </details>
-        </div>
       </div>
       <WorkoutWeather v-if="workout.cloud_summary?.weather" :weather="workout.cloud_summary.weather" />
     </div>
@@ -140,13 +128,7 @@ watch(() => primaryMetrics.value.map((metric) => metric.label).join('|'), measur
 .hero-device :deep(.device-visual) { width: 46px; height: 46px; flex-basis: 46px; border-radius: 12px; background: var(--mat-inset); box-shadow: var(--mat-inset-shadow); }
 .hero-device :deep(.device-visual img) { padding: 4px; }
 .hero-title-group { min-width: 0; }
-.source-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 27px; padding: 3px 10px 3px 5px; border: 1px solid transparent; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); }
 .hero-device-name { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
-.type-evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-top: 2px; color: var(--muted); font-size: var(--fs-xs); }
-.type-details summary { display: inline-flex; align-items: center; min-height: 22px; color: var(--subtle); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-.type-details summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
-.type-details[open] summary { color: var(--muted); }
-.type-details-body { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-top: 6px; }
 
 /* 核心主指标：图标与标签同行，高度紧致，不再空旷。 */
 .metric-list { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, var(--tile-min)), calc((100% - (var(--tiles, 4) - 1) * 8px) / var(--tiles, 4))), 1fr)); gap: 8px; }
@@ -159,7 +141,7 @@ watch(() => primaryMetrics.value.map((metric) => metric.label).join('|'), measur
   min-width: 0;
   padding: 9px 12px;
   border-radius: 12px;
-  background: var(--mat-inset);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tile-tone) 13%, transparent), transparent 68%), var(--mat-inset);
 }
 .metric-tile.tone-heart { --tile-tone: var(--heart); }
 .metric-tile.tone-pace { --tile-tone: var(--pace); }

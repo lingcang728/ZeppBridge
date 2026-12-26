@@ -38,15 +38,15 @@ export const TAG_BY_CODE = new Map(BEDTIME_TAGS.map((tag) => [tag.code, tag]));
 /** 首页打卡先摆的 8 个（最常见的），其余收在「更多」后面。 */
 export const FREQUENT: BedtimeCode[] = ['2', '3', '8', '12', '4', '5', '1', '14'];
 
-export type MoodKey = 'sad' | 'drained' | 'sleepy' | 'calm' | 'great';
+export type MoodKey = 'worn' | 'short' | 'okay' | 'good' | 'fresh';
 export interface MoodLook { code: WakeMood; color: string; key: MoodKey }
-/** 显示顺序：难过 → 很好（编号是 Zepp 的 sf 码）。颜色由暖到冷走一条线：陶土红、杏、麦黄、雾蓝、灰绿，彩度压低、明度相近。 */
+/** 显示顺序：很累 → 精神（编号是 Zepp 的 sf 码，五档对五档，存的还是它的编号）。颜色由暖到冷走一条线：陶土红、杏、麦黄、雾蓝、灰绿，彩度压低、明度相近。 */
 export const MOODS: MoodLook[] = [
-  { code: '5', color: '#d47a70', key: 'sad' },
-  { code: '1', color: '#d9a273', key: 'drained' },
-  { code: '2', color: '#d3bd85', key: 'sleepy' },
-  { code: '3', color: '#8fb3c0', key: 'calm' },
-  { code: '4', color: '#6aa692', key: 'great' },
+  { code: '5', color: '#d47a70', key: 'worn' },
+  { code: '1', color: '#d9a273', key: 'short' },
+  { code: '2', color: '#d3bd85', key: 'okay' },
+  { code: '3', color: '#8fb3c0', key: 'good' },
+  { code: '4', color: '#6aa692', key: 'fresh' },
 ];
 export const MOOD_BY_CODE = new Map(MOODS.map((mood) => [mood.code, mood]));
 

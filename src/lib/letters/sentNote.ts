@@ -1,6 +1,6 @@
 /**
  * 信纸折成纸飞机飞走以后，在信件按钮（打开信纸的那个控件）底下冒一句「已寄出」/「离线了，联网后自动补寄」，
- * 停两秒淡掉。按钮不在屏幕里就贴在窗口顶部正中。读屏通过 role="status" 念出来。只动 transform / opacity。
+ * 停两秒淡掉。从信匣里的空信封写的，就冒在那只信封上。按钮不在屏幕里就贴在窗口顶部正中。读屏通过 role="status" 念出来。只动 transform / opacity。
  */
 import { lessMotion } from '../motion/lessMotion';
 
@@ -18,7 +18,15 @@ export function showSentNote(text: string, origin: HTMLElement | null): void {
   });
   const box = origin?.isConnected ? origin.getBoundingClientRect() : null;
   const visible = box && box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
-  if (visible) {
+  if (visible && box.height > 80) {
+    // 从信匣里那只空信封寄出：写在信封正中，不压它底下的名字。
+    note.style.maxWidth = `${Math.round(box.width - 24)}px`;
+    note.style.borderRadius = '18px';
+    note.style.top = `${Math.round(box.top + box.height / 2)}px`;
+    note.style.left = `${Math.round(box.left + box.width / 2)}px`;
+    note.style.width = 'max-content';
+    note.style.translate = '-50% -50%';
+  } else if (visible) {
     note.style.top = `${Math.round(box.bottom + 10)}px`;
     note.style.right = `${Math.max(16, Math.round(window.innerWidth - box.right))}px`;
   } else {

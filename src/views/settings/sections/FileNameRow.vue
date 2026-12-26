@@ -49,5 +49,6 @@ const namePreview = computed(() => {
 <style scoped>
 .s-row-stack { flex-wrap: wrap; }
 .name-preview { display: flex; flex: 1 1 100%; min-width: 0; gap: 8px; margin: 2px 0 0; color: var(--subtle); font-size: var(--fs-xs); }
-.name-preview code { min-width: 0; overflow: hidden; color: var(--muted); font-family: var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
+.name-preview span { flex: none; }
+.name-preview code { min-width: 0; color: var(--muted); font-family: var(--font-num); overflow-wrap: anywhere; }
 </style>

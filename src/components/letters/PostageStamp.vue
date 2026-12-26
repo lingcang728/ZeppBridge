@@ -54,7 +54,7 @@ const holes = computed(() => {
       <!-- 印在纸上：票面也透一点纸纹，四边压一圈淡淡的油墨边。 -->
       <rect x="8" y="8" width="108" height="84" :fill="`url(#${id}-grain)`" opacity=".55" />
       <rect x="8" y="8" width="108" height="84" class="face-edge" />
-      <text class="denomination" x="111" y="22" text-anchor="end">{{ face }}</text>
+      <text :class="['denomination', { 'on-art': image }]" x="111" y="22" text-anchor="end">{{ face }}</text>
     </g>
   </svg>
 </template>
@@ -67,4 +67,6 @@ const holes = computed(() => {
   font: 400 15px/1 Georgia, 'Times New Roman', 'Songti SC', serif; fill: #1b1915; letter-spacing: -.02em;
   paint-order: stroke; stroke: rgb(246 241 229 / .5); stroke-width: 1.6;
 }
+/* 画上的底色深浅不一：描一圈厚一点的纸色，版本号才认得清。 */
+.on-art { stroke: rgb(246 241 229 / .85); stroke-width: 2.8; }
 </style>

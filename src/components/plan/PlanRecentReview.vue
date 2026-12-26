@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 周计划页顶部的「上周执行对账」表格卡：
- * 自动对齐最近一批已过去的推送课表与实跑记录，采用严肃克制的固定列数据排版；
+ * 自动对齐过去 7 天里的推送课表与训练记录，采用严肃克制的固定列数据排版；更早的不算「上周」，在计划留档里看。
  * 当有课表超出目标心率上限时，在右上角给出简洁的「让 AI 重调下周」入口。
  */
 import { computed, onMounted, ref } from 'vue';
@@ -9,7 +9,8 @@ import { RouterLink, useRouter } from 'vue-router';
 import Icon from '../Icon.vue';
 import PlanExecutionBar from './PlanExecutionBar.vue';
 import { backend, isDesktop } from '../../lib/bridge';
-import { dayKey } from '../../lib/aiTask/bridgeScale';
+import { addDays, dayKey } from '../../lib/aiTask/bridgeScale';
+import { workoutsSince } from '../../lib/workoutsSince';
 import { displayDateTimeFormatter, parseDisplayDate } from '../../lib/dateTime';
 import { matchPlanExecutions, summarizePlanExecution, type PlanExecutionRow } from '../../lib/planReconcile';
 import { armPageMorph } from '../../composables/usePageMorph';
@@ -27,14 +28,13 @@ const loaded = ref(false);
 onMounted(async () => {
   if (!isDesktop()) { loaded.value = true; return; }
   try {
-    const [history, workoutPage] = await Promise.all([
-      backend.trainingPlanHistory(),
-      backend.getWorkoutPage(60, 0),
-    ]);
     const today = dayKey();
-    const pastBatch = history.find((entry) => entry.workouts.some((w) => w.date < today));
+    const weekAgo = addDays(today, -7);
+    const [history, workouts] = await Promise.all([backend.trainingPlanHistory(), workoutsSince(weekAgo)]);
+    const lastWeek = (w: PlanHistoryWorkout) => w.date >= weekAgo && w.date < today;
+    const pastBatch = history.find((entry) => entry.workouts.some(lastWeek));
     if (pastBatch) {
-      rows.value = matchPlanExecutions(pastBatch.workouts, workoutPage.items, today)
+      rows.value = matchPlanExecutions(pastBatch.workouts.filter(lastWeek), workouts, today)
         .filter((row) => row.status !== 'upcoming');
     }
   } catch {

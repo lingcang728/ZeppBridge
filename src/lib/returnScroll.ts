@@ -74,6 +74,8 @@ export const installReturnScroll = (router: Router) => {
     if (!root) return;
     // 年轮换年份只更新查询参数，舞台仍在原处，不要把整页拉回顶部。
     if (to.name === 'Rings' && from.name === 'Rings' && to.path === from.path) return;
+    // 睡眠详情里换看另一晚：人停在哪就留在哪（composables/useNightSwap.ts 会把点的那一行钉在原处）。
+    if (to.name === 'SleepDetail' && from.name === 'SleepDetail') return;
     // 同一页只换了参数（设置卡叠从 /settings/privacy 回到 /settings，或在已展开的卡之间圆点/拖拽切换）：
     // 没有离场的旧页要垫，页面也不用等数据长高。若在展开卡之间切换或无历史直接收回到总览时强行滚到 0，
     // 整张卡和底部的圆点会在指针下突然跳走。只有从总览新打开一张卡（!from.params.card && to.params.card）

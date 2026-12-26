@@ -13,17 +13,14 @@ import { useSleepJournalText } from '../sleepJournal/sleepJournal.i18n';
 import PanelHead from './daily/PanelHead.vue';
 import Swap from './daily/Swap.vue';
 import { useDailyText } from './daily/daily.i18n';
-import { backend, toUserMessage } from '../../lib/bridge';
+import { linksData as data, linksError as error } from './linksData';
 import { formatNumber } from '../../lib/format';
-import type { DayLink, DayLinks, LinkOutcome } from '../../types/dailyLog';
+import type { DayLink, LinkOutcome } from '../../types/dailyLog';
 
 defineProps<{ date: string }>();
 const emit = defineEmits<{ back: []; saved: [] }>();
 const t = useDailyText();
 const words = useSleepJournalText();
-const data = ref<DayLinks | null>(null);
-const error = ref('');
-backend.dayLinks().then((next) => { data.value = next; }, (cause) => { error.value = toUserMessage(cause, ''); });
 
 const tagOf = (tag: string) => BEDTIME_TAGS.find((each) => `bedtime_${each.code}` === tag);
 const nameOf = (tag: string) => {

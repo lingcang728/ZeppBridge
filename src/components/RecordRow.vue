@@ -32,7 +32,7 @@ defineProps<{
   min-width: 0;
   min-height: 72px;
   box-sizing: border-box;
-  grid-template-columns: 48px var(--record-main, minmax(0, 1fr)) var(--record-aside, minmax(0, 1.4fr)) auto auto;
+  grid-template-columns: var(--record-mark, 48px) var(--record-main, minmax(0, 1fr)) var(--record-aside, minmax(0, 1.4fr)) auto auto;
   align-items: center;
   gap: 4px 16px;
   padding: 10px 12px;
@@ -51,8 +51,8 @@ defineProps<{
 .record-go { grid-column: -2; color: var(--subtle); }
 
 @media (max-width: 640px) {
-  .record-row { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; padding: 12px 6px; }
-  .record-row.has-figure { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .record-row { grid-template-columns: var(--record-mark, 48px) minmax(0, 1fr); gap: 4px 14px; padding: 12px 6px; }
+  .record-row.has-figure { grid-template-columns: var(--record-mark, 48px) minmax(0, 1fr) auto; }
   .record-mark { grid-row: 1 / span 2; align-self: start; }
   .record-main { grid-column: 2; }
   .record-main strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }

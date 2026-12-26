@@ -8,11 +8,12 @@
  * 放到一半再调 `to` 就从此刻的画面掉头，不会先跳到头。
  */
 import { main as mainScroller } from '../../composables/pageMorph/links';
+import { quietGlass } from './quietGlass';
 import { followersOf } from './reflow';
 
 export interface Fold {
   /** 从此刻的画面走到 p。放完返回 true，中途被接管或撤掉返回 false。 */
-  to: (p: 0 | 1, timing: { duration: number; easing: string }) => Promise<boolean>;
+  to: (p: 0 | 1, timing: { duration: number; easing: string; /** 页面同时滚这么多，和卡走同一条曲线。 */ scroll?: number }) => Promise<boolean>;
   /** 撤掉全部动画（版面已经和画面一致时调）。 */
   cancel: () => void;
 }
@@ -24,6 +25,10 @@ export interface FoldOptions {
   clip?: boolean;
   /** 收矮时页面会不会比滚动位置还短：默认跟着平滑滚回去。 */
   scroll?: boolean;
+  /** 后面的这一块由调用方自己动。 */
+  skip?: Element | null;
+  /** 贴着卡下沿的那些（一叠卡里压在后面的几张）：不排在卡后面，也跟着下沿走。 */
+  along?: () => Iterable<HTMLElement>;
 }
 
 /** 页面平滑滚动 `delta`，和形变同一时长一起走完。 */
@@ -51,13 +56,26 @@ export const createFold = (card: HTMLElement, shrink: () => () => void, options:
     const progress = animations[0]?.effect?.getComputedTiming().progress;
     return typeof progress === 'number' ? start + (goal - start) * progress : goal;
   };
+  /** 页面滚动和卡走同一条曲线、读同一个进度：各走各的，后面的块会一前一后地抖。 */
+  const follow = (delta: number, from: number, to: number, mine: number) => {
+    const box = mainScroller();
+    if (!box || Math.abs(delta) < 1 || from === to) return;
+    const top = box.scrollTop;
+    const step = () => {
+      if (mine !== run) return;
+      const q = (now() - from) / (to - from);
+      box.scrollTop = top + delta * q;
+      if (animations[0]?.playState === 'running') requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
   const drop = () => { for (const animation of animations) animation.cancel(); animations = []; };
 
   const measure = () => {
     const box = mainScroller();
     const scroll = box?.scrollTop ?? 0;
     const height = card.offsetHeight;
-    const items = followersOf(card).map((el) => ({ el, big: el.getBoundingClientRect().top, small: 0 }));
+    const items = [...new Set([...followersOf(card), ...(options.along?.() ?? [])])].filter((el) => el !== options.skip).map((el) => ({ el, big: el.getBoundingClientRect().top, small: 0 }));
     const restore = shrink();
     const smallHeight = card.offsetHeight;
     // 版面变短时浏览器会把滚动位置夹回来：量到的位置先加回去。
@@ -74,8 +92,9 @@ export const createFold = (card: HTMLElement, shrink: () => () => void, options:
   };
 
   return {
-    to: async (p, { duration, easing }) => {
+    to: async (p, { duration, easing, scroll = 0 }) => {
       const mine = ++run;
+      quietGlass(duration);
       const at = now();
       drop();
       const { delta, moving, pulled } = measure();
@@ -91,7 +110,7 @@ export const createFold = (card: HTMLElement, shrink: () => () => void, options:
         const move = (q: number) => ({ translate: `0 ${(-(1 - q) * shift).toFixed(2)}px` });
         animations.push(el.animate([move(at), move(p)], timing));
       }
-      if (p === 0 && pulled > 0 && options.scroll !== false) glideScroll(-pulled, duration);
+      follow(p === 0 && pulled > 0 && options.scroll !== false ? -pulled : scroll, at, p, mine);
       await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
       return mine === run;
     },

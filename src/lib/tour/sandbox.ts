@@ -18,11 +18,16 @@ declare global {
 
 const SEEN_KEY = 'zeppbridge.tour.seen';
 const FIRST_LAUNCH_KEY = 'zeppbridge.tour.firstLaunch';
-/** 引导内容的版本（lib/tour/progress.ts 的 TOUR_VERSION）。老安装落后就清空看过、重看总览。 */
+/** 引导内容的版本（lib/tour/progress.ts 的 TOUR_VERSION）。老安装落后就告诉一声，不自动放。 */
 const VERSION_KEY = 'zeppbridge.tour.version';
-const TOOLS_REMINDER_KEY = 'zeppbridge.tour.toolsReminder';
 /** 右上角信件圆钮改版后的一次性轻量聚光提示（intro 或 letters 看过即视为已知）。 */
 const LETTER_PILL_KEY = 'zeppbridge.tour.letterPill';
+/** 老安装更新后只收到一句告知：各板块第一次打开时不再自己讲，想看就去地图上点。 */
+const QUIET_KEY = 'zeppbridge.tour.quiet';
+/** 引导地图上已经亮给人看过的那几处：新走过的下次打开地图时才亮起来。 */
+const MAP_KEY = 'zeppbridge.tour.mapLit';
+/** 今日日记里已经讲过的那几块面板（咖啡因、记一餐、力量、饮水）：点哪块讲哪块，各讲一次。 */
+const PANELS_KEY = 'zeppbridge.tour.diaryPanels';
 const THEME_KEY = 'zeppbridge-theme';
 const LOCALE_KEY = 'zeppbridge-locale';
 
@@ -58,16 +63,40 @@ export const forgetLetterPillSeen = (): void => {
   }
 };
 
-export const seenChapters = (): Set<string> => {
+export const seenPanels = (): Set<string> => {
+  try {
+    const parsed = JSON.parse(realStorage()?.getItem(PANELS_KEY) ?? '[]') as unknown;
+    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []);
+  } catch {
+    return new Set();
+  }
+};
+export const markPanelsSeen = (ids: readonly string[]): void => {
+  try {
+    realStorage()?.setItem(PANELS_KEY, JSON.stringify([...new Set([...seenPanels(), ...ids])]));
+  } catch {
+    // 存不下：下次再讲一次。
+  }
+};
+
+const readChapters = (key: string): Set<string> => {
   const seen = new Set<string>();
   try {
-    const storage = realStorage();
-    const parsed = JSON.parse(storage?.getItem(SEEN_KEY) ?? '[]') as unknown;
+    const parsed = JSON.parse(realStorage()?.getItem(key) ?? '[]') as unknown;
     if (Array.isArray(parsed)) for (const item of parsed) if (typeof item === 'string' && isTourChapter(item)) seen.add(item);
   } catch {
     // 读不到就当都没看过。
   }
   return seen;
+};
+export const seenChapters = (): Set<string> => readChapters(SEEN_KEY);
+export const mapLit = (): Set<string> => readChapters(MAP_KEY);
+export const keepMapLit = (ids: Iterable<string>): void => {
+  try {
+    realStorage()?.setItem(MAP_KEY, JSON.stringify([...ids]));
+  } catch {
+    // 存不下：下次打开地图再亮一遍。
+  }
 };
 
 export const markSeen = (ids: readonly string[]): void => {
@@ -87,6 +116,9 @@ export const forgetSeen = (ids: readonly string[]): void => {
   for (const id of ids) seen.delete(id);
   try {
     realStorage()?.setItem(SEEN_KEY, JSON.stringify([...seen]));
+    // 主动要「重新提示」，就不再安静。
+    realStorage()?.removeItem(QUIET_KEY);
+    if (ids.includes('diary')) realStorage()?.removeItem(PANELS_KEY);
   } catch {
     // 同上。
   }
@@ -110,7 +142,7 @@ export const markFirstLaunchHandled = (): void => {
   }
 };
 
-/** 老安装、引导版本落后：该清空看过、重看总览了（新装走首次启动，不算）。 */
+/** 老安装、引导版本落后：该告诉一声引导重做过了（新装走首次启动，不算）。 */
 export const retourDue = (): boolean => {
   try {
     const storage = realStorage();
@@ -120,10 +152,28 @@ export const retourDue = (): boolean => {
   }
 };
 
-/** 启动时马上要整页载入进总览（首次启动还没处理、或老安装该重看了）：这时不出就地讲解，免得讲到一半被载入打断。 */
+/** 告知收下了（去看地图、或以后再说）：看过的照旧亮着，往后各板块也不自己讲。 */
+export const settleRetour = (): void => {
+  try {
+    const storage = realStorage();
+    storage?.setItem(QUIET_KEY, '1');
+    storage?.setItem(VERSION_KEY, String(TOUR_VERSION));
+  } catch {
+    // 存不下：下次启动再告诉一次。
+  }
+};
+export const tourQuiet = (): boolean => {
+  try {
+    return realStorage()?.getItem(QUIET_KEY) === '1';
+  } catch {
+    return true;
+  }
+};
+
+/** 马上要整页载入进总览（首次启动还没处理），或告知还没收下：这时不出就地讲解。 */
 export const introPending = (): boolean => !firstLaunchHandled() || retourDue();
 
-/** 记下引导已是当前版本；`fresh` 时连带清空看过（老安装重看，各板块也重新就地讲）。 */
+/** 记下引导已是当前版本；`fresh` 时连带清空看过（首次启动用）。 */
 export const markTourVersion = (fresh = false): void => {
   try {
     const storage = realStorage();
@@ -134,27 +184,6 @@ export const markTourVersion = (fresh = false): void => {
     storage?.setItem(VERSION_KEY, String(TOUR_VERSION));
   } catch {
     // 存不下：下次启动还会再走一遍，不算坏事。
-  }
-};
-
-/** 升级来的库首次启动时发现 AI 客户端里还登记着旧版 MCP：记下，等引导走完回到真实应用再提醒。 */
-export const markToolsReminder = (): void => {
-  try {
-    realStorage()?.setItem(TOOLS_REMINDER_KEY, '1');
-  } catch {
-    // 存不下就不提醒，设置卡里那行黄字还在。
-  }
-};
-
-/** 取走提醒（只提醒一次）。 */
-export const takeToolsReminder = (): boolean => {
-  try {
-    const storage = realStorage();
-    if (storage?.getItem(TOOLS_REMINDER_KEY) !== '1') return false;
-    storage.removeItem(TOOLS_REMINDER_KEY);
-    return true;
-  } catch {
-    return false;
   }
 };
 
@@ -185,6 +214,11 @@ export const reloadUrl = (path: string | null | undefined): string => {
   return target === '/' ? '/' : `/?${new URLSearchParams({ route: target }).toString()}`;
 };
 
+const carryProgress = (params: URLSearchParams): void => {
+  params.set('seen', [...seenChapters()].join(','));
+  params.set('lit', [...mapLit()].join(','));
+};
+
 /** 进沙盒：整页载入成示例模式。`route` 是第一步所在的页，载入时直接落在那里。 */
 export const enterSandbox = (options: { chapters: TourChapterId[]; welcome?: boolean; ret: string; route: string; theme: string; locale: string }): void => {
   const params = new URLSearchParams({
@@ -196,6 +230,11 @@ export const enterSandbox = (options: { chapters: TourChapterId[]; welcome?: boo
     lang: options.locale,
   });
   if (options.welcome) params.set('welcome', '1');
+  // 从演示里进的：看完回到演示，走过的几章也带着，不碰这个浏览器里真实的那份。
+  if (window.__ZB_DEMO__?.demo && !inSandbox()) {
+    params.set('back', 'demo');
+    carryProgress(params);
+  }
   window.location.assign(`/?${params.toString()}`);
 };
 
@@ -203,6 +242,15 @@ export const enterSandbox = (options: { chapters: TourChapterId[]; welcome?: boo
 export const leaveSandbox = (ret: string): void => {
   const real = window.__ZB_REAL_STORAGE__;
   const flags = window.__ZB_DEMO__;
+  if (flags?.back) {
+    const params = new URLSearchParams({
+      demo: '1', route: safePath(ret, '/'),
+      theme: window.localStorage.getItem(THEME_KEY) ?? 'light', lang: window.localStorage.getItem(LOCALE_KEY) ?? 'en',
+    });
+    carryProgress(params);
+    window.location.replace(`/?${params.toString()}`);
+    return;
+  }
   try {
     const memory = window.localStorage;
     const locale = memory.getItem(LOCALE_KEY);

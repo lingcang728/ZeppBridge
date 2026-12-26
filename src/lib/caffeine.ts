@@ -22,12 +22,17 @@ export const DRINKS = [
 export type DrinkKind = (typeof DRINKS)[number]['kind'] | 'custom';
 
 const byKind = new Map<string, (typeof DRINKS)[number]>(DRINKS.map((drink) => [drink.kind, drink]));
+/** 自己填的饮品不知道有多浓，先按滤泡咖啡和奶茶中间估：250 mL 约 100 mg。 */
+const CUSTOM_PER100 = 40;
 export const drinkArt = (kind: string): string => byKind.get(kind)?.art ?? (kind === 'water' ? 'drink-water' : '');
 /** 一杯大约多少毫克，取整到 1。 */
-export const drinkCaffeine = (kind: string, ml: number): number => Math.round(((byKind.get(kind)?.per100 ?? 0) * ml) / 100);
+export const drinkCaffeine = (kind: string, ml: number): number => Math.round(((kind === 'custom' ? CUSTOM_PER100 : byKind.get(kind)?.per100 ?? 0) * ml) / 100);
 
 /** 吸收速率（每小时）：半衰期 5 小时时约 45 分钟到峰值。 */
 const ABSORB = 5;
+/** 以前自己填的只记了毫克，没有毫升：倒推一个大概。 */
+export const customMl = (mg: number): number => Math.max(10, Math.round((mg * 100) / CUSTOM_PER100 / 10) * 10);
+
 export interface Dose { at: number; mg: number }
 
 /** `now`（毫秒时间戳）时身体里还剩多少毫克。 */

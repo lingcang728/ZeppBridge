@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { displayDateTimeFormatter } from '../lib/dateTime';
+import { displayDateTimeFormatter, parseDisplayDate } from '../lib/dateTime';
 import { useFirstLoad } from '../composables/useFirstLoad';
 
 /**
@@ -15,23 +15,27 @@ import { useFirstLoad } from '../composables/useFirstLoad';
  * 只能说「哪几天观察到了」。用一个统一的完整度百分比去衡量它们，必然把正常的
  * 稀疏画成故障。
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useSectionTour } from '../composables/useTour';
 import { useRouter } from 'vue-router';
 import Icon from '../components/Icon.vue';
 import FoldTransition from '../components/FoldTransition.vue';
 import PageHeader from '../components/PageHeader.vue';
+import AgentCheckCard from '../components/health/AgentCheckCard.vue';
+import ExplainTitle from './settings/sections/LabRowText.vue';
 import SegmentTrack from '../components/SegmentTrack.vue';
 import SkeletonBlock from '../components/SkeletonBlock.vue';
 import { syncOutcomeLabel, useSyncController } from '../composables/useSyncController';
 import { backend, isDesktop, toUserMessage } from '../lib/bridge';
 import { HEALTH_CHECK_DAYS, healthCheckQueries } from '../lib/pageQueries';
-import { cached, peekAll } from '../lib/readCache';
+import { cached, forgetReads, peekAll } from '../lib/readCache';
 import { afterMotion } from '../lib/motion/budget';
 import { createLoadSeq } from '../lib/loadSeq';
 import { formatBytes, formatNumber } from '../lib/format';
 import type { DataHealth, HealthAction, StageState, StreamHealth } from '../types';
 import { syncStreamLabel } from '../lib/syncStreams';
+import { metricLabel } from '../lib/aiTask/metrics';
+import { useBriefNote } from '../composables/settings/useBriefNote';
 import { useMessages } from '../i18n';
 import { backendText } from '../i18n/backendText';
 import { healthCheckMessages as messages } from './HealthCheck.i18n';
@@ -44,7 +48,7 @@ const t = useMessages(messages);
 const lookup = (table: unknown, key: string): string | undefined =>
   (table as Record<string, string | undefined>)[key];
 
-const { runSync, isSyncing, markDataChanged, syncState, syncMessage } = useSyncController();
+const { runSync, isSyncing, markDataChanged, dataRevision, syncState, syncMessage } = useSyncController();
 const router = useRouter();
 const loadSeq = createLoadSeq();
 
@@ -61,6 +65,10 @@ const error = ref<string | null>(null);
 const busyAction = ref<string | null>(null);
 const actionMessage = ref<string | null>(null);
 const actionError = ref<string | null>(null);
+/** 结果显示在刚点的那一行下面；重读后那一行没了（重放完就不再建议重放）就落到列表底下。 */
+const lastActionId = ref<string | null>(null);
+const resultInRow = computed(() => Boolean(health.value?.actions.some((action) => action.id === lastActionId.value)));
+useBriefNote(actionMessage, null);
 const windowDays = ref(HEALTH_CHECK_DAYS);
 
 const WINDOWS = computed(() => [
@@ -99,14 +107,22 @@ const formatDateTime = (value?: string | null): string => {
   }).format(date).replace(/\//g, '-');
 };
 
+/** 只有日期的（缺口、最近一次）：不是今年才带年份。 */
+const formatDate = (value: string): string => {
+  const date = parseDisplayDate(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return displayDateTimeFormatter({
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }), month: 'short', day: 'numeric',
+  }).format(date).replace(/\.$/, ''); // 德语的月份缩写自带一个点，后面还要接句号
+};
+
 const cadenceLabel = (cadence: string): string => lookup(t.value.cadence, cadence) ?? cadence;
 
 /* 覆盖说明和动作文案都由界面按码组合，不用后端那份中文。 */
 const coverageNote = (stream: StreamHealth): string => {
   const { coverage } = stream;
-  if (coverage.kind !== 'gaps') {
-    return stream.cadence === 'per_event' ? t.value.coveragePerEvent : t.value.coverageOccasional;
-  }
+  // 「发生了才有」「偶尔才给」已经写在名字旁边，不再逐条解释空白日期。
+  if (coverage.kind !== 'gaps') return '';
   if (coverage.observed_days === 0) return t.value.coverageNoData;
   if (coverage.gap_total === 0) return t.value.coverageNoGaps;
   return t.value.coverageGaps(coverage.gap_total);
@@ -118,8 +134,9 @@ const actionCopy = (action: HealthAction): { label: string; reason: string } => 
   ];
   // 后端认识但界面还没有的动作：原样显示后端那份，总比空着强。
   if (!known) return { label: action.label, reason: action.reason };
+  const pending = health.value?.database.pending_normalization ?? 0;
   const reason = action.code === 'reprocess'
-    ? t.value.reprocessReason(health.value?.database.pending_normalization ?? 0)
+    ? (pending > 0 ? t.value.reprocessReason(pending) : t.value.reprocessStale)
     : known.reason;
   return { label: known.label, reason };
 };
@@ -150,7 +167,7 @@ const sourceSummary = (stream: StreamHealth): string => {
   }
   if (!stream.sources.length) return t.value.noRecordsYet;
   return stream.sources
-    .map((entry) => `${sourceLabel(entry.source)} ${entry.records}`)
+    .map((entry) => `${sourceLabel(entry.source)} ${formatNumber(entry.records)}`)
     .join(' · ');
 };
 
@@ -159,6 +176,7 @@ const runAction = async (action: HealthAction, event?: MouseEvent) => {
   const copy = actionCopy(action);
   if (action.destructive && !(await confirmDialog({ title: copy.label, text: copy.reason, danger: true }))) return;
   busyAction.value = action.id;
+  lastActionId.value = action.id;
   actionError.value = null;
   actionMessage.value = null;
   try {
@@ -180,9 +198,8 @@ const runAction = async (action: HealthAction, event?: MouseEvent) => {
       markDataChanged();
     } else if (action.id === 'integrity_check') {
       const result = await backend.runDatabaseIntegrityCheck();
-      actionMessage.value = result.ok
-        ? t.value.actionIntegrityOk
-        : t.value.actionIntegrityFailed(result.detail || t.value.actionIntegrityFallback);
+      if (result.ok) actionMessage.value = t.value.actionIntegrityOk;
+      else actionError.value = t.value.actionIntegrityFailed(result.detail || t.value.actionIntegrityFallback);
     } else if (action.id === 'open_data_folder') {
       await backend.openDataFolder();
       actionMessage.value = t.value.actionFolderOpened;
@@ -192,6 +209,8 @@ const runAction = async (action: HealthAction, event?: MouseEvent) => {
       actionMessage.value = t.value.actionReconnect;
       return;
     }
+    // 完整性检查、没拉到新数据的同步都不算「数据变了」，读缓存会把旧结论还回来。
+    forgetReads('data_health:');
     await load();
   } catch (cause) {
     actionError.value = toUserMessage(cause, t.value.actionFailed(actionCopy(action).label));
@@ -200,9 +219,20 @@ const runAction = async (action: HealthAction, event?: MouseEvent) => {
   }
 };
 
+const timingNotes = computed(() => [
+  `${t.value.timingReplay}
+${t.value.timingReplayNote}`,
+  `${t.value.timingManual}
+${t.value.timingManualNote}`,
+  `${t.value.timingNewest}
+${t.value.timingNewestNote}`,
+]);
 const integrity = computed(() => health.value?.database.last_integrity_check ?? null);
 const allStreams = computed(() => health.value?.streams ?? []);
-const occasional = computed(() => health.value?.occasional_metrics ?? []);
+/* 后端把所有没登记节奏的指标都归进来（准备度、PAI 分区、每日目标……几十个天天都有的内部字段），
+   这里只留手表真的偶尔才给一次的。 */
+const OCCASIONAL = new Set(['vo2max', 'lactate_threshold_hr', 'lactate_threshold_pace', 'blood_pressure_systolic', 'blood_pressure_diastolic']);
+const occasional = computed(() => (health.value?.occasional_metrics ?? []).filter((metric) => OCCASIONAL.has(metric.stream)));
 
 /* 首屏一张总结卡：几条数据流正常、几条要处理；细节五块在下面逐块摊开。 */
 const streamOk = (stream: StreamHealth) => [stream.fetch, stream.parse, stream.write].every((stage) => stage.state === 'ok');
@@ -215,6 +245,7 @@ const summary = computed(() => {
 });
 
 // 第一帧用的是先前读好的数据：重读等形变放完再做（lib/motion/budget.ts）。
+watch(dataRevision, () => { void load(); });
 onMounted(() => { if (preloaded) afterMotion(() => { void load(); }); else void load(); });
 /* 新手引导：这个板块第一次打开时就地讲一遍（lib/tour/chapters.ts）。 */
 useSectionTour('devices');
@@ -225,7 +256,6 @@ useSectionTour('devices');
     <PageHeader
       title-id="health-title"
       :title="t.title"
-      :intro="t.intro"
     >
       <SegmentTrack
         :items="WINDOWS.map((range) => ({ value: range.days, label: range.label }))"
@@ -252,6 +282,8 @@ useSectionTour('devices');
         {{ t.replayInProgress }}
       </div>
 
+      <AgentCheckCard :health="health" />
+
       <section class="health-card summary-card" aria-labelledby="summary-title">
         <div class="summary-main">
           <span :class="['summary-dot', summary.failed ? 'bad' : summary.pending ? 'warn' : 'ok']" aria-hidden="true"></span>
@@ -264,8 +296,7 @@ useSectionTour('devices');
 
       <!-- 逐流三阶段 -->
       <section class="health-card" aria-labelledby="streams-title">
-        <h2 id="streams-title">{{ t.streamsTitle }}</h2>
-        <p class="health-note">{{ t.streamsNote }}</p>
+        <h2 id="streams-title"><ExplainTitle heading :title="t.streamsTitle" :detail="t.streamsNote" /></h2>
         <div class="stream-list">
           <article v-for="stream in allStreams" :key="stream.stream" class="stream-row">
             <header>
@@ -294,10 +325,10 @@ useSectionTour('devices');
             <p class="coverage-note">
               {{ coverageNote(stream) }}
               <template v-if="stream.coverage.gap_dates.length">
-                {{ t.gapExamples(stream.coverage.gap_dates.join(t.sourceSeparator)) }}<template v-if="stream.coverage.gap_total > stream.coverage.gap_dates.length">{{ t.gapMore }}</template>{{ t.period }}
+                {{ t.gapExamples(stream.coverage.gap_dates.map(formatDate).join(t.sourceSeparator)) }}<template v-if="stream.coverage.gap_total > stream.coverage.gap_dates.length">{{ t.gapMore }}</template>{{ t.period }}
               </template>
               <template v-if="stream.coverage.latest_observed_at">
-                {{ t.latestObserved(stream.coverage.latest_observed_at) }}
+                {{ ' ' }}{{ t.latestObserved(formatDate(stream.coverage.latest_observed_at)) }}
               </template>
             </p>
           </article>
@@ -305,7 +336,7 @@ useSectionTour('devices');
       </section>
       <!-- 三条互不冒充的时间线 -->
       <section class="health-card" aria-labelledby="timings-title">
-        <h2 id="timings-title">{{ t.timingsTitle }}</h2>
+        <h2 id="timings-title"><ExplainTitle heading :title="t.timingsTitle" :detail="timingNotes" /></h2>
         <div class="timing-grid">
           <div>
             <span class="timing-label">{{ t.timingCloud }}</span>
@@ -315,17 +346,14 @@ useSectionTour('devices');
           <div>
             <span class="timing-label">{{ t.timingReplay }}</span>
             <strong>{{ formatDateTime(health.timings.last_local_replay_at) }}</strong>
-            <span class="timing-note">{{ t.timingReplayNote }}</span>
           </div>
           <div>
             <span class="timing-label">{{ t.timingManual }}</span>
             <strong>{{ formatDateTime(health.timings.last_manual_reprocess_at) }}</strong>
-            <span class="timing-note">{{ t.timingManualNote }}</span>
           </div>
           <div>
             <span class="timing-label">{{ t.timingNewest }}</span>
             <strong>{{ formatDateTime(health.timings.newest_sample_at) }}</strong>
-            <span class="timing-note">{{ t.timingNewestNote }}</span>
           </div>
         </div>
       </section>
@@ -357,14 +385,13 @@ useSectionTour('devices');
       </section>
       <!-- 偶发指标 -->
       <section v-if="occasional.length" class="health-card" aria-labelledby="occasional-title">
-        <h2 id="occasional-title">{{ t.occasionalTitle }}</h2>
-        <p class="health-note">{{ t.occasionalNote }}</p>
+        <h2 id="occasional-title"><ExplainTitle heading :title="t.occasionalTitle" :detail="t.occasionalNote" /></h2>
         <div class="occasional-list">
           <div v-for="metric in occasional" :key="metric.stream" class="occasional-row">
-            <strong>{{ syncStreamLabel(metric.stream, metric.label) }}</strong>
+            <strong>{{ syncStreamLabel(metric.stream, metricLabel(metric.stream)) }}</strong>
             <span>{{ t.occasionalLine(formatNumber(metric.canonical_records), metric.coverage.observed_days) }}</span>
             <span class="muted">
-              {{ metric.coverage.latest_observed_at ? t.occasionalLatest(metric.coverage.latest_observed_at) : t.occasionalNone }}
+              {{ metric.coverage.latest_observed_at ? t.occasionalLatest(formatDate(metric.coverage.latest_observed_at)) : t.occasionalNone }}
             </span>
           </div>
         </div>
@@ -384,12 +411,15 @@ useSectionTour('devices');
               :disabled="Boolean(busyAction) || (action.id === 'sync' && isSyncing)"
               @click="runAction(action, $event)"
             >{{ busyAction === action.id ? t.actionRunning : t.actionRun }}</button>
+            <FoldTransition>
+              <p v-if="lastActionId === action.id && actionError" class="inline-alert action-result" role="alert"><Icon name="warning" :size="14" />{{ actionError }}</p>
+              <p v-else-if="lastActionId === action.id && actionMessage" class="health-note ok action-result" role="status">{{ actionMessage }}</p>
+            </FoldTransition>
           </div>
         </div>
-        <!-- 「立即执行」的结果从下面平滑展开（审计 B6 / C2，2026-10-07），不再一下把页面推长。 -->
         <FoldTransition>
-          <p v-if="actionError" class="inline-alert" role="alert"><Icon name="warning" :size="14" />{{ actionError }}</p>
-          <p v-else-if="actionMessage" class="health-note ok" role="status">{{ actionMessage }}</p>
+          <p v-if="!resultInRow && actionError" class="inline-alert" role="alert"><Icon name="warning" :size="14" />{{ actionError }}</p>
+          <p v-else-if="!resultInRow && actionMessage" class="health-note ok" role="status">{{ actionMessage }}</p>
         </FoldTransition>
       </section>
     </template>

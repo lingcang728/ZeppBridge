@@ -103,7 +103,7 @@ describe('a pasted AI reply', () => {
     "portion": { "amount": "约 420", "unit": "g" },
     "nutrients": { "calories_kcal": { "value": 650, "source": "merchant" }, "protein_g": { "value": "42.5 g", "source": "estimate" },
       "carbs_g": 75, "fat_g": { "value": null, "source": "estimate" }, "fiber_g": "不清楚" } },
-  { "name": "味噌汤", "category": "hotpot", "nutrients": { "calories_kcal": "1,200 kJ", "protein_g": -4 } },
+  { "name": "味噌汤", "category": "moon-rock", "nutrients": { "calories_kcal": "1,200 kJ", "protein_g": -4 } },
   { "spec": "没有名字的不要" }
 ] }
 \`\`\`

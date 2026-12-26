@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartStats, sampleSeries, chartTier, fitTicks, lineOption, paceSeconds, withDetail } from '../workoutCharts';
+import { chartStats, sampleSeries, chartTier, dropThinBandNames, fitTicks, lineOption, paceSeconds, withDetail } from '../workoutCharts';
 import type { ChartPalette } from '../echartsTheme';
 
 const pts = (...values: number[]) => values.map((v, i) => ({ t: i * 1000, v }));
@@ -147,5 +147,21 @@ describe('fitTicks', () => {
   it('only caps the split count when ECharts picks the range', () => {
     const free = lineOption(pts(120, 150), { color: '#f00', unit: 'bpm', palette })!;
     expect((fitTicks(free, 90).yAxis as unknown as { splitNumber: number }).splitNumber).toBe(2);
+  });
+});
+
+describe('dropThinBandNames', () => {
+  const band = (name: string, from: number, to: number) => [{ yAxis: from, name }, { yAxis: to }];
+  const option = {
+    yAxis: { min: 100, max: 200 },
+    series: [{ data: [[0, 120], [1, 180]], markArea: { label: { fontSize: 12 }, data: [band('Z2', 120, 125), band('Z3', 125, 180)] } }],
+  } as unknown as Parameters<typeof dropThinBandNames>[0];
+  const shown = (height: number) => (dropThinBandNames(option, height).series[0] as unknown as { markArea: { data: [{ name: string; label?: { show: boolean } }][] } })
+    .markArea.data.filter(([from]) => from.label?.show !== false).map(([from]) => from.name);
+
+  it('hides the name of a zone thinner than a line of text and keeps its band', () => {
+    expect(shown(200)).toEqual(['Z3']);
+    expect(shown(600)).toEqual(['Z2', 'Z3']);
+    expect((dropThinBandNames(option, 200).series[0] as unknown as { markArea: { data: unknown[] } }).markArea.data).toHaveLength(2);
   });
 });

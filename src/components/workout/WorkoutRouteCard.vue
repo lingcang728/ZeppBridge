@@ -130,12 +130,11 @@ const onConsentKey = (event: KeyboardEvent) => {
   <div v-if="!canvas" class="surface-card route-missing" role="status">
     <GlyphTile name="outdoor-run" tone="activity" :size="28" />
     <span class="route-missing-text">{{ notFetched ? fit?.error || t.routeNotFetched : t.routeMissing }}</span>
-    <button v-if="notFetched && refetchable" class="button secondary" type="button" :disabled="fit?.busy" :title="t.refetchHint" @click="emit('refetch')">{{ t.refetch }}</button>
+    <button v-if="notFetched && refetchable" class="pill-button" type="button" :disabled="fit?.busy" :title="t.refetchHint" @click="emit('refetch')">{{ t.refetch }}</button>
   </div>
   <section v-else class="surface-card series-card" :aria-label="t.routeAria">
     <div class="section-head">
       <h2>{{ t.routeTitle }}</h2>
-      <span v-if="mode === 'local'" class="route-note">{{ t.routeNote }}</span>
       <SegmentTrack class="route-mode" :items="modeItems" :model-value="shownMode" :aria-label="t.routeModeAria" compact no-wrap @update:model-value="pick" />
     </div>
     <div class="route-wrap" :class="{ 'has-notice': failed && mode === 'local' }">
@@ -171,8 +170,8 @@ const onConsentKey = (event: KeyboardEvent) => {
         <p id="route-map-consent-title" class="map-consent-title">{{ t.mapConsentTitle }}</p>
         <p class="map-consent-body">{{ t.mapConsentBody }}</p>
         <div class="map-consent-actions">
-          <button type="button" class="button secondary" @click="cancelAsk">{{ t.mapConsentCancel }}</button>
-          <button type="button" class="button secondary" @click="consent(false)">{{ t.mapConsentOnce }}</button>
+          <button type="button" class="pill-button" @click="cancelAsk">{{ t.mapConsentCancel }}</button>
+          <button type="button" class="pill-button" @click="consent(false)">{{ t.mapConsentOnce }}</button>
           <button type="button" class="button primary" @click="consent(true)">{{ t.mapConsentAlways }}</button>
         </div>
       </div>
@@ -182,7 +181,7 @@ const onConsentKey = (event: KeyboardEvent) => {
         <button type="button" class="map-retry" @click="retryMap">{{ t.mapRetry }}</button>
       </div>
       <div class="route-legend">
-        <span><i class="neutral-dot"></i>{{ canvas.enoughPace ? t.routeLegendPace(canvas.validPaceCount) : t.routeLegendNoPace }}</span>
+        <span v-if="!canvas.enoughPace"><i class="neutral-dot"></i>{{ t.routeLegendNoPace }}</span>
         <template v-if="canvas.enoughPace">
           <span><i class="fast-dot"></i>{{ t.legendFast }}</span>
           <span><i class="steady-dot"></i>{{ t.legendSteady }}</span>
@@ -198,9 +197,7 @@ const onConsentKey = (event: KeyboardEvent) => {
 .series-card { display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: var(--radius-lg); container-type: inline-size; }
 .section-head { display: flex; flex: none; align-items: center; gap: 10px; margin-bottom: 13px; }
 .section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
-.route-note { margin-left: auto; color: var(--subtle); font-size: var(--fs-xs); }
 .route-mode { flex: none; margin-left: auto; }
-.route-note + .route-mode { margin-left: 4px; }
 /* 画布是凹下去的一块：底色、纹理、描边都走 token，浅色主题自动换。
    平时 320 高；舞台给了窗口高（铺满 / 拉过下边）时跟着窗口伸缩，最矮 160——轨迹始终整条画在里面，
    不再被窗口切掉半截（2026-11-14 用户截图：看着像本地画布加载失败）。 */
@@ -245,6 +242,5 @@ const onConsentKey = (event: KeyboardEvent) => {
 .route-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 22px 14px 14px; border-radius: var(--radius-lg); color: var(--muted); font-size: var(--fs-sm); }
 .route-missing-text { flex: 1 1 220px; min-width: 0; }
 /* 卡窄（舞台上和别的卡并排）：「本地画布 · 不联网」那句让位，标题不被挤成两行（2026-11-14 截图）。 */
-@container (max-width: 560px) { .route-note { display: none; } .route-note + .route-mode { margin-left: auto; } }
-@media (max-width: 760px) { .route-wrap { flex-basis: max(160px, calc(240px + var(--fill-extra, 0px))); } .route-note { display: none; } .route-note + .route-mode { margin-left: auto; } }
+@media (max-width: 760px) { .route-wrap { flex-basis: max(160px, calc(240px + var(--fill-extra, 0px))); } }
 </style>

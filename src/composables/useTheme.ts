@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import { whenFramesSteady } from '../lib/motion/steady';
 import { OPEN_EASE, REVEAL_MS } from '../lib/motion/timing';
-import { canUseViewTransitions } from '../lib/motion/viewTransitions';
+import { canUseViewTransitions, catchClicks } from '../lib/motion/viewTransitions';
 import { lessMotion } from '../lib/motion/lessMotion';
 
 /**
@@ -59,6 +59,7 @@ export const systemTheme = computed<ResolvedTheme>(() => (systemDark.value ? 'da
  */
 export const pickTheme = (value: ThemeMode, origin?: ThemeOrigin) => {
   const target: ResolvedTheme = value === 'system' ? systemTheme.value : value;
+  queued = null;
   if (target === resolvedTheme.value) {
     setTheme(value);
     return;
@@ -69,37 +70,40 @@ export const pickTheme = (value: ThemeMode, origin?: ThemeOrigin) => {
 /** 换主题的动画从哪儿扩散出去（视口坐标，一般是被点的那枚月亮 / 太阳）。 */
 export type ThemeOrigin = { x: number; y: number };
 
-type ViewTransitionHandle = { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void };
+type ViewTransitionHandle = { ready: Promise<void>; finished: Promise<void> };
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => ViewTransitionHandle;
 };
 
 /** 正在放的那次换主题动画。 */
-let revealing: ViewTransitionHandle | null = null;
+let revealing: { hurry: () => void } | null = null;
+/** 它还没放完时又拨了一下：最后拨到的那一项，放完接着放。 */
+let queued: { update: () => void; origin?: ThemeOrigin } | null = null;
+/** 有人在等下一次：剩下的扩散按这个倍速放完。 */
+const HURRY_RATE = 4;
 
 /**
  * 换主题：新的一套从按钮的位置扩散开，漫过旧的那套——不再整屏硬切。
  *
  * 用 View Transitions 给整页拍两张快照：旧的垫底不动，新的套一个圆形 clip-path，
- * 半径从 0 长到能盖住最远那个角。
+ * 半径从 0 长到能盖住最远那个角。圆是快照自己的框（宽高 = 直径、圆角 = 半径），里面的画面反着挪、原地不动。
+ * 不用 clip-path 圆：它每帧都要在主线程上把整屏的裁切蒙版重画一遍，4K 屏上只剩四十多帧。
  *
  * 以前这里是「径向渐变遮罩 + 动画自定义属性 --reveal-r」，边缘带羽化。那条路每一帧都要在
  * 主线程上重算样式、把整屏遮罩重新栅格化：4K 屏上一次切换是一串 50–150ms 的长任务，
- * 连着拨几下，WebView 直接崩成「此页存在问题」。clip-path 圆形不用每帧重画遮罩。
+ * 连着拨几下，WebView 直接崩成「此页存在问题」。
  *
  * 过渡期间：
- *   - 快照层不接指针（material.css 的 `::view-transition { pointer-events: none }`），
- *     点击照常落到底下的真实页面，不会被动画「硬控」；
- *   - 上一次还没放完又拨了一下：把上一次直接放到结尾，这一次立刻生效、不再叠一层快照。
+ *   - 点击不会丢：动画马上加速放完，那一下补给点中的东西（catchClicks）；
+ *   - 上一次还没放完又拨了一下：上一次加速放完，这一次接着从头扩散。以前是直接切过去，来回点几下就像动画没了。
  * 不支持或开了减少动效时直接换。
  */
 export const revealTheme = (update: () => void, origin?: ThemeOrigin) => {
   const doc = document as ViewTransitionDocument;
   const reduced = lessMotion();
   if (revealing) {
-    revealing.skipTransition();
-    revealing = null;
-    update();
+    queued = { update, origin };
+    revealing.hurry();
     return;
   }
   if (!canUseViewTransitions() || !doc.startViewTransition || reduced || !origin) {
@@ -109,24 +113,43 @@ export const revealTheme = (update: () => void, origin?: ThemeOrigin) => {
   const root = document.documentElement;
   const { innerWidth: width, innerHeight: height } = window;
   const reach = Math.ceil(Math.hypot(Math.max(origin.x, width - origin.x), Math.max(origin.y, height - origin.y)));
-  const at = `at ${Math.round(origin.x)}px ${Math.round(origin.y)}px`;
+  const x = Math.round(origin.x), y = Math.round(origin.y);
   root.dataset.themeMorph = '';
   const transition = doc.startViewTransition(update);
-  revealing = transition;
+  let grow: Animation | null = null;
+  let hurried = false;
+  const run = () => {
+    if (!grow) return;
+    if (hurried) grow.playbackRate = HURRY_RATE;
+    if (grow.playState === 'paused') grow.play();
+  };
+  const hurry = () => { hurried = true; run(); };
+  revealing = { hurry };
+  const replayClick = catchClicks(hurry);
   void transition.ready.then(() => {
-    const grow = root.animate(
-      { clipPath: [`circle(2px ${at})`, `circle(${reach}px ${at})`] },
+    const disc = (r: number) => ({
+      left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${r * 2}px`,
+      borderRadius: `${r}px`, objectPosition: `${r - x}px ${r - y}px`,
+    });
+    grow = root.animate(
+      [disc(2), disc(reach)],
       { duration: REVEAL_MS, easing: OPEN_EASE, fill: 'both', pseudoElement: '::view-transition-new(root)' },
     );
     // 先停在半径 0（画面上还是旧主题），等帧节奏平稳再长：换主题要整页重算样式、两张整屏快照上 GPU，
     // 头一两帧卡一百多毫秒。以前圆一开跑就被这一下吞掉大半，用户看到的是「卡一下、整屏一闪就换了」
     // （2026-10-04 录屏：520ms 的扩散只看得到六七帧）。
     grow.pause();
-    void whenFramesSteady().then(() => { if (grow.playState === 'paused') grow.play(); });
+    void whenFramesSteady(180).then(run);
   }).catch(() => undefined);
   void transition.finished.catch(() => undefined).finally(() => {
-    if (revealing === transition) revealing = null;
+    // 停在终点的那一帧要撤掉：伪元素是按名字认的，留着它，下一次换语言的新快照也会被挪到圆的位置上，圆里露出一片空底。
+    grow?.cancel();
+    revealing = null;
     delete root.dataset.themeMorph;
+    const next = queued;
+    queued = null;
+    if (next) revealTheme(next.update, next.origin);
+    replayClick();
   });
 };
 

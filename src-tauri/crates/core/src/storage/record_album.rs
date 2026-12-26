@@ -3,8 +3,8 @@
 
 use super::*;
 
-/// 一条轨迹的轮廓最多留这么多点：列表行上的缩略图只有几十像素宽。
-const SHAPE_POINTS: usize = 40;
+/// 一条轨迹的轮廓最多留这么多点：再少，街角和折返会被抹平。
+const SHAPE_POINTS: usize = 160;
 /// 一次 `IN (...)` 最多带这么多个编号（SQLite 的参数上限按最老的 999 算）。
 const CHUNK: usize = 400;
 
@@ -103,22 +103,39 @@ impl Database {
 
     /// 按本地月份汇总的运动，最新的月份在前。只算列表里看得见、可展示的那些。
     pub fn workout_months(&self) -> Result<Vec<WorkoutMonth>> {
+        self.workout_months_as_of(chrono::Datelike::day(&chrono::Local::now()))
+    }
+
+    /// `day`：今天是几号，`so_far` 算到这一天为止。
+    pub(super) fn workout_months_as_of(&self, day: u32) -> Result<Vec<WorkoutMonth>> {
+        const SECONDS: &str = "CASE WHEN julianday(end_time) > julianday(start_time)
+            THEN CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER) END";
+        const SO_FAR: &str = "CAST(strftime('%d', start_time, 'localtime') AS INTEGER) <= ?1";
         let mut stmt = self.conn.prepare(&format!(
             "SELECT strftime('%Y-%m', start_time, 'localtime') AS month, COUNT(*),
                     COUNT(DISTINCT date(start_time, 'localtime')),
                     COALESCE(SUM(CASE WHEN distance_meters > 0 THEN distance_meters END), 0),
-                    COALESCE(SUM(CASE WHEN julianday(end_time) > julianday(start_time)
-                        THEN CAST(ROUND((julianday(end_time) - julianday(start_time)) * 86400) AS INTEGER) END), 0)
+                    COALESCE(SUM({SECONDS}), 0),
+                    COUNT(CASE WHEN {SO_FAR} THEN 1 END),
+                    COUNT(DISTINCT CASE WHEN {SO_FAR} THEN date(start_time, 'localtime') END),
+                    COALESCE(SUM(CASE WHEN {SO_FAR} AND distance_meters > 0 THEN distance_meters END), 0),
+                    COALESCE(SUM(CASE WHEN {SO_FAR} THEN {SECONDS} END), 0)
              FROM workouts_visible WHERE {DISPLAYABLE}
              GROUP BY month HAVING month IS NOT NULL ORDER BY month DESC"
         ))?;
-        let rows = stmt.query_map([], |row| {
+        let rows = stmt.query_map([day], |row| {
             Ok(WorkoutMonth {
                 month: row.get(0)?,
                 count: row.get(1)?,
                 active_days: row.get(2)?,
                 distance_m: row.get(3)?,
                 duration_s: row.get(4)?,
+                so_far: WorkoutTally {
+                    count: row.get(5)?,
+                    active_days: row.get(6)?,
+                    distance_m: row.get(7)?,
+                    duration_s: row.get(8)?,
+                },
                 cover: None,
                 cover_distance_m: None,
             })

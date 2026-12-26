@@ -8,6 +8,8 @@
  * 规则对每张图都一样：按横向距离吸到最近的一个读数（散点图按直线距离），不用点中；指针还在图里就一直有读数，
  * 移出才淡掉；读数框贴着图的顶边走、站在指示线旁边，不挡指针；← → 换点，Enter 等于点一下。
  *
+ * 接了 `pick` 的图用来挑日子：点一下是最近的那个读数，按住横着拖是一段；`marks` 里的日子在图上留一个点。
+ *
  * 图表照旧在 `option.tooltip.formatter` 里写读数的内容；`option.hover.clickable` 说哪些点能点（不写就是全部能点，
  * 前提是组件接了 `@click`）。
  */
@@ -35,7 +37,10 @@ export interface ChartHoverConfig {
   /** 这一处点下去有没有反应：没有就不给手型。`near` = 指针就在那个点上。 */
   clickable?: (param: HoverParam, near: boolean) => boolean;
 }
+/** 挑中的一天或一段（类目轴的类目名），和它在屏幕上的位置：横向正中、最高的那个读数。 */
+export interface HoverPick { from: string; to: string; x: number; y: number }
 export interface ChartHoverHandlers {
+  pick: ((pick: HoverPick) => void) | null;
   axis: (value: number | null) => void;
   click: ((param: HoverParam) => void) | null;
 }
@@ -52,6 +57,9 @@ interface Model {
 }
 
 const NEAR_PX = 14;
+/** 按下以后横着挪过这么多才算拖。 */
+const SWEEP_PX = 6;
+const MARK_PX = 7;
 const GAP = 14;
 const EDGE = 2;
 
@@ -137,6 +145,12 @@ export class ChartHover {
   private dots: HTMLElement[] = [];
   private bands: HTMLElement[] = [];
   private focus: FocusBand[] = [];
+  private sweep: HTMLElement;
+  private sweepFrom = -1;
+  /** 刚拖完一段：紧跟着的那一下 click 不算点。 */
+  private swept = false;
+  private marked: string[] = [];
+  private marks = new Map<string, HTMLElement>();
   private model: Model | null = null;
   private stale = true;
   private current = -1;
@@ -165,6 +179,7 @@ export class ChartHover {
   ) {
     host.style.position = 'relative';
     this.layer = node('chart-hover', host);
+    this.sweep = node('chart-hover-sweep', this.layer);
     this.column = node('chart-hover-column', this.layer);
     this.line = node('chart-hover-line', this.layer);
     this.hit = node('chart-hover-hit', this.layer);
@@ -176,6 +191,7 @@ export class ChartHover {
     this.hit.addEventListener('pointerenter', this.move);
     this.hit.addEventListener('pointermove', this.move);
     this.hit.addEventListener('pointerdown', this.down);
+    this.hit.addEventListener('pointerup', this.up);
     this.hit.addEventListener('pointerleave', this.leave);
     this.hit.addEventListener('pointercancel', this.leave);
     this.hit.addEventListener('click', this.press);
@@ -203,12 +219,24 @@ export class ChartHover {
   /** 换了一份 option（画布这时已经画好新的了）。 */
   refresh() {
     this.stale = true;
+    // 换了数据，曲线会滑到新位置：旧的点淡掉，等线停下新的再出来。
+    const again = this.marks.size > 0;
+    this.dropMarks(() => true);
+    this.layer.classList.toggle('marks-late', again);
     this.onRendered();
   }
 
   setFocus(bands: FocusBand[]) {
     this.focus = bands;
     this.paintFocus();
+  }
+
+  setMarks(names: string[]) {
+    // 换范围时外面会给一份内容一样的新数组：不重画，免得抢在曲线停下之前冒出来。
+    if (names.length === this.marked.length && names.every((name, i) => name === this.marked[i])) return;
+    this.marked = names;
+    this.layer.classList.remove('marks-late');
+    this.paintMarks();
   }
 
   hide() {
@@ -256,6 +284,47 @@ export class ChartHover {
     this.line.style.height = `${rect.height}px`;
     this.column.style.height = `${rect.height}px`;
     this.paintFocus();
+    this.paintMarks();
+  }
+
+  private dropMarks(gone: (name: string) => boolean) {
+    for (const [name, el] of this.marks) {
+      if (!gone(name)) continue;
+      this.marks.delete(name);
+      el.classList.add('out');
+      window.setTimeout(() => el.remove(), 200);
+    }
+  }
+
+  private paintMarks() {
+    const model = this.marked.length || this.marks.size ? this.getModel() : null;
+    const category = model?.category;
+    if (!model || !category || !this.plot()) return;
+    const wanted = new Set(this.marked);
+    this.dropMarks((name) => !wanted.has(name));
+    const step = category.length > 1 ? Math.abs(this.xPx(1) - this.xPx(0)) : MARK_PX;
+    this.layer.style.setProperty('--mark', `${Math.max(4, Math.min(MARK_PX, step)).toFixed(1)}px`);
+    category.forEach((name, index) => {
+      if (!wanted.has(name)) return;
+      const at = this.pointAt(model, index);
+      if (!at) return;
+      let el = this.marks.get(name);
+      if (!el) this.marks.set(name, el = this.layer.insertBefore(Object.assign(document.createElement('div'), { className: 'chart-hover-mark' }), this.column));
+      el.style.left = `${at.x}px`;
+      el.style.top = `${at.y}px`;
+    });
+  }
+
+  /** 第 `index` 个类目上看得见的那个读数在图上的位置。 */
+  private pointAt(model: Model, index: number): { x: number; y: number } | null {
+    const slot = model.slots[index];
+    const param = slot && this.visible(this.paramsAt(model, slot));
+    const y = param ? yOf(param.data) : null;
+    return slot && param && y !== null ? { x: this.xPx(slot.x), y: this.yPx(model.series[param.seriesIndex]!, slot.x, y) } : null;
+  }
+
+  private visible(params: HoverParam[]): HoverParam | null {
+    return [...params].reverse().find((item) => !this.model!.series[item.seriesIndex]!.hidden && yOf(item.data) !== null) ?? null;
   }
 
   private paintFocus() {
@@ -268,7 +337,14 @@ export class ChartHover {
       if (!rect || !model || !(from >= 0) || !(to >= from)) { el.classList.remove('on'); return; }
       const left = Math.max(rect.x, this.xPx(from));
       const right = Math.min(rect.x + rect.width, this.xPx(to));
-      el.style.cssText = `background:${band.color};width:${Math.max(3, right - left)}px;height:${rect.height}px;transform:translate(${left}px,${rect.y}px)`;
+      // 刚亮起来的先摆到位再淡入；已经亮着的滑到下一段。
+      const entering = !el.classList.contains('on');
+      if (entering) el.style.transition = 'none';
+      el.style.setProperty('--band', band.color);
+      el.style.width = `${Math.max(3, right - left)}px`;
+      el.style.height = `${rect.height}px`;
+      el.style.transform = `translate(${left}px,${rect.y}px)`;
+      if (entering) { void el.offsetWidth; el.style.transition = ''; }
       el.classList.toggle('on', right >= left);
     });
     for (let i = this.focus.length; i < this.bands.length; i += 1) this.bands[i]!.classList.remove('on');
@@ -384,7 +460,8 @@ export class ChartHover {
     if (!fits[this.side]) this.side = fits.right ? 'right' : fits.left ? 'left' : x > total / 2 ? 'left' : 'right';
     const left = Math.max(EDGE, Math.min(total - EDGE - width, this.side === 'right' ? x + GAP : x - GAP - width));
     // 高过一行的读数往图外上方借一点，少盖住曲线。
-    const top = rect.y - 8 - Math.min(34, Math.max(0, height - 48));
+    const short = rect.height < 130;
+    const top = short ? Math.max(0, rect.y - height + 6) : rect.y - 8 - Math.min(34, Math.max(0, height - 48));
     const bottom = Math.max(top, this.host.clientHeight - height);
     const covers = (y: number) => {
       const p = this.pointer;
@@ -439,15 +516,53 @@ export class ChartHover {
 
   /** 此刻点下去会点中的那一项；点了没反应就是 null。 */
   private picked(): HoverParam | null {
-    if (!this.model || this.current < 0 || !this.handlers().click) return null;
+    const { click, pick } = this.handlers();
+    if (!this.model || this.current < 0 || !(click || pick)) return null;
     const param = [...this.params].reverse().find((item) => !this.model!.series[item.seriesIndex]!.hidden) ?? null;
-    if (!param) return null;
+    if (!param || pick) return param;
     const { clickable } = this.model.config;
     if (!clickable) return param;
     const slot = this.model.slots[this.current]!;
     const y = yOf(param.data);
     const near = !this.pointer || (y !== null && Math.hypot(this.xPx(slot.x) - this.pointer.x, this.yPx(this.model.series[param.seriesIndex]!, slot.x, y) - this.pointer.y) <= NEAR_PX);
     return clickable(param, near) ? param : null;
+  }
+
+  /** 点中的那一处 / 拖过的那一段交出去。 */
+  private commit(from = this.current) {
+    const { pick, click } = this.handlers();
+    const model = this.model;
+    if (!pick) {
+      const param = this.picked();
+      if (param) click?.(param);
+      return;
+    }
+    if (!model?.category || this.current < 0) return;
+    const [a, b] = [Math.min(from, this.current), Math.max(from, this.current)];
+    let y = Infinity;
+    for (let index = a; index <= b; index += 1) y = Math.min(y, this.pointAt(model, index)?.y ?? Infinity);
+    if (!Number.isFinite(y)) return;
+    const box = this.host.getBoundingClientRect();
+    const scale = this.host.clientWidth ? box.width / this.host.clientWidth : 1;
+    pick({ from: model.category[a]!, to: model.category[b]!, x: box.left + ((this.xPx(a) + this.xPx(b)) / 2) * scale, y: box.top + y * scale });
+  }
+
+  private paintSweep() {
+    const rect = this.plot();
+    const model = this.model;
+    if (!rect || !model || this.current < 0) return;
+    const a = this.xPx(model.slots[this.sweepFrom]!.x);
+    const b = this.xPx(model.slots[this.current]!.x);
+    const pad = Math.min(14, rect.width / model.slots.length / 2);
+    const color = this.visible(this.params)?.color;
+    if (color) this.sweep.style.setProperty('--dot', color);
+    Object.assign(this.sweep.style, { left: `${Math.min(a, b) - pad}px`, width: `${Math.abs(a - b) + pad * 2}px`, top: `${rect.y}px`, height: `${rect.height}px` });
+    this.sweep.classList.add('on');
+  }
+
+  private endSweep() {
+    this.sweepFrom = -1;
+    this.sweep.classList.remove('on');
   }
 
   /* ── 指针与键盘 ── */
@@ -461,13 +576,27 @@ export class ChartHover {
 
   private move = (event: PointerEvent) => {
     this.pointer = this.local(event);
+    // 从按下的那一天拖起：先记住它，再跟着指针走。
+    if (this.pressed && this.sweepFrom < 0 && this.current >= 0 && this.model?.category && this.handlers().pick
+      && Math.abs(this.pointer.x - this.pressed.x) > SWEEP_PX) this.sweepFrom = this.current;
     this.follow(this.pointer);
+    if (this.sweepFrom >= 0) this.paintSweep();
+  };
+
+  private up = () => {
+    if (this.sweepFrom < 0) return;
+    const from = this.sweepFrom;
+    this.endSweep();
+    this.swept = true;
+    this.pressed = null;
+    this.commit(from);
   };
 
   private down = (event: PointerEvent) => {
     if (event.button !== 0) return;
     // 按住拖出图外也继续跟着走。
     this.hit.setPointerCapture?.(event.pointerId);
+    this.swept = false;
     this.pressed = this.local(event);
     this.move(event);
   };
@@ -475,6 +604,7 @@ export class ChartHover {
   private leave = () => {
     this.pointer = null;
     this.pressed = null;
+    this.endSweep();
     this.hide();
     this.handlers().axis(null);
     for (const other of groups.get(this.group) ?? []) if (other !== this) other.hide();
@@ -483,11 +613,11 @@ export class ChartHover {
   private press = (event: MouseEvent) => {
     const from = this.pressed;
     this.pressed = null;
+    if (this.swept) { this.swept = false; return; }
     const at = this.local(event);
     // 拖着看读数松手不算点。
     if (from && Math.hypot(at.x - from.x, at.y - from.y) > 6) return;
-    const param = this.picked();
-    if (param) this.handlers().click?.(param);
+    this.commit();
   };
 
   private key = (event: KeyboardEvent) => {
@@ -502,8 +632,7 @@ export class ChartHover {
     };
     const step = steps[event.key];
     if (event.key === 'Enter' && this.current >= 0) {
-      const param = this.picked();
-      if (param) this.handlers().click?.(param);
+      this.commit();
     } else if (event.key === 'Escape' && this.current >= 0) {
       this.leave();
     } else if (step) {

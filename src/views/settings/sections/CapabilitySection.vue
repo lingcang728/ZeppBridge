@@ -2,8 +2,8 @@
 /* 数据内容：一格一条数据流的指示灯卡片——亮 = 本机已有，琥珀 = 云端有、本机还没收，暗 = 还没拿到。
    横向铺开，多少条流都能把宽度用满，也一眼看得出「亮了几个」；细节直接写在格子里，不藏进悬停提示。
    （有一版改成了一列打钩的清单，用户反馈「效果很差」，恢复成卡片。）
-   接口诊断和运动编号命名在高级卡，这里只在有没认出的编号时提示一行。 */
-import { onMounted } from 'vue';
+   接口诊断和运动编号命名在高级卡，这里只在有还没起名的编号时提示一行。 */
+import { onActivated } from 'vue';
 import { useRouter } from 'vue-router';
 import Icon from '../../../components/Icon.vue';
 import FoldTransition from '../../../components/FoldTransition.vue';
@@ -28,8 +28,9 @@ const {
   capabilityCheckedAt,
 } = useSettingsContext().capability;
 
-const { unknownCodes, loadCorrections } = useUnknownCodes();
-onMounted(() => { void loadCorrections(); });
+const { unnamedCodeCount, loadCorrections } = useUnknownCodes();
+/* 在高级卡起完名字再翻回来，这里的数要跟着变。 */
+onActivated(() => { void loadCorrections(); });
 const openCodes = () => { void router.push({ path: '/settings/advanced', hash: '#codes' }); };
 </script>
 
@@ -46,9 +47,9 @@ const openCodes = () => { void router.push({ path: '/settings/advanced', hash: '
     </div>
     </FoldTransition>
 
-    <div v-if="unknownCodes.length" class="s-list">
+    <div v-if="unnamedCodeCount" class="s-list">
       <div class="s-row">
-        <div class="s-row-main"><span class="s-row-title">{{ m.codesHint(unknownCodes.length) }}</span></div>
+        <div class="s-row-main"><span class="s-row-title">{{ m.codesHint(unnamedCodeCount) }}</span></div>
         <div class="s-row-control">
           <button class="button secondary" type="button" @click="openCodes">{{ m.codesFix }}</button>
         </div>

@@ -245,6 +245,8 @@ export interface SeriesChartOptions {
    * one capsule from this value up to the main one; a day missing either half is left empty.
    */
   low?: MetricSeries | null;
+  /** The lower dot's color; the main color when omitted. */
+  lowColor?: string;
   /**
    * Put every calendar day between the first and last reading on the axis,
    * including the ones with no reading.
@@ -392,7 +394,11 @@ export const buildSeriesOption = (
     series: lows ? [
       { type: 'bar', data: dates.map((date) => (at(date) ? lows.get(date)?.value ?? null : null)), stack: 'pair', barMaxWidth: 10, silent: true, itemStyle: { color: 'transparent' } },
       { type: 'bar', data: dates.map((date) => { const top = at(date), under = lows.get(date); return top && under ? top.value - under.value : null; }),
-        stack: 'pair', barMaxWidth: 10, silent: true, itemStyle: { color: options.color, borderRadius: 5 } },
+        stack: 'pair', barMaxWidth: 10, silent: true, itemStyle: { color: hexToRgba(options.color, dates.length > 60 ? 0.18 : 0.26), borderRadius: 5 } },
+      ...([[values, options.color], [dates.map((date) => (at(date) ? lows.get(date)?.value ?? null : null)), options.lowColor ?? options.color]] as const).map(([data, color]) => ({
+        type: 'line', data, showSymbol: true, showAllSymbol: true, symbol: 'circle', symbolSize: dates.length > 60 ? 4 : 8,
+        itemStyle: { color }, lineStyle: { width: 0 },
+      })),
     ] : [
       ...(hasSpread && dot
         ? [

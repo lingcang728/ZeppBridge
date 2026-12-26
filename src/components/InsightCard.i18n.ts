@@ -4,7 +4,7 @@ import { defineMessages } from '../i18n';
 export const insightCardMessages = defineMessages(
   {
     title: '跑完怎么样',
-    unsupportedWorkoutType: '暂不支持这类运动的洞察。第一版只做经真实数据验证的跑步；其他运动仍可正常查看、纠正、导出。',
+    unsupportedWorkoutType: '暂不支持这类运动的洞察。',
     currentRun: '本次',
     baselineRun: '历史基线',
     reading: '正在读取本地记录…',
@@ -36,7 +36,7 @@ export const insightCardMessages = defineMessages(
   },
   {
     title: 'How the run went',
-    unsupportedWorkoutType: 'No insights for this workout type yet. The first version covers running only — what has been verified against real data. Other workouts still display, correct and export normally.',
+    unsupportedWorkoutType: 'No insights for this workout type yet.',
     currentRun: 'This run',
     baselineRun: 'Baseline',
     reading: 'Reading local records…',
@@ -67,7 +67,7 @@ export const insightCardMessages = defineMessages(
   },
   {
     title: 'Cómo te fue en la carrera',
-    unsupportedWorkoutType: 'Este tipo de entrenamiento aún no tiene análisis. La primera versión solo cubre carrera verificada con datos reales; los demás se ven, corrigen y exportan con normalidad.',
+    unsupportedWorkoutType: 'Este tipo de entrenamiento aún no tiene análisis.',
     currentRun: 'Esta carrera',
     baselineRun: 'Referencia',
     reading: 'Leyendo registros locales…',

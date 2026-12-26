@@ -13,7 +13,6 @@
  * 别处把右牌翻到 / 翻离回执（只导出、计划那一面）时不飞，牌和线就地淡出 / 淡入。减少动效、窄窗口没有线时也只淡。
  */
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
-import type { IconName } from '../../components/Icon.vue';
 import { slotRoute, strandRoute, traceEven, type Pt, type ThreadTree } from '../../lib/aiTask/threads';
 import {
   cancelPlayed, cardStep, chipStep, gateRing, gateStep, GATE_AT, FLY_MS, mergeSteps, planOf, play, popStep, positionOf, reelStep, rewind, riseStep,
@@ -24,7 +23,7 @@ import { paced } from '../../lib/motion/timing';
 import type { StageCardModel } from './useStageCards';
 import type { FutureFace } from './useStageSend';
 
-export interface AttachItem { id: string; icon: IconName; tint: string; title: string; meta: string }
+export interface AttachItem { id: string; art: string; tint: string; title: string; meta: string }
 
 interface Options {
   stage: Ref<HTMLElement | null>;
@@ -40,6 +39,9 @@ interface Options {
 }
 
 const FADE_MS = paced(260);
+/** 改问题时整段倒放比交出去慢一点：要看得清附件拆开、牌一张张回到原位。 */
+const UNDO_RATE = 0.72;
+const slower = (played: Played) => { for (const run of [...played.animations, played.clock]) run?.updatePlaybackRate(UNDO_RATE); return played; };
 
 export const useAttachFlight = (o: Options) => {
   /** 已交出：牌位隐身、左边的线收着。 */
@@ -162,7 +164,7 @@ export const useAttachFlight = (o: Options) => {
     busy.value = false;
   };
 
-  const snapshot = () => { items.value = o.cards().map(({ card }) => ({ id: card.id, icon: card.icon, tint: card.tint, title: card.title, meta: card.line })); };
+  const snapshot = () => { items.value = o.cards().map(({ card }) => ({ id: card.id, art: card.art, tint: card.tint, title: card.title, meta: card.line })); };
 
   /** 交出去：牌进锁、附件落进托盘。收回时这个 promise 要等原路退完才 resolve（调用方不等它）。 */
   const attach = async () => {
@@ -241,17 +243,17 @@ export const useAttachFlight = (o: Options) => {
     landed.value = items.value.length;
     await nextTick();
     // 一：.md 拆开成小卡，回执各块倒着淡出。
-    merged = play(planOf(mergeSteps(chips(), q('.attach-tray .tray-panel'), pieces())), true);
+    merged = slower(play(planOf(mergeSteps(chips(), q('.attach-tray .tray-panel'), pieces())), true));
     await settled(merged.animations);
     // 二：换回问题面（牌位露出来的同一帧，牌已经停在锁心）；小卡穿回锁、牌沿线飞回原位、线在后面长出来。
     o.face.value = 'question';
     await nextTick();
     cancelPlayed(merged);
     merged = null;
-    body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: paced(260), easing: 'ease-out' });
+    body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: paced(420), easing: 'ease-out' });
     const steps = flightPlan();
     if (steps) {
-      flight = play(planOf(steps), true);
+      flight = slower(play(planOf(steps), true));
       count();
       await settled([...flight.animations, flight.clock]);
     }

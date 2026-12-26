@@ -36,11 +36,11 @@ useRevisionReload(load);
 </template>
 
 <style scoped>
-.body-age-card { display: grid; grid-template-rows: auto 1fr; gap: 14px; min-height: calc(226px + var(--grow, 0px)); padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
+.body-age-card { display: grid; grid-template-rows: auto 1fr; gap: 14px; min-height: calc(210px + var(--grow, 0px)); padding: 16px 18px 18px; color: inherit; text-decoration: none; transition: translate var(--dur-base) var(--ease-out); }
 .body-age-card:hover { translate: 0 -2px; }
 .body-age-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .head { display: flex; align-items: center; gap: 10px; }
 .head strong { flex: 1; min-width: 0; color: var(--ink); font-size: var(--fs-lg); font-weight: 700; }
 .head small { color: var(--muted); font-size: var(--fs-xs); text-align: end; }
-.body-age-card :deep(.age-brief) { align-self: center; }
+.body-age-card :deep(.age-brief) { align-content: space-between; }
 </style>

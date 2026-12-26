@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /* 今日日记弹层的壳：选中哪个面板、记哪一天、面板之间怎么换。内容见 panels.ts 的约定。 */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import ModalDialog from '../ModalDialog.vue';
 import { useDayJournal, type RecordPanel } from '../../composables/useDayJournal';
 import { dayKey } from '../../lib/aiTask/bridgeScale';
 import { afterMotion } from '../../lib/motion/budget';
 import { onMotionEscape } from '../../lib/motion/interrupt';
+import { offerPanelTip } from '../../composables/useTour';
 import { loadPanel, PANEL_TITLE_ID, PANEL_WIDTHS, panelComponents, warmPanels } from './panels';
-import { usePanelStage } from './usePanelStage';
+import { PANEL_SWAP, usePanelStage } from './usePanelStage';
 
 const { request, origin, close: shut, markSaved } = useDayJournal();
 /* 从链接或托盘直接打开的没有来处：关的时候收进概览上的「记录」按钮，不缩到屏幕中间。 */
@@ -26,6 +27,7 @@ const date = ref(request.value?.date ?? dayKey());
 const fromHome = ref(panel.value === 'home');
 const stage = ref<HTMLElement | null>(null);
 const { moving, swap } = usePanelStage(stage);
+provide(PANEL_SWAP, swap);
 
 const go = async (next: RecordPanel) => {
   if (next === heading) return;
@@ -49,7 +51,8 @@ const regret = () => {
 };
 /* 动效放到一半的 Esc 先问到这里（lib/motion/interrupt.ts），不然会被当成「快进到终点」。 */
 onBeforeUnmount(onMotionEscape(regret));
-const dismiss = () => { if (!regret()) void close(); };
+/* 点外面就是要走：面板还在路上也直接关，不当成反悔又弹回刚离开的那一块。 */
+const dismiss = () => { void close(); };
 
 watch(request, (next) => {
   if (!next) return;
@@ -59,6 +62,11 @@ watch(request, (next) => {
 });
 void loadPanel(panel.value);
 onMounted(() => afterMotion(warmPanels));
+
+/* 每块面板第一次打开时就地讲一遍，不管是从日记首页还是从概览直接点进来的。 */
+let shown = true;
+onBeforeUnmount(() => { shown = false; });
+watch(panel, (now) => { void offerPanelTip(now, () => shown && panel.value === now); }, { immediate: true });
 </script>
 
 <template>

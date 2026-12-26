@@ -43,6 +43,13 @@
 .s-row-sub { color: var(--subtle); font-size: var(--fs-xs); line-height: 1.5; }
 .s-row-control { display: flex; flex: 0 1 auto; min-width: 0; max-width: 100%; align-items: center; gap: 10px; margin-left: auto; }
 .s-row.is-block { display: grid; align-items: stretch; }
+/* 卡里折起来的一段（登录方式、接口诊断、同步诊断、详细说明）：高度滑开、滑回，不一帧弹出来。
+   不认识 ::details-content 的内核照旧直接展开。 */
+.card-body details { interpolate-size: allow-keywords; }
+.card-body details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .32s var(--ease-out), opacity .22s ease, content-visibility .32s allow-discrete; }
+.card-body details[open]::details-content { height: auto; opacity: 1; }
+html[data-effects='lite'] .card-body details::details-content { transition: none; }
+@media (prefers-reduced-motion: reduce) { .card-body details::details-content { transition: none; } }
 .s-note { margin: 0; padding: 0 4px; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 
 /* 从别的卡跳过来时落到的那一块：一圈品牌色的光亮起再慢慢退掉（只动阴影和底色，不动排版）。 */
@@ -61,11 +68,8 @@
   border-radius: 20px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 6.5%, transparent), color-mix(in srgb, var(--ink) 2.5%, transparent));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent), inset 0 -1px 0 rgb(var(--drop) / calc(.18 * var(--drop-k))), 0 6px 16px -10px rgb(var(--drop) / calc(.5 * var(--drop-k)));
-  transition: translate var(--dur-base) var(--ease-out), box-shadow var(--dur-base) ease;
 }
-.s-tile:hover { translate: 0 -2px; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 11%, transparent), inset 0 -1px 0 rgb(var(--drop) / calc(.18 * var(--drop-k))), 0 12px 22px -12px rgb(var(--drop) / calc(.55 * var(--drop-k))); }
 .s-tile.is-sunken { background: var(--cap-track); box-shadow: var(--cap-track-shadow); }
-.s-tile.is-sunken:hover { translate: none; box-shadow: var(--cap-track-shadow); }
 
 /* 几件并列的小事（隐私的三条事实、高级里的三个工具）横着排成一行小板，
    不再一条压一条地竖着排——它们之间没有先后。窄了自动折行。 */
@@ -80,7 +84,7 @@
 
 .state-dot { display: inline-flex; align-items: center; gap: 6px; color: var(--subtle); font-size: var(--fs-sm); white-space: nowrap; }
 .state-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.state-dot.on { color: var(--accent); }
+.state-dot.on::before { background: var(--accent); }
 .state-dot.warn { color: var(--warning); }
 .state-dot.bad { color: var(--danger); }
 

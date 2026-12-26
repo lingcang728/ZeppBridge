@@ -2,7 +2,7 @@
  *
  * 规则只有四种材质，颜色全部来自 tokens.css 的 --mat-*，深浅主题自动换：
  *   卡片  .surface-card / .mat-card     —— 渐变底 + 顶边高光 + 柔和投影
- *   凸起  .button.secondary（--mat-raised*）—— 可按的东西，按下时下沉 1px
+ *   按钮  .button / .pill-button / .choice（--btn）—— 可按的东西：平的实底，按下时缩一点
  *   凹槽  .mat-inset / .mat-field          —— 输入框、轨道、进度条
  *   玻璃  .glass                          —— 只给浮层：顶栏、胶囊、下拉、弹窗
  * 组件里不要再写第二套卡片底色；要换色就改 token。 */
@@ -19,7 +19,7 @@
 }
 
 /* ── 类别色卡 ──
-   一眼认出这张卡说的是哪一类：右上角按类别色淡淡染开，描边带一点同色。颜色由使用处给
+   和别的卡同一块料（顶边高光 + 底边暗线 + 投影），右上角按类别色淡淡染开。颜色由使用处给
    `--tone`（取 lib/metricTone.ts 或 token），浓淡走 token，深浅主题各一份。 */
 .tone-card {
   --tone: var(--accent);
@@ -30,15 +30,7 @@
   background:
     radial-gradient(120% 130% at 100% 0, color-mix(in srgb, var(--tone) var(--tone-wash), transparent), transparent 64%),
     var(--mat-card);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) var(--tone-edge), transparent), var(--mat-shadow);
-}
-
-/* 浅色里影子带一点卡片自己的颜色（没给颜色的用暖褐色）。写在用到颜色的元素上：
-   在根上写的话 `--tone` 那时还没有值。 */
-html[data-theme="light"] :is(.tone-card, .metric-panel) {
-  --shade: var(--tone, rgb(var(--drop) / .65));
-  --mat-shadow: 0 0 0 .5px color-mix(in srgb, var(--shade) 16%, transparent), 0 8px 16px -8px color-mix(in srgb, var(--shade) 26%, transparent);
-  --mat-shadow-lift: 0 0 0 .5px color-mix(in srgb, var(--shade) 18%, transparent), 0 14px 24px -10px color-mix(in srgb, var(--shade) 32%, transparent);
+  box-shadow: var(--mat-rim), var(--mat-shadow);
 }
 
 /* ── 趋势卡网格（MetricTrendCard 及同款卡）──
@@ -61,61 +53,59 @@ html[data-theme="light"] :is(.tone-card, .metric-panel) {
 }
 
 /* ── 按钮 ─────────────────────────── */
+:root { --btn: color-mix(in srgb, var(--ink) 11%, transparent); --btn-hover: color-mix(in srgb, var(--ink) 18%, transparent); }
 .button {
   display: inline-flex;
-  min-height: 34px;
+  min-height: 36px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  gap: 7px;
+  padding: 7px 17px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--btn);
+  color: var(--ink);
   font-size: var(--fs-sm);
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease,
-    transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease;
+  transition: background var(--dur-fast) ease, scale var(--dur-fast) var(--ease-out);
 }
-.button:active:not(:disabled) { transform: translateY(1px); }
-.button:disabled { opacity: .5; cursor: not-allowed; }
-.button-primary, .button.primary {
-  border-color: color-mix(in srgb, var(--accent) 70%, #000);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-hover) 92%, #fff) 0%, var(--accent) 100%);
-  color: var(--accent-ink);
-  font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 8px -2px color-mix(in srgb, var(--accent) 45%, transparent);
+.button:hover:not(:disabled) { background: var(--btn-hover); }
+.button:active:not(:disabled) { scale: .96; }
+.button:disabled { opacity: .42; cursor: not-allowed; }
+/* 一处只有一枚的主按钮：反色实底，深色界面是白的、浅色界面是黑的。 */
+.button-primary, .button.primary { background: var(--ink); color: var(--mat-card-solid); font-weight: 650; }
+.button-primary:hover:not(:disabled), .button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 86%, var(--mat-card-solid)); }
+.button-danger, .button.danger-button { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.button-danger:hover:not(:disabled), .button.danger-button:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 24%, transparent); }
+
+/* ── 二选一 ─────────────────────────
+   两枚并排连成一条：外侧是整圆，中间留一道窄缝。指到、按下或选中的那一枚变成反色、收成整颗胶囊。 */
+.choice { display: inline-flex; gap: 3px; }
+.choice > button {
+  min-height: 40px; padding: 0 20px; border: 0; border-radius: 9px; background: var(--btn); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: 650; cursor: pointer;
+  transition: background var(--dur-base) ease, color var(--dur-base) ease, border-radius var(--dur-base) var(--ease-out);
 }
-.button-primary:hover:not(:disabled), .button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-hover) 80%, #fff) 0%, var(--accent-hover) 100%);
-}
-.button-secondary, .button.secondary {
-  border-color: var(--mat-line-hover);
-  color: var(--muted);
-  background: var(--mat-raised);
-  box-shadow: var(--mat-raised-rim);
-}
-.button-secondary:hover:not(:disabled), .button.secondary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ink) 22%, transparent);
-  color: var(--ink);
-  background: var(--mat-raised-hover);
-}
-.button-danger, .button.danger-button { border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
+.choice > button:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
+.choice > button:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
+.choice > button:is(:hover, :active, [aria-pressed="true"]):not(:disabled) { border-radius: 20px; background: var(--ink); color: var(--mat-card-solid); }
+.choice > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.choice > button:disabled { opacity: .42; cursor: not-allowed; }
 
 /* ── 胶囊按钮 ─────────────────────────
-   次要动作和跳转（「查看全部」「管理」）全应用一个样子：和胶囊选择器里
-   选中的那块同一种凸起胶囊，图标用品牌色。quiet 是不需要底的那一档。 */
+   次要动作和跳转（「查看全部」「管理」）全应用一个样子：一块平的实底，没有渐变、描边和投影。
+   quiet 是再轻一点的那一档。 */
 .pill-button {
-  display: inline-flex; min-height: 34px; align-items: center; gap: 6px; padding: 0 15px;
-  border: 0; border-radius: 999px; background: var(--cap-thumb); box-shadow: var(--cap-thumb-rim);
+  display: inline-flex; min-height: 34px; align-items: center; gap: 7px; padding: 0 15px;
+  border: 0; border-radius: 999px; background: var(--btn);
   color: var(--ink); font-size: var(--fs-xs); font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
-  transition: scale var(--dur-fast) var(--ease-out), filter var(--dur-fast) ease;
+  transition: background var(--dur-fast) ease, scale var(--dur-fast) var(--ease-out);
 }
-.pill-button:hover { filter: brightness(1.1); }
+.pill-button:hover { background: var(--btn-hover); }
 .pill-button:active { scale: .96; }
-.pill-button > svg:first-child { color: var(--accent); }
-.pill-button.quiet { background: transparent; box-shadow: none; color: var(--muted); }
-.pill-button.quiet:hover { background: var(--glass-press); color: var(--ink); filter: none; }
+.pill-button.quiet { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.pill-button.quiet:hover { background: var(--btn-hover); }
 /* 液态玻璃那一档（生活事件卡上的「添加事件」）：不是一块实色凸起，而是一片透着底的玻璃——
    清透的底、顶边一道镜面高光、底边回光和一圈极细亮边（--glass-rim），背后的卡面被轻轻磨砂。
    按下时玻璃略压亮一点，和顶栏的玻璃控件同一套 token。 */
@@ -224,12 +214,12 @@ html[data-theme="light"] :is(.tone-card, .metric-panel) {
 @property --thumb-h { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 /* ── 换主题的扩散（useTheme.revealTheme）──────────
-   新主题的整页快照套一个圆形 clip-path，从被点的按钮处长大；旧快照垫在底下不动。
-   快照层不接指针：动画放着的时候，点击照常落到底下的真实页面（能马上再拨一下，
-   不会被动画「硬控」住）。 */
+   新主题的整页快照装在一个圆框里，从被点的按钮处长大（框变大、画面不动）；旧快照垫在底下不动。
+   快照层不接指针；动画放着时的点击由 catchClicks（lib/motion/viewTransitions.ts）记下来补给页面。 */
 html[data-theme-morph]::view-transition { pointer-events: none; }
 html[data-theme-morph]::view-transition-old(root),
 html[data-theme-morph]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-theme-morph]::view-transition-new(root) { inset: auto; object-fit: none; overflow: clip; }
 /* 换语言的「响指」（lib/motion/ashSwitch.ts）：同样不接指针、不放默认的交叉淡化；灰的画布是单独一层，
    只有新的一侧、不要默认的淡入。
    导航胶囊在两种语言里位置、宽度都不同（中文居中，英文让到左边、更宽）：换场期间单独成一层（ash-nav），

@@ -7,15 +7,19 @@
 .table-backdrop { position: absolute; inset: 0; z-index: -1;
   background: radial-gradient(80% 70% at 50% 55%, color-mix(in srgb, var(--tint) 10%, transparent), transparent 70%), rgba(6, 8, 12, .62);
   -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2); }
+/* 深一层：更重的静态模糊 + 更暗，平时透明；牌飞进箱子时淡进来再淡回去（只动 opacity）。 */
+.table-backdrop.deep { opacity: 0; pointer-events: none; background: rgba(6, 8, 12, .32); -webkit-backdrop-filter: blur(40px) saturate(1.1); backdrop-filter: blur(40px) saturate(1.1); }
+:root[data-theme='light'] .table-backdrop.deep { background: rgba(236, 240, 233, .3); }
 /* 退到后面的那一层换成的静态模糊拷贝（lib/motion/cards/camera.ts）。 */
 .table-layer.blurred-copy { pointer-events: none; }
-:root[data-theme='light'] .table-backdrop { background: radial-gradient(80% 70% at 50% 55%, color-mix(in srgb, var(--tint) 12%, transparent), transparent 70%), rgba(236, 240, 233, .62); }
+:root[data-theme='light'] .table-backdrop:not(.deep) { background: radial-gradient(80% 70% at 50% 55%, color-mix(in srgb, var(--tint) 12%, transparent), transparent 70%), rgba(236, 240, 233, .62); }
 .table-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .table-mark { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 13px;
   background: color-mix(in srgb, var(--tint) 18%, var(--mat-inset)); color: var(--tint); box-shadow: var(--mat-inset-shadow); }
 .table-titles { flex: 1 1 auto; min-width: 0; }
 .table-titles h2 { margin: 0; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.01em; }
 .table-titles p { margin: 3px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.table-titles b { color: var(--accent); font-weight: 650; }
 .table-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border: 1px solid var(--mat-glass-line); border-radius: 999px;
   background: var(--mat-glass-strong); -webkit-backdrop-filter: var(--mat-glass-blur); backdrop-filter: var(--mat-glass-blur); box-shadow: var(--mat-glass-shadow);
   color: var(--ink); cursor: pointer; transition: transform 160ms ease; }
@@ -27,13 +31,29 @@
 .table-layer[inert] { pointer-events: none; }
 .table-layer.pending { visibility: hidden; }
 .pslot { position: relative; display: block; flex: 0 0 auto; }
-/* 横扫选牌：手指在牌上划不该变成滚动或选字。 */
-.table-layer :deep(.pcard) { touch-action: none; -webkit-user-select: none; user-select: none; }
-.card-table.sweeping { cursor: grabbing; }
+/* 按住一叠时其余的叠微微变暗。层上的类名故意不叫 holding（10-28）：Blink 按类名建失效集，
+   层上切 holding 会连带 `.pcard.holding .pcard-charge i` 之类的规则，把每张牌里每个元素都重算一遍样式（4× 降速约 24ms）。 */
+.table-layer.has-hold .pslot:not(.is-holding) :deep(.pcard) { opacity: .62; }
+/* 拖着的牌（1B·B3）：抬起一点、投影加深；叠在下面的牌不接点击；悬在能叠的牌上时那张亮一圈。 */
+:deep(.pcard.dragging) { cursor: grabbing; scale: 1.05; will-change: translate; }
+:deep(.pcard.dragging .pcard-face) { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 30%, transparent), 0 44px 56px -24px rgb(var(--drop) / calc(.95 * var(--drop-k))); }
+:deep(.pcard.buried) { cursor: default; }
+:deep(.pcard.drop-target .pcard-face) { box-shadow: var(--mat-raised-rim), 0 0 0 2px var(--tint), 0 0 26px 2px color-mix(in srgb, var(--tint) 45%, transparent); }
 .table-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); }
 .table-foot { min-height: 0; }
+/* 右下角的收集箱是 fixed 的：提示条给它让出一块（德 / 俄的箱子标签更长，D9）。够宽时左右对称让，居中不偏。 */
+@media (min-width: 701px) { .table-foot { padding-right: 240px; } }
+@media (min-width: 1200px) { .table-foot { padding-inline: 240px; } }
+/* 窄窗口：收集箱在右下角，底部提示抬到它上方。 */
+@media (max-width: 700px) {
+  .card-table { padding-bottom: 88px; }
+}
 @media (max-width: 640px) {
-  .card-table { padding: 18px 16px; }
+  .card-table { padding: 18px 16px 88px; }
   .table-head { flex-wrap: wrap; }
   .table-layer { gap: 12px; }
 }
+/* 连选（3.0.4）：头部的开关亮起来时，起点那张描一圈虚线。 */
+.span-toggle { display: inline-flex; align-items: center; width: auto; gap: 6px; padding: 0 14px; font: 600 var(--fs-xs) var(--font-sans); color: var(--muted); }
+.span-toggle.on { color: var(--tint); border-color: color-mix(in srgb, var(--tint) 60%, transparent); background: color-mix(in srgb, var(--tint) 14%, transparent); }
+:deep(.pcard.span-from) { outline: 2px dashed var(--tint); outline-offset: 4px; }

@@ -12,6 +12,8 @@ export interface WorkoutGlyph {
 
 export const WORKOUT_GLYPH = {
   distance: { icon: 'outdoor-run', tone: 'activity', role: 'none' },
+  distanceRide: { icon: 'outdoor-cycling', tone: 'activity', role: 'none' },
+  distanceSwim: { icon: 'stride', tone: 'activity', role: 'none' },
   time: { icon: 'auto-sync', tone: 'training', role: 'none' },
   route: { icon: 'outdoor-run', tone: 'activity', role: 'none' },
   samples: { icon: 'structured-data', tone: 'neutral', role: 'none' },
@@ -19,8 +21,8 @@ export const WORKOUT_GLYPH = {
   cadence: { icon: 'steps', tone: 'activity', role: 'avg' },
   cadenceMax: { icon: 'steps', tone: 'activity', role: 'max' },
   stride: { icon: 'stride', tone: 'activity', role: 'avg' },
-  ascent: { icon: 'health-watch', tone: 'altitude', role: 'none' },
-  descent: { icon: 'health-watch', tone: 'altitude', role: 'none' },
+  ascent: { icon: 'ascent', tone: 'altitude', role: 'none' },
+  descent: { icon: 'descent', tone: 'altitude', role: 'none' },
   hr: { icon: 'heart-rate', tone: 'heart', role: 'avg' },
   hrMax: { icon: 'heart-rate', tone: 'heart', role: 'max' },
   power: { icon: 'power', tone: 'training', role: 'avg' },

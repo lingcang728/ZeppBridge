@@ -4,7 +4,7 @@
  * 但只说三件事——叫什么、交多长一段、里面几天有数据。字号跟牌宽走（--w）。
  * 浮动、拖拽、飞进锁都在外层牌位上做，这里只是牌面。
  */
-import TintIcon from '../TintIcon.vue';
+import ObjectArt from '../../art/ObjectArt.vue';
 import type { StageCardModel } from '../../../composables/ai/useStageCards';
 import { textFit } from '../../../lib/cards/faceValue';
 
@@ -20,7 +20,7 @@ const longestWord = (title: string) => Math.max(1, ...title.split(/\s+/).map((wo
 
 <template>
   <span :class="['scard', card.kind, { quiet: card.kind === 'data' && card.have === 0, long: isLong(card.title) }]" :style="{ '--tint': card.tint, '--wfit': longestWord(card.title) }">
-      <TintIcon class="scard-icon" :name="card.icon" :tint="card.tint" :size="26" />
+      <ObjectArt class="scard-icon" :name="card.art" :size="40" flat />
       <strong class="scard-title">{{ card.title }}</strong>
       <span class="scard-line">{{ card.line }}</span>
       <span v-if="card.kind === 'data' && card.pending && card.have === null" class="scard-value scard-shimmer" aria-hidden="true" />
@@ -36,7 +36,7 @@ const longestWord = (title: string) => Math.max(1, ...title.split(/\s+/).map((wo
   box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 14%, transparent), 0 22px 36px -22px rgb(var(--drop) / calc(.75 * var(--drop-k)));
   color: var(--ink); text-align: left; transition: box-shadow var(--dur-base) ease; }
 html[data-theme="light"] .scard { box-shadow: var(--mat-raised-rim), inset 0 0 0 1px color-mix(in srgb, var(--tint) 16%, transparent), 0 14px 22px -14px color-mix(in srgb, var(--tint) 34%, transparent); }
-.scard-icon { margin-bottom: calc(var(--w) * .03); }
+.scard-icon { width: calc(var(--w) * .29); height: calc(var(--w) * .29); margin: calc(var(--w) * -.02) 0 calc(var(--w) * .01) calc(var(--w) * -.02); }
 .scard-title { display: block; max-height: 2.5em; overflow: hidden; font-size: min(max(12px, calc(var(--w) * .118)), calc(var(--w) * .8 / var(--wfit, 6))); font-weight: 700; line-height: 1.2;
   letter-spacing: -.01em; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 /* 长名字（俄 / 德「全天心率」「训练负荷」）小一号，三行内放下；最长的那个词决定字号上限，词不从中间断开。 */
@@ -44,7 +44,7 @@ html[data-theme="light"] .scard { box-shadow: var(--mat-raised-rim), inset 0 0 0
 /* 名字折成三行时牌面高度不够：行被压扁，第三行叠在「最近 14 天」下面（11-10 普查，波兰语「Treningi w wybranym okresie」）。
    长名字的牌收紧行距、行间距和图标下沿，三行也放得下。 */
 .scard.long { gap: calc(var(--w) * .02); }
-.scard.long .scard-icon { margin-bottom: 0; }
+.scard.long .scard-icon { width: calc(var(--w) * .23); height: calc(var(--w) * .23); margin-bottom: 0; }
 .scard-line { overflow: hidden; color: var(--muted); font-size: max(10px, calc(var(--w) * .084)); text-overflow: ellipsis; white-space: nowrap; }
 .scard-value { align-self: end; color: var(--tint); line-height: 1; white-space: nowrap; }
 .scard-value b { font: 700 calc(var(--w) * .25) / 1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }

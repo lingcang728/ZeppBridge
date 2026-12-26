@@ -186,6 +186,8 @@ html[data-motion] .overlay-scroll { opacity: 0; transition: none; }
 /* 形变途中顶栏玻璃外沿只留模糊、摘掉折射（lib/glassLens.ts 的 url() 滤镜）：页面在它底下每帧都在变，
    这几圈 SVG 折射（位移图 + 色散）就要每帧重算一遍，进出页的帧率因此掉到一半左右。落地即恢复；只换这几个类，不碰别的。 */
 html[data-motion] .glass-rim, html[data-motion] .segment-glass { -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important; }
+/* 弹窗长出来、设置卡开合、卡缩成胶囊、换时间范围同理（lib/motion/quietGlass.ts）。 */
+html[data-gliding] .glass-rim, html[data-gliding] .segment-glass { -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important; }
 /* 滚动中同理（AppShell.vue 的 markScrolling）：内容在顶栏底下滑过，折射每帧都要重算。停下 160ms 后恢复。 */
 html[data-scrolling] .glass-rim, html[data-scrolling] .segment-glass { -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important; }
 /* 滚动中页面内容不接指针：鼠标停在列表上滚动时，每帧滑到指针下的行都要换悬停样式、重画一遍（降速实测掉帧数减半）。

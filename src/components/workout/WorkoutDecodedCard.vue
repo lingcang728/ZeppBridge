@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* 本地解析明细：有值的行在前；没值的不再一行一个「未提供」，折成底部一行（和头部那行同一句话，第三轮 B5）。
+/* 本地解析明细：有值的行在前；没值的不列。
    台前调度（2026-11-13）起单独一张卡（以前和导出一起排在右栏）。 */
 import { computed } from 'vue';
 import type { DesignIconName } from '../DesignIcon.vue';
@@ -22,10 +22,6 @@ const records = computed(() => personalRecordRows(props.records, {
   half: t.value.prHalf, full: t.value.prFull, furthest: t.value.prFurthest, longest: t.value.prLongest,
   longestClimb: t.value.prLongestClimb, mostUp: t.value.prMostUp, mostDown: t.value.prMostDown,
 }));
-const missingLine = computed(() => {
-  const missing = props.decoded.filter((metric) => blank(metric.value)).map((metric) => metric.label);
-  return missing.length ? t.value.missingMetrics(missing.join(' · ')) : null;
-});
 </script>
 
 <template>
@@ -40,8 +36,7 @@ const missingLine = computed(() => {
         <div v-for="row in records" :key="row.key"><span>{{ row.label }}</span><strong>{{ row.value }}</strong></div>
       </div>
     </div>
-    <p v-if="missingLine" class="decoded-missing">{{ missingLine }}</p>
-    <p class="mapping-note">{{ t.decodedNote }}</p>
+    <p v-if="!present.length && !records.length" class="decoded-missing">{{ t.notProvided }}</p>
   </section>
 </template>
 
@@ -50,10 +45,10 @@ const missingLine = computed(() => {
 .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .section-head h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
 /* 卡宽了就排两列（舞台上单独一张时不是一长条）。 */
-.decoded-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 24px; }
-.decoded-list > div { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 8px; min-height: 42px; padding: 4px 3px; border-bottom: 1px solid var(--mat-line); color: var(--muted); }
-.decoded-list span { color: var(--muted); font-size: var(--fs-xs); }
-.decoded-list strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.decoded-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.decoded-list > div { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 14px; background: var(--mat-inset); color: var(--muted); }
+.decoded-list > div > span:not(.glyph-tile) { color: var(--muted); font-size: var(--fs-xs); }
+.decoded-list strong { grid-column: 1 / -1; color: var(--ink); font-family: var(--font-num); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .pr-block { margin-top: 14px; }
 .pr-head { display: flex; align-items: center; gap: 7px; margin: 0 3px 6px; color: var(--ink); font-size: var(--fs-xs); font-weight: 700; }
 .pr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); column-gap: 24px; }
@@ -61,5 +56,4 @@ const missingLine = computed(() => {
 .pr-list span { color: var(--muted); font-size: var(--fs-xs); min-width: 0; overflow-wrap: anywhere; }
 .pr-list strong { color: var(--ink); font-family: var(--font-num); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .decoded-missing { margin: 8px 3px 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.55; }
-.mapping-note { margin: 12px 3px 0; color: var(--subtle); font-size: var(--fs-xs); line-height: 1.6; }
 </style>

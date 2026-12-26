@@ -19,6 +19,7 @@ import { revealWeeklyReport } from '../../../lib/revealWeeklyReport';
 import { locale, useMessages } from '../../../i18n';
 import { CONNECT_ROUTE } from '../../../lib/advancedOnly';
 import { openFaq } from '../../../lib/faqLink';
+import { linksShown } from '../../../lib/tour/stage';
 import { settingsMessages } from '../../Settings.i18n';
 import { deckMessages } from '../deck.i18n';
 import { accountCardMessages } from './account.i18n';
@@ -83,7 +84,7 @@ const advancedState = computed(() => {
 const statusLine = computed(() => [a.value.official(officialState.value), a.value.advanced(advancedState.value)].join(' · '));
 const anyConnected = computed(() => official.connected.value || accountRecognized.value);
 const pendingSave = computed(() => Boolean(official.status.value.credential_recovery));
-const compareOpen = computed(() => !pendingSave.value && Boolean(appStatus.value) && official.known.value && !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
+const compareOpen = computed(() => linksShown.value || !pendingSave.value && Boolean(appStatus.value) && official.known.value && !anyConnected.value && !official.needsReauth.value && !needsReauth.value);
 
 /** 只放一个按钮：官方没连先连官方；官方好了，再看高级数据要不要验证或登录。 */
 type Action = { label: string; primary: boolean; disabled: boolean; run: () => unknown };
@@ -105,15 +106,15 @@ const action = computed<Action | null>(() => {
   <section id="account-section" class="s-section" aria-labelledby="account-title">
     <div class="s-section-head"><h3 id="account-title">{{ d.secAccount }}</h3></div>
     <div class="s-list">
-      <div v-if="firstSyncing || firstReady" class="s-row first-run" role="status">
+      <FoldTransition padded><div v-if="firstSyncing || firstReady" class="s-row first-run" role="status">
         <span :class="['first-dot', { done: firstReady }]" aria-hidden="true"></span>
         <div class="s-row-main"><span class="s-row-title">{{ firstLine }}</span></div>
         <div class="s-row-control">
           <button ref="firstButton" :class="['button', firstReady ? 'primary' : 'secondary']" type="button"
             @click="hasFirstLetter ? openLetterBoxSheet(firstButton, 'letters') : goOverview()">{{ hasFirstLetter ? letter.read : d.goOverview }}</button>
         </div>
-      </div>
-      <FoldTransition><div v-if="compareOpen" class="s-row is-block compare"><WhyHalfColumns /></div></FoldTransition>
+      </div></FoldTransition>
+      <FoldTransition padded><div v-if="compareOpen" class="s-row is-block compare" data-tour="links"><WhyHalfColumns /></div></FoldTransition>
       <div class="s-row">
         <span class="account-avatar" :class="{ muted: !anyConnected }" aria-hidden="true">{{ initial }}</span>
         <div class="s-row-main">
@@ -127,7 +128,7 @@ const action = computed<Action | null>(() => {
         </div>
       </div>
       <!-- 官方授权在等浏览器那边：说清楚会自动连上，也给一个马上去查的按钮（浏览器显示已授权、这里还在等的时候）。 -->
-      <div v-if="official.waiting.value" class="s-row">
+      <FoldTransition padded><div v-if="official.waiting.value" class="s-row">
         <div class="s-row-main"><span class="s-row-sub">{{ a.waitingHint }}</span><button type="button" class="why-link" @click="openFaq('relay', locale)">{{ t.officialWhy }}</button></div>
         <div class="s-row-control">
           <!-- 浏览器没打开授权页（#156）：复制链接自己粘到浏览器里，比「立即检查」要紧。 -->
@@ -136,8 +137,8 @@ const action = computed<Action | null>(() => {
           </button>
           <button class="button secondary" type="button" :disabled="official.checking.value" @click="official.checkNow">{{ a.checkNow }}</button>
         </div>
-      </div>
-      <div v-if="!compareOpen" class="s-row">
+      </div></FoldTransition>
+      <FoldTransition padded><div v-if="!compareOpen" class="s-row">
         <div class="s-row-main">
           <span class="s-row-title">{{ w.title }}</span>
           <span class="s-row-sub">{{ a.whySub }}</span>
@@ -145,13 +146,13 @@ const action = computed<Action | null>(() => {
         <div class="s-row-control">
           <button class="pill-button" type="button" @click="whyOpen = true">{{ a.learnMore }}</button>
         </div>
-      </div>
+      </div></FoldTransition>
       <!--
         「退出账号」放在这里，而不是埋在高级里。
         两个人在 Reddit 上问同一句话：「我怎么退出？找不到 logout 按钮。」
         （p71rsj2、p7497lq）后端 `clear_auth` 本来就只清凭据、保留本机历史。
       -->
-      <div v-if="appStatus?.auth_configuration_present || appStatus?.configured" class="s-row">
+      <FoldTransition padded><div v-if="appStatus?.auth_configuration_present || appStatus?.configured" class="s-row">
         <div class="s-row-main">
           <span class="s-row-title">{{ a.logoutTitle }}</span>
           <span class="s-row-sub">{{ a.logoutSub }}</span>
@@ -159,7 +160,7 @@ const action = computed<Action | null>(() => {
         <div class="s-row-control">
           <button class="button danger-button" type="button" @click="clearAuth">{{ a.logoutShort }}</button>
         </div>
-      </div>
+      </div></FoldTransition>
       <p v-if="appStatus?.auth_configuration_present && !appStatus?.credential_available" class="s-note" role="status">{{ tools.credentialHint }}</p>
     </div>
     <FoldTransition><p v-if="official.failureText.value" class="api-error" role="alert"><Icon name="info" :size="13" />{{ official.failureText.value }}</p></FoldTransition>

@@ -39,7 +39,7 @@ import { whenDialogLanded } from '../../lib/motion/dialogFlight';
 import { whenFramesSteady } from '../../lib/motion/steady';
 import { paced } from '../../lib/motion/timing';
 import { playPaperSlide } from '../../lib/letters/sound';
-import { planUnfold } from '../../lib/letters/unfold';
+import { PAPER_IN, planUnfold } from '../../lib/letters/unfold';
 import { receivedDate, receivedOn } from '../../services/letters';
 import type { NoteGroup } from '../../services/updateNotice';
 
@@ -305,8 +305,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
  *   整只信封沿飞出来的那条路飞回按钮（dialogFlight：开的那一段倒着放），遮罩和它同一刻散掉。
  *   信封还没拆 → 直接交给弹窗飞回去。
  */
-/* 倒放比拆信稍快一点就够：两倍速时信纸一下就缩没了，看着急。 */
-const FOLD_RATE = 1.2;
+/* 倒放比拆信快一点就够：两倍速时信纸一下就缩没了，看着急。 */
+const FOLD_RATE = 1.45;
 /*
  * 把拆信的一段改成从正向时刻 `at`（默认终点）倒着放。用 direction: 'reverse' + 正速率，不用负速率：
  * 收到一半弹窗就卸载、节点被摘下再挂回 body（ModalDialog → dialogFlight），负速率的动画这时 Chromium 合成器会跳回时间 0——
@@ -362,11 +362,12 @@ const foldBack = async () => {
   // 先闪一帧「信已经塞回信封」，主线程一卡就停在那帧上（2026-11-12 录屏）。
   const longest = refolding.value ? total : Math.max(0, ...moves.map((move) => Number(move.currentTime) || 0));
   moves = moves.map((move) => rewind(move, refolding.value ? undefined : Number(move.currentTime) || 0));
-  // 信纸大半进了信封再起飞：和收信封重叠一段，不一段一段地顿；起飞太早信纸还露着一大截就被带走了。
+  // 信纸全进了信封就起飞，和收信封的尾巴重叠一小段，不一段一段地顿。早了不行：信封在路上要翻回正面，
+  // 露在外面的信纸不跟着转，看着就是信封转了身、信纸还正对着人，然后忽然没了。
   // 按动画自己的时钟等（不按墙钟）：主线程一卡、或动画被放慢时，信纸还没收进去就被带着飞走了。
   const clock = moves[0];
   const from = Number(clock?.currentTime) || 0;
-  const need = Math.min(longest, total) * 0.6;
+  const need = Math.max(0, Math.min(longest, total) - PAPER_IN);
   const started = performance.now();
   await new Promise<void>((resolve) => {
     const look = () => {

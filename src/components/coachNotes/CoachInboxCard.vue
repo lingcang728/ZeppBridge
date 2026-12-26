@@ -69,7 +69,7 @@ const others = computed(() => Math.max(0, waiting.value.length - 1));
 
 <style scoped>
 /* 和跑后打分那块同一种中性小板。 */
-.coach-inbox { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius-md);
+.coach-inbox { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; padding: 14px 16px; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
 .ci-head { display: flex; align-items: baseline; gap: 10px; }
 .ci-head small { flex: 1; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
@@ -78,8 +78,12 @@ const others = computed(() => Math.max(0, waiting.value.length - 1));
 /* 一张纸条放在本子旁边：点「记住」它就夹进本子里。 */
 .ci-desk { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-width: 0; }
 .ci-text { flex: 0 1 auto; max-width: 30em; margin: 0; padding: 14px 20px 15px; border-radius: 4px 4px 14px 4px; background: #fbf6e9; box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 8px 18px -8px rgb(0 0 0 / .4); color: #2b2a26; font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; transform: rotate(-.6deg); }
+/* 深色下不用亮白的纸：会从整屏里跳出来。 */
+[data-theme="dark"] .ci-text { background: var(--mat-raised); box-shadow: var(--mat-raised-rim), 0 8px 18px -8px rgb(0 0 0 / .6); color: var(--ink); }
 .ci-book { flex: none; margin-right: 6px; }
-.ci-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.ci-desk { grid-column: 1 / -1; }
+/* 两枚回话跟在标题后面，和别的提醒一样。 */
+.ci-actions { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .ci-keep { border-color: transparent; background: var(--accent); color: var(--accent-ink, #fff); }
 .ci-error { flex: 1; color: var(--warning); font-size: var(--fs-xs); }
 </style>

@@ -2,7 +2,7 @@ import { computed, readonly, ref } from 'vue';
 import { isDesktop } from '../lib/bridge';
 import { lessMotion } from '../lib/motion/lessMotion';
 import { captureZoomGhost, type ZoomGhost } from '../lib/motion/zoomGhost';
-import { sameZoom, scaleFromTransform, ZOOM_COMMIT_TIMEOUT_MS, ZOOM_EASE, zoomLeg } from '../lib/uiZoom';
+import { fitZoom, sameZoom, scaleFromTransform, ZOOM_COMMIT_TIMEOUT_MS, ZOOM_EASE, zoomLeg } from '../lib/uiZoom';
 
 export const UI_SCALES = [80, 90, 100, 110, 125] as const;
 export type UiScale = (typeof UI_SCALES)[number];
@@ -123,6 +123,7 @@ const commit = (factor: number) => {
     settled = true;
     cancelLeg();
     applied = factor;
+    keepApplied();
     committing = false;
     ghost = shot;
     shot?.reveal();
@@ -178,15 +179,36 @@ function transition(factor: number) {
   );
 }
 
+/* 窗口窄了整体缩一点（lib/uiZoom.ts 的 fitZoom）：先由已生效的倍率换回不缩放时的宽度，再算该缩多少。 */
+const target = (value: UiScale) => (canFit() ? fitZoom(window.innerWidth * applied, value / 100) : value / 100);
+/** 官网里嵌的演示没有能缩放它的窗口（demo/zoomFrame.ts 只套在直接打开的预览外面），按原大小显示。 */
+const canFit = () => {
+  if (!window.__ZB_DEMO__?.demo || window.__ZB_DEMO__.tour !== undefined) return true;
+  try { return '__zbZoom' in window.parent; } catch { return false; }
+};
+/** 页面自己重载时 webview 的倍率还留着，记下来才换算得对。 */
+const APPLIED_KEY = 'zb.zoom-applied';
+const keepApplied = () => { try { window.sessionStorage.setItem(APPLIED_KEY, String(applied)); } catch { /* 存不了就当从 1 开始 */ } };
+let fitTimer = 0;
+const refit = () => {
+  window.clearTimeout(fitTimer);
+  // 倍率一变自己也会来一次 resize；等它生效、窗口停下来再算。
+  fitTimer = window.setTimeout(() => {
+    if (leg || committing) { refit(); return; }
+    if (Math.abs(target(scale.value) - applied) > 0.015) applyScale(scale.value, false);
+  }, 160);
+};
+
 const applyScale = (value: UiScale, animate: boolean) => {
   if (typeof document === 'undefined') return;
-  const factor = value / 100;
+  const factor = target(value);
   if (animate) {
     transition(factor);
     return;
   }
   cancelLeg();
   applied = factor;
+  keepApplied();
   applyFactor(factor);
 };
 
@@ -210,7 +232,9 @@ const initializeScale = () => {
   if (initialized) return;
   initialized = true;
   scale.value = readScale();
+  if (useNative()) applied = Number(window.sessionStorage.getItem(APPLIED_KEY)) || 1;
   applyScale(scale.value, false);
+  window.addEventListener('resize', refit);
 };
 
 export const useUiScale = () => ({

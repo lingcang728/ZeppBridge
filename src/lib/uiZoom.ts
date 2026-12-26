@@ -18,6 +18,16 @@ export const ZOOM_SETTLE_MS = 120;
 /** 等原生缩放真生效（resize）的兜底：超过这么久就当它已经生效。 */
 export const ZOOM_COMMIT_TIMEOUT_MS = 400;
 
+/**
+ * 窗口比设计稿（1240）窄时整体跟着缩一点：版面还是那张版面，不是同样大的字和卡挤在一半的地方。
+ * `width`：不缩放时窗口有多宽（CSS px）。按 2% 一档走，拖窗口边时不会每个像素都重排；最多缩到 82%。
+ * 用户自己选的倍率照乘；已经选小了的，不再缩到 80% 以下。
+ */
+export const fitZoom = (width: number, chosen: number): number => {
+  const fit = Math.min(1, Math.max(0.82, Math.floor((width / 1240) * 50) / 50));
+  return Math.round(Math.max(Math.min(0.8, chosen), chosen * fit) * 100) / 100;
+};
+
 /** 最大跨度（80% ↔ 125%）的对数距离：时长按这个归一。 */
 const FULL_SPAN = Math.log(125 / 80);
 

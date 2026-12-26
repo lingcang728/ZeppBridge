@@ -19,9 +19,10 @@
  * 换主题重建画布时，也不会再「重画一遍」。 */
 import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { CHART_THEME, VChart } from '../lib/echartsSetup';
-import type { FocusBand, HoverParam } from '../lib/chartHover';
+import type { FocusBand, HoverParam, HoverPick } from '../lib/chartHover';
 import { SMOOTH_CHART_UPDATE } from '../lib/metricSeries';
 import { chartSwapIntent } from '../lib/chartSwap';
+import { whenChartsReady } from '../composables/useQueuedOption';
 import { currentSweep, sweepDelay, type AshSweep } from '../lib/motion/ashReveal';
 import { paced } from '../lib/motion/timing';
 import { lessMotion } from '../lib/motion/lessMotion';
@@ -32,10 +33,12 @@ import { restOf, sceneOf, squeeze, type Squeeze } from '../lib/motion/rangeSquee
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ option: Record<string, unknown>; ariaLabel?: string; focusBands?: FocusBand[] }>();
+const props = defineProps<{ option: Record<string, unknown>; ariaLabel?: string; focusBands?: FocusBand[]; marks?: string[] }>();
 const emit = defineEmits<{
   /** 点了指针吸住的那个读数。 */
   click: [param: HoverParam];
+  /** 挑日子：点中的一天，或横着拖过的一段。 */
+  pick: [pick: HoverPick];
   /** 指针吸到横轴的哪儿（类目轴给下标，时间轴给时刻）；移出时是 null。 */
   axis: [value: number | null];
 }>();
@@ -46,6 +49,7 @@ const onAxisPointer = (event: unknown) => {
 /** 没人听点击的图不接 `@click`：悬停层据此决定给不给手型。 */
 const instance = getCurrentInstance();
 const onClick = instance?.vnode.props?.onClick ? (param: unknown) => emit('click', param as HoverParam) : undefined;
+const onPick = instance?.vnode.props?.onPick ? (pick: HoverPick) => emit('pick', pick) : undefined;
 
 const FADE_MS = paced(400);
 const SLIDE_MS = paced(560);
@@ -163,7 +167,7 @@ const slide = async (el: HTMLElement, layer: HTMLElement, next: Record<string, u
   await nextTick();
   const after = chart && !chart.isDisposed() ? sceneOf(chart) : null;
   if (mine !== turn) return true;
-  const run = ghost && after && squeeze(el, layer, ghost, before, after, SLIDE_MS, () => { sliding = null; dropGhost(ghost); });
+  const run = ghost && after && squeeze(el, layer, ghost, before, after, SLIDE_MS, whenChartsReady(), () => { sliding = null; dropGhost(ghost); });
   if (run) { sliding = run; return true; }
   if (ghost) dissolve(layer, ghost, 1, 0);
   return true;
@@ -219,7 +223,9 @@ onBeforeUnmount(() => {
         role="img"
         :aria-label="ariaLabel"
         :focus-bands="focusBands"
+        :marks="marks"
         @click="onClick"
+        @pick="onPick"
         @update-axis-pointer="onAxisPointer"
       />
     </div>

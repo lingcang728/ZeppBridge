@@ -8,6 +8,7 @@ import router from "./router";
 import { initializeLocale } from "./i18n";
 import { initializeTheme } from "./composables/useTheme";
 import { initializeEffects } from "./composables/useEffects";
+import { useUiScale } from "./composables/useUiScale";
 import { isLandingMode } from "./lib/landingMode";
 import { applyLandingTheme } from "./views/landing/theme";
 import { prepareUpdateNotice } from "./services/updateNotice";
@@ -37,6 +38,8 @@ const abandonSandbox = () => {
 };
 
 const mount = () => {
+  // 窄窗的倍率先定下来，第一眼就是缩好的样子。
+  if (!isLandingMode()) useUiScale().initializeScale();
   const app = createApp(App);
   app.use(router).mount("#app");
   if (!demo && '__TAURI_INTERNALS__' in window) void import("./lib/bridge").then(async ({ backend }) => {
@@ -54,14 +57,19 @@ const mountOnce = () => {
   mounted = true;
   mount();
 };
+/* 浏览器里窄窗看预览：先套一层框，框里再开一份（demo/zoomFrame.ts），这一层不挂应用。 */
+const framed = demo && !tourSandbox && !('__TAURI_INTERNALS__' in window) && window.top === window && window.innerWidth < 1240;
+if (framed) void import("./demo/zoomFrame").then((module) => module.mountZoomFrame());
 // 演示模式要先装好假运行时（动态 import 的 chunk），再定主题 / 语言，最后才能挂载；兜底时间也放宽。
-const ready = demo
+const ready = demo && !framed
   ? import("./demo/runtime")
     .then((module) => module.installDemoRuntime())
     .then(() => import("./demo/bootstrap"))
     .then((module) => module.prepareDemoAppearance())
   : Promise.resolve();
-if (tourSandbox) {
+if (framed) {
+  // 框里那一份自己挂载。
+} else if (tourSandbox) {
   // 沙盒不走兜底挂载：演示运行时没装上就绝不挂载应用。
   void ready.then(() => {
     if (!demoRuntimeInstalled()) { abandonSandbox(); return; }
