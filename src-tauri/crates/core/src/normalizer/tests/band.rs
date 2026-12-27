@@ -584,6 +584,30 @@ fn type_one_packed_heart_rate_is_skipped_as_unverified_not_failed() {
 }
 
 #[test]
+fn type_one_heart_rate_data_is_a_decimal_number() {
+    // #186：`type: 1` 的 `heartRateData` 直接写十进制 bpm（数值为虚构）。
+    let raw = serde_json::json!({ "items": [
+        { "generatedTime": 1791095423_i64, "heartRateData": "72", "type": 1 },
+        { "generatedTime": 1791095483_i64, "heartRateData": "104", "type": 1 },
+        { "generatedTime": 1791095543_i64, "heartRateData": "00", "type": 1 }
+    ] });
+    let batch = Normalizer::normalize_heart_rate_with_diagnostics(&raw).unwrap();
+    let values: Vec<f64> = batch.records.iter().map(|sample| sample.value).collect();
+    assert_eq!(values, [72.0, 104.0], "0 是哨兵不是读数");
+    assert_eq!(batch.capability, CapabilityStatus::Verified);
+}
+
+#[test]
+fn digits_without_type_one_are_not_read_as_decimal() {
+    let raw = serde_json::json!({ "items": [
+        { "generatedTime": 1791095423_i64, "heartRateData": "72", "type": 2 },
+        { "generatedTime": 1791095483_i64, "heartRateData": "72" }
+    ] });
+    let batch = Normalizer::normalize_heart_rate_with_diagnostics(&raw).unwrap();
+    assert!(batch.records.is_empty(), "只有 type 1 写十进制");
+}
+
+#[test]
 fn type_two_readings_survive_next_to_unverified_type_one() {
     let raw = serde_json::json!({ "items": [
         { "generatedTime": 1791095423_i64, "heartRateData": "Xko", "type": 1 },
