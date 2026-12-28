@@ -1,6 +1,6 @@
 # ZeppBridge architecture summary
 
-This page describes the product boundaries and current implementation of [v3.4.1](https://github.com/lingcang728/ZeppBridge/releases).
+This page describes the product boundaries and current implementation of [v3.5.0](https://github.com/lingcang728/ZeppBridge/releases).
 
 [简体中文](architecture.zh-CN.md)
 

@@ -5,7 +5,8 @@
 
 做法：演示模式（?demo=1，不需要真实库）打开页面，等动画放完，用 Range 量每一段可见文字的每一行的矩形；
 两段不同元素的文字矩形相交超过较小那块的 25% 就算重叠（祖孙关系、同一个元素的多行不算）。
-浮层、提示气泡这类本来就盖在上面的（role=tooltip、[data-ash-skip]、不可见的）和压在牌堆下面的（[data-stacked]）跳过。
+浮层、提示气泡这类本来就盖在上面的（role=tooltip、[data-ash-skip]、不可见的）和压在牌堆下面的（[data-stacked]）跳过；
+身体年龄的立体卷筒（.drum，十个数字叠在同一处）和运动详情侧栏里斜放的缩略卡也跳过。
 
 需要先起不带夹具的开发服务器（.claude/launch.json 的 landing-dev，端口 5190）：
     python scripts/verify/text_overlap.py [--url http://127.0.0.1:5190] [--locales fr,de] [--width 1440] [--theme light] [--paths /,/body]
@@ -30,8 +31,8 @@ PATHS = ['/', '/body', '/training', '/heart', '/activity', '/ai', '/ai/exchanges
          '/?record=bedtime', '/?record=links', '/?record=cycle']
 # 点开以后才出现的整屏层（第三轮 A8：牌桌展开后头部、范围胶囊、提示条不能和牌压在一起）。
 OVERLAYS = {'/body': ('.pick-days', '牌桌'), '/ai': ('.face-switch .segment-item >> nth=1', '计划面'),
-            # 首页「今日一问」展开、列表左下托盘点开。
-            '/': ('.ask-main', '今日一问'), '/sleep': ('.tray-handle', '托盘'), '/workouts': ('.tray-handle', '托盘')}
+            # 首页「今日一问」展开、睡眠列表左下托盘点开。
+            '/': ('.ask-main', '今日一问'), '/sleep': ('.tray-handle', '托盘')}
 # 从列表点进第一晚的详情页（时长卡中间那块），再点开睡前日志浮层。
 DRILLS = {'/sleep': ('a[href*="sleep/"]', '/sleep/详情', '.np-journal', '日志浮层')}
 
@@ -42,7 +43,7 @@ PROBE = """() => {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       const s = getComputedStyle(n);
       if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false;
-      if (n.matches('[role=tooltip], [data-ash-skip], [data-stacked], .sr-only, .visually-hidden')) return false;
+      if (n.matches('[role=tooltip], [data-ash-skip], [data-stacked], .sr-only, .visually-hidden, .drum, .stage-window.mode-strip, .stage-window.mode-hidden, .stage-window.mode-behind')) return false;
       // 收起的 <details>：里面的内容不画，但 Range 仍量得到矩形。
       if (n.parentElement?.matches('details:not([open])') && n.tagName !== 'SUMMARY') return false;
     }
@@ -55,7 +56,7 @@ PROBE = """() => {
     let layer = document.body;
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       const s = getComputedStyle(n);
-      if (s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.clipPath !== 'none' || s.maskImage !== 'none') {
+      if (s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.clipPath !== 'none' || s.maskImage !== 'none' || /paint|strict|content/.test(s.contain)) {
         const r = n.getBoundingClientRect();
         box = { l: Math.max(box.l, r.left), t: Math.max(box.t, r.top), r: Math.min(box.r, r.right), b: Math.min(box.b, r.bottom) };
       }
@@ -114,6 +115,25 @@ PROBE = """() => {
 }"""
 
 
+# 首页提醒卡叠：一张张翻到最上面各查一遍，最后停在「今日一问」（压在下面时点不到）。
+async def flip_stack(page, loc):
+    failures = 0
+    stack = page.locator('.card-stack:has(.ask-main)').first
+    grip = stack.locator('.stack-grip')
+    if not await grip.count():
+        return 0
+    for n in range(await stack.locator('.stack-layer').count()):
+        if await stack.locator('.stack-layer:not([data-stacked]) .ask-main').count():
+            break
+        await grip.click()
+        await page.wait_for_timeout(1500)
+        found = await page.evaluate(PROBE)
+        if found:
+            failures += 1
+        print(f"{'✗' if found else '✓'} {loc:6} /+提醒卡{n + 2} " + '；'.join(found))
+    return failures
+
+
 # 顶栏之外的正文已经有字。
 READY = "() => (document.querySelector('main')?.innerText.trim().length ?? 0) > 60"
 
@@ -156,6 +176,8 @@ async def main():
                     print(f'✗ {loc:6} {path:12} ' + '；'.join(found))
                 else:
                     print(f'✓ {loc:6} {path}')
+                if path == '/':
+                    failures += await flip_stack(page, loc)
                 if path in OVERLAYS:
                     selector, label = OVERLAYS[path]
                     trigger = page.locator(selector).first

@@ -1,4 +1,4 @@
-import { invoke, listen } from './ipc';
+import { invoke, listen, isTauriRuntime } from './ipc';
 import { DesktopUnavailableError } from './errors';
 import { sharedCall, stateChanged } from './sharedReads';
 import type {
@@ -84,16 +84,6 @@ import type {
 } from '../../types';
 
 type UnknownRecord = Record<string, unknown>;
-
-/** 是否跑在 Tauri 里。整个 bridge 只有这一份判断（`index.ts` 的 isDesktop 就是它）。 */
-export const isTauriRuntime = (): boolean => {
-  if (typeof window === 'undefined') return false;
-  const host = window as Window & {
-    __TAURI_INTERNALS__?: unknown;
-    __TAURI__?: unknown;
-  };
-  return Boolean(host.__TAURI_INTERNALS__ || host.__TAURI__);
-};
 
 /* 后端就绪门。
 

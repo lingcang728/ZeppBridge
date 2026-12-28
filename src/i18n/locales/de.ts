@@ -4454,7 +4454,7 @@ Wenn du weitere Informationen von mir brauchst (welcher Client verwendet wird, w
     },
     'components/feedback/feedback': {
       aria: 'Einheit bewerten',
-      ask: (day: string, name: string) => `Wie hat sich „${name}“ am ${day} angefühlt?`,
+      ask: (day: string, name: string) => `Wie hat sich „${name}“ ${day === 'heute' || day === 'gestern' ? day : `am ${day}`} angefühlt?`,
       today: 'heute',
       yesterday: 'gestern',
       planned: 'Plan',

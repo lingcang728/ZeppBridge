@@ -1,4 +1,5 @@
-import { isTauriRuntime, tauriBackend } from './tauri';
+import { isTauriRuntime } from './ipc';
+import { tauriBackend } from './tauri';
 import { webBackend } from './web';
 import type { BridgeBackend } from './types';
 

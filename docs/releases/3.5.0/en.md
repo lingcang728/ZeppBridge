@@ -21,8 +21,9 @@
 - Improved: **New versions install even if you never press Update**. From this version on, a downloaded update is installed when you quit the app, so the next time you open it you have the new one; to get it right away, press Update at the top left as before. Each automatic sync also checks for a new version. Closing to the tray is not quitting. Nothing installs by itself if automatic updates are off, and a location that needs administrator rights still needs your click. Linux still needs a manual update.
 - Improved: **Urgent fixes install by themselves**. This is only for sign-in, sync and data safety problems, and waits until the window has been put away for a while and nothing is syncing. Turning off automatic updates turns this off too. Linux still needs a manual update.
 - Improved: **unstrap import and export are gone from the Lab**. Data you already imported stays, and a linked folder is no longer imported automatically.
-- Fixed: **The advanced data sign-in page did not open on Linux (#191)**. After an error it now tries a backup address once, and no longer waits forever for a locked system keyring. Thanks to azizsayfiddin.
+- Improved: **Advanced data sign-in on Linux (#191)**. If the sign-in page fails to open, it now tries a backup address once, and it no longer waits forever for a locked system keyring. If you still cannot sign in, please write to me. Thanks to azizsayfiddin.
 - Fixed: **A false daytime sleep no longer replaces the night before**. Home shows your main sleep first, and any sleep detected by mistake can be hidden.
+- Fixed: **Heart rate from some watches could not be read**. Some readings are written in a different form and were skipped before; after the update, the ones already stored are read again. Thanks to daniele-chiappa.
 - Fixed: **Treadmill runs no longer show made-up slope and climb**.
 - Fixed: **Sets from 训记 (Xunji) are no longer added to a run**. They only go into a watch strength workout from the same time.
 - Fixed: **Sync now works with official authorization alone**.

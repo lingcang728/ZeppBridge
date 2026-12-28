@@ -1,5 +1,5 @@
 import { computed, readonly, ref } from 'vue';
-import { isDesktop } from '../lib/bridge';
+import { isTauriRuntime as isDesktop } from '../lib/bridge/ipc';
 import { lessMotion } from '../lib/motion/lessMotion';
 import { captureZoomGhost, type ZoomGhost } from '../lib/motion/zoomGhost';
 import { fitZoom, sameZoom, scaleFromTransform, ZOOM_COMMIT_TIMEOUT_MS, ZOOM_EASE, zoomLeg } from '../lib/uiZoom';

@@ -1,4 +1,4 @@
-import { isDesktop } from './bridge';
+import { isTauriRuntime as isDesktop } from './bridge/ipc';
 
 /**
  * 这一次页面加载显示的是不是落地页：浏览器里打开、且没带 `?app-preview`。

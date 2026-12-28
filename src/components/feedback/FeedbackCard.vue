@@ -134,9 +134,10 @@ const lighter = computed(() => rating.value === 5 && !adjusted.value);
    */
 .feedback-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 18px; padding: 14px 16px; border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--mat-line); }
-.fb-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.fb-ask { flex: 1; align-self: center; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
-.fb-close { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
+/* 「这周别问」在有些语言里很长：问句至少留 11 个字宽，放不下就让按钮换到下一行，关闭一直在右上角。 */
+.fb-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; padding-right: 38px; }
+.fb-ask { flex: 1 1 11em; align-self: center; min-width: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
+.fb-close { position: absolute; top: min(50% - 14px, 11px); right: 0; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--subtle); cursor: pointer; }
 .fb-close:hover { background: var(--glass-press); color: var(--ink); }
 
 .fb-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.2fr) minmax(0, 1fr); align-items: center; gap: 12px; }

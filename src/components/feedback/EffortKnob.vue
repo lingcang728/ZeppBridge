@@ -133,6 +133,8 @@ line.on { stroke: var(--t); }
 .says > * { grid-area: 1 / 1; align-self: end; transition: opacity 180ms ease; }
 .ends { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; line-height: 1.5; }
 .ends small { font: inherit; }
+/* 日语两头各五个字，刚好差一点放不下：中间少留点空，不把最后一个字甩到下一行。 */
+.ends:lang(ja) { gap: 2px; }
 .ends small:last-child { text-align: end; }
 .picked .ends { opacity: 0; }
 .says b { justify-self: center; color: color-mix(in srgb, var(--c) 58%, var(--ink)); font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; opacity: 0; white-space: nowrap; }

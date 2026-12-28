@@ -23,6 +23,19 @@ declare global {
   interface Window { __ZB_IPC__?: DemoIpc }
 }
 
+/**
+ * 是否跑在 Tauri 里。整个 bridge 只有这一份判断（`index.ts` 的 isDesktop 就是它）。
+ * 放在这里而不是 tauri.ts：首屏只要这一句判断时，不必带上全部命令和错误文案。
+ */
+export const isTauriRuntime = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const host = window as Window & {
+    __TAURI_INTERNALS__?: unknown;
+    __TAURI__?: unknown;
+  };
+  return Boolean(host.__TAURI_INTERNALS__ || host.__TAURI__);
+};
+
 const demoIpc = (): DemoIpc | undefined => (typeof window === 'undefined' ? undefined : window.__ZB_IPC__);
 
 /** 演示运行时是否真的接管了 bridge。 */

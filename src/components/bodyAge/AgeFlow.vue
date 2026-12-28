@@ -67,13 +67,18 @@ const marks = ref({ height: 480, gap: 96, mids: new Map<AgeFactor, number>() });
 const els = new Map<AgeFactor, HTMLElement>();
 const setRow = (factor: AgeFactor, el: unknown) => { if (el instanceof HTMLElement) els.set(factor, el); else els.delete(factor); };
 const lanes = ref<SVGSVGElement | null>(null);
+const peersEl = ref<HTMLElement | null>(null);
+/** 「同龄人」这块名牌占坐标轴的百分之几：各语言长短差很多，被它压到的数字不写，下面的刻度线还在。 */
+const plate = ref(0);
 const measure = () => {
   if (!list.value) return;
+  const axis = peersEl.value?.parentElement?.clientWidth;
+  plate.value = axis ? peersEl.value!.offsetWidth / axis * 100 : 0;
   marks.value = { height: list.value.offsetHeight, gap: lanes.value?.clientWidth || 96, mids: new Map([...els].map(([factor, el]) => [factor, el.offsetTop + el.offsetHeight / 2])) };
 };
 let watcher: ResizeObserver | null = null;
-onMounted(() => { measure(); watcher = new ResizeObserver(measure); watcher.observe(list.value!); });
-watch(order, () => { void nextTick(measure); });
+onMounted(() => { measure(); watcher = new ResizeObserver(measure); watcher.observe(list.value!); watcher.observe(peersEl.value!); });
+watch([order, t], () => { void nextTick(measure); });
 onBeforeUnmount(() => { watcher?.disconnect(); window.clearTimeout(risen); window.clearTimeout(leaving); });
 const PAD = 26;
 const yOf = (years: number) => PAD + (range.value.high - years) / (range.value.high - range.value.low) * (marks.value.height - PAD * 2);
@@ -136,7 +141,7 @@ const open = (factor: AgeFactor) => emit('open', factor, els.get(factor)!);
     </svg></div>
     <div class="table" :style="{ '--mid': `${scale.mid}%` }">
       <div class="scale" aria-hidden="true"><div class="axis">
-        <b :style="{ left: `${scale.mid}%` }">{{ t.peers }}</b><span v-for="tick in ticks" :key="tick.at" :style="{ left: `${tick.at}%` }">−{{ tick.years }}</span>
+        <b ref="peersEl" :style="{ left: `${scale.mid}%` }">{{ t.peers }}</b><span v-for="tick in ticks" v-show="Math.abs(tick.at - scale.mid) > plate / 2 + 12" :key="tick.at" :style="{ left: `${tick.at}%` }">−{{ tick.years }}</span>
       </div></div>
       <div ref="list" class="rows">
         <div v-for="row in rows" :key="row.factor" :ref="(el) => setRow(row.factor, el)" :class="['row', { asks: row.asks, 'is-linked': linked === row.factor }]" :style="{ '--tone': row.tone, '--wait': `${row.turn}ms` }"
@@ -218,16 +223,29 @@ const open = (factor: AgeFactor) => emit('open', factor, els.get(factor)!);
   .column, .lanes { display: none; }
   .flat { display: block; }
 }
-/* 窄的时候「同龄人」在有些语言里会压到 1 上，那个数字先收起来，下面的刻度线还在。 */
-@container (max-width: 860px) { .axis span:first-of-type { display: none; } }
+/* 中等宽：问力量那一行的按钮放不下就换到下一行，不把问句挤成一条；它变高时别的行不跟着变高。 */
+@container (max-width: 860px) {
+  .rows { grid-auto-rows: minmax(88px, auto); }
+  .row.asks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .row.asks .what { flex: 1 1 12em; }
+  .answers { margin-left: auto; }
+  .answers button { white-space: nowrap; }
+  /* 德语的长单词（Ruheherzfrequenz）要整个放下，横条让一点。 */
+  .table:lang(de) { --cols: 74px max-content minmax(110px, 1fr) max-content; column-gap: 12px; }
+}
 @container (max-width: 600px) {
-  .table { --cols: 62px minmax(0, 1fr) max-content; }
+  .table, .table:lang(de) { --cols: 62px minmax(0, 1fr) max-content; }
   .meter, .scale { display: none; }
   .column, .lanes { margin-top: 0; }
   /* 问力量那一行在窄处是两层：各行按自己的高，不跟着它一起变高。 */
   .rows { grid-auto-rows: minmax(68px, auto); }
-  .row.asks { grid-template-columns: 46px minmax(0, 1fr); }
-  .answers { grid-column: 2; justify-content: flex-start; margin-top: 6px; }
+  .row.asks { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 18px; }
+  .answers { grid-column: 2; justify-content: flex-start; margin: 6px 0 0; }
+  .answers:is(:lang(de), :lang(ko)) { grid-column: 1 / -1; justify-content: flex-end; }
+  /* 这一档更窄：德语再小半号、少留点空，长单词不从中间断开。 */
+  .answers button { padding-inline: 14px; }
+  .table:lang(de) .row:not(.asks) { column-gap: 12px; }
+  .what strong:lang(de) { font-size: var(--fs-sm); }
 }
 @media (prefers-reduced-motion: reduce) { .seg, .seg i, .stop, .bar, .bar i, .lanes path, .row { transition: none !important; } }
 </style>

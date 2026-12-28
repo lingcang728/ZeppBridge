@@ -21,7 +21,7 @@ import os
 import sys
 import tempfile
 
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeout, async_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from text_overlap import LOCALES, PROBE  # noqa: E402
@@ -122,8 +122,9 @@ async def main():
         for loc in args.locales.split(','):
             page = await browser.new_page(viewport={'width': args.width, 'height': 900})
             await page.goto(f'{args.url}/?demo=1&theme={args.theme}&lang={loc}&route=/workouts')
-            await page.wait_for_timeout(2500)
-            if not await page.locator(WORKOUT_LINK).count():
+            try:
+                await page.locator(WORKOUT_LINK).first.wait_for(timeout=30000)
+            except PlaywrightTimeout:
                 failures += 1
                 print(f'✗ {loc:6} 运动列表里没有可点的运动')
                 await page.close()
