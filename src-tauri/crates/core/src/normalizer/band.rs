@@ -808,10 +808,11 @@ impl Normalizer {
 /// 读数**（`"Xg=="` = `[0x5E]` = 94 bpm，与手表同时刻的单次测量一致）。
 /// 多字节没有任何对照样本，只接受一个字节，多字节报诊断跳过。
 ///
-/// 已验证的只有 `type: 2`。另一个区域的账号（#186）同一天还回了 `type: 1`：
-/// 两个字符、末位带多余比特的非规范编码（宽松读出的那个字节不像心率），
-/// 以及三个字符的两字节串。它的打包方式和 `type: 2` 不同，没有对照样本前
-/// 一律报诊断跳过，不猜。没有 `type` 的条目按已验证的单字节读。
+/// base64 的只有 `type: 2`。另一个区域的账号（#186）回的是 `type: 1`：
+/// 字符串就是十进制 bpm（`"72"`、`"104"`），不是 base64。两位数字当 base64 读
+/// 必然是末位带多余比特的非规范编码，三位数字则像两字节串，所以先认数字。
+/// 其他样子的 `type: 1` 没有对照样本，报诊断跳过，不猜。
+/// 没有 `type` 的条目按已验证的单字节读。
 ///
 /// `generatedTime` 是 Unix **秒**（1791095423 = 2026-10-04T06:30:23Z）；
 /// `parse_timestamp` 的秒/毫秒分界正好能处理它。
@@ -823,6 +824,13 @@ fn packed_heart_rate_point(object: &Map<String, Value>) -> Option<PackedHeartRat
         .filter(|value| value.is_finite() && *value > 0.0)
         .and_then(|seconds| parse_timestamp(&Value::from(seconds)))?;
     let encoded = encoded.trim();
+    if first_number(object, &["type"]) == Some(1.0) && matches!(encoded.len(), 2 | 3) {
+        // 两三个数字：`type: 1` 直接写十进制 bpm，不是 base64。
+        if encoded.bytes().all(|byte| byte.is_ascii_digit()) {
+            let reading = encoded.parse::<f64>().ok()?;
+            return Some(PackedHeartRate::Reading(timestamp, reading));
+        }
+    }
     let bytes = match PADDING_OPTIONAL.decode(encoded) {
         Ok(bytes) => bytes,
         // 字符都合法、只是末位多出比特：是 base64，但不是规范编码，不能把它读成数。
