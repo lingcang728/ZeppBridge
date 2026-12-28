@@ -1,14 +1,22 @@
 //! 同一晚睡眠的旧版：重叠判断、留存、换回、重放和静息心率。夹具是合成数据，两个通道各走一遍。
 
-use super::official::{band_sleep_raw, official_sleep_item, shown_ids, SHANGHAI_MIDNIGHT};
+use super::official::{band_sleep_raw, official_sleep_item, shown_ids};
 use super::*;
 use crate::official::fetch::{split_records, OfficialKind};
 use crate::storage::sleep_versions::{same_sleep, same_sleep_sql};
 
 const DATE: &str = "2026-09-22";
-/// 当天（UTC+8）零点起的分钟数。
-const fn at(minutes: i64) -> i64 {
-    SHANGHAI_MIDNIGHT + (1440 + minutes) * 60
+/// `DATE` 前一天的零点。睡眠按电脑所在时区的日期归日，夹具也用当地零点，换个时区跑结果一样。
+fn eve_midnight() -> i64 {
+    NaiveDate::from_ymd_opt(2026, 9, 21)
+        .and_then(|day| day.and_hms_opt(0, 0, 0))
+        .and_then(|midnight| midnight.and_local_timezone(Local).earliest())
+        .unwrap()
+        .timestamp()
+}
+/// 当天（当地时间）零点起的分钟数。
+fn at(minutes: i64) -> i64 {
+    eve_midnight() + (1440 + minutes) * 60
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -43,8 +51,8 @@ impl Channel {
                     start,
                     end,
                     score,
-                    (start - SHANGHAI_MIDNIGHT) / 60,
-                    (end - SHANGHAI_MIDNIGHT) / 60 - 1,
+                    (start - eve_midnight()) / 60,
+                    (end - eve_midnight()) / 60 - 1,
                 )],
                 "Asia/Shanghai",
             ),
