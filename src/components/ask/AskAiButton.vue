@@ -9,6 +9,7 @@
  * 有「比平时高 / 低」标记的卡，这枚按钮更显眼。
  */
 import { computed, ref } from 'vue';
+import { isWebMode } from '../../lib/webMode';
 import Icon from '../Icon.vue';
 import GlassPopover from '../GlassPopover.vue';
 import { askPresets, sleepAskPresets, workoutAskPresets, type AskPreset } from '../../lib/metricAsk';
@@ -43,7 +44,8 @@ const button = ref<HTMLElement | null>(null);
 const popover = ref<InstanceType<typeof GlassPopover> | null>(null);
 const direction = computed(() => baselineOf(props.metric)?.direction ?? null);
 const titleId = computed(() => `ask-${props.workout ? `workout-${props.workout.id}` : props.night ? `night-${props.night.date}` : props.metric ?? 'metric'}`);
-const shown = computed(() => !!props.direct || !!props.metric || !!props.workout || !!props.night);
+/* 网页版里没有「交给 AI」。 */
+const shown = computed(() => !isWebMode() && (!!props.direct || !!props.metric || !!props.workout || !!props.night));
 const expandedNow = computed(() => (props.direct ? !!props.expanded : open.value));
 const onPress = () => {
   if (props.busy) return;

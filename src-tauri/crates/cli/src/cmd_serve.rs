@@ -84,7 +84,7 @@ pub(super) fn cmd_serve(args: &[String]) -> u8 {
 }
 
 /// Ctrl+C，以及容器里 `docker stop` 发的 SIGTERM（PID 1 不处理它就会被硬杀）。
-async fn shutdown_signal() {
+pub(super) async fn shutdown_signal() {
     #[cfg(unix)]
     {
         use tokio::signal::unix::{signal, SignalKind};

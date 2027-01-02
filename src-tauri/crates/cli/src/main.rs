@@ -50,6 +50,7 @@ mod cmd_reprocess;
 mod cmd_serve;
 mod cmd_status;
 mod cmd_sync;
+mod cmd_web;
 mod cmd_workout_edit;
 mod cmd_xunji;
 mod cmd_zones;
@@ -140,6 +141,7 @@ Commands:
   races               Races: list | save --file <path|-> | delete --id N
   food                Logged meals: list [--days N] | photo --id N (prints the image path)
   serve               Run the read-only REST API until stopped (for self-hosted pull)
+  web                 Show your data in a browser, read-only, until stopped
   pull-token          Pull token for serve: status | show | rotate | revoke
   contract            Print the read contract (units, time zone, source, missing values)
   version             Print the version
@@ -331,6 +333,7 @@ fn run(args: &[String]) -> u8 {
         "food" => cmd_food::cmd_food(rest),
         "shoes" | "races" => cmd_logbook::cmd_logbook(command, rest),
         "serve" => cmd_serve::cmd_serve(rest),
+        "web" => cmd_web::cmd_web(rest),
         "pull-token" => cmd_serve::cmd_pull_token(rest),
         other => {
             eprintln!("Unknown command: {other}\n");

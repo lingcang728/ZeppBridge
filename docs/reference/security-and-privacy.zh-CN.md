@@ -21,7 +21,9 @@
 - 登录窗口只允许 HTTPS 导航到 `*.zepp.com` / `*.huami.com`。第三方登录页（Google、Apple、微信、小米、Facebook、Amazfit 美国站）自 3.0.1 起一律拦截，请改用 Zepp 账号密码登录。`about:` / `data:` / `blob:` 一律拒绝。区域探测只打 allow-list 上的 API origin。
 - 当前没有局域网 HTTP 代理，也不安装系统或用户 CA。
 - 桌面端的本机 REST API 只绑定 `127.0.0.1:43921`：地址写死在代码里，没有任何设置能改。不监听局域网地址，不提供 CORS，只暴露只读路由：健康探针、运动序列和 `/v1/records`。**默认关闭**；用户在设置页开启后才会监听，且每个请求都要带 token（`zbk_` 前缀，比较用常量时间）。token 可随时轮换，轮换后旧 token 立即失效；关闭开关会释放端口。请求行、单条 header 与 header 总量都有上限，超长请求直接拒绝而不是读进内存。
-- 只有无头版 `zeppbridge-cli serve`（Docker、服务器）能监听本机以外的地址，而且要你自己设 `ZEPPBRIDGE_LISTEN`；不设也只听 `127.0.0.1`。监听非本机地址时必须有单独的拉取 token（至少 32 个字符、只读、只能访问 `/v1/*` 和 `/health`，可用 `zeppbridge-cli pull-token revoke` 单独吊销），否则拒绝启动。按来源地址限流，一分钟内鉴权失败 10 次的地址封 10 分钟。传输是明文 HTTP：放在容器内部网络里（compose 示例不发布端口），或者放在 HTTPS 反向代理后面。任何路由都不返回凭据；`/v1/records` 只有请求里写了 `include_gps=true` 才带 GPS 轨迹。
+- 只有无头版 `zeppbridge-cli serve` 和 `zeppbridge-cli web`（Docker、服务器）能监听本机以外的地址，而且要你自己设地址；不设也只听 `127.0.0.1`。
+- `serve` 的地址由 `ZEPPBRIDGE_LISTEN` 决定。监听非本机地址时必须有单独的拉取 token（至少 32 个字符、只读、只能访问 `/v1/*` 和 `/health`，可用 `zeppbridge-cli pull-token revoke` 单独吊销），否则拒绝启动。按来源地址限流，一分钟内鉴权失败 10 次的地址封 10 分钟。传输是明文 HTTP：放在容器内部网络里（compose 示例不发布端口），或者放在 HTTPS 反向代理后面。任何路由都不返回凭据；`/v1/records` 只有请求里写了 `include_gps=true` 才带 GPS 轨迹。
+- `web` 的地址由 `ZEPPBRIDGE_WEB_LISTEN` 决定。它有自己的 token（`ZEPPBRIDGE_WEB_TOKEN`，至少 32 个字符），听哪个地址都必须有，本机也不例外；登录后换成 `HttpOnly`、`SameSite=Strict` 的会话 cookie。它只执行一张固定清单里的只读命令，用只读连接打开数据库，拒绝来自别的站点的请求，不能被别的页面嵌入；一分钟内登录失败 10 次的地址封 10 分钟。传输是明文 HTTP：从别的设备访问请用 SSH 隧道或 HTTPS 反向代理。日志只有请求路径和状态码，没有 token 和数据。
 - `zeppbridge-mcp` 只用 stdio，**不监听任何端口**。健康数据经 `PRAGMA query_only` 连接只读。少数工具会写你自己的记录（伤病、生活事件、比赛、跑鞋、运动感受与类型、教练档案提议），走另开的短暂写连接，每一笔都记进应用里能看到、能撤销的账本。两个工具会按请求联网：`sync_now` 调用 CLI 同步；`publish_training_plan` 经官方通道（`zeppbridge.com` 和 `api-open.zepp.com`）把训练计划发到手表，而且要先在设置里打开「允许 AI 直接发布」。返回里没有 token、Cookie、完整账号，也没有本机绝对路径。
 - `zeppbridge-cli` 在 `sync`、`probe`、`details` 时联网，走和桌面应用相同的连接器与 host allow-list；`details --channel official` 走下面说的官方通道。它不做登录，也不打印 token；`export --out` 只回显用户自己给的路径，不把它解析成绝对路径打印出来。
 

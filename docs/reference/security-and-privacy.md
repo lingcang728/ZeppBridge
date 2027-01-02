@@ -60,9 +60,10 @@ been verified against live services.
   invalidates the old one immediately; turning the switch off releases the port.
   The request line, individual headers and total header size are all capped —
   an oversized request is rejected rather than read into memory.
-- Only the headless `zeppbridge-cli serve` (Docker, a server) can listen beyond
-  this machine, and only when you set `ZEPPBRIDGE_LISTEN` yourself; without it,
-  it too listens on `127.0.0.1` only. A non-loopback address needs a separate
+- Only the headless `zeppbridge-cli serve` and `zeppbridge-cli web` (Docker, a
+  server) can listen beyond this machine, and only when you set their address
+  yourself; without it, they too listen on `127.0.0.1` only.
+- `serve` listens where `ZEPPBRIDGE_LISTEN` says. A non-loopback address needs a separate
   pull token (at least 32 characters, read-only, limited to `/v1/*` and
   `/health`, revocable on its own with `zeppbridge-cli pull-token revoke`), or
   serve refuses to start. Each source address is rate-limited, and one that
@@ -71,6 +72,14 @@ been verified against live services.
   example publishes no port) or behind an HTTPS reverse proxy. No route ever
   returns credentials, and `/v1/records` returns GPS tracks only when the
   request asks for `include_gps=true`.
+- `web` listens where `ZEPPBRIDGE_WEB_LISTEN` says. It needs its own token (`ZEPPBRIDGE_WEB_TOKEN`, at least 32
+  characters) on every address, loopback included, and exchanges it for an
+  `HttpOnly`, `SameSite=Strict` session cookie. It answers a fixed list of
+  read-only commands on a read-only database connection, refuses requests coming
+  from other sites, cannot be embedded in another page, and locks out an address
+  for 10 minutes after 10 failed sign-ins in a minute. The transport is plain HTTP: use an SSH tunnel or an HTTPS reverse proxy
+  from another device. Its log has request paths and status codes, never tokens or
+  data.
 - `zeppbridge-mcp` speaks stdio only and **listens on no port**. Health data is
   read through a `PRAGMA query_only` connection. A few tools write your own
   notes — injuries, life events, races, shoes, workout notes and types, coach-note

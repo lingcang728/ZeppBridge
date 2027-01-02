@@ -31,6 +31,7 @@ import { useTrainingPlan } from '../composables/useTrainingPlan';
 import { useWeeklyReport } from '../composables/useWeeklyReport';
 import { addDays, dayKey } from '../lib/aiTask/bridgeScale';
 import { backend, isDesktop } from '../lib/bridge';
+import { isWebMode } from '../lib/webMode';
 import { weekReview } from '../lib/cards/hands';
 import { today as currentToday } from '../lib/currentDay';
 import { displayDateTimeFormatter, parseDisplayDate } from '../lib/dateTime';
@@ -194,7 +195,7 @@ const dayAria = (next: UpcomingDay) => [weekday(next.date, 'long'), next.rest ? 
   <section ref="root" class="weekly-card tone-card" data-morph-card aria-labelledby="weekly-title" :style="{ '--week-tone': shown ? VIEWS[shown.view].color : 'transparent' }">
     <header>
       <h2 id="weekly-title">{{ t.title }}<InfoNote v-if="report" :label="t.title" :what="t.what" :how="t.window(shortDate(report.recent_start), shortDate(report.recent_end), shortDate(report.baseline_start), shortDate(report.baseline_end))" trust="computed" /></h2>
-      <button v-if="hand" type="button" class="pill-button weekly-ask" @click="askAi">{{ t.askAi }}</button>
+      <button v-if="hand && !isWebMode()" type="button" class="pill-button weekly-ask" @click="askAi">{{ t.askAi }}</button>
       <RouterLink v-if="shown" class="panel-go" :to="VIEWS[shown.view].to" :aria-label="t.tab[shown.view]"><GlyphTile name="chevron-right" :size="16" /></RouterLink>
     </header>
 
