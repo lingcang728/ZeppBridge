@@ -27,6 +27,9 @@ const LOCAL: Record<string, () => unknown> = {
   letters_state: () => ({ outbox: [], sent: [], receipts: [], receipts_checked_at: null }),
   data_letters_mail_status: () => ({ first_letter_id: null }),
   sleep_journal_prompt: () => null,
+  // 只为了让人接着点、换一版才读：网页版里不能改，就不问。
+  sleep_journal_auto: () => [],
+  list_sleep_versions: () => [],
   workout_feedback_prompt: () => null,
 };
 

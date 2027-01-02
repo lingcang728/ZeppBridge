@@ -43,6 +43,8 @@ pub const READ_COMMANDS: &[&str] = &[
     "get_recent_sleep",
     "get_recent_workouts",
     "get_sleep_detail",
+    "get_sleep_months",
+    "get_sleep_nap_stages",
     "get_sleep_page",
     "get_storage_estimate",
     "get_stress_series",
@@ -52,6 +54,11 @@ pub const READ_COMMANDS: &[&str] = &[
     "get_workout_detail",
     "get_workout_page",
     "get_workout_series",
+    "list_hidden_sleep",
+    "metric_exclusions",
+    "sleep_journal_factors",
+    "sleep_journal_list",
+    "sleep_need",
     "training_plan_state",
 ];
 
@@ -101,6 +108,8 @@ pub fn dispatch(
             json(db.get_recent_workouts(limit.clamp(1, reads::MAX_PAGE_SIZE))?)
         }
         "get_sleep_detail" => json(db.get_sleep_detail(&arg::<String>(args, "sleepId")?)?),
+        "get_sleep_months" => json(db.sleep_months()?),
+        "get_sleep_nap_stages" => json(db.get_sleep_nap_stages(&arg::<String>(args, "sleepId")?)?),
         "get_sleep_page" => json(reads::sleep_page(
             db,
             arg(args, "limit")?,
@@ -118,6 +127,13 @@ pub fn dispatch(
             arg(args, "offset")?,
         )?),
         "get_workout_series" => json(db.get_workout_series(&arg::<String>(args, "workoutId")?)?),
+        "list_hidden_sleep" => json(db.hidden_sleep()?),
+        "metric_exclusions" => json(db.excluded_metrics()?),
+        "sleep_journal_factors" => json(db.sleep_journal_factors(Local::now().date_naive())?),
+        "sleep_journal_list" => json(
+            db.sleep_journal_range(&arg::<String>(args, "from")?, &arg::<String>(args, "to")?)?,
+        ),
+        "sleep_need" => json(db.sleep_need(Local::now().date_naive())?),
         "training_plan_state" => json(reads::training_plan_state(db)?),
         _ => Err(AppError::new(
             UNSUPPORTED,
